@@ -436,34 +436,42 @@ const headerFits = `(() => {
   const github = header.querySelector('a[href="https://github.com/brasillero-lab/printbench"]')
   const coffee = header.querySelector('a[href="https://buymeacoffee.com/brasillero"]')
   const theme = header.querySelector('button[aria-label="Alternar tema"]')
+  const box = (el) => el.getBoundingClientRect()
   const external = (link, name) => link?.target === "_blank" && link.relList.contains("noopener")
-    && link.relList.contains("noreferrer") && link.querySelector("svg")?.getBoundingClientRect().width > 0
-    && link.textContent.includes(name) && link.textContent.includes("abre em nova aba")
+    && link.relList.contains("noreferrer") && link.querySelector("span")?.textContent === name
+    && link.textContent.includes("abre em nova aba")
   if (!external(github, "GitHub") || !external(coffee, "Apoiar")) return false
+  const mobile = innerWidth < 768
+  const visible = (el) => el?.getBoundingClientRect().width > 1
+  if (!visible(coffee.querySelector("span")) || !visible(github.querySelector("svg"))) return false
+  if (visible(github.querySelector("span")) !== (innerWidth >= 768)
+    || visible(coffee.querySelector("svg")) !== (innerWidth >= 360)) return false
   const style = getComputedStyle(coffee)
   if (style.backgroundColor !== "rgb(255, 221, 0)" || style.color !== "rgb(0, 0, 0)") return false
 
-  const box = (el) => el.getBoundingClientRect()
   const clickable = (el) => {
     const { left, right, top, width, height } = box(el)
     return width > 0 && height > 0 && left >= 0 && right <= document.documentElement.clientWidth
       && el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
   }
-  const row = [brand, github, coffee, theme]
+  const row = [brand, theme, github, coffee]
   const links = [...nav.querySelectorAll("a")]
+  const center = (el) => box(el).top + box(el).height / 2
   const aligned = (items) => items.every((el, i) =>
-    clickable(el) && Math.abs(box(items[0]).top - box(el).top) < 1
+    clickable(el) && Math.abs(center(items[0]) - center(el)) < 1
       && (i === 0 || box(items[i - 1]).right <= box(el).left)
   )
-  return aligned(row) && aligned(links)
-    && (box(nav).top >= box(brand).bottom || (box(nav).left >= box(brand).right && box(nav).right <= box(github).left))
+  if (!aligned(row) || !aligned(links) || links.length !== 3) return false
+  if (!mobile) return box(nav).left >= box(brand).right && box(nav).right <= box(theme).left
+  return box(nav).top >= box(coffee).bottom && [theme, github, coffee].every(el => box(el).height >= 36)
+    && links.every(el => Math.abs(box(el).width - box(nav).width / 3) < 1)
 })()`
 for (const theme of ["dark", "light"]) {
   if (!await evaluate(`document.documentElement.classList.contains("${theme}")`)) {
     await click('.pb-header button[aria-label="Alternar tema"]')
     await waitFor(`document.documentElement.classList.contains("${theme}")`)
   }
-  for (const width of [1920, ...libraryWidths, 993, 992, 767, 640, 385, 360, 359]) {
+  for (const width of [1920, ...libraryWidths, 993, 992, 767, 640, 385, 375, 374, 360, 359]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 1080, deviceScaleFactor: 1, mobile: false }, page)
     check(await evaluate(headerFits), `GitHub and Buy Me a Coffee fit the ${theme} header and open in new tabs at ${width}px`)
   }
