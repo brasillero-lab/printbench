@@ -6,7 +6,7 @@ These principles apply to every tool. The code and tests define each part's dime
 
 - The app is local and uses no server. All geometry runs in the browser. The static build works on any host.
 - Offline, the browser can use only the app files it has already downloaded.
-- Each system's official specification defines its dimensions. Keep dimensions fixed when consistency or compatibility depends on them. Use community defaults for adjustable dimensions that the specification does not fix.
+- Each system's official specification is the source of truth for compatibility. Keep dimensions fixed when consistency or compatibility depends on them. Use community defaults for adjustable dimensions that the specification does not fix.
 - We do not invent print tolerances. Mating parts use the nominal dimensions. Slicer tuning stays in the slicer.
 - Change values from a physical test only after a new test.
 - The app has no printer setting, only one usable bed area for the whole app. Saved parts omit the bed. Each part adapts to the current bed. Bed presets use size only, with no brand or model.
@@ -19,7 +19,7 @@ These principles apply to every tool. The code and tests define each part's dime
 - Enable a combination only with its own geometric solution, never by loosening validation.
 - When two options cannot combine, validation refuses them with a clear message. Never clamp values silently. A tool may reduce only a cosmetic detail, and only with a diagnostic.
 - An error blocks the preview and the export. A warning blocks only the scopes it names. Info shows the requested and effective values when they differ.
-- Each diagnostic appears in the group of the field that causes it. Every field a diagnostic references is reachable.
+- Show an adjustment note in the group of the field that caused it. Every field a diagnostic references must be reachable.
 - An internal failure in a validation rule blocks certification. A rule waiting on a resource, such as a font, leaves the part pending, not invalid.
 - An inactive option keeps its value without validation and restores it when the condition returns. An unavailable option does not exist in the current mode. If an unavailable option is enabled on load, such as in an imported file, the editor shows it with the error and the repair.
 - A mode that turns features off lists the changes before activating, keeps the disabled values and records one history step. Activating the mode never produces an invalid part.

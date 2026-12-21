@@ -43,12 +43,12 @@ The English column gives the community term used in discussion and references. T
 |---|---|---|
 | Diagnostic | Diagnóstico | A validation message with a severity. |
 | Error | Erro | A diagnostic that blocks the preview and the export. |
-| Warning | Aviso | A diagnostic that allows the preview and the export unless an export package blocks them. |
+| Warning | Aviso | A diagnostic that blocks only the scopes it explicitly names. |
 | Info | Info | A diagnostic that shows the requested and effective values when they differ. |
 | Repair | Correção | A suggested change that resolves a diagnostic. |
 | Inactive option | Opção inativa | An option that exists in the current mode but has no effect now. |
 | Unavailable option | Opção indisponível | An option that does not exist in the current mode. |
-| Pending | Pendente | A part waiting for a resource, such as a font, before validation runs. |
+| Pending | Pendente | A part awaiting a resource, such as a font, before one or more required checks can finish. |
 | Certification | Certificação | The final check of each object before download. |
 
 ## Gridfinity

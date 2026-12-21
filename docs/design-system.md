@@ -10,14 +10,14 @@ The theme in `src/index.css` and the component variants define color, typography
 
 - Use `background` for the workbench background, `card` for opaque panels and `popover` for menus and other floating elements. In the dark theme, distinguish the layers by lightness and border.
 - Use `foreground` for values and labels. Reserve `muted-foreground` for units and supporting text. When a background has its own text color, use the theme's pair.
-- Use `primary` for the export action and the active part of a control. Use `primary-hover` when the pointer is over the export action. Use `secondary` for less prominent actions.
+- Use `primary` for the export action and the active part of a control. Use `primary-hover` when the pointer is over the main action. Use `secondary` for less prominent actions.
 - Use `accent` for a temporary highlight and `selection` for a choice that stays visible after the pointer leaves. Use `ring` for the focus ring in every state.
 - Use `muted` to group fields, `border` to separate sections and `input` to outline input fields. Use `track` for the slider track and `toggle-off` for a switch that is off.
 - Use `success` to confirm the result, `warning` for warnings and `destructive` for errors and destructive actions. Explain each state in text. Do not use `primary` to replace units, labels or warnings.
 
 ### Text and spacing
 
-Use tabular figures. Place the unit next to the value. Format dimensions for reading. Preserve the input text while the person types. Do not use letter-spaced uppercase group titles.
+Use tabular figures. Place the unit next to the value. Format dimensions for reading. Preserve the input text while the person types. Avoid letter-spaced uppercase group titles.
 
 When you combine classes with `cn`, mark the font size as a length, as in `text-(length:--text-control)`. Without that hint, `cn` may remove the text color.
 
@@ -65,7 +65,7 @@ Keep the entire focus ring visible. Do not let neighboring options or sticky hea
 
 To meet level AA, maintain at least 4.5:1 contrast for normal text. Maintain at least 3:1 contrast for large text and for indicators needed to recognize controls and states.
 
-Do not animate the page on every adjustment. If the person prefers reduced motion, apply state changes without transitions.
+Avoid animating the page on every adjustment. If the person prefers reduced motion, apply state changes without transitions.
 
 ## Export
 
