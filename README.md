@@ -22,10 +22,12 @@ The library at `/` includes five tools:
 
 ## Docs
 
-- [The product guide](docs/decisions.md) includes the glossary, shared principles and backlog.
+- [Documentation index](docs/README.md) lists all shared guides.
+- [Principles](docs/principles.md) defines shared product, validation, export, preview, interface and geometry rules.
+- [Glossary](docs/glossary.md) maps English and Portuguese (UI) terminology across every tool.
 - [Interface conventions](docs/design-system.md) cover layout, interaction and accessibility.
 - [Performance](docs/performance.md) explains the targets and measurements.
-- [Roadmap](docs/roadmap.md) lists features on hold.
+- [Roadmap](docs/roadmap.md) lists the backlog and features currently out of scope.
 - [The agent guide](AGENTS.md) describes the module boundaries and required checks.
 
 ## Development

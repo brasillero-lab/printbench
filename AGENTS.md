@@ -12,7 +12,7 @@ printbench is a local-first workbench of 3D-printing tools. All geometry runs in
 
 ## Designing a feature
 
-- Read [docs/decisions.md](docs/decisions.md) before you design a feature. When a feature changes a principle, update that item in place.
+- Read [docs/principles.md](docs/principles.md) before you design a feature. When a feature changes a principle, update that item in place.
 - `references/` is local study material, read-only and gitignored. Use it for ideas and numbers. Write original code without copying or translating the source. For openGrid, SKÅDIS and every new tool, save what you consult under `references/fontes/<tool>/` with a `FONTES.md` for the user to review.
 - Code, comments, tests, UI copy, docs, commits and PR bodies explain things in our own words. They don't point at outside projects, files or links, which change and aren't in the repo. The one exception is the user's own sofa sketch, cited as `file:line`.
 - When two features can't combine, validation refuses the combination with a clear pt-BR message. Never clamp values silently.
