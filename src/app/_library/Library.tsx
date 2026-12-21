@@ -9,7 +9,8 @@ import {
   ArrowUpRight01Icon,
   Cancel01Icon,
   Clock01Icon,
-  Coffee02Icon,
+  Coffee01Icon,
+  Github01Icon,
   Home01Icon,
   Search01Icon,
   StarIcon,
@@ -77,20 +78,35 @@ function Header({ section }: { section: Section }) {
             Recentes
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            asChild
-            className="border-primary/40 bg-selection font-semibold text-selection-foreground hover:bg-primary hover:text-primary-foreground max-sm:px-2"
-          >
-            <a href="https://buymeacoffee.com/brasillero" target="_blank" rel="noopener noreferrer">
-              <Icon icon={Coffee02Icon} className="size-4.5" />
-              <span>
-                Apoiar<span className="max-sm:sr-only"> o projeto</span>
-                <span className="sr-only"> no Buy Me a Coffee (abre em nova aba)</span>
-              </span>
+        <div className="pb-actions ml-auto flex items-center gap-1 md:gap-2">
+          <ThemeSwitch />
+          <Button asChild variant="ghost" className="px-0 md:px-2.5">
+            <a
+              href="https://github.com/brasillero-lab/printbench"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Ver o printbench no GitHub"
+            >
+              <Icon icon={Github01Icon} className="size-5.5" fill="currentColor" strokeWidth={0.9} aria-hidden="true" />
+              <span className="max-md:sr-only">GitHub</span>
+              <span className="sr-only"> do printbench (abre em nova aba)</span>
             </a>
           </Button>
-          <ThemeSwitch compact />
+          <Button
+            asChild
+            className="border-black/10 bg-[#ffdd00] font-semibold text-black hover:bg-[#ffc400] max-md:gap-1 max-md:px-2 max-[23.4375rem]:px-1.5"
+          >
+            <a
+              href="https://buymeacoffee.com/brasillero"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Apoiar o projeto no Buy Me a Coffee"
+            >
+              <Icon icon={Coffee01Icon} className="size-4.5 max-[22.5rem]:hidden" strokeWidth={2} aria-hidden="true" />
+              <span>Apoiar</span>
+              <span className="sr-only"> o projeto no Buy Me a Coffee (abre em nova aba)</span>
+            </a>
+          </Button>
         </div>
       </div>
     </header>
