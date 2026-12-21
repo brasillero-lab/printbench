@@ -1,25 +1,25 @@
 # Glossary
 
-The English term is the usual community term, useful for discussion and for reading references. The Portuguese column uses the interface label when one exists. Other entries give the Portuguese name of the concept.
+The English column gives the community term used in discussion and references. The Portuguese column uses the interface label when one exists. Other entries give the Portuguese name of the concept.
 
 ## General
 
 | English term | Portuguese (UI term) | Meaning |
 |---|---|---|
-| System | Sistema | A family of parts that fit together. |
-| Part | Peça | What an editor generates, which may export as several objects. |
-| Model | Modelo configurável | A part configured for storing a specific kind of object. |
+| System | Sistema | A group of parts that fit together. |
+| Part | Peça | What an editor generates. One part may export as several objects. |
+| Model | Modelo configurável | A part configured to store a specific kind of item. |
 | Object | Objeto | Each named solid inside the exported file. |
 | Set | Conjunto | Several parts exported together. |
 | Bed | Mesa | The usable print area in X and Y, with no height, brand or model. |
 | Slicer | Fatiador | The program that turns the exported file into printer instructions. |
 | Spec | Especificação | The official document that defines a system's dimensions for compatibility. |
-| Nominal | Nominal | The exact dimension in the specification, with no clearance. |
+| Nominal | Nominal | The exact dimension in the spec, with no clearance. |
 | Clearance | Folga | Deliberate space between two mating parts. |
-| Interference | Aperto | How much a part is larger than its opening so that it stays in place. |
+| Interference | Aperto | How much larger a part is than its opening so it stays in place. |
 | Seating | Assentamento | The final position of a part resting on another. |
-| Fit test | Teste de encaixe | A small part that checks clearances on the user's printer before the real part. |
-| Split | Divisão | Cutting a part larger than the bed into smaller ones. |
+| Fit test | Teste de encaixe | A small part that checks clearances on the user's printer before printing the real part. |
+| Split | Divisão | Cutting a part larger than the bed into smaller pieces. |
 | Seam | Emenda | The line where two split pieces meet. |
 | Connector | Conector | What joins the pieces at a seam. |
 
@@ -27,13 +27,13 @@ The English term is the usual community term, useful for discussion and for read
 
 | English term | Portuguese (UI term) | Meaning |
 |---|---|---|
-| Preview | Prévia | The 3D part in the editor, coarser than the exported file. |
-| Geometry kernel | Motor de geometria | The library that builds every solid for the preview and the file. |
+| Preview | Prévia | The 3D part in the editor, at a coarser resolution than the exported file. |
+| Geometry kernel | Motor de geometria | The library that builds every solid for the preview and the exported file. |
 | Default | Padrão | The initial value of a field for the part or the current combination. |
 | Draft | Rascunho | The unsaved state of the part, kept in the browser tab. |
 | 3D mode | Modo do 3D | What a click does in the preview. |
-| Overlay | Overlay | An interactive layer drawn over the 3D view. |
-| Handle | Alça | A point dragged in the preview to change a dimension. |
+| Overlay | Overlay | An interactive layer drawn over the preview. |
+| Handle | Alça | A point the user drags in the preview to change a dimension. |
 | Section plane | Plano de corte | A view-only cut of the preview that shows the inside of the part. |
 | Export package | Pacote de exportação | The output form of an export. |
 
@@ -43,12 +43,12 @@ The English term is the usual community term, useful for discussion and for read
 |---|---|---|
 | Diagnostic | Diagnóstico | A validation message with a severity. |
 | Error | Erro | A diagnostic that blocks the preview and the export. |
-| Warning | Aviso | A diagnostic that doesn't block unless an export package says otherwise. |
+| Warning | Aviso | A diagnostic that allows the preview and the export unless an export package blocks them. |
 | Info | Info | A diagnostic that shows the requested and effective values when they differ. |
 | Repair | Correção | A suggested change that resolves a diagnostic. |
 | Inactive option | Opção inativa | An option that exists in the current mode but has no effect now. |
-| Unavailable option | Opção indisponível | An option that doesn't exist in the current mode. |
-| Pending | Pendente | A part waiting on something, such as a font, before it can be checked. |
+| Unavailable option | Opção indisponível | An option that does not exist in the current mode. |
+| Pending | Pendente | A part waiting for a resource, such as a font, before validation runs. |
 | Certification | Certificação | The final check of each object before download. |
 
 ## Gridfinity
@@ -65,7 +65,7 @@ The English term is the usual community term, useful for discussion and for read
 | Stacking lip | Borda de empilhamento (lip) | The rim on top of a bin where the bin above seats. |
 | Floor | Piso | The inner bottom of a bin, above the feet. |
 | Lite floor | Leve (pés ocos) | Hollow feet that use less material. |
-| Recessed feet | Econômico | The recess underneath is 4 mm deep on whole feet and 3 mm on half feet. Both keep a 4 mm contact band, 45° slopes and the same interior. |
+| Recessed feet | Econômico | Feet with a recess underneath, 4 mm deep on whole feet and 3 mm on half feet. Both keep a 4 mm contact band, 45° slopes and the same interior. |
 | Solid bin | Sólido (sem cavidade) | A filled bin with no cavity, where items go into pockets. |
 | Vase mode | Modo vaso | A bin printed as one continuous wall in the slicer's spiral mode. |
 | Compartment | Compartimento | Each space in a bin separated by dividers. |
@@ -75,17 +75,17 @@ The English term is the usual community term, useful for discussion and for read
 | Wall cutout | Recorte | A U-shaped opening at the top of a wall to reach the contents. |
 | Pocket | Bolsão | A cavity shaped like an item. |
 | Label tab | Etiqueta | A sloped tab at the top of a compartment for a name. |
-| Scoop | Concha | A curved ramp at the front of a compartment for picking out small items with a finger. |
+| Scoop | Concha | A curved ramp at the front of a compartment to pick out small items with a finger. |
 | Rounded floor | Fundo arredondado | A curved joint between the floor and the walls. |
 | Patterns | Padrões | Repeated holes in the walls, floor or dividers. |
 | Thumbscrew | Thumbscrew | A large finger-tightened screw that holds a bin to the baseplate. |
-| Frame baseplate | Frame | A baseplate style with only the grid of receptacles. |
-| Weighted baseplate | Weighted | A baseplate style with a solid floor and pockets for weights. |
+| Frame baseplate | Frame | A baseplate with only the grid of receptacles. |
+| Weighted baseplate | Weighted | A baseplate with a solid floor and pockets for weights. |
 | Lightweight baseplate | Base leve | A baseplate with voids in its floor to use less material. |
 | Sizing mode | Por grade / Por gaveta | Sizing the baseplate by cell count or by the drawer interior. |
 | Padding | Margens impressas | The solid strip that fills the gap between the grid and the drawer. |
-| Lid | Tampa | A separate part that seats on a bin's lip. |
-| Sliding lid | Tampa deslizante | A lid that runs in guides inside the bin. |
+| Lid | Tampa | A separate part that seats on a bin's stacking lip. |
+| Sliding lid | Tampa deslizante | A lid that slides in guides inside the bin. |
 | Drawers | Gaveteiro | A cabinet with drawers that hold bins. |
 
 ## openGrid
@@ -96,17 +96,17 @@ The English term is the usual community term, useful for discussion and for read
 | Full / Lite | Full / Lite | The two board thicknesses. |
 | Snap | Snap | A part that fits in a board hole and holds accessories. |
 | Peg | Pino de borda | A part that joins two boards at their edges. |
-| Edge slot | Encaixes nas bordas | The slot in a board's edge that takes a peg. |
+| Edge slot | Encaixes nas bordas | The slot in a board's edge that receives a peg. |
 
 ## Pegboard
 
 | English term | Portuguese (UI term) | Meaning |
 |---|---|---|
-| Pegboard | Painel perfurado | A store-bought perforated panel for which the app makes only the accessories. |
+| Pegboard | Painel perfurado | A store-bought perforated panel. The app generates only the accessories for it. |
 | Slot | Rasgo | Each capsule-shaped opening in the panel. |
 | Tongue | Língua | The accessory bar that passes through a slot. |
 | Foot | Pé | The tab behind the panel that holds the accessory. |
-| Test piece | Corpo de prova | A fit test for the panel, single or in a series. |
+| Test piece | Corpo de prova | A fit test for the panel, either a single piece or a series. |
 
 ## Sofa
 
@@ -114,17 +114,17 @@ The English term is the usual community term, useful for discussion and for read
 |---|---|---|
 | Tray | Bandeja | The flat part with cutouts for cups. |
 | Hinged flap | Aba articulada | A chain of bars that follows the sofa arm. |
-| Bar | Ripa | Each rigid segment of the flap. |
-| Hinge | Dobradiça | The joint between bars, printed already assembled. |
-| Rail / groove | Trilho / Canal | The male and female joint between the tray and the flap. |
+| Bar | Ripa | Each rigid segment of the hinged flap. |
+| Hinge | Dobradiça | The joint between bars, printed assembled. |
+| Rail / groove | Trilho / Canal | The male and female joint between the tray and the hinged flap. |
 
 ## Furniture
 
 | English term | Portuguese (UI term) | Meaning |
 |---|---|---|
-| Furniture | Móveis | A category of standalone parts for furniture, not a system of parts that fit together. |
+| Furniture | Móveis | A category of standalone furniture parts that do not fit together as a system. |
 | Drawer pull | Puxador de alça | A handle fixed to the drawer front with two screws. |
 | Hole spacing | Distância entre furos | The centre-to-centre distance between the two screws. |
-| Pilot hole | Pré-furo | A blind hole the screw cuts its own thread into. |
+| Pilot hole | Pré-furo | A blind hole where the screw cuts its own thread. |
 | Heat-set insert | Inserto metálico | A threaded metal bush pressed into the plastic with heat. |
-| Substrate | Substrato | The drawer front the screw passes through. Shown only in the preview, never exported. |
+| Substrate | Substrato | The drawer front that the screw passes through. The editor shows it only in the preview and never exports it. |
