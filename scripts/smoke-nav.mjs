@@ -428,18 +428,48 @@ await send("Emulation.clearDeviceMetricsOverride", {}, page)
 await send("Page.navigate", { url: base + "/" }, page)
 await waitFor('document.querySelector(".pb-posters") !== null')
 await evaluate("document.fonts.ready.then(() => true)")
-for (const width of [1440, 1024, 768, 390, 320]) {
+const libraryWidths = [1440, 1024, 768, 390, 320]
+const headerFits = `(() => {
+  const header = document.querySelector(".pb-header")
+  const brand = header.querySelector('a[aria-label^="printbench"]')
+  const nav = header.querySelector(".pb-links")
+  const github = header.querySelector('a[href="https://github.com/brasillero-lab/printbench"]')
+  const coffee = header.querySelector('a[href="https://buymeacoffee.com/brasillero"]')
+  const theme = header.querySelector('button[aria-label="Alternar tema"]')
+  const external = (link, name) => link?.target === "_blank" && link.relList.contains("noopener")
+    && link.relList.contains("noreferrer") && link.querySelector("svg")?.getBoundingClientRect().width > 0
+    && link.textContent.includes(name) && link.textContent.includes("abre em nova aba")
+  if (!external(github, "GitHub") || !external(coffee, "Apoiar")) return false
+  const style = getComputedStyle(coffee)
+  if (style.backgroundColor !== "rgb(255, 221, 0)" || style.color !== "rgb(0, 0, 0)") return false
+
+  const box = (el) => el.getBoundingClientRect()
+  const clickable = (el) => {
+    const { left, right, top, width, height } = box(el)
+    return width > 0 && height > 0 && left >= 0 && right <= document.documentElement.clientWidth
+      && el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  }
+  const row = [brand, github, coffee, theme]
+  const links = [...nav.querySelectorAll("a")]
+  const aligned = (items) => items.every((el, i) =>
+    clickable(el) && Math.abs(box(items[0]).top - box(el).top) < 1
+      && (i === 0 || box(items[i - 1]).right <= box(el).left)
+  )
+  return aligned(row) && aligned(links)
+    && (box(nav).top >= box(brand).bottom || (box(nav).left >= box(brand).right && box(nav).right <= box(github).left))
+})()`
+for (const theme of ["dark", "light"]) {
+  if (!await evaluate(`document.documentElement.classList.contains("${theme}")`)) {
+    await click('.pb-header button[aria-label="Alternar tema"]')
+    await waitFor(`document.documentElement.classList.contains("${theme}")`)
+  }
+  for (const width of [1920, ...libraryWidths, 993, 992, 767, 640, 385, 360, 359]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 1080, deviceScaleFactor: 1, mobile: false }, page)
+    check(await evaluate(headerFits), `GitHub and Buy Me a Coffee fit the ${theme} header and open in new tabs at ${width}px`)
+  }
+}
+for (const width of libraryWidths) {
   await send("Emulation.setDeviceMetricsOverride", { width, height: 850, deviceScaleFactor: 1, mobile: false }, page)
-  check(await evaluate(`(() => {
-    const link = document.querySelector('.pb-header a[href="https://buymeacoffee.com/brasillero"]')
-    if (!link || link.target !== "_blank" || !link.innerText.includes("Apoiar")) return false
-    const box = link.getBoundingClientRect()
-    const brand = document.querySelector(".pb-header a").getBoundingClientRect()
-    const background = getComputedStyle(link).backgroundColor
-    return background !== "rgba(0, 0, 0, 0)" && background !== getComputedStyle(document.querySelector(".pb-demo")).backgroundColor
-      && box.left >= brand.right && box.top < brand.bottom
-      && link.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
-  })()`), `the highlighted support link fits beside the brand and opens in a new tab at ${width}px`)
   const positions = []
   const systems = ["gridfinity", "opengrid", "painel", "sofa", "moveis"]
   for (const name of [...systems, "favoritos", "recentes", ""]) {

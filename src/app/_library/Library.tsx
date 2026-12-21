@@ -9,7 +9,8 @@ import {
   ArrowUpRight01Icon,
   Cancel01Icon,
   Clock01Icon,
-  Coffee02Icon,
+  Coffee01Icon,
+  GithubIcon,
   Home01Icon,
   Search01Icon,
   StarIcon,
@@ -78,13 +79,29 @@ function Header({ section }: { section: Section }) {
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <Button asChild variant="ghost" size="icon">
+            <a
+              href="https://github.com/brasillero-lab/printbench"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Ver o printbench no GitHub"
+            >
+              <Icon icon={GithubIcon} className="size-5" aria-hidden="true" />
+              <span className="sr-only">Repositório do printbench no GitHub (abre em nova aba)</span>
+            </a>
+          </Button>
           <Button
             asChild
-            className="border-primary/40 bg-selection font-semibold text-selection-foreground hover:bg-primary hover:text-primary-foreground max-sm:px-2"
+            className="border-black/10 bg-[#ffdd00] font-semibold text-black hover:bg-[#ffc400] max-sm:px-2 max-[22.5rem]:w-control"
           >
-            <a href="https://buymeacoffee.com/brasillero" target="_blank" rel="noopener noreferrer">
-              <Icon icon={Coffee02Icon} className="size-4.5" />
-              <span>
+            <a
+              href="https://buymeacoffee.com/brasillero"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Apoiar o projeto no Buy Me a Coffee"
+            >
+              <Icon icon={Coffee01Icon} className="size-4.5" strokeWidth={2} aria-hidden="true" />
+              <span className="max-[22.5rem]:sr-only">
                 Apoiar<span className="max-sm:sr-only"> o projeto</span>
                 <span className="sr-only"> no Buy Me a Coffee (abre em nova aba)</span>
               </span>
