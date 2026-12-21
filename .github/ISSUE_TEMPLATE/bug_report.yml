@@ -1,0 +1,115 @@
+name: Bug report
+description: Report broken geometry, bad exports, UI bugs, regressions, or crashes.
+title: "[Bug]: "
+labels:
+  - bug
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for broken geometry, export problems, crashes, regressions, or UI bugs.
+        Feature ideas and new tool requests belong in [Discussions](https://github.com/brasillero-lab/printbench/discussions/categories/ideas).
+        Search existing issues first and keep each report focused on one problem.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I included the parameters or steps needed to reproduce the problem.
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Tool or area
+      description: Which part of printbench is affected?
+      options:
+        - Gridfinity (caixas, bases, tampas, gaveteiro)
+        - Gridfinity · Porta-carregadores
+        - Braço de sofá
+        - openGrid
+        - Painel perfurado (SKÅDIS)
+        - Móveis
+        - Biblioteca, navegação ou Conjunto
+        - Exportação (3MF / STL / ZIP)
+        - Build, CI ou docs
+        - Outro / Não sei
+    validations:
+      required: true
+
+  - type: textarea
+    id: parameters
+    attributes:
+      label: Parameters, route, or saved set
+      description: Paste the route, parameter values that trigger the issue, or note if a JSON set is attached below.
+      placeholder: |
+        Route: /gridfinity/caixa/
+        Size: 2 × 3 × 6U, divisórias 2 × 2, rótulo frontal ativado
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide minimal steps to reproduce the issue.
+      placeholder: |
+        1. Open /gridfinity/caixa/
+        2. Enable ...
+        3. Click Exportar 3MF
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: The preview updates and the exported 3MF opens cleanly in the slicer with watertight geometry.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      placeholder: The slicer reports non-manifold edges on the bottom lip / the preview freezes.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How severe is this in practice?
+      options:
+        - Blocks export or printing completely
+        - Wrong dimensions, bad physical fit, or broken mesh
+        - Minor bug or occasional failure
+        - Visual or cosmetic issue
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, OS, and slicer
+      description: Browser version, OS, and slicer (if export or mesh-related).
+      placeholder: Chrome 135, Windows 11, OrcaSlicer 2.3
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors or logs
+      description: Paste only the relevant error output from browser DevTools or terminal.
+      render: shell
+
+  - type: upload
+    id: attachments
+    attributes:
+      label: Screenshots, exported 3MF/STL, or JSON set
+      description: Upload screenshots of the 3D preview or slicer, short recordings, exported files, or a saved Conjunto JSON.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.mov,.webm,.3mf,.stl,.json,.zip,.txt,.log"

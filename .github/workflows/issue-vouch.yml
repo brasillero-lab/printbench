@@ -1,0 +1,63 @@
+name: Issue Vouch
+
+on:
+  issues:
+    types: [opened, reopened]
+  push:
+    branches:
+      - main
+    paths:
+      - .github/VOUCHED.td
+      - .github/workflows/issue-vouch.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: issue-vouch-${{ github.event.issue.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label issues by author trust
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout trusted governance files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .github/scripts/pr-limits.cjs
+            .github/VOUCHED.td
+          sparse-checkout-cone-mode: false
+
+      - name: Sync vouch labels on issues
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          ENFORCE: ${{ vars.PR_LIMITS_ENFORCE == 'true' }}
+        with:
+          script: |
+            const { syncIssueVouch } = require("./.github/scripts/pr-limits.cjs");
+
+            const issues =
+              context.eventName === "issues"
+                ? [context.payload.issue]
+                : (
+                    await github.paginate(github.rest.issues.listForRepo, {
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      state: "open",
+                      per_page: 100,
+                    })
+                  ).filter((issue) => !issue.pull_request);
+
+            await syncIssueVouch({
+              github,
+              context,
+              core,
+              issues,
+              closeDenounced: context.eventName === "issues" && process.env.ENFORCE === "true",
+            });

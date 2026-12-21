@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useRef, useState } from "react"
+
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
+import { Spinner } from "@/components/ui/spinner"
+import { formatCount } from "@/shared/format"
+import type { EncodedFile, ExportProgress } from "@/shared/export"
+
+export type { EncodedFile, ExportProgress }
+
+/** ms. */
+export const EXPORT_PROGRESS_DELAY = 1000
+
+export interface ProgressView {
+  label: string
+  value: number | null
+}
+
+export function progressView(p: ExportProgress): ProgressView {
+  if (p.phase === "encode") return { label: "Gravando o arquivo…", value: null }
+  // The booleans run when the first part is meshed.
+  if (p.done === 0 || p.total <= 1) return { label: "Gerando peças…", value: null }
+  return { label: `Gerando peças: ${formatCount(p.done)} de ${formatCount(p.total)}`, value: (100 * p.done) / p.total }
+}
+
+export function download(data: BlobPart, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([data], { type }))
+  const a = document.createElement("a")
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export type ExportStart = (opts: { signal: AbortSignal; onProgress: (p: ExportProgress) => void }) => Promise<{ file: EncodedFile; warning?: string }>
+
+export type ExportOutcome<TFailure = never> =
+  | { ok: true; warning?: string }
+  | { ok: false; error: string; failure?: TFailure }
+  | { ok: false; aborted: true }
+
+export interface ExportRunnerOptions<TFailure = never> {
+  mapFailure?: (error: unknown) => TFailure
+}
+
+// A result that arrives after Cancelar or after leaving the page is dropped.
+export async function runExport<TFailure = never>(
+  start: ExportStart,
+  signal: AbortSignal,
+  onProgress: (p: ExportProgress) => void,
+  deliver: (file: EncodedFile) => void,
+  mapFailure?: (error: unknown) => TFailure
+): Promise<ExportOutcome<TFailure>> {
+  try {
+    const { file, warning } = await start({ signal, onProgress })
+    if (signal.aborted) return { ok: false, aborted: true }
+    deliver(file)
+    return warning ? { ok: true, warning } : { ok: true }
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return { ok: false, aborted: true }
+    const error = (e as Error).message
+    return mapFailure ? { ok: false, error, failure: mapFailure(e) } : { ok: false, error }
+  }
+}
+
+export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<TFailure>) {
+  const mapFailure = options?.mapFailure
+  const [exporting, setExporting] = useState(false)
+  const [progress, setProgress] = useState<ProgressView | null>(null)
+  const abort = useRef<AbortController | null>(null)
+
+  const run = useCallback(
+    async (start: ExportStart): Promise<ExportOutcome<TFailure>> => {
+      if (abort.current) return { ok: false, error: "Já há uma exportação em andamento." }
+      const controller = new AbortController()
+      abort.current = controller
+      setExporting(true)
+      let latest: ProgressView = { label: "Gerando peças…", value: null }
+      let visible = false
+      const timer = setTimeout(() => {
+        visible = true
+        setProgress(latest)
+      }, EXPORT_PROGRESS_DELAY)
+      try {
+        return await runExport(
+          start,
+          controller.signal,
+          (p) => {
+            latest = progressView(p)
+            if (visible) setProgress(latest)
+          },
+          (file) => {
+            download(file.data as BlobPart, file.filename, file.mime)
+            toast.success("Arquivo gerado", { description: file.filename })
+          },
+          mapFailure
+        )
+      } finally {
+        clearTimeout(timer)
+        abort.current = null
+        setProgress(null)
+        setExporting(false)
+      }
+    },
+    [mapFailure]
+  )
+
+  const cancel = useCallback(() => {
+    if (!abort.current || abort.current.signal.aborted) return
+    abort.current.abort()
+    toast("Exportação cancelada")
+  }, [])
+  // Leaving the page cancels: nobody would get the download, and the shared export worker would be stopped by the next Cancelar.
+  useEffect(() => () => abort.current?.abort(), [])
+  return { exporting, progress, run, cancel }
+}
+
+export function ExportProgressRow({ progress, onCancel }: { progress: ProgressView; onCancel: () => void }) {
+  return (
+    <div className="flex flex-col gap-1.5" role="status">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Spinner aria-hidden="true" className="size-3" />
+        <span className="flex-1 tabular-nums">{progress.label}</span>
+        <Button variant="ghost" size="xs" onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
+      {progress.value !== null && <Progress value={progress.value} />}
+    </div>
+  )
+}

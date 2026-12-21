@@ -1,0 +1,15 @@
+node_modules/
+*.local
+.DS_Store
+*.stl
+*.3mf
+references/
+coverage/
+*.log
+*.tsbuildinfo
+bench-results/
+.next/
+out/
+out-*/
+next-env.d.ts
+.env*.local

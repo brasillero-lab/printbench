@@ -1,0 +1,32 @@
+# Porta-carregadores: agent guide
+
+The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for storing unplugged chargers. Preserve the seating of the feet and the closed floor under every pin. Read the root [AGENTS.md](../../../../AGENTS.md) first.
+
+## Parts
+
+- Porta-carregadores (`chargers`) is the only printable part. Carregadores shows illustrative chargers in the preview.
+
+## Sources of truth
+
+- `core/grid.ts` defines defaults, limits, cell addresses and bed orientation. Each axis accepts 1 to 10 cells. Cells start at 45° and rotate in 45° steps. Drafts store quarter turns, with 0.5 for 45°. A1 is back left, columns run along +X and rows along −Y. Coordinates are in mm, centred on the grid with Z up and the feet at Z = 0.
+- `../core/spec.ts` defines the pitch and height units. `core/plugs.ts` holds the nominal plug profiles, seating depths, entry chamfers and example geometry. Clearance applies per side to pins, blades and the face recess, which also adds half the face tolerance.
+- `ui/App.tsx` owns the tab draft. `core/draft.ts` retains invalid sizes without resizing the grid. Selection, charger visibility and lift stay out of the saved grid. Keep grid settings and totals in `ui/Controls.tsx`. Plug and rotation edits belong to the selection in `ui/CellEditor.tsx`, anchored by `ui/Cells.tsx`.
+- In `ui/selection.ts`, clicking replaces the selection, Ctrl or Command toggles a cell and Shift selects the rectangle from the anchor. Resizing ends the selection.
+
+## Construction
+
+- `core/holder.ts` uses the solid bin without a lip. Keep one foot per cell and a continuous top. Cut each rotated profile about its cell centre. A blank cell stays solid.
+- Preview and export share the holder construction in `worker/build.ts`. Use Manifold for the sample plugs too. Labels, picking targets and selection outlines belong to the viewport.
+
+## Validation and export
+
+- Reject malformed grids and out-of-range active clearances. A blank grid retains its inactive clearance. Warn on bed overflow and turn the holder 90° when needed to fit.
+- Certify one flat, closed object with `exportMesh` for both 3MF and STL. The block is for storage only. Physical fit is still in beta.
+
+## Tests
+
+- `core/holder.test.ts` checks literal sections through feet, pin holes and recesses, topology, plug and baseplate collisions, address preservation and exported contents. At minimum clearance, every profile must take the largest plug its drawing allows.
+
+## Performance
+
+- `../bench/chargers.bench.ts` measures mixed 6 × 6 and 10 × 10 grids and sets the budgets. After building, run `TMPDIR=/var/tmp node scripts/smoke-nav.mjs --no-build --chargers`. Set `CHARGER_BENCH=1` to measure edits and the 3MF download with examples visible.

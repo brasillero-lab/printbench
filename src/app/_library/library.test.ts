@@ -1,0 +1,69 @@
+import { existsSync } from "node:fs"
+import { join } from "node:path"
+import { expect, test } from "vitest"
+import { forwardOf, pathOf, pieces, search, sections, systemName } from "./library"
+
+test("every generator has a unique path and a local preview", () => {
+  const routes = [...sections.map(pathOf), ...pieces.map(pathOf)]
+  expect(new Set(routes).size).toBe(24)
+  expect(routes).toContain("/moveis/puxador-de-alca/")
+  expect(routes).toContain("/")
+  expect(routes).not.toContain("/gridfinity/porta-pilhas/")
+  expect(routes).toContain("/gridfinity/porta-carregadores/")
+  expect(routes).toContain("/painel/prateleira/")
+  expect(routes).toContain("/opengrid/teste-de-encaixe/")
+  expect(routes).toContain("/favoritos/")
+  expect(new Set(pieces.map((p) => p.id)).size).toBe(16)
+  for (const p of pieces) {
+    expect(existsSync(join("public", p.image)), p.label).toBe(true)
+    expect(p.description).toBeTruthy()
+  }
+})
+
+test("panel links use the descriptive label while saved IDs still resolve", () => {
+  expect(systemName("skadis")).toBe("Painel perfurado")
+  expect(pathOf("skadis")).toBe("/painel/")
+  const panel = pieces.filter((piece) => piece.tool === "skadis")
+  expect(panel.map((p) => p.id)).toEqual(["hook", "cup", "shelf", "test"])
+  for (const piece of panel) expect(pathOf(piece)).toMatch(/^\/painel\//)
+})
+
+test("Gridfinity separates basic parts from configurable objects", () => {
+  const gridfinity = pieces.filter((piece) => piece.tool === "gridfinity")
+  const ids = (group: string) => gridfinity.filter((piece) => piece.group === group).map((piece) => piece.id)
+  expect(ids("Essenciais")).toEqual(["bin", "baseplate", "lid", "drawers"])
+  expect(ids("Modelos configuráveis")).toEqual(["chargers"])
+})
+
+test("search by object, task or system goes directly to matching generators", () => {
+  const match = (value: string) => search(pieces, value).map((p) => p.id)
+  expect(match("tomada 20A")).toEqual(["chargers"])
+  expect(match("fonte celular")).toEqual(["chargers"])
+  expect(match("móveis abrir gaveta")).toEqual(["pull"])
+  expect(match("painel perfurado gancho")).toEqual(["hook"])
+  expect(match("skadis gancho")).toEqual(["hook"])
+  expect(match("montar painel snap")).toContain("snap")
+  expect(match("sem resultado")).toEqual([])
+})
+
+test("saved links from the old pages forward to the canonical address", () => {
+  expect(forwardOf("/gridfinity/", "")).toBeNull()
+  expect(forwardOf("/gridfinity/", "?part=lid")).toBe("/gridfinity/tampa/")
+  expect(forwardOf("/sofa/", "?part=chain")).toBe("/sofa/aba-articulada/")
+  expect(forwardOf("/opengrid/", "?part=kit")).toBe("/opengrid/teste-de-encaixe/")
+  expect(forwardOf("/skadis/", "?part=shelf")).toBe("/painel/prateleira/")
+  expect(forwardOf("/skadis/", "")).toBe("/painel/")
+  expect(forwardOf("/gridfinity/", "?part=batteries")).toBe("/gridfinity/")
+  expect(forwardOf("/gridfinity/", "?part=desconhecida")).toBe("/gridfinity/")
+  expect(forwardOf("/v1/", "")).toBe("/")
+  expect(forwardOf("/v1/painel/corpo-de-prova/", "")).toBe("/painel/corpo-de-prova/")
+  for (const slug of ["porta-pilhas", "porta-cartoes", "porta-bits", "porta-pendrives"]) {
+    expect(forwardOf(`/gridfinity/${slug}`, "")).toBe("/gridfinity/")
+    expect(forwardOf(`/v1/gridfinity/${slug}`, "")).toBe("/gridfinity/")
+    expect(forwardOf(`/gridfinity/${slug}/`, "")).toBe("/gridfinity/")
+    expect(forwardOf(`/v1/gridfinity/${slug}/`, "")).toBe("/gridfinity/")
+  }
+  expect(forwardOf("/editores/", "")).toBe("/gridfinity/base/")
+  expect(forwardOf("/editores", "?editor=3")).toBe("/gridfinity/base/")
+  expect(forwardOf("/editoresx/", "")).toBeNull()
+})

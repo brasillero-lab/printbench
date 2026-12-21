@@ -1,0 +1,26 @@
+name: Deep tests
+
+# Run the broad geometry sweeps tagged deep nightly and on demand. The PR gate
+# runs representative cases. See "Gate tests and deep tests" in docs/performance.md.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deep-tests
+  cancel-in-progress: true
+
+jobs:
+  deep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:deep

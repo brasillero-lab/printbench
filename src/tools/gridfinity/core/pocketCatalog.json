@@ -1,0 +1,915 @@
+{
+ "format": "printbench-catalogo-de-itens",
+ "version": 1,
+ "units": "mm",
+ "note": "Medidas máximas do item segundo a fonte (sem folga). Pose em pé: o bolsão tem a seção do item e 1/4 da altura de fundo; deitado: a maior face para baixo, fundo igual à espessura (cilindro: metade do Ø).",
+ "items": [
+  {
+   "id": "battery-aa",
+   "group": "Pilhas e baterias",
+   "name": "AA (LR6)",
+   "form": "cylinder",
+   "d": 14.5,
+   "h": 50.5,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 LR6; Energizer E91, folha de dados (Ø 13,50–14,50; altura 49,50–50,50)",
+    "url": "https://www.farnell.com/datasheets/2006029.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "battery-aaa",
+   "group": "Pilhas e baterias",
+   "name": "AAA (LR03)",
+   "form": "cylinder",
+   "d": 10.5,
+   "h": 44.5,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 LR03; Energizer MAX E92, folha de dados E92NA0323 (Ø 9,50–10,50; altura 43,30–44,50)",
+    "url": "https://energizer.com/wp-content/uploads/2025/01/ENR-max-aaa.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "battery-c",
+   "group": "Pilhas e baterias",
+   "name": "C (LR14)",
+   "form": "cylinder",
+   "d": 26.2,
+   "h": 50.0,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 LR14; Energizer E93, folha de dados (cópia Farnell; Ø 24,90–26,20; altura 48,50–50,00)",
+    "url": "https://www.farnell.com/datasheets/89129.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "battery-d",
+   "group": "Pilhas e baterias",
+   "name": "D (LR20)",
+   "form": "cylinder",
+   "d": 34.2,
+   "h": 61.5,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 LR20; Energizer E95 (LR20), folha de dados Energizer Professional (Ø 32,30–34,20; altura 59,50–61,50)",
+    "url": "https://energizerprofessional.eu/wp-content/uploads/2021/10/Power-D.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "battery-9v",
+   "group": "Pilhas e baterias",
+   "name": "9 V (6LR61)",
+   "form": "box",
+   "x": 26.5,
+   "y": 17.5,
+   "h": 48.5,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 6LR61; Energizer 522, folha de dados (24,50–26,50 × 15,50–17,50 × 46,50–48,50)",
+    "url": "https://data.energizer.com/pdfs/522.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "cell-18650",
+   "group": "Pilhas e baterias",
+   "name": "18650 (Li-ion)",
+   "form": "cylinder",
+   "d": 18.55,
+   "h": 65.25,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "Samsung SDI INR18650-35E, especificação v1.1 (Ø máx. 18,55; altura máx. 65,25)",
+    "url": "https://www.orbtronic.com/content/samsung-35e-datasheet-inr18650-35e.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "cell-21700",
+   "group": "Pilhas e baterias",
+   "name": "21700 (Li-ion)",
+   "form": "cylinder",
+   "d": 21.25,
+   "h": 70.8,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "Samsung SDI INR21700-50E, especificação V1.0 2018-07-11 (Ø máx. 21,25; altura máx. 70,80, com a capa)",
+    "url": "https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/INR21700_2D00_50E-Cell-Specification_5F00_V1.0_5F00_180711.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "coin-cr1220",
+   "group": "Baterias de moeda",
+   "name": "CR1220",
+   "form": "cylinder",
+   "d": 12.5,
+   "h": 2.0,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 CR1220; Renata, catálogo Lithium Coin Cells (CR1220 MFR: 12,5 × 2,0)",
+    "url": "https://alcom.be/uploads/renata.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "coin-cr2016",
+   "group": "Baterias de moeda",
+   "name": "CR2016",
+   "form": "cylinder",
+   "d": 20.0,
+   "h": 1.6,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 CR2016; Renata, catálogo Lithium Coin Cells (CR2016 MFR: 20,0 × 1,6)",
+    "url": "https://alcom.be/uploads/renata.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "coin-cr2032",
+   "group": "Baterias de moeda",
+   "name": "CR2032",
+   "form": "cylinder",
+   "d": 20.0,
+   "h": 3.2,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 CR2032; Energizer CR2032, folha de dados EBC-4120M (Ø 19,70–20,00; altura 2,90–3,20)",
+    "url": "https://ch00ftech.com/wp-content/uploads/2012/11/cr2032.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "coin-cr2025",
+   "group": "Baterias de moeda",
+   "name": "CR2025",
+   "form": "cylinder",
+   "d": 20.0,
+   "h": 2.5,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 CR2025; Renata, catálogo Lithium Coin Cells (CR2025 MFR: 20,0 × 2,5)",
+    "url": "https://alcom.be/uploads/renata.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "coin-cr2450",
+   "group": "Baterias de moeda",
+   "name": "CR2450",
+   "form": "cylinder",
+   "d": 24.5,
+   "h": 5.0,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "IEC 60086-2 CR2450; Renata, catálogo Lithium Coin Cells (CR2450 MFR: 24,5 × 5,0)",
+    "url": "https://alcom.be/uploads/renata.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "card-sd",
+   "group": "Cartões",
+   "name": "SD / SDHC / SDXC",
+   "form": "box",
+   "x": 24.0,
+   "y": 2.1,
+   "h": 32.0,
+   "pose": "flat",
+   "poses": [
+    "flat",
+    "upright"
+   ],
+   "source": {
+    "ref": "SD Association (formato SD); Kingston Industrial microSD, folha de dados: adaptador SD 24 × 32 × 2,1 (nominal, sem tolerância publicada)",
+    "url": "https://www.mouser.com/datasheet/2/1389/sdcit2_us-2950851.pdf",
+    "kind": "datasheet",
+    "note": "valor nominal; a folga do bolsão cobre a tolerância"
+   }
+  },
+  {
+   "id": "card-microsd",
+   "group": "Cartões",
+   "name": "microSD",
+   "form": "box",
+   "x": 11.1,
+   "y": 1.1,
+   "h": 15.1,
+   "pose": "flat",
+   "poses": [
+    "flat",
+    "upright"
+   ],
+   "source": {
+    "ref": "SD Association (dimensões e tolerâncias segundo a especificação SD, citada pelo fabricante); Swissbit S-46u, folha de dados: 15,0 ± 0,1 × 11,0 ± 0,1 × 1,0 ± 0,1 (máximos aqui)",
+    "url": "https://www.farnell.com/datasheets/2372563.pdf",
+    "kind": "datasheet"
+   }
+  },
+  {
+   "id": "card-sim-2ff",
+   "group": "Cartões",
+   "name": "Mini-SIM (2FF)",
+   "form": "box",
+   "x": 15.1,
+   "y": 0.84,
+   "h": 25.1,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "ETSI TS 102 221 V18.4.0, figura 4.1 (Plug-in UICC): 25 ± 0,1 × 15 ± 0,1 (máximos aqui); espessura do ID-1, ISO/IEC 7810:2019 figura 1: máx. 0,84",
+    "url": "https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/18.04.00_60/ts_102221v180400p.pdf",
+    "kind": "standard"
+   }
+  },
+  {
+   "id": "card-sim-3ff",
+   "group": "Cartões",
+   "name": "Micro-SIM (3FF)",
+   "form": "box",
+   "x": 12.1,
+   "y": 0.84,
+   "h": 15.1,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "ETSI TS 102 221 V18.4.0, figura 4.2 (Mini-UICC): 15 ± 0,1 × 12 ± 0,1 (máximos aqui); espessura do ID-1, ISO/IEC 7810:2019 figura 1: máx. 0,84",
+    "url": "https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/18.04.00_60/ts_102221v180400p.pdf",
+    "kind": "standard"
+   }
+  },
+  {
+   "id": "card-sim-4ff",
+   "group": "Cartões",
+   "name": "Nano-SIM (4FF)",
+   "form": "box",
+   "x": 8.9,
+   "y": 0.7,
+   "h": 12.4,
+   "pose": "flat",
+   "poses": [
+    "flat"
+   ],
+   "source": {
+    "ref": "ETSI TS 102 221 V18.4.0, 4FF: 12,3 ± 0,1 × 8,8 ± 0,1, espessura 0,67 +0,03/−0,07 (máximos aqui)",
+    "url": "https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/18.04.00_60/ts_102221v180400p.pdf",
+    "kind": "standard"
+   }
+  },
+  {
+   "id": "card-id1",
+   "group": "Cartões",
+   "name": "Cartão ID-1 (crédito, novo)",
+   "form": "box",
+   "x": 54.03,
+   "y": 0.84,
+   "h": 85.72,
+   "pose": "flat",
+   "poses": [
+    "flat",
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO/IEC 7810:2019, figura 1, cartão não usado: 85,47–85,72 × 53,92–54,03 × 0,68–0,84 (máximos aqui)",
+    "url": "https://cdn.standards.iteh.ai/samples/70483/16f04de1cda3494f9e12567b7d1aa541/ISO-IEC-7810-2019.pdf",
+    "kind": "standard"
+   }
+  },
+  {
+   "id": "card-id1-personalized",
+   "group": "Cartões",
+   "name": "Cartão ID-1 personalizado (embossado)",
+   "form": "box",
+   "x": 54.18,
+   "y": 0.84,
+   "h": 85.9,
+   "pose": "flat",
+   "poses": [
+    "flat",
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO/IEC 7810:2019, figura 1, cartão personalizado ou devolvido: 85,37–85,90 × 53,82–54,18 × 0,68–0,84 (máximos aqui)",
+    "url": "https://cdn.standards.iteh.ai/samples/70483/16f04de1cda3494f9e12567b7d1aa541/ISO-IEC-7810-2019.pdf",
+    "kind": "standard",
+    "note": "a espessura exclui áreas em relevo (5.2): com relevo do embossado, aprofunde o bolsão"
+   }
+  },
+  {
+   "id": "usb-a-plug",
+   "group": "USB",
+   "name": "Plugue USB-A (pendrive)",
+   "form": "box",
+   "x": 12.1,
+   "y": 4.6,
+   "h": 12.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "uprightDepth": 12.0,
+   "source": {
+    "ref": "USB 2.0 Specification, figura 6-9 (plugue Standard-A): 12,10 × 4,60 no máximo; comprimento de inserção mín. 11,75",
+    "url": "https://www.usb.org/document-library/usb-20-specification",
+    "kind": "standard",
+    "note": "o fundo de 12 é uma escolha (predefinição) para o plugue entrar inteiro, não uma medida da norma; o corpo do pendrive varia"
+   }
+  },
+  {
+   "id": "usb-c-plug",
+   "group": "USB",
+   "name": "Plugue USB-C (pendrive)",
+   "form": "box",
+   "x": 8.28,
+   "y": 2.43,
+   "h": 6.75,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "uprightDepth": 6.75,
+   "source": {
+    "ref": "USB Type-C Cable and Connector Specification, documento de conformidade USB-IF Rev 2.1b: plugue 8,25 ± 0,03 × 2,40 ± 0,03, comprimento 6,65 ± 0,10 (máximos aqui)",
+    "url": "https://www.usb.org/sites/default/files/USB%20Type-C_Compliance%20Document_Rev_2_1b_June_2021.pdf",
+    "kind": "standard",
+    "note": "só o plugue entra no bolsão"
+   }
+  },
+  {
+   "id": "bit-hex-c63",
+   "group": "Bits",
+   "name": "Bit 1/4\" sextavado, 25 mm (ISO 1173 C6.3)",
+   "form": "hex",
+   "af": 6.35,
+   "h": 25.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 1173:2001, tabela 3 (forma C 6,3): s1 6,29–6,35, e1 máx. 7,18; comprimento total 25 do Wera 851/1 TZ PH 2 × 25 mm (05056510001)",
+    "url": "https://cdn.standards.iteh.ai/samples/23588/ab32510c11f74bfbb198fcd63d2b9a04/ISO-1173-2001.pdf",
+    "kind": "standard",
+    "note": "SKU do comprimento: https://hausoftools.com/products/wera-05056510001-851-1-tz-bits"
+   }
+  },
+  {
+   "id": "bit-hex-e63",
+   "group": "Bits",
+   "name": "Bit 1/4\" sextavado, 50 mm (ISO 1173 E6.3)",
+   "form": "hex",
+   "af": 6.35,
+   "h": 50.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 1173:2001, tabela 5 (forma E 6,3): s1 6,29–6,35, e1 máx. 7,18; comprimento total 50 do Wera 851/4 TZ PH 2 × 50 mm (05059810001)",
+    "url": "https://cdn.standards.iteh.ai/samples/23588/ab32510c11f74bfbb198fcd63d2b9a04/ISO-1173-2001.pdf",
+    "kind": "standard",
+    "note": "SKU do comprimento: https://www.klium.com/en/wera-851-4-tz-ph-bit-phillips-ph-2-x-50-mm-05059810001-72071"
+   }
+  },
+  {
+   "id": "socket-6.3-4",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 4 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 12.5,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 4, d1 máx. 6,9, d2 máx. 12,5, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-5",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 5 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 12.5,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 5, d1 máx. 8,2, d2 máx. 12,5, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-5_5",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 5,5 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 12.5,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 5,5, d1 máx. 8,8, d2 máx. 12,5, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-7",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 7 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 12.5,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 7, d1 máx. 11, d2 máx. 12,5, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-8",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 8 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 12.5,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 8, d1 máx. 12,2, d2 máx. 12,5, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-10",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 10 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 14.7,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 10, d1 máx. 14,7, d2 máx. 14,7, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-11",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 11 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 16,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 11, d1 máx. 16, d2 máx. 16, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-6.3-13",
+   "group": "Soquetes 1/4\" (ISO, métricos)",
+   "name": "Soquete 13 mm, encaixe 1/4\"",
+   "form": "cylinder",
+   "d": 18.5,
+   "h": 26.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 1 (encaixe 6,3): s = 13, d1 máx. 18,5, d2 máx. 18,5, l máx. 26 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-7",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 7 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 20,
+   "h": 32.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 7, d1 máx. 11, d2 máx. 20, l máx. 32 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-8",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 8 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 20,
+   "h": 32.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 8, d1 máx. 12,2, d2 máx. 20, l máx. 32 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-10",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 10 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 20,
+   "h": 32.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 10, d1 máx. 14,7, d2 máx. 20, l máx. 32 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-11",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 11 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 20,
+   "h": 32.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 11, d1 máx. 16, d2 máx. 20, l máx. 32 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-13",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 13 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 20,
+   "h": 32.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 13, d1 máx. 18,5, d2 máx. 20, l máx. 32 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-15",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 15 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 24,
+   "h": 32.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 15, d1 máx. 21, d2 máx. 24, l máx. 32 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-16",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 16 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 24,
+   "h": 35.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 16, d1 máx. 22,2, d2 máx. 24, l máx. 35 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-18",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 18 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 24.7,
+   "h": 35.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 18, d1 máx. 24,7, d2 máx. 24,7, l máx. 35 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-21",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 21 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 28.8,
+   "h": 38.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 21, d1 máx. 28,5, d2 máx. 28,8, l máx. 38 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-10-24",
+   "group": "Soquetes 3/8\" (ISO, métricos)",
+   "name": "Soquete 24 mm, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 32.5,
+   "h": 38.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "ISO 2725-1:2007, Tabela 2 (encaixe 10): s = 24, d1 máx. 32,5, d2 máx. 32,5, l máx. 38 (tipo A)",
+    "url": "https://cdn.standards.iteh.ai/samples/37554/7026c840295245119e0106fba0e684cd/ISO-2725-1-2007.pdf",
+    "kind": "standard",
+    "note": "Ø do bolsão = o maior de d1 e d2"
+   }
+  },
+  {
+   "id": "socket-in-516",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 5/16\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 16.79,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80364, página do produto: Ø do encaixe 0.661 in, Ø da boca 0.461 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80364-38-drive-6-point-deep-sae-socket-516",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "socket-in-38",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 3/8\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 16.79,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80365, página do produto: Ø do encaixe 0.661 in, Ø da boca 0.543 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80365-38-drive-6-point-deep-sae-socket-38",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "socket-in-716",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 7/16\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 16.79,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80366, página do produto: Ø do encaixe 0.661 in, Ø da boca 0.63 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80366-38-drive-6-point-deep-sae-socket-716",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "socket-in-12",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 1/2\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 18.29,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80367, página do produto: Ø do encaixe 0.72 in, Ø da boca 0.685 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80367-38-drive-6-point-deep-sae-socket-12",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "socket-in-916",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 9/16\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 19.81,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80368, página do produto: Ø do encaixe 0.78 in, Ø da boca 0.78 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80368-38-drive-6-point-deep-sae-socket-916",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "socket-in-58",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 5/8\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 22.0,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80369, página do produto: Ø do encaixe 0.866 in, Ø da boca 0.866 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80369-38-drive-6-point-deep-sae-socket-58",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "socket-in-34",
+   "group": "Soquetes 3/8\" (polegadas, longos)",
+   "name": "Soquete 3/4\" longo, encaixe 3/8\"",
+   "form": "cylinder",
+   "d": 25.81,
+   "h": 63.5,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "GEARWRENCH 80371, página do produto: Ø do encaixe 1.016 in, Ø da boca 1.016 in, comprimento 2,5 in (ASME B107.110 é paga; série de um fabricante)",
+    "url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80371-38-drive-6-point-deep-sae-socket-34",
+    "kind": "datasheet",
+    "note": "medida de um fabricante, não o máximo da norma"
+   }
+  },
+  {
+   "id": "glue-pritt-22",
+   "group": "Bastões e marcadores",
+   "name": "Cola bastão Pritt 22 g",
+   "form": "cylinder",
+   "d": 25.0,
+   "h": 95.0,
+   "pose": "upright",
+   "poses": [
+    "upright"
+   ],
+   "source": {
+    "ref": "Medida de loja (fotos com cotas): Ø 25 × 95",
+    "url": "https://www.alotmall.com/products/pritt-original-glue-stick-1-3-pcs-pack",
+    "kind": "retailer",
+    "note": "sem folha de dados do fabricante; confira com um paquímetro"
+   }
+  },
+  {
+   "id": "marker-sharpie-fine",
+   "group": "Bastões e marcadores",
+   "name": "Marcador Sharpie Fine Point",
+   "form": "cylinder",
+   "d": 13.1,
+   "h": 137.0,
+   "pose": "upright",
+   "poses": [
+    "upright",
+    "flat"
+   ],
+   "source": {
+    "ref": "JetPens, medida própria: Ø máx. 13,1 (tampa), comprimento com tampa 137",
+    "url": "https://www.jetpens.com/Sharpie-Permanent-Marker-Fine-Point-Black/pd/14563",
+    "kind": "retailer",
+    "note": "a Sharpie não publica medidas"
+   }
+  }
+ ]
+}

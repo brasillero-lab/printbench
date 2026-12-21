@@ -1,0 +1,167 @@
+name: PR Size
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+# Run-level concurrency guarantees a newer push always supersedes an older run.
+concurrency:
+  group: pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label PR size
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    steps:
+      # Fetches PR commits only as passive git objects; never installs or runs PR code.
+      - name: Checkout base repository metadata
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github/MAINTAINERS.td
+          sparse-checkout-cone-mode: false
+
+      - name: Sync PR size label
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const { execFileSync } = require("node:child_process");
+
+            const issueNumber = context.payload.pull_request.number;
+            const baseSha = context.payload.pull_request.base.sha;
+            const headSha = context.payload.pull_request.head.sha;
+            const headTrackingRef = `refs/remotes/pr-size/${issueNumber}`;
+            const managedLabelNames = new Set([
+              "size:XS",
+              "size:S",
+              "size:M",
+              "size:L",
+              "size:XL",
+              "size:XXL",
+            ]);
+            // Exclude tests, benchmarks, smoke scripts, lockfiles, and generated license notices
+            // from the primary size count (test/generated-only PRs fall back to total lines).
+            const excludePathspecs = [
+              ":(glob,exclude)**/*.test.*",
+              ":(glob,exclude)**/*.spec.*",
+              ":(glob,exclude)**/*.bench.*",
+              ":(glob,exclude)**/bench/**",
+              ":(glob,exclude)scripts/smoke-*.mjs",
+              ":(glob,exclude)scripts/bench-*.mjs",
+              ":(glob,exclude)pnpm-lock.yaml",
+              ":(glob,exclude)THIRD_PARTY_LICENSES.md",
+            ];
+
+            const sumNumstat = (text) =>
+              text
+                .split("\n")
+                .filter(Boolean)
+                .reduce((total, line) => {
+                  const [insertionsRaw = "0", deletionsRaw = "0"] = line.split("\t");
+                  const additions =
+                    insertionsRaw === "-" ? 0 : Number.parseInt(insertionsRaw, 10) || 0;
+                  const deletions =
+                    deletionsRaw === "-" ? 0 : Number.parseInt(deletionsRaw, 10) || 0;
+                  return total + additions + deletions;
+                }, 0);
+
+            const resolveSizeLabel = (lines) => {
+              if (lines < 10) return "size:XS";
+              if (lines < 30) return "size:S";
+              if (lines < 100) return "size:M";
+              if (lines < 500) return "size:L";
+              if (lines < 1000) return "size:XL";
+              return "size:XXL";
+            };
+
+            try {
+              execFileSync("git", ["cat-file", "-e", `${baseSha}^{commit}`], { stdio: "ignore" });
+            } catch {
+              execFileSync("git", ["fetch", "--no-tags", "--filter=blob:none", "origin", baseSha], {
+                stdio: "inherit",
+              });
+            }
+
+            execFileSync(
+              "git",
+              [
+                "fetch",
+                "--no-tags",
+                "--filter=blob:none",
+                "origin",
+                `+refs/pull/${issueNumber}/head:${headTrackingRef}`,
+              ],
+              { stdio: "inherit" },
+            );
+
+            const resolvedHeadSha = execFileSync("git", ["rev-parse", headTrackingRef], {
+              encoding: "utf8",
+            }).trim();
+
+            if (resolvedHeadSha !== headSha) {
+              core.warning(
+                `Fetched head SHA ${resolvedHeadSha} differs from pull request head SHA ${headSha}; using fetched ref.`,
+              );
+            }
+
+            const diffArgs = [
+              "diff",
+              "--numstat",
+              "--ignore-all-space",
+              "--ignore-blank-lines",
+              `${baseSha}...${resolvedHeadSha}`,
+            ];
+
+            const totalChangedLines = sumNumstat(
+              execFileSync("git", diffArgs, { encoding: "utf8" }),
+            );
+            const primaryChangedLines = sumNumstat(
+              execFileSync("git", [...diffArgs, "--", ".", ...excludePathspecs], {
+                encoding: "utf8",
+              }),
+            );
+            const effectiveLines =
+              primaryChangedLines === 0 ? totalChangedLines : primaryChangedLines;
+            const nextLabelName = resolveSizeLabel(effectiveLines);
+
+            const { data: currentLabels } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              per_page: 100,
+            });
+
+            for (const label of currentLabels) {
+              if (!managedLabelNames.has(label.name) || label.name === nextLabelName) continue;
+              try {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                  name: label.name,
+                });
+              } catch (removeError) {
+                if (removeError.status !== 404) throw removeError;
+              }
+            }
+
+            if (!currentLabels.some((label) => label.name === nextLabelName)) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                labels: [nextLabelName],
+              });
+            }
+
+            core.info(
+              `PR #${issueNumber}: ${primaryChangedLines} primary lines, ${totalChangedLines} total lines -> ${nextLabelName}`,
+            );

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Feature request or new 3D tool idea
+    url: https://github.com/brasillero-lab/printbench/discussions/categories/ideas
+    about: Propose a new part generator, feature, or improvement in Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/brasillero-lab/printbench/security/advisories/new
+    about: Privately disclose a security issue without opening a public report.

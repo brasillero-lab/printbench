@@ -1,0 +1,82 @@
+name: PR Limits
+
+# Enforces the deterministic PR rules in CONTRIBUTING.md:
+# - bans denounced accounts listed in .github/VOUCHED.td;
+# - at most 3 open PRs per unvouched contributor;
+# - 7-day idle conflict window (needs-rebase);
+# - 72-hour close window after a triage notice (triage:closing).
+#
+# Runs in dry-run mode until repository variable PR_LIMITS_ENFORCE is set to "true".
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log what the sweep would do without labeling, commenting, or closing.
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  open-limit:
+    name: Open PR limit and ban check
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Never check out or run PR code in a pull_request_target workflow.
+      - name: Checkout trusted governance files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .github/scripts/pr-limits.cjs
+            .github/MAINTAINERS.td
+            .github/VOUCHED.td
+          sparse-checkout-cone-mode: false
+
+      - name: Enforce open PR limit and bans
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          DRY_RUN: ${{ vars.PR_LIMITS_ENFORCE != 'true' }}
+        with:
+          script: |
+            const limits = require("./.github/scripts/pr-limits.cjs");
+            await limits.enforceOpenLimit({ github, context, core, dryRun: process.env.DRY_RUN === "true" });
+
+  sweep:
+    name: Conflict and triage-notice windows
+    if: github.event_name != 'pull_request_target'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: pr-limits-sweep
+      cancel-in-progress: false
+    steps:
+      - name: Checkout trusted governance files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .github/scripts/pr-limits.cjs
+            .github/MAINTAINERS.td
+            .github/VOUCHED.td
+          sparse-checkout-cone-mode: false
+
+      - name: Request rebases and close unanswered PRs
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          DRY_RUN: ${{ vars.PR_LIMITS_ENFORCE != 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        with:
+          script: |
+            const limits = require("./.github/scripts/pr-limits.cjs");
+            await limits.sweep({ github, context, core, dryRun: process.env.DRY_RUN === "true" });

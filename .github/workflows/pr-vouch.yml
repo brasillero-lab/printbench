@@ -1,0 +1,76 @@
+name: PR Vouch
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  issue_comment:
+    types: [created]
+  push:
+    branches:
+      - main
+    paths:
+      - .github/VOUCHED.td
+      - .github/MAINTAINERS.td
+      - .github/workflows/pr-vouch.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: >-
+    ${{ (github.event_name == 'pull_request_target' ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '/recheck-vouch')))
+      && format('pr-vouch-{0}', github.event.pull_request.number || github.event.issue.number)
+      || format('pr-vouch-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label PR author trust
+    if: >-
+      github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request && contains(github.event.comment.body, '/recheck-vouch'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Never check out or execute PR code; read only trusted files from the default branch.
+      - name: Checkout trusted governance files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .github/scripts/pr-limits.cjs
+            .github/MAINTAINERS.td
+            .github/VOUCHED.td
+          sparse-checkout-cone-mode: false
+
+      - name: Sync vouch labels on PRs
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const { syncPrVouch } = require("./.github/scripts/pr-limits.cjs");
+
+            let targets = [];
+            if (context.eventName === "pull_request_target") {
+              const pr = context.payload.pull_request;
+              targets = [{ number: pr.number, user: pr.user.login, userType: pr.user.type }];
+            } else if (context.eventName === "issue_comment") {
+              const issue = context.payload.issue;
+              targets = [{ number: issue.number, user: issue.user.login, userType: issue.user.type }];
+            } else {
+              const pulls = await github.paginate(github.rest.pulls.list, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                per_page: 100,
+              });
+              targets = pulls.map((pull) => ({
+                number: pull.number,
+                user: pull.user.login,
+                userType: pull.user.type,
+              }));
+            }
+
+            await syncPrVouch({ github, context, core, targets });

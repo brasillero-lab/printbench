@@ -1,0 +1,52 @@
+import { useDiagnostics } from "./diagnosticsContext"
+import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+
+/** `zip`: the export menu offers one 3MF per bed for this part. */
+export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; onExportPlain: () => void; exporting: boolean }) {
+  const ui = useDiagnostics()
+  const a = ui.analysis
+  const ds = a ? a.diagnostics.filter((d) => d.rule === "project.bed") : []
+  if (!ds.length) return null
+  return (
+    <div
+      className="flex max-h-36 flex-col gap-1.5 overflow-y-auto rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning"
+      role="note"
+      aria-label="Encaixe na mesa"
+    >
+      {ds.map((d) => {
+        const repairs = (d.repairs ?? []).map((id) => a!.repairs.find((r) => r.id === id)).filter((r) => !!r)
+        return (
+          <div key={`${d.rule}#${d.instance}`} className="flex flex-col gap-1.5">
+            <span>
+              {formatMessage(d.message)}
+              {zip && " “Um 3MF por mesa” fica indisponível."}
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              {repairs.map((r, index) => (
+                <Button
+                  key={r.id}
+                  size="xs"
+                  variant={index === 0 ? "secondary" : "outline"}
+                  className={
+                    index === 0
+                      ? "border border-border/80 font-medium text-foreground shadow-2xs"
+                      : "bg-background text-foreground"
+                  }
+                  onClick={() => ui.applyRepair(r)}
+                >
+                  {formatMessage(r.label)}
+                </Button>
+              ))}
+              {zip && (
+                <Button size="xs" variant="outline" className="bg-background text-foreground" disabled={exporting} onClick={onExportPlain}>
+                  Exportar sem separar por mesa
+                </Button>
+              )}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

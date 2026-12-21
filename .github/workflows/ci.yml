@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm licenses:check
+      - run: pnpm test
+      - run: pnpm build
+
+  # Run benchmarks on a separate runner to avoid CPU contention with tests.
+  # Scale budgets using the speed probe around each case and allow a margin
+  # for runner noise. Measure a case again before failing it. See docs/performance.md.
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm bench
+        env:
+          BENCH_MARGIN: "1.3"
+          BENCH_OUT: bench-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results
+          path: bench-results.json
+          if-no-files-found: ignore
+
+  # Browser checks that only the built page catches, in the runner's headless Chrome (SwiftShader). See "Browser
+  # in CI" in docs/performance.md:
+  # - the label text (smoke-bin --tab-text-only): a render reading the fonts outside React goes stale under the
+  #   React Compiler, which vitest does not run;
+  # - the sofa editor (smoke-sofa): previews, the timing readout, late pieces during a drag, exports;
+  # - the openGrid editor (smoke-opengrid): preview, timing readout, a size edit, the bed refusal, 3MF export;
+  # - the SKÅDIS accessories (smoke-skadis): previews, the timing readout, the board patch, a refusal, exports;
+  # - the furniture pull (smoke-furniture): preview, timing readout, the screw dialog, the assembly view, a refusal, 3MF export;
+  # - the charger holder (smoke-nav --chargers) checks selection, plug layout, drafts and 3MF contents.
+  # - the library navigation (smoke-nav): systems, part breadcrumbs, search and Ctrl+K, favorites, recents, saved old links, Gridfinity drafts and the Conjunto across parts.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Find Chrome
+        run: |
+          echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+      - run: node scripts/smoke-bin.mjs --no-build --tab-text-only --shots smoke-shots
+      - run: node scripts/smoke-sofa.mjs --no-build
+      - run: node scripts/smoke-opengrid.mjs --no-build
+      - run: node scripts/smoke-skadis.mjs --no-build
+      - run: node scripts/smoke-furniture.mjs --no-build
+      - run: node scripts/smoke-nav.mjs --no-build
+      - run: node scripts/smoke-nav.mjs --no-build --chargers
+      - run: node scripts/smoke-sliders.mjs --no-build
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-shots
+          path: smoke-shots
+          if-no-files-found: ignore
