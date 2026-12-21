@@ -1,6 +1,6 @@
 # Documentation
 
-This directory has the shared architecture, product, and engineering guides for printbench™. Dimensions, invariants, and benchmarks for each tool are in `src/tools/<tool>/AGENTS.md`.
+This directory has the shared architecture, product, and engineering guides for printbench™. Each tool's `AGENTS.md` identifies its dimensions, construction invariants, tests, and benchmarks and points to their definitions.
 
 - [Glossary](glossary.md) lists English terms and Portuguese interface terms across all systems and editors.
 - [Principles](principles.md) states shared rules for product behavior, validation, saved data, export integrity, preview, interface, and geometry.

@@ -2,7 +2,7 @@
 
 ## User targets
 
-- The target time from an edit to the preview on screen is 150 ms for common configurations and up to 500 ms for heavy configurations.
+- The target time from an edit to the preview on screen is about 150 ms for common configurations and up to 500 ms for heavy configurations.
 - During an export, the interface and the preview must stay responsive. The progress and cancel rules are in [printbench interface](design-system.md).
 
 ## How to compare two versions
@@ -40,7 +40,7 @@ Open "N triângulos · X ms", the triangle count and duration label, to see the 
 
 ## How to interpret profiles
 
-- **The geometry kernel defers boolean operations.** Time in `status()`, `boundingBox()`, or `getMesh()` may come from the previous construction. To isolate an operation, call `numTri()` to force evaluation before stopping the timer.
+- **The geometry kernel defers boolean operations.** Time in `status()`, `boundingBox()`, or `getMesh()` may come from the previous construction. Force evaluation of the result before stopping the timer when measuring an isolated operation. For example, `numTri()` forces evaluation.
 - A detailed template may be cheap to copy and expensive to join to the rest of the solid. The cost of a boolean operation grows with the triangle count of the inputs and the output.
 - Edit time may grow without changes to the mesh. For example, recreating an overlay material on every move may force the browser to recompile the shader.
 - A large increase in certification time may mean the mesh needs reconstruction. Thin triangles at joints may degenerate during conversion to Float32.
