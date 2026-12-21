@@ -137,7 +137,7 @@ The English term is the usual community term, useful for discussion and for read
 
 - The app is fully local, with no server. All geometry runs in the browser, and the static build works on any host.
 - Offline, the browser can only use the app files it has already downloaded.
-- Each system's official specification is the source of truth. Keep dimensions fixed when consistency or compatibility depends on them. Use community defaults for adjustable dimensions the specification leaves open. See the [audit of adjustable interface dimensions](standard-dimension-audit.md) for measured examples and proposed changes.
+- Each system's official specification is the source of truth. Keep dimensions fixed when consistency or compatibility depends on them. Use community defaults for adjustable dimensions the specification leaves open.
 - We don't invent print tolerances. Mating parts follow the nominal dimensions, and slicer tuning stays in the slicer.
 - Values that came from a physical test change only with a new test.
 - There is no "printer", only the usable bed area, one for the whole app. It stays out of the saved part, and the part adapts to the current bed. Presets go by size only, with no brand or model.
