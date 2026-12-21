@@ -91,7 +91,7 @@ These principles apply to every tool. The code and tests define each part's dime
 ### Form and errors
 
 - The restore button appears only when the value differs from the default of the part or the current combination. The first loaded value does not set the default. Each restore records one history step.
-- Free text and derived dimensions have no individual restore button.
+- Free text and derived dimensions have no individual restore action.
 - When typing an intermediate number can erase data, apply the typed value on Enter or blur. For a size slider, derive each preview from the start of the drag so passing through a smaller size preserves cells that fit at release.
 - When the part has problems, a row with the count and the "Corrigir" fix button replaces the export button. The full list opens on demand.
 - Technical failures of the preview or export appear in the footer status line.
