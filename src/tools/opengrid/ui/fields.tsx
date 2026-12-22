@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { memo, useContext, useId, useLayoutEffect } from "react"
 
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -40,11 +41,12 @@ export const CountField = memo(function CountField({
   onChange: (value: number) => void
   onDraftError: (message: string | null) => void
 }) {
+  const t = useTranslations("opengrid.draft")
   const id = useId()
   const drag = useContext(ControlDragContext)
   const ok = Number.isFinite(value)
   const draft = useInputDraft(value, ok ? String(value) : "")
-  const draftError = parseCount(draft.value) === null ? `${label}: use um número inteiro de ${min} a ${max}.` : null
+  const draftError = parseCount(draft.value) === null ? t("integer", { label, min: String(min), max: String(max) }) : null
   // Before paint, so the export button is never enabled for a frame with an unparsed draft.
   useLayoutEffect(() => onDraftError(draftError), [draftError, onDraftError])
   const shownError = draftError ?? error
@@ -200,12 +202,13 @@ export const MmField = memo(function MmField({
   onChange: (value: number) => void
   onDraftError: (message: string | null) => void
 }) {
+  const t = useTranslations("opengrid.draft")
   const id = useId()
   const drag = useContext(ControlDragContext)
   const ok = Number.isFinite(value)
   const places = String(step).split(".")[1]?.length ?? 0
   const draft = useInputDraft(value, ok ? formatNumber(value, 4) : "")
-  const draftError = parseLength(draft.value) === null ? `${label}: use um número de ${formatNumber(min, 4)} a ${formatNumber(max, 4)} mm.` : null
+  const draftError = parseLength(draft.value) === null ? t("length", { label, min: formatNumber(min, 4), max: formatNumber(max, 4) }) : null
   // Before paint, so the export button is never enabled for a frame with an unparsed draft.
   useLayoutEffect(() => onDraftError(draftError), [draftError, onDraftError])
   const shownError = draftError ?? error

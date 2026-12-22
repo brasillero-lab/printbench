@@ -91,10 +91,3 @@ export function accessoryOf(state: SkadisState): Accessory {
       return { kind: "test", fit: state.fit }
   }
 }
-
-export const PART_LABELS: Record<SkadisPart, string> = {
-  hook: "Gancho",
-  cup: "Pote",
-  shelf: "Prateleira",
-  test: "Corpo de prova",
-}

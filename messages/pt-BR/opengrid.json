@@ -1,1 +1,235 @@
-{}
+{
+  "validation": {
+    "bed": {
+      "cellTooBig": "Uma célula de 28 mm já passa da mesa.",
+      "subBoard": "Sub-placa {number}/{total} passa da mesa ({width} × {depth} mm).",
+      "subBoards": "{count} sub-placas passam da mesa (maior: {width} × {depth} mm).",
+      "exceeds": "Excede a mesa ({width} × {depth} mm)."
+    },
+    "columns": "Colunas: use um número inteiro de {min} a {max}.",
+    "rows": "Linhas: use um número inteiro de {min} a {max}.",
+    "count": "Quantidade: use um número inteiro de {min} a {max}.",
+    "offCells": {
+      "outside": "Células desligadas fora da grade {columns} × {rows}: {cells}.",
+      "none": "Ligue pelo menos uma célula da placa.",
+      "disconnected": "As células ligadas precisam formar uma peça só, vizinhas pelos lados (célula só encostando no canto não liga).",
+      "pinch": "Duas células ligadas se tocam só pelo canto; ligue uma célula vizinha ou desligue uma delas."
+    },
+    "screws": {
+      "corners": {
+        "mask": "Parafusos nos cantos pedem pelo menos um bloco de 2 × 2 células ligadas para formar um cruzamento interno.",
+        "grid": "Parafusos nos cantos pedem pelo menos 2 × 2 células: uma placa de {columns} × {rows} não tem cruzamento interno na grade."
+      },
+      "all": {
+        "mask": "Parafusos em todos os cruzamentos pedem pelo menos um bloco de 2 × 2 células ligadas para formar um cruzamento interno.",
+        "grid": "Parafusos em todos os cruzamentos pedem pelo menos 2 × 2 células: uma placa de {columns} × {rows} não tem cruzamento interno na grade."
+      },
+      "cutAway": "Os cortes eliminam todos os furos. Deixe um bloco de 2 × 2 células na mesma subplaca ou escolha Nenhum em Parafusos."
+    },
+    "cuts": {
+      "between": "Os cortes em {axis} precisam ficar entre células (1 a {max}).",
+      "repeated": "Cortes repetidos em {axis}."
+    },
+    "clearance": "Folga do snap: use de {min} mm a {max} mm por lado.",
+    "offset": "Ajuste do pino: use de {min} mm a {max} mm, em passos de {step} mm.",
+    "kitEmpty": "Ligue pelo menos um item para montar o kit de teste."
+  },
+  "errors": {
+    "workerFailed": "O motor de geometria foi interrompido. Tente novamente.",
+    "disposed": "Cliente de geometria encerrado.",
+    "unreadable": "Pedido ilegível.",
+    "unexpected": "Falha inesperada ao gerar a geometria.",
+    "preview": "Não foi possível gerar a prévia.",
+    "detail": "{detail}",
+    "bedsOverflow": "Nem todas as sub-placas cabem na mesa configurada para separar em um 3MF por mesa."
+  },
+  "draft": {
+    "integer": "{label}: use um número inteiro de {min} a {max}.",
+    "length": "{label}: use um número de {min} a {max} mm."
+  },
+  "variant": {
+    "label": "Tipo",
+    "full": {
+      "label": "Full",
+      "title": "6,8 mm: a placa padrão, presa à parede por snaps de fixação"
+    },
+    "lite": {
+      "label": "Lite",
+      "title": "4 mm: mais leve, parafusada direto na parede"
+    }
+  },
+  "screws": {
+    "label": "Parafusos",
+    "corners": {
+      "label": "Cantos",
+      "title": "Um furo escareado no cruzamento uma célula para dentro de cada canto"
+    },
+    "all": {
+      "label": "Todos",
+      "title": "Um furo escareado em cada cruzamento interno da grade"
+    },
+    "none": {
+      "label": "Nenhum",
+      "title": "Sem furos de parafuso"
+    }
+  },
+  "splitPrefer": {
+    "label": "Distribuição",
+    "equal": {
+      "label": "Peças iguais",
+      "title": "Reparte as células de forma equilibrada entre as sub-placas"
+    },
+    "full": {
+      "label": "Peças cheias",
+      "title": "Preenche o máximo da mesa e deixa o resto na última sub-placa"
+    }
+  },
+  "presets": {
+    "label": "Folgas sugeridas para o snap",
+    "official": {
+      "tag": "Oficial",
+      "description": "Medida do CAD original — encaixe mais tolerante em qualquer impressora."
+    },
+    "medium": {
+      "tag": "Médio",
+      "description": "Mais rente e firme que o oficial, mantendo encaixe fácil."
+    },
+    "ideal": {
+      "tag": "Ideal",
+      "description": "Ponto de equilíbrio: ótimo acabamento, encaixe confortável e boa firmeza."
+    },
+    "strong": {
+      "tag": "Forte",
+      "description": "Travamento bem mais forte — indicado para maior retenção em filamento calibrado."
+    },
+    "untested": "Ainda não testou no seu filamento? <kit>Imprima os 4 no teste de encaixe</kit>."
+  },
+  "groups": {
+    "board": "Placa",
+    "details": "Detalhes",
+    "split": "Divisão para impressão",
+    "snap": "Snap",
+    "pegs": "Pinos de borda",
+    "kit": "Teste de encaixe",
+    "kitItems": "Peças no teste",
+    "peg": "Pino de borda"
+  },
+  "fields": {
+    "columns": "Colunas",
+    "rows": "Linhas",
+    "cellGrid": "Células da placa (frente embaixo)",
+    "connectorSlots": {
+      "label": "Encaixes nas bordas",
+      "title": "Rasgos nas bordas para os pinos que unem uma placa à outra"
+    },
+    "chamfers": {
+      "label": "Cantos chanfrados",
+      "title": "Chanfro de 4,2 mm nos cantos externos da placa"
+    },
+    "autoSplit": {
+      "label": "Dividir automaticamente",
+      "title": "Corta a placa em sub-placas que cabem na mesa; substitui cortes manuais"
+    },
+    "includePegs": {
+      "label": "Incluir pinos na exportação",
+      "title": "Inclui no 3MF a quantidade exata de pinos de borda para unir todas as emendas"
+    },
+    "clearance": {
+      "label": "Folga do snap",
+      "hint": "Por lado. 0,1 mm = medida oficial (corpo de 24,8 mm); os dentes continuam a 25,6 mm."
+    },
+    "offset": {
+      "label": "Ajuste do pino",
+      "hint": "Negativo = mais folgado. Imprimir a 99,5 % equivale a cerca de −0,012 mm."
+    },
+    "count": "Quantidade",
+    "kitBoards": {
+      "label": "Placas 2 × 1 (2×)",
+      "title": "Duas placas 2 × 1 com encaixe de borda"
+    },
+    "kitSnaps": {
+      "label": "Snaps gravados (4×)",
+      "title": "Quatro snaps com folgas 0,10, 0,06, 0,04 e 0,02 mm gravadas no topo"
+    },
+    "kitPeg": {
+      "label": "Pino de borda (1×)",
+      "title": "Um pino para unir as duas placas"
+    }
+  },
+  "split": {
+    "manualCuts": "Cortes manuais",
+    "manualCount": "Cortes manuais ({count})",
+    "manualActive": "Cortes manuais ({active}/{total} ativos)",
+    "clearCuts": "Limpar cortes",
+    "fitsWhole": "A placa inteira cabe na mesa — nenhum corte necessário.",
+    "largest": "{count} sub-placas · maior {width} × {depth} mm",
+    "largestBeds": "{count} sub-placas · {beds} · maior {width} × {depth} mm",
+    "needSlots": "Ative <strong>Encaixes nas bordas</strong> para gerar os rasgos e os pinos nas emendas."
+  },
+  "notes": {
+    "peg": "O mesmo pino une placas Full e Lite: os rasgos das bordas têm 2,4 mm de altura nas duas.",
+    "kit": "Escolha o que entra no 3MF de teste. Os 4 snaps vêm gravados com a folga por lado (0,10, 0,06, 0,04 e 0,02 mm)."
+  },
+  "summary": {
+    "cells": "{columns} × {rows} células de {pitch} mm",
+    "activeCells": "{active} de {total} células de {pitch} mm",
+    "subBoards": "{count, plural, =1 {# sub-placa} other {# sub-placas}}",
+    "pegs": "{count, plural, =1 {# pino} other {# pinos}}",
+    "snap": "Snap normal {variant} · impresso de frente para baixo",
+    "pegBatch": "{count, plural, =1 {{n} pino} other {{n} pinos}} de borda · Full e Lite",
+    "pegBatchInvalid": "Pinos de borda",
+    "kitBoards": "2 placas 2 × 1",
+    "kitSnaps": "4 snaps (0,10 a 0,02)",
+    "kitPeg": "1 pino",
+    "kitNone": "Nenhum item ativo",
+    "bothVariants": "Full e Lite",
+    "emptyBoard": "Placa vazia",
+    "emptyKit": "Kit vazio",
+    "rotated": "A peça cabe na mesa girada 90°.",
+    "beds": "{count, plural, =1 {# mesa} other {# mesas}}"
+  },
+  "actions": {
+    "dropOutside": "Descartar fora da grade",
+    "keepLargest": "Manter só a maior",
+    "fixIn3d": "Corrigir no 3D",
+    "goToKitItems": "Ir às opções",
+    "undo": "Desfazer"
+  },
+  "export": {
+    "running": "Gerando…",
+    "button": "Exportar 3MF",
+    "otherFormats": "Outros formatos",
+    "single": "3MF único (todas as peças juntas)",
+    "perBed": "Um 3MF por mesa (.zip) · {beds}",
+    "overflow": "Excede a mesa"
+  },
+  "status": {
+    "emptyBoard": "Nenhuma célula ativa na placa.",
+    "emptyKit": "Nenhum item ativo no kit.",
+    "loading": "Carregando motor de geometria…",
+    "invalid": "Corrija os parâmetros para gerar a prévia."
+  },
+  "hints": {
+    "cells": "Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha",
+    "cuts": "Clique no tracejado para cortar ou na linha contínua para remover · Arraste para mover · Esc fecha"
+  },
+  "notice": {
+    "noneOnGrid": "Nenhuma célula ligada — clique na grade para ligar.",
+    "noneInPanel": "Nenhuma célula ligada — ligue células na grade ao lado ou em Células.",
+    "disconnected": "Placa dividida em {count} partes. Ligue as partes pelos lados ou mantenha só a maior.",
+    "pinch": "Contato só pelo canto. Ligue uma célula vizinha ou desligue uma das duas.",
+    "stale": "Parâmetros inválidos: mostrando a última peça válida."
+  },
+  "tools": {
+    "cells": {
+      "label": "Células",
+      "description": "Ligue ou desligue células da placa clicando ou arrastando no 3D"
+    },
+    "cuts": {
+      "label": "Cortes",
+      "ready": "Clique para criar ou remover um corte. Arraste para mover.",
+      "fixCells": "Corrija as células antes de cortar",
+      "needTwo": "Ligue duas células vizinhas para cortar"
+    }
+  }
+}

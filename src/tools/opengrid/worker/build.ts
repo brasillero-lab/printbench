@@ -2,8 +2,8 @@ import { zipSync } from "fflate"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { ValidationError } from "@/shared/errors"
 import { exportMesh } from "@/shared/geometry/mesh"
+import { message } from "@/shared/message"
 import { scoped } from "@/shared/geometry/scope"
 import type { Affine, MeshData } from "@/shared/geometry/stl"
 import { toThreeMf, type NamedMesh } from "@/shared/geometry/threemf"
@@ -18,6 +18,7 @@ import type { Quality } from "../core/quality"
 import { buildSnapForPrint, SNAP_LABEL_FONT } from "../core/snap"
 import { deduplicateSubBoards, hasBoardCuts, planBoardSplit, type BoardSplitResult } from "../core/split"
 import { blockingIssues, checkBedFit, validatePart } from "../core/validation"
+import { WorkerFailure } from "./failure"
 import type { ExportTarget, PreviewJob, WorkerRequest } from "./protocol"
 
 const MIME_3MF = "model/3mf"
@@ -172,7 +173,7 @@ function buildSplitBoardExport(
   if (format === "beds") {
     const { placements: packed, count: totalBeds } = splitBedLayout(items, bedArea)
     if (totalBeds === null) {
-      throw new ValidationError(["Nem todas as sub-placas cabem na mesa configurada para separar em um 3MF por mesa."])
+      throw new WorkerFailure([message("opengrid.errors.bedsOverflow")])
     }
     const groups = new Map<number, NamedMesh[]>()
     entries.forEach((entry, idx) => {
@@ -218,7 +219,7 @@ export function buildAndEncodeExport(
 ): { file: EncodedFile; triangles: number; warning?: string } {
   const bedArea = { bedWidth: target.bed[0], bedDepth: target.bed[1] }
   const errors = blockingIssues(validatePart(target.part, bedArea))
-  if (errors.length) throw new ValidationError(errors.map((i) => i.message))
+  if (errors.length) throw new WorkerFailure(errors.map((i) => i.message))
   if (target.part.kind === "board" && hasBoardCuts(target.part)) {
     const split = planBoardSplit(target.part, bedArea)
     if (split.isSplit && split.subBoards.length > 0) {

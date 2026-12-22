@@ -1,4 +1,5 @@
 import { formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { partLayout } from "./layout"
 import { activeCellCount, countComponents, hasPinchVertex, hasScrewSite, occupiedMask } from "./mask"
@@ -11,16 +12,15 @@ export type IssueSeverity = "error" | "warning"
 export interface Issue {
   field: PartField
   severity: IssueSeverity
-  message: string
+  message: Message
 }
 
 export const blockingIssues = (issues: readonly Issue[]): Issue[] => issues.filter((i) => i.severity === "error")
 
 /** `rotated`: fits only turned 90° on the bed. */
-export type BedFit = { fits: true; rotated: boolean } | { fits: false; message: string }
+export type BedFit = { fits: true; rotated: boolean } | { fits: false; message: Message }
 
-const mm = (v: number) => `${formatNumber(v)} mm`
-const signedMm = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatNumber(Math.abs(v))} mm`
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatNumber(Math.abs(v))}`
 
 /** Everything prints flat, so either orientation on the bed will do. Split boards check each sub-piece. */
 export function checkBedFit(part: OpenGridPart, bedArea: BedArea): BedFit {
@@ -28,10 +28,7 @@ export function checkBedFit(part: OpenGridPart, bedArea: BedArea): BedFit {
   if (part.kind === "board" && hasBoardCuts(part)) {
     const split = planBoardSplit(part, bedArea)
     if (split.autoImpossible) {
-      return {
-        fits: false,
-        message: "Uma célula de 28 mm já passa da mesa.",
-      }
+      return { fits: false, message: message("opengrid.validation.bed.cellTooBig") }
     }
     const misfits = split.plan.pieces.filter((p) => !p.fits)
     if (!misfits.length) {
@@ -39,31 +36,29 @@ export function checkBedFit(part: OpenGridPart, bedArea: BedArea): BedFit {
       return { fits: true, rotated: !split.isSplit && !!piece && (piece.width > bw || piece.depth > bd) }
     }
     const biggest = misfits.reduce((a, b) => (Math.max(b.width, b.depth) > Math.max(a.width, a.depth) ? b : a))
+    const size = { width: formatNumber(biggest.width), depth: formatNumber(biggest.depth) }
     return {
       fits: false,
       message:
         misfits.length === 1
-          ? `Sub-placa ${biggest.number}/${split.plan.pieces.length} passa da mesa (${formatNumber(biggest.width)} × ${formatNumber(biggest.depth)} mm).`
-          : `${misfits.length} sub-placas passam da mesa (maior: ${formatNumber(biggest.width)} × ${formatNumber(biggest.depth)} mm).`,
+          ? message("opengrid.validation.bed.subBoard", { number: biggest.number, total: split.plan.pieces.length, ...size })
+          : message("opengrid.validation.bed.subBoards", { count: misfits.length, ...size }),
     }
   }
   const [w, d] = partLayout(part).size
   if (w <= bw && d <= bd) return { fits: true, rotated: false }
   if (w <= bd && d <= bw) return { fits: true, rotated: true }
-  return {
-    fits: false,
-    message: `Excede a mesa (${formatNumber(w)} × ${formatNumber(d)} mm).`,
-  }
+  return { fits: false, message: message("opengrid.validation.bed.exceeds", { width: formatNumber(w), depth: formatNumber(d) }) }
 }
 
-const SCREW_LABEL = { cantos: "nos cantos", todos: "em todos os cruzamentos" } as const
+const SCREW_KEY = { cantos: "corners", todos: "all" } as const
 
 function boardIssues(p: BoardParams): Issue[] {
   const issues: Issue[] = []
   const [lo, hi] = CELL_LIMITS
   const cells = (v: number) => Number.isInteger(v) && v >= lo && v <= hi
-  if (!cells(p.columns)) issues.push({ field: "columns", severity: "error", message: `Colunas: use um número inteiro de ${lo} a ${hi}.` })
-  if (!cells(p.rows)) issues.push({ field: "rows", severity: "error", message: `Linhas: use um número inteiro de ${lo} a ${hi}.` })
+  if (!cells(p.columns)) issues.push({ field: "columns", severity: "error", message: message("opengrid.validation.columns", { min: lo, max: hi }) })
+  if (!cells(p.rows)) issues.push({ field: "rows", severity: "error", message: message("opengrid.validation.rows", { min: lo, max: hi }) })
   if (issues.length) return issues
   const mask = occupiedMask(p.columns, p.rows, p.offCells)
   if (p.offCells?.length) {
@@ -72,19 +67,23 @@ function boardIssues(p: BoardParams): Issue[] {
       issues.push({
         field: "offCells",
         severity: "error",
-        message: `Células desligadas fora da grade ${p.columns} × ${p.rows}: ${outside.map(([x, y]) => `(${x + 1}, ${y + 1})`).join(", ")}.`,
+        message: message("opengrid.validation.offCells.outside", {
+          columns: p.columns,
+          rows: p.rows,
+          cells: outside.map(([x, y]) => `(${x + 1}, ${y + 1})`).join(", "),
+        }),
       })
       return issues
     }
     if (activeCellCount(mask) === 0) {
-      issues.push({ field: "offCells", severity: "error", message: "Ligue pelo menos uma célula da placa." })
+      issues.push({ field: "offCells", severity: "error", message: message("opengrid.validation.offCells.none") })
       return issues
     }
     if (countComponents(mask, p.columns, p.rows) > 1) {
       issues.push({
         field: "offCells",
         severity: "error",
-        message: "As células ligadas precisam formar uma peça só, vizinhas pelos lados (célula só encostando no canto não liga).",
+        message: message("opengrid.validation.offCells.disconnected"),
       })
       return issues
     }
@@ -92,7 +91,7 @@ function boardIssues(p: BoardParams): Issue[] {
       issues.push({
         field: "offCells",
         severity: "error",
-        message: "Duas células ligadas se tocam só pelo canto; ligue uma célula vizinha ou desligue uma delas.",
+        message: message("opengrid.validation.offCells.pinch"),
       })
       return issues
     }
@@ -102,8 +101,8 @@ function boardIssues(p: BoardParams): Issue[] {
       field: "screws",
       severity: "error",
       message: p.offCells?.length
-        ? `Parafusos ${SCREW_LABEL[p.screws]} pedem pelo menos um bloco de 2 × 2 células ligadas para formar um cruzamento interno.`
-        : `Parafusos ${SCREW_LABEL[p.screws]} pedem pelo menos 2 × 2 células: uma placa de ${p.columns} × ${p.rows} não tem cruzamento interno na grade.`,
+        ? message(`opengrid.validation.screws.${SCREW_KEY[p.screws]}.mask`)
+        : message(`opengrid.validation.screws.${SCREW_KEY[p.screws]}.grid`, { columns: p.columns, rows: p.rows }),
     })
   }
   if (!p.autoSplit) {
@@ -112,9 +111,9 @@ function boardIssues(p: BoardParams): Issue[] {
       ["Y", p.cutsY ?? [], p.rows - 1],
     ] as const) {
       if (cuts.some((c) => !Number.isInteger(c) || c < 1 || c > max)) {
-        issues.push({ field: "cuts", severity: "error", message: `Os cortes em ${axis} precisam ficar entre células (1 a ${Math.max(1, max)}).` })
+        issues.push({ field: "cuts", severity: "error", message: message("opengrid.validation.cuts.between", { axis, max: Math.max(1, max) }) })
       } else if (new Set(cuts).size !== cuts.length) {
-        issues.push({ field: "cuts", severity: "error", message: `Cortes repetidos em ${axis}.` })
+        issues.push({ field: "cuts", severity: "error", message: message("opengrid.validation.cuts.repeated", { axis }) })
       }
     }
   }
@@ -125,7 +124,7 @@ const within = (v: number, [lo, hi]: readonly [number, number]) => Number.isFini
 
 function clearanceIssue(v: number): Issue | null {
   const [lo, hi] = SNAP_CLEARANCE_LIMITS
-  return within(v, SNAP_CLEARANCE_LIMITS) ? null : { field: "clearance", severity: "error", message: `Folga do snap: use de ${mm(lo)} a ${mm(hi)} por lado.` }
+  return within(v, SNAP_CLEARANCE_LIMITS) ? null : { field: "clearance", severity: "error", message: message("opengrid.validation.clearance", { min: formatNumber(lo), max: formatNumber(hi) }) }
 }
 
 function offsetIssue(v: number): Issue | null {
@@ -134,7 +133,7 @@ function offsetIssue(v: number): Issue | null {
   const onStep = Math.abs(steps - Math.round(steps)) < 1e-6
   return within(v, PEG_OFFSET_LIMITS) && onStep
     ? null
-    : { field: "offset", severity: "error", message: `Ajuste do pino: use de ${signedMm(lo)} a ${signedMm(hi)}, em passos de ${formatNumber(PEG_OFFSET_STEP, 3)} mm.` }
+    : { field: "offset", severity: "error", message: message("opengrid.validation.offset", { min: signed(lo), max: signed(hi), step: formatNumber(PEG_OFFSET_STEP, 3) }) }
 }
 
 /** Refuses invalid geometry as error; bed overflow is a non-blocking warning. */
@@ -149,7 +148,7 @@ export function validatePart(part: OpenGridPart, bedArea: BedArea): Issue[] {
         if (part.includePegs !== false && part.pegOffset !== undefined && split.seamPegCount > 0) add(offsetIssue(part.pegOffset))
         if (part.screws !== "nenhum" && split.isSplit && !issues.some((i) => i.field === "screws") &&
           !split.subBoards.some(({ board: b }) => hasScrewSite(occupiedMask(b.columns, b.rows, b.offCells), b.columns, b.rows))) {
-          issues.push({ field: "screws", severity: "error", message: "Os cortes eliminam todos os furos. Deixe um bloco de 2 × 2 células na mesma subplaca ou escolha Nenhum em Parafusos." })
+          issues.push({ field: "screws", severity: "error", message: message("opengrid.validation.screws.cutAway") })
         }
       }
       break
@@ -159,14 +158,14 @@ export function validatePart(part: OpenGridPart, bedArea: BedArea): Issue[] {
       break
     case "peg": {
       const [lo, hi] = PEG_COUNT_LIMITS
-      if (!Number.isInteger(part.count) || part.count < lo || part.count > hi) issues.push({ field: "count", severity: "error", message: `Quantidade: use um número inteiro de ${lo} a ${hi}.` })
+      if (!Number.isInteger(part.count) || part.count < lo || part.count > hi) issues.push({ field: "count", severity: "error", message: message("opengrid.validation.count", { min: lo, max: hi }) })
       add(offsetIssue(part.offset))
       break
     }
     case "kit": {
       const inc = kitItemsOf(part)
       if (!inc.boards && !inc.snaps && !inc.peg) {
-        issues.push({ field: "kitItems", severity: "error", message: "Ligue pelo menos um item para montar o kit de teste." })
+        issues.push({ field: "kitItems", severity: "error", message: message("opengrid.validation.kitEmpty") })
       }
       if (inc.peg) add(offsetIssue(part.pegOffset))
       break

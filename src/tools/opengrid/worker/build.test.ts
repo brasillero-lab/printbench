@@ -2,11 +2,13 @@ import { unzipSync } from "fflate"
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
 
+import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { DEFAULT_BOARD, type BoardParams, type OpenGridPart } from "../core/params"
 import { buildAndEncodeExport, buildLayout, buildPieceMesh, loadLabelFont } from "./build"
+import { failureMessages } from "./failure"
 
 let wasm: ManifoldToplevel
 
@@ -56,9 +58,15 @@ describe("3MF export", () => {
   })
 
   it("refuses a geometrically invalid board, yet exports an oversized valid board", () => {
-    expect(() => buildAndEncodeExport(wasm, { part: { ...DEFAULT_BOARD, columns: 0 }, bed: [260, 260] })).toThrow(
-      "Colunas: use um número inteiro de 1 a 20."
-    )
+    const refusal = (() => {
+      try {
+        buildAndEncodeExport(wasm, { part: { ...DEFAULT_BOARD, columns: 0 }, bed: [260, 260] })
+      } catch (err) {
+        return failureMessages(err)
+      }
+    })()
+    expect(refusal?.map((m) => messageText(m))).toEqual(["Colunas: use um número inteiro de 1 a 20."])
+    expect(refusal?.map((m) => messageText(m, "en"))).toEqual(["Columns: use a whole number from 1 to 20."])
     const oversized = buildAndEncodeExport(wasm, { part: { ...DEFAULT_BOARD, columns: 10 }, bed: [260, 260] })
     expect(oversized.file.filename).toBe("opengrid-full-10x4.3mf")
     expect(readThreeMf(oversized.file.data).items).toHaveLength(1)

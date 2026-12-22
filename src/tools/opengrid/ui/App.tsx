@@ -1,3 +1,4 @@
+import { useFormatter, useTranslations } from "next-intl"
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown01Icon, BicepsFlexedIcon, CheckmarkBadge02Icon, Grid2X2Icon, Scissor01Icon, SparklesIcon, StarIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -10,6 +11,7 @@ import { CellMaskGrid } from "@/shared/ui/CellMaskGrid"
 import { CutOverlayLayer } from "@/shared/ui/CutOverlayLayer"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import { formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import type { MeshData } from "@/shared/geometry/stl"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import type { SplitPrefer } from "@/shared/grid/split"
@@ -21,6 +23,7 @@ import { FieldResetContext } from "@/shared/ui/FieldReset"
 import { PreviewStats } from "@/shared/ui/PreviewStats"
 import { usePreviewTimer } from "@/shared/ui/usePreviewTimer"
 import { Viewport, type CameraView, type ViewPart } from "@/shared/ui/Viewport"
+import { useMessage } from "@/shared/ui/useMessage"
 import { revealParameter } from "@/shared/ui/studio/reveal"
 import {
   ActionTooltip,
@@ -67,6 +70,7 @@ import { snapHeight } from "../core/snap"
 import { planBoardSplit, type BoardSplitResult } from "../core/split"
 import { blockingIssues, checkBedFit, validatePart, type PartField } from "../core/validation"
 import { OpenGridClient } from "../worker/client"
+import { failureMessages } from "../worker/failure"
 import type { PreviewItem, PreviewTarget } from "../worker/protocol"
 import { BoardPaintOverlay } from "./BoardPaintOverlay"
 import { Choice, CountField, MmField, ToggleField } from "./fields"
@@ -82,51 +86,25 @@ const PIECE_COLORS: Record<"board" | "snap" | "peg", string> = {
 /** Memoized: re-rendering with unchanged props would redraw the old mesh and delay the frame with the new one. */
 const PartViewport = memo(Viewport)
 
-const VARIANT_OPTIONS: readonly { value: BoardVariant; label: string; title: string }[] = [
-  { value: "full", label: "Full", title: "6,8 mm: a placa padrão, presa à parede por snaps de fixação" },
-  { value: "lite", label: "Lite", title: "4 mm: mais leve, parafusada direto na parede" },
-]
+type Translate = ReturnType<typeof useTranslations<"opengrid">>
 
-const SCREW_OPTIONS: readonly { value: ScrewPattern; label: string; title: string }[] = [
-  { value: "cantos", label: "Cantos", title: "Um furo escareado no cruzamento uma célula para dentro de cada canto" },
-  { value: "todos", label: "Todos", title: "Um furo escareado em cada cruzamento interno da grade" },
-  { value: "nenhum", label: "Nenhum", title: "Sem furos de parafuso" },
-]
+const VARIANTS: readonly BoardVariant[] = ["full", "lite"]
 
-const SPLIT_PREFER_OPTIONS: readonly { value: SplitPrefer; label: string; title: string }[] = [
-  { value: "equal", label: "Peças iguais", title: "Reparte as células de forma equilibrada entre as sub-placas" },
-  { value: "full", label: "Peças cheias", title: "Preenche o máximo da mesa e deixa o resto na última sub-placa" },
-]
+// `key`: message keys under `opengrid.screws`.
+const SCREWS = [
+  { value: "cantos", key: "corners" },
+  { value: "todos", key: "all" },
+  { value: "nenhum", key: "none" },
+] as const satisfies readonly { value: ScrewPattern; key: string }[]
 
+const SPLIT_PREFERS: readonly SplitPrefer[] = ["equal", "full"]
+
+// `key`: message keys under `opengrid.presets`.
 const SNAP_CLEARANCE_PRESETS = [
-  {
-    value: 0.1,
-    label: "0,10",
-    tag: "Oficial",
-    icon: CheckmarkBadge02Icon,
-    description: "Medida do CAD original — encaixe mais tolerante em qualquer impressora.",
-  },
-  {
-    value: 0.06,
-    label: "0,06",
-    tag: "Médio",
-    icon: SparklesIcon,
-    description: "Mais rente e firme que o oficial, mantendo encaixe fácil.",
-  },
-  {
-    value: 0.04,
-    label: "0,04",
-    tag: "Ideal",
-    icon: StarIcon,
-    description: "Ponto de equilíbrio: ótimo acabamento, encaixe confortável e boa firmeza.",
-  },
-  {
-    value: 0.02,
-    label: "0,02",
-    tag: "Forte",
-    icon: BicepsFlexedIcon,
-    description: "Travamento bem mais forte — indicado para maior retenção em filamento calibrado.",
-  },
+  { value: 0.1, label: "0,10", key: "official", icon: CheckmarkBadge02Icon },
+  { value: 0.06, label: "0,06", key: "medium", icon: SparklesIcon },
+  { value: 0.04, label: "0,04", key: "ideal", icon: StarIcon },
+  { value: 0.02, label: "0,02", key: "strong", icon: BicepsFlexedIcon },
 ] as const
 
 interface ShownPreview {
@@ -167,44 +145,46 @@ function partHeight(p: OpenGridPart): number {
   }
 }
 
-function joinList(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? ""
-  return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`
-}
-
-function partSummary(p: OpenGridPart, split?: BoardSplitResult | null): string {
+function partSummary(t: Translate, list: (items: string[]) => string, p: OpenGridPart, split?: BoardSplitResult | null): string {
   switch (p.kind) {
     case "board": {
       const total = p.columns * p.rows
       const active = p.offCells?.length ? activeCellCount(occupiedMask(p.columns, p.rows, p.offCells)) : total
-      const cells = active < total ? `${active} de ${total} células` : `${p.columns} × ${p.rows} células`
-      const parts = [`${cells} de ${PITCH} mm`, variantLabel(p.variant)]
+      const pitch = String(PITCH)
+      const cells =
+        active < total
+          ? t("summary.activeCells", { active: String(active), total: String(total), pitch })
+          : t("summary.cells", { columns: String(p.columns), rows: String(p.rows), pitch })
+      const parts = [cells, variantLabel(p.variant)]
       if (split?.isSplit) {
-        parts.push(`${split.subBoards.length} ${split.subBoards.length === 1 ? "sub-placa" : "sub-placas"}`)
+        parts.push(t("summary.subBoards", { count: split.subBoards.length }))
         if (p.connectorSlots && split.seamPegCount > 0 && p.includePegs !== false) {
-          parts.push(`${split.seamPegCount} ${split.seamPegCount === 1 ? "pino" : "pinos"}`)
+          parts.push(t("summary.pegs", { count: split.seamPegCount }))
         }
       }
       return parts.join(" · ")
     }
     case "snap":
-      return `Snap normal ${variantLabel(p.variant)} · impresso de frente para baixo`
+      return t("summary.snap", { variant: variantLabel(p.variant) })
     case "peg":
-      return Number.isFinite(p.count) ? `${p.count} ${p.count === 1 ? "pino" : "pinos"} de borda · Full e Lite` : "Pinos de borda"
+      return Number.isFinite(p.count) ? t("summary.pegBatch", { count: p.count, n: String(p.count) }) : t("summary.pegBatchInvalid")
     case "kit": {
       const inc = kitItemsOf(p)
       const parts: string[] = []
-      if (inc.boards) parts.push("2 placas 2 × 1")
-      if (inc.snaps) parts.push("4 snaps (0,10 a 0,02)")
-      if (inc.peg) parts.push("1 pino")
-      if (!parts.length) return "Nenhum item ativo"
-      const suffix = !inc.boards && !inc.snaps ? "Full e Lite" : variantLabel(p.variant)
-      return `${joinList(parts)} · ${suffix}`
+      if (inc.boards) parts.push(t("summary.kitBoards"))
+      if (inc.snaps) parts.push(t("summary.kitSnaps"))
+      if (inc.peg) parts.push(t("summary.kitPeg"))
+      if (!parts.length) return t("summary.kitNone")
+      const suffix = !inc.boards && !inc.snaps ? t("summary.bothVariants") : variantLabel(p.variant)
+      return `${list(parts)} · ${suffix}`
     }
   }
 }
 
 export function App() {
+  const t = useTranslations("opengrid")
+  const msg = useMessage()
+  const format = useFormatter()
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
   const routePart = useRoutePart(PART_KINDS)
   const openPart = useOpenPart()
@@ -221,14 +201,15 @@ export function App() {
   const [boardMode, setBoardMode] = useState<"none" | "cells" | "cuts">("none")
   const [painting, setPainting] = useState(false)
   const [shown, setShown] = useState<ShownPreview | null>(null)
-  const [previewError, setPreviewError] = useState<{ target: PreviewTarget; message: string } | null>(null)
+  const [previewError, setPreviewError] = useState<{ target: PreviewTarget; messages: Message[] } | null>(null)
   const [retries, setRetries] = useState(0)
-  const [exportError, setExportError] = useState<string | null>(null)
+  // The runner's own refusal comes as text; a worker failure, as messages.
+  const [exportError, setExportError] = useState<Message[] | string | null>(null)
   // Fields whose text does not parse yet: the part keeps its last value, but nothing is exported.
   const [draftErrors, setDraftErrors] = useState<Record<DraftField, string | null>>({ columns: null, rows: null, count: null, clearance: null, offset: null })
   const [exportWarning, setExportWarning] = useState<string | null>(null)
 
-  const exportsRunner = useExportRunner()
+  const exportsRunner = useExportRunner({ mapFailure: failureMessages })
   const offCellsErrorId = useId()
   const cutsErrorId = useId()
   const kitErrorId = useId()
@@ -271,8 +252,9 @@ export function App() {
   const errors = useMemo(() => blockingIssues(issues), [issues])
   const valid = errors.length === 0
   const fit = useMemo(() => checkBedFit(part, bedArea), [part, bedArea])
-  const fieldError = (field: PartField) => errors.find((i) => i.field === field)?.message
-  const bedWarning = issues.find((i) => i.field === "bed" && i.severity === "warning")?.message
+  const text = (m: Message | undefined) => (m ? msg(m) : undefined)
+  const fieldError = (field: PartField) => text(errors.find((i) => i.field === field)?.message)
+  const bedWarning = text(issues.find((i) => i.field === "bed" && i.severity === "warning")?.message)
   const validBoardGrid = state.part === "board" && validBoardDimensions(board)
   const boardMask = useMemo(
     () => (validBoardGrid ? occupiedMask(board.columns, board.rows, board.offCells) : null),
@@ -328,7 +310,7 @@ export function App() {
       })
       .catch((err: unknown) => {
         if (clientRef.current !== client) return
-        setPreviewError({ target, message: err instanceof Error ? err.message : "Não foi possível gerar a prévia." })
+        setPreviewError({ target, messages: err instanceof Error ? failureMessages(err) : [message("opengrid.errors.preview")] })
       })
   }, [target, previewBed, timer, retries])
 
@@ -460,7 +442,7 @@ export function App() {
       if (outcome.ok) {
         if (outcome.warning) setExportWarning(outcome.warning)
       } else if (!("aborted" in outcome)) {
-        setExportError(outcome.error)
+        setExportError(outcome.failure ?? outcome.error)
       }
     },
     [exportsRunner, exportable, part, bedArea.bedWidth, bedArea.bedDepth]
@@ -486,14 +468,17 @@ export function App() {
     return `${shown.target.kind}:${sw}x${sd}`
   }, [shown, validBoardGrid, board.columns, board.rows])
   const [w, d] = partLayout(part).size
-  const t = partHeight(part)
-  const sizeReadout = Number.isFinite(w) && Number.isFinite(d) && w > 0 && d > 0 ? `${formatNumber(w)} × ${formatNumber(d)} × ${formatNumber(t)} mm` : "—"
+  const h = partHeight(part)
+  const sizeReadout = Number.isFinite(w) && Number.isFinite(d) && w > 0 && d > 0 ? `${formatNumber(w)} × ${formatNumber(d)} × ${formatNumber(h)} mm` : "—"
   const [bw, bd] = [board.columns * PITCH, board.rows * PITCH]
-  const variantChoice = <Choice label="Tipo" value={board.variant} options={VARIANT_OPTIONS} defaultValue={DEFAULT_STATE.board.variant} onChange={onVariant} />
+  const variantOptions = VARIANTS.map((value) => ({ value, label: t(`variant.${value}.label`), title: t(`variant.${value}.title`) }))
+  const screwOptions = SCREWS.map(({ value, key }) => ({ value, label: t(`screws.${key}.label`), title: t(`screws.${key}.title`) }))
+  const splitPreferOptions = SPLIT_PREFERS.map((value) => ({ value, label: t(`splitPrefer.${value}.label`), title: t(`splitPrefer.${value}.title`) }))
+  const variantChoice = <Choice label={t("variant.label")} value={board.variant} options={variantOptions} defaultValue={DEFAULT_STATE.board.variant} onChange={onVariant} />
   const clearanceField = (
     <MmField
-      label="Folga do snap"
-      hint="Por lado. 0,1 mm = medida oficial (corpo de 24,8 mm); os dentes continuam a 25,6 mm."
+      label={t("fields.clearance.label")}
+      hint={t("fields.clearance.hint")}
       value={state.snap.clearance}
       min={SNAP_CLEARANCE_LIMITS[0]}
       max={SNAP_CLEARANCE_LIMITS[1]}
@@ -506,8 +491,8 @@ export function App() {
   )
   const offsetField = (
     <MmField
-      label="Ajuste do pino"
-      hint="Negativo = mais folgado. Imprimir a 99,5 % equivale a cerca de −0,012 mm."
+      label={t("fields.offset.label")}
+      hint={t("fields.offset.hint")}
       value={state.peg.offset}
       min={PEG_OFFSET_LIMITS[0]}
       max={PEG_OFFSET_LIMITS[1]}
@@ -518,7 +503,8 @@ export function App() {
       onDraftError={onDraft.offset}
     />
   )
-  const errorNow = previewError && target && previewError.target === target ? previewError.message : null
+  const errorNow = previewError && target && previewError.target === target ? previewError.messages.map(msg).join(" ") : null
+  const exportErrorText = typeof exportError === "string" ? exportError : exportError ? exportError.map(msg).join(" ") : null
   const cutsIssue = fieldError("cuts")
   const kitItemsIssue = fieldError("kitItems")
   const blocking = errors[0]
@@ -528,7 +514,7 @@ export function App() {
   const shownBoard = !emptyBoard && shown?.target.kind === "board" ? shown.target : null
 
   const blockerMessages = [
-    ...new Set([...errors.map((i) => i.message), ...activeDraftFields.flatMap((f) => (draftErrors[f] ? [draftErrors[f]] : []))]),
+    ...new Set([...errors.map((i) => msg(i.message)), ...activeDraftFields.flatMap((f) => (draftErrors[f] ? [draftErrors[f]] : []))]),
   ]
   const goToKitItems = () => {
     const toggle = document.getElementById(kitFirstId)
@@ -541,46 +527,46 @@ export function App() {
       <div className="flex flex-wrap gap-1.5">
         {offCellsIssue && offOutOfBounds && (
           <Button size="xs" variant="outline" onClick={pruneOutOfBounds}>
-            Descartar fora da grade
+            {t("actions.dropOutside")}
           </Button>
         )}
         {offCellsIssue && isDisconnected && (
           <Button size="xs" variant="outline" onClick={keepLargestPart}>
-            Manter só a maior
+            {t("actions.keepLargest")}
           </Button>
         )}
         {offCellsIssue && !paintCells && (
           <Button size="xs" variant="outline" onClick={() => setBoardMode("cells")}>
-            Corrigir no 3D
+            {t("actions.fixIn3d")}
           </Button>
         )}
         {cutsIssue && (
           <Button size="xs" variant="outline" onClick={onClearCuts}>
-            Limpar cortes
+            {t("split.clearCuts")}
           </Button>
         )}
         {kitItemsIssue && (
           <Button size="xs" variant="outline" onClick={goToKitItems}>
-            Ir às opções
+            {t("actions.goToKitItems")}
           </Button>
         )}
         {offCellsIssue && history.canUndo && (
           <Button size="xs" variant="ghost" onClick={undo}>
-            Desfazer
+            {t("actions.undo")}
           </Button>
         )}
       </div>
     ) : undefined
 
-  const summaryText = partSummary(part, boardSplit)
+  const summaryText = partSummary(t, (items) => format.list(items), part, boardSplit)
   const summary: WorkbenchSummary = emptyBoard
-    ? { dimensions: "Placa vazia", details: [summaryText] }
+    ? { dimensions: t("summary.emptyBoard"), details: [summaryText] }
     : emptyKit
-      ? { dimensions: "Kit vazio", details: [summaryText] }
+      ? { dimensions: t("summary.emptyKit"), details: [summaryText] }
       : { dimensions: sizeReadout, details: [summaryText] }
   const bedStatus: WorkbenchBedStatus = {
     overflows: !emptyPreview && !fit.fits,
-    reason: bedWarning ?? (!fit.fits ? fit.message : fit.rotated ? "A peça cabe na mesa girada 90°." : undefined),
+    reason: bedWarning ?? (!fit.fits ? msg(fit.message) : fit.rotated ? t("summary.rotated") : undefined),
   }
   const manualCount = board.autoSplit ? 0 : (board.cutsX?.length ?? 0) + (board.cutsY?.length ?? 0)
   const activeCount = boardSplit ? boardSplit.plan.cutsX.length + boardSplit.plan.cutsY.length : 0
@@ -591,7 +577,7 @@ export function App() {
     if (part.kind !== "board" || !boardSplit?.isSplit || !fit.fits || !valid) return null
     return splitBedLayout(splitPrintItems(part, boardSplit), bedArea).count
   }, [part, boardSplit, fit.fits, valid, bedArea])
-  const beds = bedCount ? `${formatNumber(bedCount)} ${bedCount === 1 ? "mesa" : "mesas"}` : null
+  const beds = bedCount ? t("summary.beds", { count: bedCount }) : null
 
   return (
     <Workbench
@@ -617,10 +603,10 @@ export function App() {
           )}
           {state.part === "board" && (
             <>
-              <ParameterGroup title="Placa">
+              <ParameterGroup title={t("groups.board")}>
                 {variantChoice}
                 <CountField
-                  label="Colunas"
+                  label={t("fields.columns")}
                   hint={Number.isFinite(bw) ? `${formatNumber(bw)} mm` : undefined}
                   value={board.columns}
                   min={CELL_LIMITS[0]}
@@ -631,7 +617,7 @@ export function App() {
                   onDraftError={onDraft.columns}
                 />
                 <CountField
-                  label="Linhas"
+                  label={t("fields.rows")}
                   hint={Number.isFinite(bd) ? `${formatNumber(bd)} mm` : undefined}
                   value={board.rows}
                   min={CELL_LIMITS[0]}
@@ -647,7 +633,7 @@ export function App() {
                       columns={gridShown.columns}
                       rows={gridShown.rows}
                       mask={gridShown.mask}
-                      ariaLabel="Células da placa (frente embaixo)"
+                      ariaLabel={t("fields.cellGrid")}
                       detached={gridShown.detached}
                       invalid={!!offCellsIssue}
                       onChange={onPaintCells}
@@ -660,30 +646,30 @@ export function App() {
                   </p>
                 )}
               </ParameterGroup>
-              <ParameterGroup title="Detalhes">
-                <Choice label="Parafusos" value={board.screws} options={SCREW_OPTIONS} error={fieldError("screws")} defaultValue={DEFAULT_SCREWS[board.variant]} onChange={onScrews} />
+              <ParameterGroup title={t("groups.details")}>
+                <Choice label={t("screws.label")} value={board.screws} options={screwOptions} error={fieldError("screws")} defaultValue={DEFAULT_SCREWS[board.variant]} onChange={onScrews} />
                 <ToggleField
-                  label="Encaixes nas bordas"
-                  title="Rasgos nas bordas para os pinos que unem uma placa à outra"
+                  label={t("fields.connectorSlots.label")}
+                  title={t("fields.connectorSlots.title")}
                   checked={board.connectorSlots}
                   defaultValue={DEFAULT_STATE.board.connectorSlots}
                   onChange={onSlots}
                 />
-                <ToggleField label="Cantos chanfrados" title="Chanfro de 4,2 mm nos cantos externos da placa" checked={board.cornerChamfers} defaultValue={DEFAULT_STATE.board.cornerChamfers} onChange={onChamfers} />
+                <ToggleField label={t("fields.chamfers.label")} title={t("fields.chamfers.title")} checked={board.cornerChamfers} defaultValue={DEFAULT_STATE.board.cornerChamfers} onChange={onChamfers} />
               </ParameterGroup>
-              <ParameterGroup title="Divisão para impressão">
+              <ParameterGroup title={t("groups.split")}>
                 <ToggleField
-                  label="Dividir automaticamente"
-                  title="Corta a placa em sub-placas que cabem na mesa; substitui cortes manuais"
+                  label={t("fields.autoSplit.label")}
+                  title={t("fields.autoSplit.title")}
                   checked={Boolean(board.autoSplit)}
                   defaultValue={Boolean(DEFAULT_STATE.board.autoSplit)}
                   onChange={onAutoSplit}
                 />
                 {board.autoSplit && (
                   <Choice
-                    label="Distribuição"
+                    label={t("splitPrefer.label")}
                     value={board.splitPrefer ?? "equal"}
-                    options={SPLIT_PREFER_OPTIONS}
+                    options={splitPreferOptions}
                     defaultValue={DEFAULT_STATE.board.splitPrefer ?? "equal"}
                     onChange={onSplitPrefer}
                   />
@@ -691,16 +677,18 @@ export function App() {
                 {(manualCount > 0 || cutsIssue) && (
                   <div
                     role="group"
-                    aria-label="Cortes manuais"
+                    aria-label={t("split.manualCuts")}
                     aria-invalid={cutsIssue ? true : undefined}
                     aria-describedby={cutsIssue ? cutsErrorId : undefined}
                     className={`flex items-center justify-between gap-2 text-xs ${cutsIssue ? "text-destructive" : "text-muted-foreground"}`}
                   >
                     <span>
-                      Cortes manuais ({activeCount < manualCount ? `${formatNumber(activeCount)}/${formatNumber(manualCount)} ativos` : formatNumber(manualCount)})
+                      {activeCount < manualCount
+                        ? t("split.manualActive", { active: formatNumber(activeCount), total: formatNumber(manualCount) })
+                        : t("split.manualCount", { count: formatNumber(manualCount) })}
                     </span>
                     <Button size="xs" variant="outline" className="text-foreground" onClick={onClearCuts}>
-                      Limpar cortes
+                      {t("split.clearCuts")}
                     </Button>
                   </div>
                 )}
@@ -711,19 +699,21 @@ export function App() {
                 )}
                 {board.autoSplit && boardSplit && !boardSplit.isSplit && fit.fits && !offCellsIssue && (
                   <p className="text-xs leading-snug text-muted-foreground">
-                    A placa inteira cabe na mesa — nenhum corte necessário.
+                    {t("split.fitsWhole")}
                   </p>
                 )}
                 {boardSplit?.isSplit && largest && (
                   <p className="text-xs leading-snug text-muted-foreground tabular-nums">
-                    {formatNumber(boardSplit.subBoards.length)} sub-placas{beds && ` · ${beds}`} · maior {formatNumber(largest.width)} × {formatNumber(largest.depth)} mm
+                    {beds
+                      ? t("split.largestBeds", { count: formatNumber(boardSplit.subBoards.length), beds, width: formatNumber(largest.width), depth: formatNumber(largest.depth) })
+                      : t("split.largest", { count: formatNumber(boardSplit.subBoards.length), width: formatNumber(largest.width), depth: formatNumber(largest.depth) })}
                   </p>
                 )}
                 {boardSplit?.isSplit && board.connectorSlots && boardSplit.seamPegCount > 0 && (
                   <>
                     <ToggleField
-                      label="Incluir pinos na exportação"
-                      title="Inclui no 3MF a quantidade exata de pinos de borda para unir todas as emendas"
+                      label={t("fields.includePegs.label")}
+                      title={t("fields.includePegs.title")}
                       checked={board.includePegs !== false}
                       defaultValue={DEFAULT_STATE.board.includePegs !== false}
                       onChange={onIncludePegs}
@@ -733,25 +723,25 @@ export function App() {
                 )}
                 {boardSplit?.isSplit && !board.connectorSlots && (
                   <p className="text-xs leading-snug text-muted-foreground">
-                    Ative <strong className="font-medium text-foreground">Encaixes nas bordas</strong> para gerar os rasgos e os pinos nas emendas.
+                    {t.rich("split.needSlots", { strong: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong> })}
                   </p>
                 )}
               </ParameterGroup>
             </>
           )}
           {state.part === "snap" && (
-            <ParameterGroup title="Snap">
+            <ParameterGroup title={t("groups.snap")}>
               {variantChoice}
               {clearanceField}
               <div className="flex flex-col gap-1.5">
-                <div role="group" aria-label="Folgas sugeridas para o snap" className="grid grid-cols-4 gap-1.5">
+                <div role="group" aria-label={t("presets.label")} className="grid grid-cols-4 gap-1.5">
                   {SNAP_CLEARANCE_PRESETS.map((preset) => {
                     const active = Math.abs(state.snap.clearance - preset.value) < 1e-6
                     return (
                       <ActionTooltip
                         key={preset.label}
-                        label={`${preset.label} mm · ${preset.tag}`}
-                        description={preset.description}
+                        label={`${preset.label} mm · ${t(`presets.${preset.key}.tag`)}`}
+                        description={t(`presets.${preset.key}.description`)}
                         side="bottom"
                         className="flex w-full"
                       >
@@ -773,7 +763,7 @@ export function App() {
                             <span>{preset.label}</span>
                           </span>
                           <span className={active ? "text-[11px] leading-tight text-selection-foreground/80" : "text-[11px] leading-tight text-muted-foreground"}>
-                            {preset.tag}
+                            {t(`presets.${preset.key}.tag`)}
                           </span>
                         </button>
                       </ActionTooltip>
@@ -781,23 +771,25 @@ export function App() {
                   })}
                 </div>
                 <p className="text-xs leading-snug text-muted-foreground">
-                  Ainda não testou no seu filamento?{" "}
-                  <button
-                    type="button"
-                    className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80"
-                    onClick={() => openPart?.("kit")}
-                  >
-                    Imprima os 4 no teste de encaixe
-                  </button>
-                  .
+                  {t.rich("presets.untested", {
+                    kit: (chunks) => (
+                      <button
+                        type="button"
+                        className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80"
+                        onClick={() => openPart?.("kit")}
+                      >
+                        {chunks}
+                      </button>
+                    ),
+                  })}
                 </p>
               </div>
             </ParameterGroup>
           )}
           {state.part === "peg" && (
-            <ParameterGroup title="Pinos de borda">
+            <ParameterGroup title={t("groups.pegs")}>
               <CountField
-                label="Quantidade"
+                label={t("fields.count")}
                 value={state.peg.count}
                 min={PEG_COUNT_LIMITS[0]}
                 max={PEG_COUNT_LIMITS[1]}
@@ -807,22 +799,22 @@ export function App() {
                 onDraftError={onDraft.count}
               />
               {offsetField}
-              <p className="text-xs leading-snug text-muted-foreground">O mesmo pino une placas Full e Lite: os rasgos das bordas têm 2,4 mm de altura nas duas.</p>
+              <p className="text-xs leading-snug text-muted-foreground">{t("notes.peg")}</p>
             </ParameterGroup>
           )}
           {state.part === "kit" && (
             <>
-              <ParameterGroup title="Teste de encaixe">
+              <ParameterGroup title={t("groups.kit")}>
                 {variantChoice}
                 <p className="text-xs leading-snug text-muted-foreground">
-                  Escolha o que entra no 3MF de teste. Os 4 snaps vêm gravados com a folga por lado (0,10, 0,06, 0,04 e 0,02 mm).
+                  {t("notes.kit")}
                 </p>
               </ParameterGroup>
-              <ParameterGroup title="Peças no teste">
+              <ParameterGroup title={t("groups.kitItems")}>
                 <ToggleField
                   id={kitFirstId}
-                  label="Placas 2 × 1 (2×)"
-                  title="Duas placas 2 × 1 com encaixe de borda"
+                  label={t("fields.kitBoards.label")}
+                  title={t("fields.kitBoards.title")}
                   checked={state.kit.boards}
                   invalid={!!kitItemsIssue}
                   describedBy={kitErrorId}
@@ -830,8 +822,8 @@ export function App() {
                   onChange={onKitBoards}
                 />
                 <ToggleField
-                  label="Snaps gravados (4×)"
-                  title="Quatro snaps com folgas 0,10, 0,06, 0,04 e 0,02 mm gravadas no topo"
+                  label={t("fields.kitSnaps.label")}
+                  title={t("fields.kitSnaps.title")}
                   checked={state.kit.snaps}
                   invalid={!!kitItemsIssue}
                   describedBy={kitErrorId}
@@ -839,8 +831,8 @@ export function App() {
                   onChange={onKitSnaps}
                 />
                 <ToggleField
-                  label="Pino de borda (1×)"
-                  title="Um pino para unir as duas placas"
+                  label={t("fields.kitPeg.label")}
+                  title={t("fields.kitPeg.title")}
                   checked={state.kit.peg}
                   invalid={!!kitItemsIssue}
                   describedBy={kitErrorId}
@@ -854,7 +846,7 @@ export function App() {
                 )}
               </ParameterGroup>
               {state.kit.peg && (
-                <ParameterGroup title="Pino de borda">
+                <ParameterGroup title={t("groups.peg")}>
                   {offsetField}
                 </ParameterGroup>
               )}
@@ -868,34 +860,34 @@ export function App() {
           {state.part === "board" && boardSplit?.isSplit ? (
             <ButtonGroup className="w-full">
               <ExportButton className="flex-1" onClick={() => void runExport("3mf")} disabled={exportsRunner.exporting || !exportable}>
-                {exportsRunner.exporting ? "Gerando…" : "Exportar 3MF"}
+                {exportsRunner.exporting ? t("export.running") : t("export.button")}
               </ExportButton>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="lg" aria-label="Outros formatos" disabled={exportsRunner.exporting || !exportable} className="px-2">
+                  <Button size="lg" aria-label={t("export.otherFormats")} disabled={exportsRunner.exporting || !exportable} className="px-2">
                     <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-72">
                   <DropdownMenuItem onSelect={() => void runExport("3mf")}>
-                    3MF único (todas as peças juntas)
+                    {t("export.single")}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={!fit.fits} onSelect={() => void runExport("beds")}>
-                    Um 3MF por mesa (.zip) · {beds ?? "Excede a mesa"}
+                    {t("export.perBed", { beds: beds ?? t("export.overflow") })}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </ButtonGroup>
           ) : (
             <ExportButton className="w-full" onClick={() => void runExport("3mf")} disabled={exportsRunner.exporting || !exportable}>
-              {exportsRunner.exporting ? "Gerando…" : "Exportar 3MF"}
+              {exportsRunner.exporting ? t("export.running") : t("export.button")}
             </ExportButton>
           )}
           {exportsRunner.progress && <ExportProgressRow progress={exportsRunner.progress} onCancel={exportsRunner.cancel} />}
           {exportWarning && <p className="text-xs text-warning">{exportWarning}</p>}
-          <PreviewStatus previewError={errorNow} exportError={exportError} onRetry={retryPreview}>
+          <PreviewStatus previewError={errorNow} exportError={exportErrorText} onRetry={retryPreview}>
             {!shown &&
-              (emptyBoard ? "Nenhuma célula ativa na placa." : emptyKit ? "Nenhum item ativo no kit." : target ? "Carregando motor de geometria…" : "Corrija os parâmetros para gerar a prévia.")}
+              (emptyBoard ? t("status.emptyBoard") : emptyKit ? t("status.emptyKit") : target ? t("status.loading") : t("status.invalid"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -949,12 +941,12 @@ export function App() {
         <PreviewGuidance>
           {state.part === "board" && boardMode === "cells" && (
             <PreviewHint aria-hidden={!validBoardGrid || !!offCellsIssue}>
-              Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha
+              {t("hints.cells")}
             </PreviewHint>
           )}
           {state.part === "board" && boardMode === "cuts" && (
             <PreviewHint aria-hidden={!editCuts || !validBoardGrid || !!offCellsIssue}>
-              Clique no tracejado para cortar ou na linha contínua para remover · Arraste para mover · Esc fecha
+              {t("hints.cuts")}
             </PreviewHint>
           )}
           <PreviewNotice>
@@ -965,12 +957,12 @@ export function App() {
               >
                 {emptyBoard
                   ? paintCells
-                    ? "Nenhuma célula ligada — clique na grade para ligar."
-                    : "Nenhuma célula ligada — ligue células na grade ao lado ou em Células."
+                    ? t("notice.noneOnGrid")
+                    : t("notice.noneInPanel")
                   : isDisconnected
-                    ? `Placa dividida em ${formatNumber(boardDiag.componentCount)} partes. Ligue as partes pelos lados ou mantenha só a maior.`
+                    ? t("notice.disconnected", { count: formatNumber(boardDiag.componentCount) })
                     : hasPinch
-                      ? "Contato só pelo canto. Ligue uma célula vizinha ou desligue uma das duas."
+                      ? t("notice.pinch")
                       : offCellsIssue}
               </p>
             ) : (
@@ -978,7 +970,7 @@ export function App() {
               !previewable &&
               blocking && (
                 <p className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                  Parâmetros inválidos: mostrando a última peça válida.
+                  {t("notice.stale")}
                 </p>
               )
             )}
@@ -992,8 +984,8 @@ export function App() {
             state.part === "board" ? (
               <>
                 <ActionTooltip
-                  label="Células"
-                  description="Ligue ou desligue células da placa clicando ou arrastando no 3D"
+                  label={t("tools.cells.label")}
+                  description={t("tools.cells.description")}
                   shortcut="Esc"
                 >
                   <Button
@@ -1004,18 +996,12 @@ export function App() {
                     onClick={() => setBoardMode((m) => (m === "cells" ? "none" : "cells"))}
                   >
                     <HugeiconsIcon icon={Grid2X2Icon} className="size-3.5" />
-                    <span>Células</span>
+                    <span>{t("tools.cells.label")}</span>
                   </Button>
                 </ActionTooltip>
                 <ActionTooltip
-                  label="Cortes"
-                  description={
-                    canCut
-                      ? "Clique para criar ou remover um corte. Arraste para mover."
-                      : offCellsIssue
-                        ? "Corrija as células antes de cortar"
-                        : "Ligue duas células vizinhas para cortar"
-                  }
+                  label={t("tools.cuts.label")}
+                  description={canCut ? t("tools.cuts.ready") : offCellsIssue ? t("tools.cuts.fixCells") : t("tools.cuts.needTwo")}
                   shortcut={canCut ? "Esc" : undefined}
                 >
                   <Button
@@ -1027,7 +1013,7 @@ export function App() {
                     onClick={() => setBoardMode((m) => (m === "cuts" ? "none" : "cuts"))}
                   >
                     <HugeiconsIcon icon={Scissor01Icon} className="size-3.5" />
-                    <span>Cortes</span>
+                    <span>{t("tools.cuts.label")}</span>
                   </Button>
                 </ActionTooltip>
               </>

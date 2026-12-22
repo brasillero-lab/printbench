@@ -1,1 +1,165 @@
-{}
+{
+  "beta": "<strong>Beta.</strong> O encaixe ainda depende de impressões de teste.",
+  "groups": {
+    "fit": "Encaixe no painel",
+    "hook": "Gancho",
+    "cup": "Pote",
+    "shelf": "Prateleira",
+    "test": "Corpo de prova"
+  },
+  "fields": {
+    "thickness": "Espessura do painel",
+    "thicknessHint": "pintado ≈5,2 · madeira ≈4,8: meça o seu",
+    "tongueWidth": "Largura da língua",
+    "clearance": "Folga do pé",
+    "clearanceHint": "atrás do painel; não é a distância até a parede",
+    "reach": "Alcance",
+    "reachHint": "da face do painel à ponta",
+    "tipHeight": "Altura da ponta",
+    "armThickness": "Espessura do braço",
+    "width": "Largura",
+    "depth": "Profundidade",
+    "height": "Altura",
+    "wall": "Parede",
+    "floor": "Fundo",
+    "cornerRadius": "Raio dos cantos",
+    "shelfFloor": "Piso",
+    "lipHeight": "Borda da frente",
+    "lipHeightHint": "0 deixa a frente aberta",
+    "spacing": "Distância entre os encaixes"
+  },
+  "untested": "Ainda não testou na sua chapa? <test>Imprima antes o corpo de prova</test>.",
+  "series": {
+    "show": "Ver na mesa",
+    "single": "Voltar para uma peça só",
+    "width": {
+      "question": "A língua desliza?",
+      "varies": "Língua {widths}, folga fixa em {clearance} mm.",
+      "observe": "Erga, empurre até encostar e solte. Fique com a mais larga que desce sozinha até o fim.",
+      "showTitle": "Mostrar as quatro peças da série de larguras na mesa",
+      "export": "Exportar as 4 larguras (3MF)"
+    },
+    "clearance": {
+      "question": "O encosto assenta?",
+      "varies": "Folga {clearances}, língua fixa em {width} mm.",
+      "observe": "Encaixada, a peça fica rente ao painel e não sai puxando reto. Fique com a menor folga em que isso acontece.",
+      "showTitle": "Mostrar as quatro peças da série de folgas na mesa",
+      "export": "Exportar as 4 folgas (3MF)"
+    }
+  },
+  "test": {
+    "engraving": "A gravação diz a largura (L) e a folga (F) de cada peça. Leve as duas escolhas para “Encaixe no painel”.",
+    "back": "<back>Voltar para uma peça só</back>."
+  },
+  "printHints": {
+    "hook": "Imprime deitado de lado, com o perfil na mesa: sem suporte.",
+    "test": "Imprime deitado de lado, como o gancho: sem suporte. A gravação fica para cima.",
+    "cup": "Imprime em pé, com o fundo na mesa. As línguas ficam suspensas atrás: imprima com suporte a partir da mesa, só sob os encaixes.",
+    "shelf": "Imprime em pé, com o piso na mesa. As línguas ficam suspensas atrás: imprima com suporte a partir da mesa, só sob os encaixes."
+  },
+  "previewNote": {
+    "part": "Na prévia a peça aparece montada no painel.",
+    "series": "Na prévia a peça aparece montada no painel; a série aparece como sai na mesa."
+  },
+  "summary": {
+    "series": "4 peças lado a lado",
+    "onSide": "deitado de lado",
+    "upright": "em pé",
+    "turned": "girado na mesa",
+    "fitsTurned": "A peça cabe na mesa girada 90°."
+  },
+  "export": {
+    "bedFit": "Encaixe na mesa",
+    "busy": "Gerando…",
+    "part": "Exportar 3MF",
+    "series": "Exportar série (3MF)",
+    "more": "Outros formatos",
+    "threeMf": "3MF (recomendado)"
+  },
+  "status": {
+    "loading": "Carregando motor de geometria…",
+    "invalid": "Corrija os parâmetros para gerar a prévia.",
+    "stale": "Parâmetros inválidos: mostrando a última peça válida."
+  },
+  "board": {
+    "label": "Painel",
+    "description": "Mostra um trecho do painel atrás da peça (só na prévia, não exporta)",
+    "unavailable": "Indisponível na série de testes na mesa"
+  },
+  "validation": {
+    "range": {
+      "fit": {
+        "thickness": "A espessura do painel deve ficar entre {lo} e {hi} mm.",
+        "tongueWidth": "A largura da língua deve ficar entre {lo} e {hi} mm.",
+        "clearance": "A folga do pé deve ficar entre {lo} e {hi} mm."
+      },
+      "hook": {
+        "reach": "O alcance deve ficar entre {lo} e {hi} mm.",
+        "tipHeight": "A altura da ponta deve ficar entre {lo} e {hi} mm.",
+        "armThickness": "A espessura do braço deve ficar entre {lo} e {hi} mm."
+      },
+      "cup": {
+        "width": "A largura do pote deve ficar entre {lo} e {hi} mm.",
+        "depth": "A profundidade do pote deve ficar entre {lo} e {hi} mm.",
+        "height": "A altura do pote deve ficar entre {lo} e {hi} mm.",
+        "wall": "A parede deve ficar entre {lo} e {hi} mm.",
+        "floor": "O fundo deve ficar entre {lo} e {hi} mm.",
+        "cornerRadius": "O raio dos cantos deve ficar entre {lo} e {hi} mm."
+      },
+      "shelf": {
+        "width": "A largura da prateleira deve ficar entre {lo} e {hi} mm.",
+        "depth": "A profundidade da prateleira deve ficar entre {lo} e {hi} mm.",
+        "floor": "O piso deve ficar entre {lo} e {hi} mm.",
+        "lipHeight": "A borda da frente deve ficar entre {lo} e {hi} mm."
+      }
+    },
+    "number": {
+      "fit": {
+        "thickness": "A espessura do painel: informe um número.",
+        "tongueWidth": "A largura da língua: informe um número.",
+        "clearance": "A folga do pé: informe um número."
+      },
+      "hook": {
+        "reach": "O alcance: informe um número.",
+        "tipHeight": "A altura da ponta: informe um número.",
+        "armThickness": "A espessura do braço: informe um número."
+      },
+      "cup": {
+        "width": "A largura do pote: informe um número.",
+        "depth": "A profundidade do pote: informe um número.",
+        "height": "A altura do pote: informe um número.",
+        "wall": "A parede: informe um número.",
+        "floor": "O fundo: informe um número.",
+        "cornerRadius": "O raio dos cantos: informe um número."
+      },
+      "shelf": {
+        "width": "A largura da prateleira: informe um número.",
+        "depth": "A profundidade da prateleira: informe um número.",
+        "floor": "O piso: informe um número.",
+        "lipHeight": "A borda da frente: informe um número."
+      }
+    },
+    "tongueTooWide": "A língua precisa ser mais estreita que o rasgo ({slot} mm).",
+    "tongueEntry": "Com {width} mm de largura, a língua e o pé não passam juntos pelo rasgo na entrada. Use uma língua mais estreita.",
+    "hookOpening": "Com braço de {arm} mm, o alcance precisa ser de pelo menos {min} mm para sobrar {opening} mm entre o encosto e a ponta.",
+    "cupNoRoom": "As paredes e o fundo não deixam espaço dentro do pote.",
+    "cupTongues": "Com cantos de {radius} mm, o pote precisa de pelo menos {min} mm de largura para as duas línguas (a {spacing} mm) caberem na parede reta de trás.",
+    "shelfSpacing": "A distância entre os encaixes deve ser 40, 80, 120 ou 160 mm.",
+    "shelfEdge": "Com encaixes a {spacing} mm, a prateleira precisa de pelo menos {min} mm de largura ({margin} mm de material entre o centro de cada encaixe e a borda)."
+  },
+  "bed": {
+    "hook": "O gancho, deitado de lado, ocupa {size} e não cabe na mesa de {bed}.",
+    "test": "O corpo de prova, deitado de lado, ocupa {size} e não cabe na mesa de {bed}.",
+    "cup": "O pote, em pé, ocupa {size} e não cabe na mesa de {bed}.",
+    "shelf": "A prateleira, em pé, ocupa {size} e não cabe na mesa de {bed}.",
+    "series": "Os {count} corpos de prova lado a lado ocupam {size} e não cabem na mesa de {bed}. Exporte só esta variante."
+  },
+  "errors": {
+    "preview": "Não foi possível gerar a prévia.",
+    "workerFailed": "O motor de geometria foi interrompido. Tente novamente.",
+    "disposed": "Cliente de geometria encerrado.",
+    "unreadable": "Pedido ilegível.",
+    "unexpected": "Falha inesperada ao gerar a geometria.",
+    "detail": "{detail}"
+  }
+}

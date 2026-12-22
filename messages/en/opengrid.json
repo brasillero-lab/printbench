@@ -1,1 +1,235 @@
-{}
+{
+  "validation": {
+    "bed": {
+      "cellTooBig": "A single 28 mm cell is already larger than the bed.",
+      "subBoard": "Sub-board {number}/{total} is larger than the bed ({width} × {depth} mm).",
+      "subBoards": "{count} sub-boards are larger than the bed (largest: {width} × {depth} mm).",
+      "exceeds": "Larger than the bed ({width} × {depth} mm)."
+    },
+    "columns": "Columns: use a whole number from {min} to {max}.",
+    "rows": "Rows: use a whole number from {min} to {max}.",
+    "count": "Quantity: use a whole number from {min} to {max}.",
+    "offCells": {
+      "outside": "Cells turned off outside the {columns} × {rows} grid: {cells}.",
+      "none": "Turn on at least one cell of the board.",
+      "disconnected": "The cells that are on must form a single piece, joined along their sides (cells touching only at a corner don't count).",
+      "pinch": "Two cells that are on touch only at a corner; turn on a neighbouring cell or turn one of them off."
+    },
+    "screws": {
+      "corners": {
+        "mask": "Corner screws need at least one block of 2 × 2 cells that are on, to form an inner crossing.",
+        "grid": "Corner screws need at least 2 × 2 cells: a {columns} × {rows} board has no inner grid crossing."
+      },
+      "all": {
+        "mask": "Screws at every crossing need at least one block of 2 × 2 cells that are on, to form an inner crossing.",
+        "grid": "Screws at every crossing need at least 2 × 2 cells: a {columns} × {rows} board has no inner grid crossing."
+      },
+      "cutAway": "The cuts remove every screw hole. Keep a block of 2 × 2 cells in one sub-board or choose None under Screws."
+    },
+    "cuts": {
+      "between": "Cuts along {axis} must fall between cells (1 to {max}).",
+      "repeated": "Repeated cuts along {axis}."
+    },
+    "clearance": "Snap clearance: use {min} mm to {max} mm per side.",
+    "offset": "Peg adjustment: use {min} mm to {max} mm, in steps of {step} mm.",
+    "kitEmpty": "Turn on at least one item to build the fit test."
+  },
+  "errors": {
+    "workerFailed": "The geometry kernel stopped. Try again.",
+    "disposed": "Geometry client closed.",
+    "unreadable": "Unreadable request.",
+    "unexpected": "Unexpected failure while building the geometry.",
+    "preview": "Couldn't build the preview.",
+    "detail": "{detail}",
+    "bedsOverflow": "Not every sub-board fits the configured bed, so they can't be split into one 3MF per bed."
+  },
+  "draft": {
+    "integer": "{label}: use a whole number from {min} to {max}.",
+    "length": "{label}: use a number from {min} to {max} mm."
+  },
+  "variant": {
+    "label": "Type",
+    "full": {
+      "label": "Full",
+      "title": "6,8 mm: the standard board, held to the wall by mounting snaps"
+    },
+    "lite": {
+      "label": "Lite",
+      "title": "4 mm: lighter, screwed straight to the wall"
+    }
+  },
+  "screws": {
+    "label": "Screws",
+    "corners": {
+      "label": "Corners",
+      "title": "One countersunk hole at the crossing one cell in from each corner"
+    },
+    "all": {
+      "label": "All",
+      "title": "One countersunk hole at every inner grid crossing"
+    },
+    "none": {
+      "label": "None",
+      "title": "No screw holes"
+    }
+  },
+  "splitPrefer": {
+    "label": "Distribution",
+    "equal": {
+      "label": "Equal pieces",
+      "title": "Spreads the cells evenly across the sub-boards"
+    },
+    "full": {
+      "label": "Full pieces",
+      "title": "Fills as much of the bed as possible and leaves the rest in the last sub-board"
+    }
+  },
+  "presets": {
+    "label": "Suggested snap clearances",
+    "official": {
+      "tag": "Official",
+      "description": "The original CAD dimension — the most forgiving fit on any printer."
+    },
+    "medium": {
+      "tag": "Medium",
+      "description": "Snugger and firmer than the official one, still easy to fit."
+    },
+    "ideal": {
+      "tag": "Ideal",
+      "description": "The sweet spot: great finish, comfortable fit and good hold."
+    },
+    "strong": {
+      "tag": "Strong",
+      "description": "A much stronger lock — for extra retention with calibrated filament."
+    },
+    "untested": "Haven't tested it with your filament yet? <kit>Print all 4 in the fit test</kit>."
+  },
+  "groups": {
+    "board": "Board",
+    "details": "Details",
+    "split": "Split for printing",
+    "snap": "Snap",
+    "pegs": "Pegs",
+    "kit": "Fit test",
+    "kitItems": "Parts in the test",
+    "peg": "Peg"
+  },
+  "fields": {
+    "columns": "Columns",
+    "rows": "Rows",
+    "cellGrid": "Board cells (front at the bottom)",
+    "connectorSlots": {
+      "label": "Edge slots",
+      "title": "Slots along the edges for the pegs that join one board to another"
+    },
+    "chamfers": {
+      "label": "Chamfered corners",
+      "title": "4,2 mm chamfer on the board's outer corners"
+    },
+    "autoSplit": {
+      "label": "Split automatically",
+      "title": "Cuts the board into sub-boards that fit the bed; replaces manual cuts"
+    },
+    "includePegs": {
+      "label": "Include pegs in the export",
+      "title": "Adds to the 3MF the exact number of pegs needed to join every seam"
+    },
+    "clearance": {
+      "label": "Snap clearance",
+      "hint": "Per side. 0,1 mm = official dimension (24,8 mm body); the nubs stay at 25,6 mm."
+    },
+    "offset": {
+      "label": "Peg adjustment",
+      "hint": "Negative = looser. Printing at 99,5 % is about −0,012 mm."
+    },
+    "count": "Quantity",
+    "kitBoards": {
+      "label": "2 × 1 boards (2×)",
+      "title": "Two 2 × 1 boards with edge slots"
+    },
+    "kitSnaps": {
+      "label": "Engraved snaps (4×)",
+      "title": "Four snaps with clearances of 0,10, 0,06, 0,04 and 0,02 mm engraved on top"
+    },
+    "kitPeg": {
+      "label": "Peg (1×)",
+      "title": "One peg to join the two boards"
+    }
+  },
+  "split": {
+    "manualCuts": "Manual cuts",
+    "manualCount": "Manual cuts ({count})",
+    "manualActive": "Manual cuts ({active}/{total} active)",
+    "clearCuts": "Clear cuts",
+    "fitsWhole": "The whole board fits the bed — no cuts needed.",
+    "largest": "{count} sub-boards · largest {width} × {depth} mm",
+    "largestBeds": "{count} sub-boards · {beds} · largest {width} × {depth} mm",
+    "needSlots": "Turn on <strong>Edge slots</strong> to add the slots and pegs at the seams."
+  },
+  "notes": {
+    "peg": "The same peg joins Full and Lite boards: the edge slots are 2,4 mm tall on both.",
+    "kit": "Choose what goes into the test 3MF. The 4 snaps come engraved with their clearance per side (0,10, 0,06, 0,04 and 0,02 mm)."
+  },
+  "summary": {
+    "cells": "{columns} × {rows} cells of {pitch} mm",
+    "activeCells": "{active} of {total} cells of {pitch} mm",
+    "subBoards": "{count, plural, =1 {# sub-board} other {# sub-boards}}",
+    "pegs": "{count, plural, =1 {# peg} other {# pegs}}",
+    "snap": "Standard {variant} snap · printed face down",
+    "pegBatch": "{count, plural, =1 {{n} peg} other {{n} pegs}} · Full and Lite",
+    "pegBatchInvalid": "Pegs",
+    "kitBoards": "2 boards 2 × 1",
+    "kitSnaps": "4 snaps (0,10 to 0,02)",
+    "kitPeg": "1 peg",
+    "kitNone": "No items on",
+    "bothVariants": "Full and Lite",
+    "emptyBoard": "Empty board",
+    "emptyKit": "Empty kit",
+    "rotated": "The part fits the bed turned 90°.",
+    "beds": "{count, plural, =1 {# bed} other {# beds}}"
+  },
+  "actions": {
+    "dropOutside": "Discard outside the grid",
+    "keepLargest": "Keep only the largest",
+    "fixIn3d": "Fix in 3D",
+    "goToKitItems": "Go to options",
+    "undo": "Undo"
+  },
+  "export": {
+    "running": "Generating…",
+    "button": "Export 3MF",
+    "otherFormats": "Other formats",
+    "single": "Single 3MF (all parts together)",
+    "perBed": "One 3MF per bed (.zip) · {beds}",
+    "overflow": "Larger than the bed"
+  },
+  "status": {
+    "emptyBoard": "No cells on in the board.",
+    "emptyKit": "No items on in the kit.",
+    "loading": "Loading geometry kernel…",
+    "invalid": "Fix the parameters to build the preview."
+  },
+  "hints": {
+    "cells": "Click or drag to turn cells off (−) or on (+) · Esc closes",
+    "cuts": "Click the dashed line to cut or the solid line to remove · Drag to move · Esc closes"
+  },
+  "notice": {
+    "noneOnGrid": "No cells on — click the grid to turn them on.",
+    "noneInPanel": "No cells on — turn cells on in the grid beside or under Cells.",
+    "disconnected": "Board split into {count} parts. Join the parts along their sides or keep only the largest.",
+    "pinch": "Corner-only contact. Turn on a neighbouring cell or turn one of the two off.",
+    "stale": "Invalid parameters: showing the last valid part."
+  },
+  "tools": {
+    "cells": {
+      "label": "Cells",
+      "description": "Turn board cells on or off by clicking or dragging in 3D"
+    },
+    "cuts": {
+      "label": "Cuts",
+      "ready": "Click to add or remove a cut. Drag to move.",
+      "fixCells": "Fix the cells before cutting",
+      "needTwo": "Turn on two neighbouring cells to cut"
+    }
+  }
+}

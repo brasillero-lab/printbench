@@ -1,6 +1,7 @@
 import { formatNumber } from "@/shared/format"
 import type { Affine } from "@/shared/geometry/stl"
 import { bedLabel, type BedArea } from "@/shared/bed/bedArea"
+import { message, type Message } from "@/shared/message"
 import { SET_GAP, TEST_CLEARANCES, TEST_WIDTHS } from "./conventions"
 import { printSize } from "./placement"
 import type { Accessory, FitSettings, TestSeries } from "./params"
@@ -28,17 +29,10 @@ export function bedSize(acc: Accessory, bedArea: BedArea): { size: [number, numb
   return { size: turned ? [y, x] : [x, y], turned }
 }
 
-const PART_NAMES: Record<Accessory["kind"], string> = {
-  hook: "O gancho, deitado de lado,",
-  test: "O corpo de prova, deitado de lado,",
-  cup: "O pote, em pé,",
-  shelf: "A prateleira, em pé,",
-}
-
-export function bedIssue(acc: Accessory, bedArea: BedArea): string | null {
+export function bedIssue(acc: Accessory, bedArea: BedArea): Message | null {
   const [x, y] = printSize(acc)
   if (fitsBed(x, y, bedArea)) return null
-  return `${PART_NAMES[acc.kind]} ocupa ${sizeLabel(x, y)} e não cabe na mesa de ${bedLabel(bedArea)}.`
+  return message(`skadis.bed.${acc.kind}`, { size: sizeLabel(x, y), bed: bedLabel(bedArea) })
 }
 
 /** The test pieces a series exports, one changed value each. */
@@ -56,7 +50,7 @@ export interface SetItem {
 
 export type SetLayout =
   | { ok: true; items: SetItem[]; size: [number, number] }
-  | { ok: false; items: SetItem[]; size: [number, number]; message: string }
+  | { ok: false; items: SetItem[]; size: [number, number]; message: Message }
 
 /** Side by side in one row (along x, or along y when only that fits), centred on the origin. Always lays out items even past the bed. */
 export function planTestSet(fit: FitSettings, series: TestSeries, bedArea: BedArea): SetLayout {
@@ -81,7 +75,7 @@ export function planTestSet(fit: FitSettings, series: TestSeries, bedArea: BedAr
       ok: false,
       items,
       size: total,
-      message: `Os ${fits.length} corpos de prova lado a lado ocupam ${sizeLabel(...rowX)} e não cabem na mesa de ${bedLabel(bedArea)}. Exporte só esta variante.`,
+      message: message("skadis.bed.series", { count: formatNumber(fits.length), size: sizeLabel(...rowX), bed: bedLabel(bedArea) }),
     }
   }
   return { ok: true, items, size: total }
