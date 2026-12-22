@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives the library navigation (systems, parts, search, favorites, recents, saved old links) in out/ over CDP.
+// Drives the library navigation (systems, parts, search, favorites, recents, saved old links) in the production build over CDP.
 //   TMPDIR=/var/tmp node scripts/smoke-nav.mjs [--no-build] [--chargers]
 import { spawn, spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
@@ -7,7 +7,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -23,14 +23,15 @@ if (!args["no-build"]) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const server = await serveStatic(join(root, "out"))
-const base = `http://127.0.0.1:${server.address().port}`
+const server = await serveApp()
+const base = `${server.origin}`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-nav-"))
 const chrome = spawn(
   chromePath,
   [
     "--headless=new",
+    "--accept-lang=pt-BR",
     "--no-sandbox",
     "--password-store=basic",
     "--use-angle=swiftshader",

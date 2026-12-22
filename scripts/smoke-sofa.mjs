@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives /sofa/bandeja/ in the built app (out/) in headless Chromium over CDP.
+// Drives /sofa/bandeja/ in the production build in headless Chromium over CDP.
 //   TMPDIR=/var/tmp node scripts/smoke-sofa.mjs [--no-build] [--shots <dir>]
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 import { spawn, spawnSync } from "node:child_process"
@@ -8,7 +8,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -26,9 +26,8 @@ if (!args["no-build"]) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const dist = join(root, "out")
-const server = await serveStatic(dist)
-const url = `http://127.0.0.1:${server.address().port}/sofa/bandeja/`
+const server = await serveApp()
+const url = `${server.origin}/sofa/bandeja/`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-sofa-"))
 const downloadDir = join(userDir, "downloads")
@@ -38,6 +37,7 @@ const chrome = spawn(
   chromePath,
   [
     "--headless=new",
+    "--accept-lang=pt-BR",
     "--no-sandbox",
     "--password-store=basic",
     "--use-angle=swiftshader",

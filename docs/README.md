@@ -5,6 +5,7 @@ This directory has the shared architecture, product, and engineering guides for 
 - [Glossary](glossary.md) lists English terms and Portuguese interface terms across all systems and editors.
 - [Principles](principles.md) states shared rules for product behavior, validation, saved data, export integrity, preview, interface, and geometry.
 - [Interface conventions](design-system.md) defines color tokens, typography, layout, controls, accessibility, and export states.
+- [Languages](i18n.md) covers the pt-BR and English catalogs, language choice without a language in the address, and how code holds copy.
 - [Performance](performance.md) covers user latency targets, benchmarks, profiling guidance, and CI gates.
 - [Roadmap](roadmap.md) lists backlog items under consideration and features out of scope for now.
 

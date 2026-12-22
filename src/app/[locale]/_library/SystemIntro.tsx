@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { HugeiconsIcon as Icon } from "@hugeicons/react"
 import {
@@ -146,40 +147,37 @@ function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull"; label:
 }
 
 function References({ tool }: { tool: ToolId }) {
-  if (tool === "moveis") return <PieceLink id="pull" label="Ajustar puxador" />
-  if (tool === "sofa") return <PieceLink id="tray" label="Ajustar bandeja" />
-  if (tool === "skadis") return <PieceLink id="test" label="Testar encaixe" />
+  const t = useTranslations("app.intro.links")
+  if (tool === "moveis") return <PieceLink id="pull" label={t("pull")} />
+  if (tool === "sofa") return <PieceLink id="tray" label={t("tray")} />
+  if (tool === "skadis") return <PieceLink id="test" label={t("test")} />
   const links =
     tool === "gridfinity"
       ? [
           {
-            label: "Vídeo original",
+            label: t("video"),
             icon: YoutubeIcon,
             href: "https://www.youtube.com/watch?v=ra_9zU-mnl8",
           },
           {
-            label: (
-              <>
-                Wiki<span className="max-sm:sr-only"> da comunidade</span>
-              </>
-            ),
+            label: t.rich("wiki", { more: (chunks) => <span className="max-sm:sr-only">{chunks}</span> }),
             icon: BookOpen01Icon,
             href: "https://gridfinity.xyz/",
           },
         ]
       : [
           {
-            label: "Site oficial",
+            label: t("site"),
             icon: Globe02Icon,
             href: process.env.NEXT_PUBLIC_OPENGRID_SITE,
           },
           {
-            label: "GitHub",
+            label: t("github"),
             icon: GithubIcon,
             href: process.env.NEXT_PUBLIC_OPENGRID_GITHUB,
           },
         ]
-  if (!links.some((link) => link.href)) return <PieceLink id="kit" label="Kit de teste" />
+  if (!links.some((link) => link.href)) return <PieceLink id="kit" label={t("kit")} />
   return links.map(
     ({ label, href, icon }) =>
       href && (
@@ -187,7 +185,7 @@ function References({ tool }: { tool: ToolId }) {
           <a href={href} target="_blank" rel="noopener noreferrer">
             <Icon icon={icon} strokeWidth={1.8} aria-hidden="true" />
             <span>{label}</span>
-            <span className="sr-only"> (abre em nova aba)</span>
+            <span className="sr-only">{t("newTab")}</span>
           </a>
         </Badge>
       )
@@ -212,32 +210,12 @@ const illustrations = {
   skadis: PanelExample,
   sofa: SofaExample,
 }
-const descriptions = {
-  moveis: "Para aproveitar os furos da gaveta, meça de centro a centro pelo lado de dentro. Ajuste a alça para o espaço que você quer deixar para os dedos.",
-  gridfinity: (
-    <>
-      O Gridfinity permite reorganizar a gaveta sem trocar a base. Na grade de {measure(BIN_PITCH)}, uma caixa de 2&nbsp;×&nbsp;2
-      ocupa o lugar de quatro de 1&nbsp;×&nbsp;1.
-    </>
-  ),
-  opengrid: (
-    <>
-      Com o openGrid, você monta uma parede de ferramentas com placas e encaixes. Três células de {measure(BOARD_PITCH)} ocupam a
-      mesma largura que duas do Gridfinity.
-    </>
-  ),
-  skadis: (
-    <>
-      Crie ganchos, potes e prateleiras para rasgos de {formatNumber(SLOT_WIDTH)}&nbsp;×&nbsp;{measure(SLOT_HEIGHT)}, com{" "}
-      {measure(SLOT_PITCH)} entre os centros na mesma fileira. O encaixe ainda está em teste.
-    </>
-  ),
-  sofa: (
-    <>
-      Ajuste a bandeja à largura do braço do sofá. As abas acompanham a curva do estofado e já saem da impressora com as
-      dobradiças montadas.
-    </>
-  ),
+function Description({ tool }: { tool: ToolId }) {
+  const t = useTranslations("app.intro")
+  if (tool === "gridfinity") return t("gridfinity", { pitch: measure(BIN_PITCH) })
+  if (tool === "opengrid") return t("opengrid", { pitch: measure(BOARD_PITCH) })
+  if (tool === "skadis") return t("skadis", { width: formatNumber(SLOT_WIDTH), height: measure(SLOT_HEIGHT), pitch: measure(SLOT_PITCH) })
+  return t(tool)
 }
 
 export function SystemIntro({ tool }: { tool: ToolId }) {
@@ -248,7 +226,9 @@ export function SystemIntro({ tool }: { tool: ToolId }) {
         <Illustration />
       </div>
       <div>
-        <p>{descriptions[tool]}</p>
+        <p>
+          <Description tool={tool} />
+        </p>
         <div className="pb-reference-badges">
           <References tool={tool} />
         </div>

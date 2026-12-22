@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives the built app (out/) in headless Chromium over the DevTools protocol; exits 1 on a failed check.
+// Drives the production build in headless Chromium over the DevTools protocol; exits 1 on a failed check.
 //   TMPDIR=/var/tmp node scripts/smoke-base.mjs [--no-build] [--shots <dir>] [--dist <dir>] [--perf-only] [--section-only] [--resize-only] [--paint-only] [--sizing-only] [--runs 8]
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 import { spawn, spawnSync } from "node:child_process"
@@ -8,7 +8,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -33,12 +33,11 @@ if (!args["no-build"] && !args.dist) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const dist = args.dist ? resolve(args.dist) : join(root, "out")
-const server = await serveStatic(dist)
-const url = `http://127.0.0.1:${server.address().port}/gridfinity/caixa/`
+const server = await serveApp({ distDir: args.dist })
+const url = `${server.origin}/gridfinity/caixa/`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-"))
-const chrome = spawn(chromePath, ["--headless=new", "--no-sandbox", "--password-store=basic", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1400,900", "--remote-debugging-port=0", `--user-data-dir=${userDir}`, "about:blank"], { stdio: "ignore" })
+const chrome = spawn(chromePath, ["--headless=new", "--accept-lang=pt-BR", "--no-sandbox", "--password-store=basic", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1400,900", "--remote-debugging-port=0", `--user-data-dir=${userDir}`, "about:blank"], { stdio: "ignore" })
 // A locked or absent desktop keyring stalls Chrome's cookie store and times out navigation.
 process.on("exit", () => chrome.kill())
 let endpoint

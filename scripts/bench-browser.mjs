@@ -9,7 +9,7 @@ import { tmpdir, homedir, cpus } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -29,23 +29,23 @@ const profiling = Boolean(args.profile)
 const chromePath = process.env.CHROME ?? join(homedir(), ".cache/ms-playwright/chromium-1248/chrome-linux64/chrome")
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// A profile of the app builds into out-profile/, so out/ stays the product.
-const distName = args.app ? (profiling ? "out-profile" : "out") : "out-bench"
+// A profile of the app builds into out-profile/, so .next/ stays the product.
+const distName = args.app ? (profiling ? "out-profile" : undefined) : "out-bench"
 if (!args["no-build"]) {
   // Keep function names in CDP profiles.
   const cmd = ["exec", "next", "build", ...(profiling ? ["--no-mangling"] : [])]
-  const env = { ...process.env, ...(args.app ? {} : { PRINTBENCH_BENCH: "1" }), ...(distName === "out" ? {} : { PRINTBENCH_DIST_DIR: distName }) }
+  const env = { ...process.env, ...(args.app ? {} : { PRINTBENCH_BENCH: "1" }), ...(distName ? { PRINTBENCH_DIST_DIR: distName } : {}) }
   const b = spawnSync("pnpm", cmd, { cwd: root, stdio: "inherit", env })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
 
-const server = await serveStatic(join(root, distName))
-const url = `http://127.0.0.1:${server.address().port}/${args.app ? "gridfinity/caixa" : "bench"}/`
+const server = await serveApp({ distDir: distName })
+const url = `${server.origin}/${args.app ? "gridfinity/caixa" : "bench"}/`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-chrome-"))
 const chrome = spawn(
   chromePath,
-  ["--headless=new", "--no-sandbox", "--password-store=basic", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1400,850", "--remote-debugging-port=0", `--user-data-dir=${userDir}`, "about:blank"],
+  ["--headless=new", "--accept-lang=pt-BR", "--no-sandbox", "--password-store=basic", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1400,850", "--remote-debugging-port=0", `--user-data-dir=${userDir}`, "about:blank"],
   { stdio: "ignore" }
 )
 // A locked or absent desktop keyring stalls Chrome's cookie store and times out navigation.

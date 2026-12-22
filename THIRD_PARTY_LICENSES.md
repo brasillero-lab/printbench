@@ -45,6 +45,8 @@ Regenerate after dependency changes with `pnpm licenses:sync` and verify with `p
 - **[manifold-3d](https://github.com/elalish/manifold)** `3.5.5` — `Apache-2.0`
 - **[next](https://github.com/vercel/next.js)** `16.5.3` — `MIT`
   - Copyright (c) 2025 Vercel, Inc.
+- **[next-intl](https://github.com/amannn/next-intl)** `4.17.4` — `MIT`
+  - Copyright (c) 2024 Jan Amann
 - **[next-themes](https://github.com/pacocoursey/next-themes)** `0.4.6` — `MIT`
   - Copyright (c) 2022 Paco Coursey
 - **[opentype.js](https://github.com/opentypejs/opentype.js)** `2.0.0` — `MIT`

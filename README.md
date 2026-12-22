@@ -40,13 +40,13 @@ pnpm dev            # Serve the library at localhost:5173.
 pnpm lint           # Run ESLint.
 pnpm typecheck      # Run Next.js typegen and tsc.
 pnpm test           # Run the test suite for pull requests.
-pnpm build          # Write the static site to out/.
-pnpm preview        # Serve out/ at 127.0.0.1:4173. Use --port to change the port.
+pnpm build          # Write the production build to .next/.
+pnpm preview        # Serve the build with next start. Use --port to change the port.
 pnpm bench          # Check performance budgets in Node.
 pnpm licenses:check # Verify THIRD_PARTY_LICENSES.md matches bundled packages.
 ```
 
-For Hostinger, set the build command to `pnpm run build:hostinger` and the output directory to `out`. This build uses Webpack so it can run with the WebAssembly version of SWC. The default build and development server use Turbopack.
+The site runs as a Next.js server, because the language proxy picks pt-BR or English for each request. For Hostinger, deploy it as a Node.js app with the build command `pnpm run build:hostinger` and the output directory `.next`. This build uses Webpack so it can run with the WebAssembly version of SWC. The default build and development server use Turbopack.
 
 ## Contributing
 

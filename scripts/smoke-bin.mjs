@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives the built app (out/) in headless Chromium over the DevTools protocol.
+// Drives the production build in headless Chromium over the DevTools protocol.
 //   TMPDIR=/var/tmp node scripts/smoke-bin.mjs [--no-build] [--shots <dir>] [--section-only] [--resize-only] [--tab-text-only]
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 import { spawn, spawnSync } from "node:child_process"
@@ -8,7 +8,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({ options: { "no-build": { type: "boolean", default: false }, shots: { type: "string", default: "/var/tmp/printbench-smoke-bin" }, "section-only": { type: "boolean", default: false }, "resize-only": { type: "boolean", default: false }, "tab-text-only": { type: "boolean", default: false } } })
@@ -21,15 +21,14 @@ if (!args["no-build"]) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const dist = join(root, "out")
-const server = await serveStatic(dist)
-const url = `http://127.0.0.1:${server.address().port}/gridfinity/caixa/`
+const server = await serveApp()
+const url = `${server.origin}/gridfinity/caixa/`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-"))
 const downloadDir = join(userDir, "downloads")
 mkdirSync(downloadDir, { recursive: true })
 const downloads = new Map()
-const chrome = spawn(chromePath, ["--headless=new", "--no-sandbox", "--password-store=basic", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1920,1080", "--remote-debugging-port=0", `--user-data-dir=${userDir}`, "about:blank"], { stdio: "ignore" })
+const chrome = spawn(chromePath, ["--headless=new", "--accept-lang=pt-BR", "--no-sandbox", "--password-store=basic", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1920,1080", "--remote-debugging-port=0", `--user-data-dir=${userDir}`, "about:blank"], { stdio: "ignore" })
 // A locked or absent desktop keyring stalls Chrome's cookie store and times out navigation.
 process.on("exit", () => chrome.kill())
 let endpoint

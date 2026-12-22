@@ -1,0 +1,111 @@
+{
+  "metadata": {
+    "home": "printbench · Geradores 3D",
+    "section": "{name} · printbench",
+    "piece": "{piece} · {system} · printbench"
+  },
+  "brand": {
+    "label": "printbench · Todas as ferramentas",
+    "title": "printbench™ · Início"
+  },
+  "theme": {
+    "toggle": "Alternar tema",
+    "toggleTitle": "Alternar tema (D)"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "error": {
+    "missingTitle": "Página não encontrada",
+    "failedTitle": "Não foi possível abrir a página",
+    "missingBody": "Este endereço não existe no printbench.",
+    "failedBody": "Se estiver sem conexão, reconecte-se e tente carregar a página novamente.",
+    "reload": "Recarregar página",
+    "back": "Voltar às ferramentas"
+  },
+  "library": {
+    "nav": "Biblioteca",
+    "home": "Início",
+    "title": "Geradores de peças 3D",
+    "github": {
+      "title": "Ver o printbench no GitHub",
+      "srSuffix": " do printbench (abre em nova aba)"
+    },
+    "support": {
+      "title": "Apoiar o projeto no Buy Me a Coffee",
+      "label": "Apoiar",
+      "srSuffix": " o projeto no Buy Me a Coffee (abre em nova aba)"
+    },
+    "star": {
+      "label": "Favoritar {piece}",
+      "add": "Adicionar aos favoritos",
+      "remove": "Remover dos favoritos"
+    },
+    "count": "{count, plural, one {# gerador} other {{formatted} geradores}}",
+    "subtitle": {
+      "gridfinity": "Caixas, bases e acessórios para gavetas",
+      "opengrid": "Placas e conexões para a parede",
+      "skadis": "Ganchos, potes e prateleiras para o painel",
+      "moveis": "Peças para gavetas e portas",
+      "sofa": "Bandeja e aba articulada para o braço do sofá"
+    },
+    "description": {
+      "home": "Busque por categoria ou peça.",
+      "gridfinity": "Criado por Zack Freedman em 2022",
+      "opengrid": "Sistema modular de parede",
+      "opengridBy": "Criado por {author}",
+      "skadis": "Aquele painel de rasgos ovais '<wink>'",
+      "sofa": "Uma bandeja e duas abas articuladas",
+      "moveis": "Peças para gavetas e portas",
+      "favoritos": "Geradores que você marcou com a estrela",
+      "recentes": "Geradores abertos neste navegador"
+    },
+    "independent": "Projetos independentes",
+    "sofaTitle": "Suporte de braço de sofá",
+    "recent": "Abertos recentemente",
+    "quickAccess": "Acesso direto",
+    "search": {
+      "label": "Buscar geradores",
+      "inSystem": "Buscar neste grupo",
+      "inList": "Buscar nesta lista",
+      "everywhere": "Buscar peça ou categoria",
+      "clear": "Limpar busca"
+    },
+    "empty": {
+      "searchTitle": "Nenhum gerador encontrado",
+      "favoritesTitle": "Você ainda não tem favoritos",
+      "recentTitle": "Nenhum gerador recente",
+      "searchBody": "Tente outro nome de peça.",
+      "favoritesBody": "Marque a estrela de uma peça para encontrá-la aqui.",
+      "recentBody": "Os geradores que você abrir vão aparecer aqui.",
+      "browse": "Ver geradores"
+    }
+  },
+  "intro": {
+    "moveis": "Para aproveitar os furos da gaveta, meça de centro a centro pelo lado de dentro. Ajuste a alça para o espaço que você quer deixar para os dedos.",
+    "gridfinity": "O Gridfinity permite reorganizar a gaveta sem trocar a base. Na grade de {pitch}, uma caixa de 2 × 2 ocupa o lugar de quatro de 1 × 1.",
+    "opengrid": "Com o openGrid, você monta uma parede de ferramentas com placas e encaixes. Três células de {pitch} ocupam a mesma largura que duas do Gridfinity.",
+    "skadis": "Crie ganchos, potes e prateleiras para rasgos de {width} × {height}, com {pitch} entre os centros na mesma fileira. O encaixe ainda está em teste.",
+    "sofa": "Ajuste a bandeja à largura do braço do sofá. As abas acompanham a curva do estofado e já saem da impressora com as dobradiças montadas.",
+    "links": {
+      "pull": "Ajustar puxador",
+      "tray": "Ajustar bandeja",
+      "test": "Testar encaixe",
+      "kit": "Kit de teste",
+      "video": "Vídeo original",
+      "wiki": "Wiki<more> da comunidade</more>",
+      "site": "Site oficial",
+      "github": "GitHub",
+      "newTab": " (abre em nova aba)"
+    }
+  },
+  "editor": {
+    "loading": "Abrindo a ferramenta…",
+    "breadcrumb": "Caminho da peça",
+    "switchPart": "Trocar de peça",
+    "compat": {
+      "skadis": "Encaixe em teste. Confira a folga com um corpo de prova.",
+      "chargers": "Beta · Encaixe ainda sem teste de impressão."
+    }
+  }
+}

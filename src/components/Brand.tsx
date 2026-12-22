@@ -2,17 +2,20 @@
 
 import { Moon02Icon, Sun02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
+import { LocaleSwitch } from "@/components/LocaleSwitch"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 
 export function Brand({ compact = false, iconOnly = false, href = "/" }: { compact?: boolean; iconOnly?: boolean; href?: string }) {
+  const t = useTranslations("app.brand")
   return (
     <Link
       href={href}
-      aria-label="printbench · Todas as ferramentas"
-      title="printbench™ · Início"
+      aria-label={t("label")}
+      title={t("title")}
       className={
         iconOnly
           ? "inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted"
@@ -34,14 +37,15 @@ export function Brand({ compact = false, iconOnly = false, href = "/" }: { compa
 }
 
 export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
+  const t = useTranslations("app.theme")
   const { resolvedTheme, setTheme } = useTheme()
   return (
     <Button
       variant="ghost"
       size={compact ? "icon" : "icon-lg"}
-      aria-label="Alternar tema"
+      aria-label={t("toggle")}
       aria-keyshortcuts="D"
-      title="Alternar tema (D)"
+      title={t("toggleTitle")}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       <HugeiconsIcon icon={Sun02Icon} className={compact ? "hidden size-4.5 dark:block" : "hidden size-5 dark:block"} />
@@ -59,26 +63,30 @@ export function HubHeader() {
     <header className="border-b bg-card">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 md:px-8">
         <Brand />
-        <ThemeSwitch />
+        <div className="flex items-center gap-1">
+          <LocaleSwitch />
+          <ThemeSwitch />
+        </div>
       </div>
     </header>
   )
 }
 
 export function HubError({ missing = false }: { missing?: boolean }) {
+  const t = useTranslations("app.error")
   return (
     <>
       <HubHeader />
       <main className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-5 py-12 md:px-8">
         <h1 className="text-2xl font-semibold tracking-tight">
-          {missing ? "Página não encontrada" : "Não foi possível abrir a página"}
+          {missing ? t("missingTitle") : t("failedTitle")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {missing ? "Este endereço não existe no printbench." : "Se estiver sem conexão, reconecte-se e tente carregar a página novamente."}
+          {missing ? t("missingBody") : t("failedBody")}
         </p>
         <div className="flex flex-wrap gap-2">
-          {!missing && <Button onClick={() => window.location.reload()}>Recarregar página</Button>}
-          <Button asChild variant={missing ? "default" : "outline"}><Link href="/">Voltar às ferramentas</Link></Button>
+          {!missing && <Button onClick={() => window.location.reload()}>{t("reload")}</Button>}
+          <Button asChild variant={missing ? "default" : "outline"}><Link href="/">{t("back")}</Link></Button>
         </div>
       </main>
     </>

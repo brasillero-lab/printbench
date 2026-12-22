@@ -1,0 +1,41 @@
+{
+  "systems": {
+    "gridfinity": { "name": "Gridfinity", "keywords": "organize drawers" },
+    "opengrid": { "name": "openGrid", "keywords": "build a wall panel" },
+    "skadis": { "name": "Pegboard", "keywords": "build a wall panel" },
+    "sofa": { "name": "Sofa arm", "keywords": "equip the sofa" },
+    "moveis": { "name": "Furniture", "keywords": "open drawer door cabinet replace handle pull screw insert" }
+  },
+  "parts": {
+    "bin": { "label": "Bin", "description": "Bin with dividers and labels", "keywords": "box organizer" },
+    "baseplate": { "label": "Baseplate", "description": "Custom-fit grid for the drawer", "keywords": "base grid" },
+    "lid": { "label": "Lid", "description": "Flat or stackable lid", "keywords": "" },
+    "drawers": { "label": "Drawer unit", "description": "Drawers with rails and pulls", "keywords": "" },
+    "chargers": {
+      "label": "Charger holder",
+      "description": "Per-cell slots for power adapters and plugs",
+      "keywords": "outlet socket prongs charger phone store adapter Brazil 10A 20A Europe Europlug USA Canada Japan"
+    },
+    "tray": { "label": "Tray", "description": "Tray with cup cutouts", "keywords": "" },
+    "chain": { "label": "Hinged flap", "description": "Flap that follows the sofa arm", "keywords": "" },
+    "board": { "label": "Board", "description": "Full or Lite wall board", "keywords": "" },
+    "snap": { "label": "Snap", "description": "Clip that holds accessories to the board", "keywords": "" },
+    "peg": { "label": "Edge peg", "description": "Pegs that join two boards", "keywords": "" },
+    "kit": { "label": "Fit test", "description": "Boards, a peg and four test snaps", "keywords": "" },
+    "hook": { "label": "Hook", "description": "Hook for one panel slot", "keywords": "" },
+    "cup": { "label": "Cup", "description": "Cup for pens and tools", "keywords": "" },
+    "shelf": { "label": "Shelf", "description": "Shelf with an optional lip", "keywords": "" },
+    "test": { "label": "Test piece", "description": "Sample to check the fit clearance", "keywords": "" },
+    "pull": { "label": "Bar pull", "description": "Drawer pull with two screws", "keywords": "" }
+  },
+  "groups": {
+    "essentials": "Essentials",
+    "configurable": "Configurable models",
+    "accessories": "Accessories",
+    "fitTests": "Fit tests"
+  },
+  "collections": {
+    "favoritos": "Favorites",
+    "recentes": "Recent"
+  }
+}
