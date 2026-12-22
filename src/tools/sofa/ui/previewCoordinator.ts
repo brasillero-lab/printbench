@@ -1,5 +1,5 @@
 import { message, type Message } from "@/shared/message"
-import { errorMessage } from "../core/messageError"
+import { errorMessage } from "@/shared/errors"
 import type { ChainParams, SofaPartKind, TrayParams } from "../core/params"
 import { validateChain, validateTray } from "../core/validation"
 import type { PreviewResult } from "../worker/client"

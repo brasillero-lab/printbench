@@ -2,7 +2,7 @@ import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { rawManifold } from "@/shared/geometry/raw"
 import { scoped } from "@/shared/geometry/scope"
 import { dimensions, edgeProfile, validate, type Pull } from "./params"
-import { MessageError } from "./messageError"
+import { MessageError } from "@/shared/errors"
 
 type Point = [number, number]
 const quarter = Math.PI / 2

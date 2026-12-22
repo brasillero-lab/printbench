@@ -2,7 +2,6 @@ import type { ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import { formatNumber } from "@/shared/format"
-import { sourceText } from "@/shared/errors"
 import { exportMesh, toMeshData, type ExportResult } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import { toBinaryStl, transformMesh, translation, type Affine, type MeshData } from "@/shared/geometry/stl"
@@ -24,7 +23,7 @@ const MIME_STL = "model/stl"
 
 export interface BuiltJob {
   mesh: MeshData
-  warning?: string
+  warning?: Message
 }
 
 export function needsFont(req: WorkerRequest): boolean {
@@ -51,13 +50,13 @@ function fail(issues: readonly { message: Message }[]): void {
   if (issues.length) throw new WorkerFailure([issues[0].message])
 }
 
-const withText = ({ mesh, warning }: ExportResult) => (warning ? { mesh, warning: sourceText(warning) } : { mesh })
+const withWarning = ({ mesh, warning }: ExportResult) => (warning ? { mesh, warning } : { mesh })
 
 /** Print orientation, certified (strict policy). Previews skip the triangle–triangle check. */
-function printMesh(wasm: ManifoldToplevel, acc: Accessory, quality: Quality): { mesh: MeshData; warning?: string } {
+function printMesh(wasm: ManifoldToplevel, acc: Accessory, quality: Quality): { mesh: MeshData; warning?: Message } {
   return scoped((s) => {
     const laid = s.own(toPrint(buildInstalled(wasm, acc, quality), acc))
-    return withText(exportMesh(laid, wasm, "operations", quality === "export"))
+    return withWarning(exportMesh(laid, wasm, "operations", quality === "export"))
   })
 }
 
@@ -68,7 +67,7 @@ export function buildJob(wasm: ManifoldToplevel, job: PreviewJob): BuiltJob {
   return scoped((s) => {
     const shift = previewShift(acc)
     if (job.type === "board") return { mesh: toMeshData(s.own(s.own(buildBoard(wasm, acc, "preview")).translate(shift))) }
-    return withText(exportMesh(s.own(s.own(buildInstalled(wasm, acc, "preview")).translate(shift)), wasm, "operations", false))
+    return withWarning(exportMesh(s.own(s.own(buildInstalled(wasm, acc, "preview")).translate(shift)), wasm, "operations", false))
   })
 }
 
@@ -109,7 +108,7 @@ export function buildExport(
   wasm: ManifoldToplevel,
   target: ExportTarget,
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   if (target.kind === "part") {
     const { acc } = target
     fail(blockingIssues(exportIssues(acc, bedAreaOf(target.bed))))
@@ -133,16 +132,17 @@ export function buildExport(
   fail(testSetIssues(target.fit, target.series, bedAreaOf(target.bed)))
   const plan = planTestSet(target.fit, target.series, bedAreaOf(target.bed))
   const parts: { name: string; mesh: MeshData; transform: Affine }[] = []
-  const warnings: string[] = []
+  const warnings: Message[] = []
   plan.items.forEach((item, i) => {
     onProgress?.({ phase: "build", done: i, total: plan.items.length })
     const built = printMesh(wasm, { kind: "test", fit: item.fit }, "export")
-    if (built.warning) warnings.push(built.warning)
+    if (built.warning && !warnings.some((w) => w.key === built.warning!.key)) warnings.push(built.warning)
     parts.push({ name: testName(item.fit), mesh: built.mesh, transform: translation([item.at[0], item.at[1], 0]) })
   })
   onProgress?.({ phase: "encode" })
   const data = toThreeMf(parts, { title: `${SKADIS_TOOL_NAME}: corpos de prova` })
-  const warning = [...new Set(warnings)].join(" ") || undefined
+  // exportMesh has one warning; the set shows it once.
+  const warning = warnings[0]
   return {
     file: { data, filename: `corpos-de-prova-skadis-${SERIES_SLUG[target.series]}.3mf`, mime: MIME_3MF },
     triangles: parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0),

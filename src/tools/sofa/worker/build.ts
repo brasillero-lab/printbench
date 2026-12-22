@@ -1,7 +1,7 @@
+import type { Message } from "@/shared/message"
 import type { ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { sourceText } from "@/shared/errors"
 import { exportMesh, signedVolume } from "@/shared/geometry/mesh"
 import { toBinaryStl, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
@@ -12,7 +12,7 @@ import type { PieceMeshes, PiecesJob } from "../core/previewPieces"
 import { buildTrayPieces, trayPieceFrame, trayPiecesKey, trayPlacements, type TrayPieces } from "../core/trayPieces"
 import type { Quality } from "../core/conventions"
 import { planSetLayout } from "../core/layout"
-import { MessageError } from "../core/messageError"
+import { MessageError } from "@/shared/errors"
 import { SOFA_TOOL_NAME, type ChainParams, type TrayParams } from "../core/params"
 import { buildTray } from "../core/tray"
 import { validateChain, validateTray, validateTrayChainFit } from "../core/validation"
@@ -24,7 +24,7 @@ const MIME_STL = "model/stl"
 export interface BuiltMesh {
   mesh: MeshData
   stats: BuildStats
-  warning?: string
+  warning?: Message
 }
 
 /** One preview worker, so edits of the same shape reuse them; null when they could not be cut. */
@@ -92,7 +92,7 @@ export function buildPartMesh(
         volume,
         ms: performance.now() - started,
       },
-      ...(warning ? { warning: sourceText(warning) } : {}),
+      ...(warning ? { warning } : {}),
     }
   } finally {
     solid.delete()
@@ -120,7 +120,7 @@ export function buildAndEncodeExport(
   wasm: ManifoldToplevel,
   target: ExportTarget,
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   if (target.kind === "tray") {
     onProgress?.({ phase: "build", done: 0, total: 1 })
     const built = buildPartMesh(wasm, { kind: "tray", params: target.params }, "export")
@@ -191,7 +191,8 @@ export function buildAndEncodeExport(
     })),
     { title: `${SOFA_TOOL_NAME} — Conjunto` }
   )
-  const warning = [trayBuilt.warning, chainBuilt.warning].filter(Boolean).join(" ") || undefined
+  // exportMesh has one warning; the set shows it once.
+  const warning = trayBuilt.warning ?? chainBuilt.warning
   return {
     file: { data: bytes, filename: setFilename(target.tray, target.chain), mime: MIME_3MF },
     triangles: trayBuilt.stats.triangles + 2 * chainBuilt.stats.triangles,

@@ -3,7 +3,7 @@
 import { loadKernel } from "@/shared/geometry/kernel"
 import { message } from "@/shared/message"
 import { workerClock } from "@/shared/timing/trace"
-import { errorMessage, MessageError } from "../core/messageError"
+import { errorMessage, MessageError } from "@/shared/errors"
 import { buildAndEncodeExport, buildPartMesh, buildPiecesJob } from "./build"
 import type { WorkerMessage, WorkerRequest } from "./protocol"
 

@@ -62,7 +62,7 @@ import {
   type SofaState,
 } from "../core/params"
 import { assemblePieces, piecePlacements, piecesJobs, piecesKey, type PieceMeshes } from "../core/previewPieces"
-import { MessageError } from "../core/messageError"
+import { MessageError } from "@/shared/errors"
 import { validateChain, validateTray, validateTrayChainFit } from "../core/validation"
 import { SofaClient } from "../worker/client"
 import type { BuildStats, ExportFormat, ExportTarget, PreviewTarget } from "../worker/protocol"
@@ -79,7 +79,7 @@ const SofaViewport = memo(Viewport)
 
 const CONNECTORS: readonly EndConnector[] = ["rail", "groove", "none"]
 const HINGE_STYLES: readonly HingeStyle[] = ["sketch", "collar"]
-const exportFailure = (e: unknown) => (e instanceof MessageError ? e.msg : undefined)
+const exportFailure = (e: unknown) => (e instanceof MessageError ? e.detail : undefined)
 
 const TRAY_ADVANCED = ["cornerRadius", "cupRimRadius"] as const
 const CHAIN_ADVANCED = ["hingeClearance", "railClearance", "hingesPerLink", "maxBendDeg", "barGap"] as const
@@ -125,7 +125,7 @@ interface ShownPreview {
   target: PreviewTarget
   mesh: MeshData
   stats: BuildStats
-  warning?: string
+  warning?: Message
   trace?: Trace
 }
 
@@ -159,7 +159,7 @@ export function App() {
   const [showDimensions, setShowDimensions] = useState(false)
   const [workerReply, setWorkerReply] = useState<{ target: PreviewTarget; shown?: ShownPreview; error?: Message | string } | null>(null)
   const [exportError, setExportError] = useState<Message | string | null>(null)
-  const [exportWarning, setExportWarning] = useState<string | null>(null)
+  const [exportWarning, setExportWarning] = useState<Message | null>(null)
 
   const exportsRunner = useExportRunner({ mapFailure: exportFailure })
   const timer = usePreviewTimer()
@@ -430,11 +430,15 @@ export function App() {
       if (!client) return
       setExportError(null)
       setExportWarning(null)
-      const outcome = await exportsRunner.run(({ signal, onProgress }) =>
-        client.exportFile(target, { signal, onProgress })
-      )
+      // The warning stays a Message, so it follows a language switch.
+      let warning: Message | undefined
+      const outcome = await exportsRunner.run(async ({ signal, onProgress }) => {
+        const result = await client.exportFile(target, { signal, onProgress })
+        warning = result.warning
+        return { file: result.file }
+      })
       if (outcome.ok) {
-        if (outcome.warning) setExportWarning(outcome.warning)
+        if (warning) setExportWarning(warning)
       } else if (!("aborted" in outcome)) {
         setExportError(outcome.failure ?? outcome.error)
       }
@@ -868,7 +872,7 @@ export function App() {
           )}
 
           {exportWarning && (
-            <p className="text-xs text-warning">{exportWarning}</p>
+            <p className="text-xs text-warning">{msg(exportWarning)}</p>
           )}
 
           <PreviewStatus previewError={previewError} exportError={exportError && show(exportError)} onRetry={retryPreview}>

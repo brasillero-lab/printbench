@@ -2,9 +2,8 @@ import { zipSync } from "fflate"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { sourceText } from "@/shared/errors"
 import { exportMesh } from "@/shared/geometry/mesh"
-import { message } from "@/shared/message"
+import { message, type Message } from "@/shared/message"
 import { scoped } from "@/shared/geometry/scope"
 import type { Affine, MeshData } from "@/shared/geometry/stl"
 import { toThreeMf, type NamedMesh } from "@/shared/geometry/threemf"
@@ -49,7 +48,7 @@ export function loadLabelFont(): Promise<unknown> {
 export interface BuiltMesh {
   mesh: MeshData
   triangles: number
-  warning?: string
+  warning?: Message
 }
 
 /** Laid flat for printing: footprint centred on the origin, bottom on z = 0. */
@@ -77,7 +76,7 @@ export function buildPiece(wasm: ManifoldToplevel, piece: Piece, quality: Qualit
 function certified(wasm: ManifoldToplevel, solid: Manifold, quality: Quality): BuiltMesh {
   try {
     const { mesh, warning } = exportMesh(solid, wasm, "operations", quality === "export")
-    return { mesh, triangles: mesh.indices.length / 3, ...(warning ? { warning: sourceText(warning) } : {}) }
+    return { mesh, triangles: mesh.indices.length / 3, ...(warning ? { warning } : {}) }
   } finally {
     solid.delete()
   }
@@ -99,7 +98,7 @@ export interface BuiltLayout {
   meshes: BuiltMesh[]
   /** Every placed item's triangles. */
   triangles: number
-  warning?: string
+  warning?: Message
 }
 
 /** Each distinct piece is built once, whatever the number of copies. */
@@ -133,7 +132,7 @@ function buildSplitBoardExport(
   bed: [number, number],
   format: "3mf" | "beds",
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   const bedArea = { bedWidth: bed[0], bedDepth: bed[1] }
   const items = splitPrintItems(part, split)
   const pegCount = items.length - split.subBoards.length
@@ -217,7 +216,7 @@ export function buildAndEncodeExport(
   wasm: ManifoldToplevel,
   target: ExportTarget,
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   const bedArea = { bedWidth: target.bed[0], bedDepth: target.bed[1] }
   const errors = blockingIssues(validatePart(target.part, bedArea))
   if (errors.length) throw new WorkerFailure(errors.map((i) => i.message))

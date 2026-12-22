@@ -139,7 +139,7 @@ interface Shown {
   meshes: PreviewResult["meshes"]
   board?: MeshData
   triangles: number
-  warning?: string
+  warning?: Message
   trace: Trace
 }
 
@@ -171,7 +171,7 @@ export function App() {
   const [previewError, setPreviewError] = useState<{ target: PreviewTarget; messages: Message[] } | null>(null)
   const [retry, setRetry] = useState(0)
   const [exportError, setExportError] = useState<ExportError | null>(null)
-  const [exportWarning, setExportWarning] = useState<string | null>(null)
+  const [exportWarning, setExportWarning] = useState<Message | null>(null)
 
   const exportsRunner = useExportRunner({ mapFailure: failureMessages })
   const timer = usePreviewTimer()
@@ -295,9 +295,15 @@ export function App() {
       if (!client) return
       setExportError(null)
       setExportWarning(null)
-      const outcome = await exportsRunner.run(({ signal, onProgress }) => client.exportFile(exportTarget, { signal, onProgress }))
+      // The warning stays a Message, so it follows a language switch.
+      let warning: Message | undefined
+      const outcome = await exportsRunner.run(async ({ signal, onProgress }) => {
+        const result = await client.exportFile(exportTarget, { signal, onProgress })
+        warning = result.warning
+        return { file: result.file }
+      })
       if (outcome.ok) {
-        if (outcome.warning) setExportWarning(outcome.warning)
+        if (warning) setExportWarning(warning)
       } else if (!("aborted" in outcome)) {
         setExportError(outcome.failure ?? outcome.error)
       }
@@ -513,7 +519,7 @@ export function App() {
           </ButtonGroup>
 
           {exportsRunner.progress && <ExportProgressRow progress={exportsRunner.progress} onCancel={exportsRunner.cancel} />}
-          {exportWarning && <p className="text-xs text-warning">{exportWarning}</p>}
+          {exportWarning && <p className="text-xs text-warning">{msg(exportWarning)}</p>}
 
           <PreviewStatus previewError={failed} exportError={exportErrorText} onRetry={retryPreview}>
             {!shown && t(previewable ? "status.loading" : "status.invalid")}

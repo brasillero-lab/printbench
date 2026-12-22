@@ -207,7 +207,7 @@ export function App() {
   const [exportError, setExportError] = useState<Message[] | string | null>(null)
   // Fields whose text does not parse yet: the part keeps its last value, but nothing is exported.
   const [draftErrors, setDraftErrors] = useState<Record<DraftField, string | null>>({ columns: null, rows: null, count: null, clearance: null, offset: null })
-  const [exportWarning, setExportWarning] = useState<string | null>(null)
+  const [exportWarning, setExportWarning] = useState<Message | null>(null)
 
   const exportsRunner = useExportRunner({ mapFailure: failureMessages })
   const offCellsErrorId = useId()
@@ -436,11 +436,15 @@ export function App() {
       if (!client || !exportable) return
       setExportError(null)
       setExportWarning(null)
-      const outcome = await exportsRunner.run(({ signal, onProgress }) =>
-        client.exportFile({ part, bed: [bedArea.bedWidth, bedArea.bedDepth], format }, { signal, onProgress })
-      )
+      // The warning stays a Message, so it follows a language switch.
+      let warning: Message | undefined
+      const outcome = await exportsRunner.run(async ({ signal, onProgress }) => {
+        const result = await client.exportFile({ part, bed: [bedArea.bedWidth, bedArea.bedDepth], format }, { signal, onProgress })
+        warning = result.warning
+        return { file: result.file }
+      })
       if (outcome.ok) {
-        if (outcome.warning) setExportWarning(outcome.warning)
+        if (warning) setExportWarning(warning)
       } else if (!("aborted" in outcome)) {
         setExportError(outcome.failure ?? outcome.error)
       }
@@ -884,7 +888,7 @@ export function App() {
             </ExportButton>
           )}
           {exportsRunner.progress && <ExportProgressRow progress={exportsRunner.progress} onCancel={exportsRunner.cancel} />}
-          {exportWarning && <p className="text-xs text-warning">{exportWarning}</p>}
+          {exportWarning && <p className="text-xs text-warning">{msg(exportWarning)}</p>}
           <PreviewStatus previewError={errorNow} exportError={exportErrorText} onRetry={retryPreview}>
             {!shown &&
               (emptyBoard ? t("status.emptyBoard") : emptyKit ? t("status.emptyKit") : target ? t("status.loading") : t("status.invalid"))}

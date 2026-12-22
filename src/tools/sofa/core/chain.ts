@@ -16,7 +16,7 @@ import {
 } from "./hinge"
 import { barWidths, chainBarSpan, chainDims, type ChainDims, type ChainParams, type EndConnector } from "./params"
 import { validateChain } from "./validation"
-import { MessageError } from "./messageError"
+import { MessageError } from "@/shared/errors"
 
 /** mm; keeps chamfer cutters free of coplanar faces. */
 const CHAMFER_OVERSHOOT = 1.0

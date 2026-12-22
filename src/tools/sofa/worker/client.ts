@@ -1,9 +1,9 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
 import type { JobTiming } from "@/shared/timing/trace"
-import { message } from "@/shared/message"
+import { message, type Message } from "@/shared/message"
 import { WorkerPool, type WorkerFactory, type WorkerLike } from "@/shared/worker/pool"
-import { MessageError } from "../core/messageError"
+import { MessageError } from "@/shared/errors"
 import type { PieceMeshes, PiecesJob } from "../core/previewPieces"
 import type { BuildStats, ExportTarget, PreviewTarget, WorkerMessage, WorkerRequest } from "./protocol"
 
@@ -20,7 +20,7 @@ export interface PreviewResult {
   id: number
   mesh: MeshData
   stats: BuildStats
-  warning?: string
+  warning?: Message
   /** Page clock, with the worker's own timing. */
   timing: JobTiming
 }
@@ -172,7 +172,7 @@ export class SofaClient {
   exportFile(
     target: ExportTarget,
     options: { signal?: AbortSignal; onProgress?: (p: ExportProgress) => void } = {}
-  ): Promise<{ file: EncodedFile; triangles: number; warning?: string }> {
+  ): Promise<{ file: EncodedFile; triangles: number; warning?: Message }> {
     return this.workers.withExportWorkers(async (_workers, exporter) => {
       const id = this.workers.allocId()
       const reply = await exporter.call({ id, type: "export", target }, [], options.onProgress)

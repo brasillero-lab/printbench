@@ -2,7 +2,7 @@
 import { loadKernel } from "@/shared/geometry/kernel"
 import { message } from "@/shared/message"
 import { workerClock } from "@/shared/timing/trace"
-import { errorMessage } from "../core/messageError"
+import { errorMessage } from "@/shared/errors"
 import { buildExport, preview, createAssemblyPreview } from "./build"
 import type { Request, Reply } from "./protocol"
 

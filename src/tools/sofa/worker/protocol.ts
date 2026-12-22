@@ -31,8 +31,8 @@ export interface BuildStats {
 export type WorkerMessage =
   | { id: number; type: "ready" }
   | { id: number; type: "progress"; progress: ExportProgress }
-  | { id: number; type: "previewed"; mesh: MeshData; stats: BuildStats; warning?: string; timing?: WorkerClock }
+  | { id: number; type: "previewed"; mesh: MeshData; stats: BuildStats; warning?: Message; timing?: WorkerClock }
   | { id: number; type: "pieces"; meshes: PieceMeshes; ms: number; timing?: WorkerClock }
-  | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: string }
+  | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: Message }
   // A string is a foreign error's own text (kernel or shared code), shown as is.
   | { id: number; type: "error"; message: Message | string }

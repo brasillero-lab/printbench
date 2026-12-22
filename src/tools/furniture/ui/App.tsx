@@ -44,7 +44,7 @@ import {
   validate,
   type Pull,
 } from "../core/params"
-import { errorMessage, MessageError } from "../core/messageError"
+import { errorMessage, MessageError } from "@/shared/errors"
 import type { AssemblyMeshes } from "../worker/build"
 import { AssemblyMenu, hidden, sceneParts, visibleLayers } from "./AssemblyView"
 import { PullClient } from "../worker/client"
@@ -52,7 +52,7 @@ import { Controls } from "./Controls"
 import { isDefault, session } from "./storage"
 
 const Scene = memo(Viewport)
-const exportFailure = (e: unknown) => (e instanceof MessageError ? e.msg : undefined)
+const exportFailure = (e: unknown) => (e instanceof MessageError ? e.detail : undefined)
 interface Shown {
   params: Pull
   mesh: MeshData

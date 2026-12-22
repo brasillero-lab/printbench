@@ -36,6 +36,6 @@ export type WorkerRequest = { id: number; type: "warm" } | ({ id: number } & Pre
 export type WorkerMessage =
   | { id: number; type: "ready" }
   | { id: number; type: "progress"; progress: ExportProgress }
-  | { id: number; type: "previewed"; mesh: MeshData; warning?: string; timing?: WorkerClock }
-  | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: string }
+  | { id: number; type: "previewed"; mesh: MeshData; warning?: Message; timing?: WorkerClock }
+  | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: Message }
   | { id: number; type: "error"; messages: Message[] }

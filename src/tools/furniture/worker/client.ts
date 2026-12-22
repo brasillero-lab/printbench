@@ -3,7 +3,7 @@ import type { ExportProgress } from "@/shared/export"
 import { message } from "@/shared/message"
 import { PreviewQueue } from "@/shared/worker/previewQueue"
 import { WorkerPool } from "@/shared/worker/pool"
-import { MessageError } from "../core/messageError"
+import { MessageError } from "@/shared/errors"
 import type { Pull } from "../core/params"
 import type { Request, Reply } from "./protocol"
 

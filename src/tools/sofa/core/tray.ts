@@ -6,7 +6,7 @@ import { buildVGrooveCutter, trayGrooveLength } from "./connector"
 import { SOFA_RESOLUTION, TRAY_TOP_CHAMFER, type Quality } from "./conventions"
 import { cupCentresY, type TrayParams } from "./params"
 import { validateTray } from "./validation"
-import { MessageError } from "./messageError"
+import { MessageError } from "@/shared/errors"
 
 /** mm; no coplanar faces with the top. */
 const CUP_TOP_OVERSHOOT = 1.0

@@ -1,6 +1,6 @@
 import { messageText } from "@/i18n/testing"
 import type { Message } from "@/shared/message"
-import { MessageError } from "./messageError"
+import { MessageError } from "@/shared/errors"
 
 /** pt-BR text of an optional `Message`, for literal expectations. */
 export const text = (m: Message | null | undefined) => (m ? messageText(m) : m)
@@ -13,7 +13,7 @@ export function thrown(fn: () => unknown): string {
   try {
     fn()
   } catch (e) {
-    return e instanceof MessageError ? messageText(e.msg) : String(e)
+    return e instanceof MessageError ? messageText(e.detail) : String(e)
   }
   return ""
 }

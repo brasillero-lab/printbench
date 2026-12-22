@@ -1,6 +1,6 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
-import { message } from "@/shared/message"
+import { message, type Message } from "@/shared/message"
 import type { JobTiming } from "@/shared/timing/trace"
 import { WorkerPool, type WorkerFactory } from "@/shared/worker/pool"
 import { WorkerFailure } from "./failure"
@@ -19,7 +19,7 @@ export interface PreviewResult {
   board?: MeshData
   /** Over `meshes`; the board patch is not part of the model. */
   triangles: number
-  warning?: string
+  warning?: Message
   /** One per job, page clock, with the worker's own timing. */
   timings: JobTiming[]
 }
@@ -91,7 +91,7 @@ export class SkadisClient {
   private async run(target: PreviewTarget): Promise<PreviewResult> {
     const planned = previewJobs(target)
     const handles = this.workers.poolOf(Math.min(planned.length, this.workers.size))
-    const replies: { mesh: MeshData; warning?: string }[] = new Array(planned.length)
+    const replies: { mesh: MeshData; warning?: Message }[] = new Array(planned.length)
     // One timing per worker: jobs sharing a worker run back to back, so their span is one step of the trace.
     const timings = await Promise.all(
       handles.map(async (handle, h) => {
@@ -122,7 +122,7 @@ export class SkadisClient {
   exportFile(
     target: ExportTarget,
     options: { signal?: AbortSignal; onProgress?: (p: ExportProgress) => void } = {}
-  ): Promise<{ file: EncodedFile; triangles: number; warning?: string }> {
+  ): Promise<{ file: EncodedFile; triangles: number; warning?: Message }> {
     return this.workers.withExportWorkers(async (_workers, exporter) => {
       const reply = await exporter.call({ id: this.workers.allocId(), type: "export", target }, [], options.onProgress)
       if (reply.type !== "exported") throw workerFailed()

@@ -1,6 +1,6 @@
 import { formatMm, formatNumber } from "@/shared/format"
 import { message } from "@/shared/message"
-import { MessageError } from "./messageError"
+import { MessageError } from "@/shared/errors"
 import type { Pull } from "./params"
 
 // Pilot diameters for tapping, or starting sizes for thread-forming screws in plastic.
