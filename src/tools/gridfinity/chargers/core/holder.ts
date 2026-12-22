@@ -183,7 +183,8 @@ function cellCutters(
     const part = turn % 1
     const stepped = template(`${type}:${part}`, () => {
       const steps = recessSteps(wasm, type, grid.clearance, part, s)
-      if (!steps.length) return turned(plug, part).translate([0, 0, 0])
+      if (!steps.length)
+        throw new Error(`Sem degraus de ponte para ${type} a ${90 * part}°.`)
       // The few triangles of the steps join first: a batch with the plug costs about half as much again.
       return turned(plug, part).add(s.own(wasm.Manifold.union(steps)))
     })

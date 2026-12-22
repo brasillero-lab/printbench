@@ -30,14 +30,14 @@ function rows(loops: Loops) {
  * Samples the slices above a ceiling at `z` within ±9.7 mm. For each layer it takes the printing direction with the
  * fewest lines ending in the air, and counts the layers with bridges over 3 mm. A round hole's corners may overhang by up to 1.4 mm once its bridges are done.
  */
-export function unsupported(m: Manifold, z: number, h: number) {
+export function unsupported(m: Manifold, z: number, h: number, phase = h / 2) {
   const slice = (at: number) => rows(scoped((s) => s.own(m.slice(at)).toPolygons()))
   const loose: string[] = []
   let longest = 0
   let layers = 0
   for (let k = 0; k < 6; k++) {
-    const below = slice(z + (k - 0.5) * h)
-    const here = slice(z + (k + 0.5) * h)
+    const below = slice(z + phase + (k - 1) * h)
+    const here = slice(z + phase + k * h)
     let best: { ends: number; span: number; count: number } | null = null
     for (const angle of [0, 45, 90, 135]) {
       const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]

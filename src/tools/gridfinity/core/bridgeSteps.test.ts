@@ -45,6 +45,8 @@ describe("bridged steps around holes in a flat ceiling", () => {
     ["two on a diagonal", [circle(-4, -4, 2), circle(4, 4, 2)]],
     ["two anywhere", [circle(-4, 3, 1.5), circle(5, -2, 2)]],
     ["four", [circle(-5, -5, 1.5), circle(5, -5, 1.5), circle(5, 5, 1.5), circle(-5, 5, 1.5)]],
+    ["two close offset", [circle(-2.2, 1.0, 2), circle(2.2, -0.5, 2)]],
+    ["four close", [circle(-2.5, -2.5, 2), circle(2.5, -2.5, 2), circle(2.5, 2.5, 2), circle(-2.5, 2.5, 2)]],
     ["one across the edge", [circle(9.5, 0, 2.5)]],
   ])("%s: every bridge line rests on the layer below at both ends", (_, holes) =>
     scoped((s) => {
@@ -52,6 +54,7 @@ describe("bridged steps around holes in a flat ceiling", () => {
       const recess = s.own(s.own(wasm.Manifold.cube([19.6, 19.6, 4], true)).translate([0, 0, 0]))
       const bores = holes.map((h) => s.own(s.own(s.own(new wasm.CrossSection([h])).extrude(12)).translate([0, 0, -2])))
       const steps = bridgeSteps(wasm, square, holes, 2, 0.2, s)
+      expect(steps.length).toBeGreaterThan(0)
       const m = s.own(block.subtract(s.own(wasm.Manifold.union([recess, ...steps, ...bores]))))
       expect(m.status()).toBe("NoError")
       expect(m.genus()).toBe(holes.length)
@@ -62,6 +65,36 @@ describe("bridged steps around holes in a flat ceiling", () => {
       expect(layers).toBeLessThanOrEqual(4)
     })
   )
+
+  it("handles empty, outside, grazing and tiny holes without throwing", () =>
+    scoped((s) => {
+      expect(planBridges(wasm, square, [])).toEqual([])
+      expect(bridgeSteps(wasm, square, [], 4, 0.31, s)).toEqual([])
+      expect(planBridges(wasm, square, [circle(12, 0, 2)])).toEqual([])
+      expect(bridgeSteps(wasm, square, [circle(12, 0, 2)], 4, 0.31, s)).toEqual([])
+      for (const holes of [[circle(11.79, 0, 2)], [circle(11.6, 0, 2)], [circle(0, 0, 0.04)]]) {
+        const steps = bridgeSteps(wasm, square, holes, 4, 0.31, s)
+        for (const step of steps) expect(step.status()).toBe("NoError")
+      }
+    }))
+
+  it("0.31 mm steps keep every 0.30 mm slice supported at shifted first-layer phases", () =>
+    scoped((s) => {
+      const holes = [circle(-5, 0, 2.3), circle(5, 0, 2.3)]
+      const build = (stepHeight: number) => {
+        const block = s.own(s.own(wasm.Manifold.cube([30, 30, 10], true)).translate([0, 0, 5]))
+        const recess = s.own(s.own(wasm.Manifold.cube([19.6, 19.6, 8], true)).translate([0, 0, 0]))
+        const bores = holes.map((h) => s.own(s.own(s.own(new wasm.CrossSection([h])).extrude(14)).translate([0, 0, -2])))
+        const steps = bridgeSteps(wasm, square, holes, 4, stepHeight, s)
+        return s.own(block.subtract(s.own(wasm.Manifold.union([recess, ...steps, ...bores]))))
+      }
+      const ok = build(0.31)
+      for (const phase of [0.01, 0.1, 0.2, 0.29]) {
+        expect(unsupported(ok, 4, 0.3, phase).loose, `phase ${phase}`).toEqual([])
+      }
+      // Steps thinner than the layer height let a 0.30 mm slice skip a step and leave bridges unsupported.
+      expect(unsupported(build(0.2), 4, 0.3, 0.29).loose).not.toEqual([])
+    }))
 
   it("flags a plain ceiling with the same hole", () =>
     scoped((s) => {

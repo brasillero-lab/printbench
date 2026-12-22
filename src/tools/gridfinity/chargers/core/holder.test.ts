@@ -657,32 +657,49 @@ it("rebuilds cached cells when the foot changes", () =>
     expect(isGrid({ ...solid, footStyle: "lite" })).toBe(false)
   }))
 
-it("preview strips match the whole holder with zero gap at the seams", () =>
-  scoped((s) => {
-    const grid: Grid = {
-      columns: 5,
-      rows: 4,
-      clearance: 0.35,
-      footStyle: "solid",
-      cells: Array.from({ length: 20 }, (_, i) => ({
-        type: (["br10", "br20", "eu", "us", "b", "jp", "none"] as const)[i % 7],
-        turn: i % 7 === 6 ? 0 : ((i % 8) / 2),
-      })),
-    }
-    const regions = previewRegions(grid, 4)
-    expect(regions.length).toBeGreaterThan(1)
-    const strips = regions.map((r) =>
-      s.own(buildHolderRegion(wasm, grid, PREVIEW_RESOLUTION, r))
-    )
-    for (const st of strips) {
-      expect(st.status()).toBe("NoError")
-      expect(st.genus()).toBe(0)
-    }
-    const joined = s.own(wasm.Manifold.union(strips))
-    const whole = s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION))
-    expect(joined.genus()).toBe(whole.genus())
-    expect(xorVolume(joined, whole) / whole.volume()).toBeLessThan(1e-6)
-  }))
+it.each<Grid["footStyle"]>(["solid", "recessed"])(
+  "preview strips match the whole holder with zero gap at the seams (%s feet)",
+  (footStyle) =>
+    scoped((s) => {
+      const grid: Grid = {
+        columns: 5,
+        rows: 4,
+        clearance: 0.35,
+        footStyle,
+        cells: Array.from({ length: 20 }, (_, i) => ({
+          type: (["br10", "br20", "eu", "us", "b", "jp", "none"] as const)[i % 7],
+          turn: i % 7 === 6 ? 0 : ((i % 8) / 2),
+        })),
+      }
+      const regions = previewRegions(grid, 4)
+      expect(regions.length).toBeGreaterThan(1)
+      const strips = regions.map((r) =>
+        s.own(buildHolderRegion(wasm, grid, PREVIEW_RESOLUTION, r))
+      )
+      for (const st of strips) {
+        expect(st.status()).toBe("NoError")
+        if (footStyle === "solid") expect(st.genus()).toBe(0)
+      }
+      const joined = s.own(wasm.Manifold.union(strips))
+      const whole = s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION))
+      expect(joined.genus()).toBe(whole.genus())
+      if (footStyle === "recessed") expect(whole.genus()).toBe(24)
+      expect(xorVolume(joined, whole) / whole.volume()).toBeLessThan(1e-6)
+
+      const cache = createHolderCellCache()
+      const cached = toMeshData(
+        s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION, cache))
+      )
+      const second = toMeshData(
+        s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION, cache))
+      )
+      const fresh = toMeshData(whole)
+      expect(Array.from(cached.positions)).toEqual(Array.from(fresh.positions))
+      expect(Array.from(cached.indices)).toEqual(Array.from(fresh.indices))
+      expect(Array.from(second.positions)).toEqual(Array.from(fresh.positions))
+      expect(Array.from(second.indices)).toEqual(Array.from(fresh.indices))
+    })
+)
 
 it("joins holder foot and body by volume overlap rather than face contact", () =>
   scoped((s) => {

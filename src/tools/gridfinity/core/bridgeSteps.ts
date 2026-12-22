@@ -14,7 +14,7 @@ const ANGLES = [0, 45, 90, 135]
 const MAX_LAYERS = 4
 /** mm. Three printed lines, for a strip whose free edge carries the next layer. */
 const MIN_BEAM = 1.3
-/** mm. One printed line, for a strip that carries nothing. */
+/** mm. One printed line, for the last layer or when holes sit closer than MIN_BEAM. */
 const MIN_STRIP = 0.4
 /** mm. Each bridge reaches this far under the hole's edge, so the hole crosses it instead of touching it. */
 const CUT_IN = 0.05
@@ -96,6 +96,7 @@ const area = (loops: readonly Vec2[][]) =>
 
 /** What stays open once every hole has a straight bridge on each side. */
 function boxedArea(wasm: ManifoldToplevel, ceiling: Vec2[], holes: readonly Vec2[][]): number {
+  if (!holes.length) return 0
   return scoped((s) => {
     const whole = s.own(new wasm.CrossSection([ceiling]))
     const areas = [0, 45].map((angle) => {
@@ -133,30 +134,35 @@ function lay(wasm: ManifoldToplevel, open: Vec2[][], holes: readonly Vec2[][], a
  * Short bridges go first and carry the next ones, which keeps every span near the shortest the holes allow.
  */
 export function planBridges(wasm: ManifoldToplevel, ceiling: Vec2[], holes: readonly Vec2[][]): BridgeLayer[] {
-  const done = boxedArea(wasm, ceiling, holes) * 1.02
+  const target = boxedArea(wasm, ceiling, holes)
+  if (!target) return []
+  const done = target * 1.02
   const width = 2 * Math.max(...ceiling.map(([x, y]) => Math.hypot(x, y)))
-  for (let limit = width / 2; limit <= width + 1; limit += width / 40) {
-    let best: BridgeLayer[] | null = null
-    // Bridges on separate corners reach the same opening in any order.
-    const seen = new Map<string, number>()
-    const search = (open: Vec2[][], layers: BridgeLayer[]) => {
-      if (area(open) <= done) {
-        if (!best || layers.length < best.length) best = layers
-        return
+  // Prefer wide beams that carry the next layer; fall back to single-line strips only when holes sit closer than MIN_BEAM.
+  for (const minBeam of [MIN_BEAM, MIN_STRIP]) {
+    for (let limit = width / 2; limit <= width + 1; limit += width / 40) {
+      let best: BridgeLayer[] | null = null
+      // Bridges on separate corners reach the same opening in any order.
+      const seen = new Map<string, number>()
+      const search = (open: Vec2[][], layers: BridgeLayer[]) => {
+        if (area(open) <= done) {
+          if (!best || layers.length < best.length) best = layers
+          return
+        }
+        if (layers.length >= Math.min(MAX_LAYERS, best ? best.length - 1 : MAX_LAYERS)) return
+        const key = open.flat().map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).sort().join(" ")
+        if ((seen.get(key) ?? Infinity) <= layers.length) return
+        seen.set(key, layers.length)
+        for (const angle of ANGLES) {
+          if (angle === layers.at(-1)?.angle) continue
+          const last = lay(wasm, open, holes, angle, limit, MIN_STRIP)
+          const next = last && area(last.open) > done && minBeam > MIN_STRIP ? lay(wasm, open, holes, angle, limit, minBeam) : last
+          if (next) search(next.open, [...layers, next])
+        }
       }
-      if (layers.length >= Math.min(MAX_LAYERS, best ? best.length - 1 : MAX_LAYERS)) return
-      const key = open.flat().map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).sort().join(" ")
-      if ((seen.get(key) ?? Infinity) <= layers.length) return
-      seen.set(key, layers.length)
-      for (const angle of ANGLES) {
-        if (angle === layers.at(-1)?.angle) continue
-        const last = lay(wasm, open, holes, angle, limit, MIN_STRIP)
-        const next = last && area(last.open) > done ? lay(wasm, open, holes, angle, limit, MIN_BEAM) : last
-        if (next) search(next.open, [...layers, next])
-      }
+      search([ceiling], [])
+      if (best) return best
     }
-    search([ceiling], [])
-    if (best) return best
   }
   return []
 }
@@ -165,8 +171,10 @@ export function planBridges(wasm: ManifoldToplevel, ceiling: Vec2[], holes: read
 export function bridgeSteps(wasm: ManifoldToplevel, ceiling: Vec2[], holes: readonly Vec2[][], z: number, height: number, s: Scope): Manifold[] {
   // Starts inside the space below, so the two never share a face.
   const start = z - height / 2
-  return planBridges(wasm, ceiling, holes).map(({ open }, i) => {
+  return planBridges(wasm, ceiling, holes).flatMap(({ open }, i) => {
+    if (!open.length) return []
     const section = s.own(s.own(new wasm.CrossSection(open)).offset(-INSET * (i + 1), "Miter"))
-    return s.own(s.own(section.extrude(z + (i + 1) * height - start)).translate([0, 0, start]))
+    if (section.isEmpty()) return []
+    return [s.own(s.own(section.extrude(z + (i + 1) * height - start)).translate([0, 0, start]))]
   })
 }
