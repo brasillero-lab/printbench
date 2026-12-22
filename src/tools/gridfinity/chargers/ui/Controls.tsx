@@ -19,6 +19,7 @@ import {
 } from "../core/grid"
 import { binOuterSize } from "../../core/spec"
 import { FOOT_OPTIONS, RecessNote } from "../../ui/RecessNote"
+import { DEFAULT_HOLE_BRIDGE_LAYER_HEIGHT } from "../../core/conventions"
 import { opensIntoRecess } from "../core/plugs"
 import { requestSize, sizeError, type Axis, type Draft } from "../core/draft"
 
@@ -111,7 +112,10 @@ export function Controls({ history }: { history: History<Draft> }) {
             ) && (
               <p className="text-xs text-muted-foreground">
                 Os furos dos plugues do Brasil e da Europa atravessam até o
-                rebaixo. O pino não encosta na mesa nem na base.
+                rebaixo. O pino não encosta na mesa nem na base. Em volta deles,
+                o teto fecha em degraus de{" "}
+                {formatNumber(DEFAULT_HOLE_BRIDGE_LAYER_HEIGHT)} mm. Fatie com
+                essa altura de camada para imprimir sem suporte.
               </p>
             )}
           </>

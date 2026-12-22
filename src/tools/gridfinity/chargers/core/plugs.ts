@@ -1,4 +1,4 @@
-import type { ManifoldToplevel, Vec3 } from "manifold-3d"
+import type { ManifoldToplevel, Vec2, Vec3 } from "manifold-3d"
 import { scoped } from "@/shared/geometry/scope"
 import {
   arcSteps,
@@ -186,6 +186,12 @@ function pinRing(
     return [pin.x + r * Math.cos(a), pin.y + r * Math.sin(a), z]
   })
 }
+
+/** Outlines of the bores, centred on the cell. */
+export const boreOutlines = (type: PlugType, gap: number, res: Resolution) =>
+  PROFILES[type].pins.map((pin) =>
+    pinRing(pin, gap, 0, res).map(([x, y]): Vec2 => [x, y])
+  )
 
 export function plugCutter(
   wasm: ManifoldToplevel,

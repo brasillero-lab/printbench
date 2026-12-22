@@ -49,7 +49,7 @@ function runParallelPreview(
 it.each([
   { side: 6, suffix: "", preview: 70, warm: 40, export: 560 },
   { side: 10, suffix: "", preview: 110, warm: 50, export: 1190 },
-  { side: 10, suffix: "-recessed", preview: 110, warm: 50, export: 1190 },
+  { side: 10, suffix: "-recessed", preview: 170, warm: 60, export: 1350 },
 ])("chargers-$side x $side$suffix", async (budgets) => {
   const { side, suffix } = budgets
   const name = `chargers-${side}x${side}${suffix}`

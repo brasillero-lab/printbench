@@ -34,6 +34,7 @@ import {
   type PlugType,
   type Grid,
 } from "./grid"
+import { unsupported } from "../../core/bridgeSteps.fixtures"
 import { PROFILES, plugCutter, samplePlug, seat } from "./plugs"
 import {
   buildHolder,
@@ -551,12 +552,18 @@ it.each<[string, Resolution]>([
       const opened = s.own(ref.subtract(s.own(wasm.Manifold.union(cuts))))
       expect(recessed.status()).toBe("NoError")
       expect(recessed.genus()).toBe(opened.genus())
-      expect(xorVolume(recessed, opened) / opened.volume()).toBeLessThan(1e-6)
+      // The bridged steps sit between 4 and 4.8 mm and have their own test.
+      const slab = s.own(
+        s.own(wasm.Manifold.cube([200, 200, 0.82], true)).translate([0, 0, 4.4])
+      )
+      const [a, b] = [recessed, opened].map((m) => s.own(m.subtract(slab)))
+      expect(xorVolume(a, b) / opened.volume()).toBeLessThan(1e-6)
+      expect(s.own(recessed.subtract(opened)).volume()).toBeLessThan(0.01)
     })
 )
 
 it.each<[PlugType, number, number]>([
-  // Holes through the block, loops at 4.5 mm.
+  // Holes through the block, loops at 4.9 mm.
   ["br10", 3, 4],
   ["br20", 3, 4],
   ["eu", 2, 3],
@@ -567,7 +574,7 @@ it.each<[PlugType, number, number]>([
   "recessed foot under %s: long pins open into it, the bed band stays whole",
   (type, genus, aboveRecess) =>
     scoped((s) => {
-      for (const clearance of [0.25, 0.6])
+      for (const clearance of [0.25, 0.35, 0.6])
         for (const turn of [0, 0.5]) {
           const m = s.own(
             buildHolder(
@@ -587,10 +594,15 @@ it.each<[PlugType, number, number]>([
             [0, 0, 27.598, 27.598],
             [0, 0, 35.602, 35.602],
           ])
-          expect(slice(s, m, 4.5)).toHaveLength(aboveRecess)
+          expect(slice(s, m, 4.9)).toHaveLength(aboveRecess)
           const { mesh, warning } = exportMesh(m, wasm, "operations")
           expect(warning).toBeUndefined()
           expect(isClosedManifold(mesh)).toBe(true)
+          if (!genus) continue
+          const { loose, longest, layers } = unsupported(m, 4, 0.2)
+          expect(loose).toEqual([])
+          expect(longest).toBeLessThan(16.2)
+          expect(layers).toBe(turn ? 3 : 4)
         }
       // The lowest pin tip stays 3 mm above the bed.
       const { metal, collar } = samplePlug(wasm, type, PREVIEW_RESOLUTION)

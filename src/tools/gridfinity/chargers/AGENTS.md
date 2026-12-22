@@ -15,7 +15,7 @@ The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for s
 
 ## Construction
 
-- `core/holder.ts` uses the solid bin without a lip. Keep one foot per cell and a continuous top. Cut each rotated profile about its cell centre. A blank cell stays solid. With recessed feet, a bore too deep to leave a wall above the recess goes all the way through, so no sliver remains on the slope. The pin tips still end above the bed.
+- `core/holder.ts` uses the solid bin without a lip. Keep one foot per cell and a continuous top. Cut each rotated profile about its cell centre. A blank cell stays solid. With recessed feet, a bore too deep to leave a wall above the recess goes all the way through, so no sliver remains on the slope. The pin tips still end above the bed. Bridged steps close the ceiling around these bores.
 - Preview and export share the holder construction in `worker/build.ts`. Use Manifold for the sample plugs too. Labels, picking targets and selection outlines belong to the viewport.
 
 ## Validation and export
