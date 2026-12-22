@@ -552,9 +552,9 @@ it.each<[string, Resolution]>([
       const opened = s.own(ref.subtract(s.own(wasm.Manifold.union(cuts))))
       expect(recessed.status()).toBe("NoError")
       expect(recessed.genus()).toBe(opened.genus())
-      // The bridged steps sit between 4 and 4.8 mm and have their own test.
+      // The bridged steps sit between 4 and 5.24 mm and have their own test.
       const slab = s.own(
-        s.own(wasm.Manifold.cube([200, 200, 0.82], true)).translate([0, 0, 4.4])
+        s.own(wasm.Manifold.cube([200, 200, 1.28], true)).translate([0, 0, 4.62])
       )
       const [a, b] = [recessed, opened].map((m) => s.own(m.subtract(slab)))
       expect(xorVolume(a, b) / opened.volume()).toBeLessThan(1e-6)
@@ -563,7 +563,7 @@ it.each<[string, Resolution]>([
 )
 
 it.each<[PlugType, number, number]>([
-  // Holes through the block, loops at 4.9 mm.
+  // Holes through the block, loops at 5.3 mm.
   ["br10", 3, 4],
   ["br20", 3, 4],
   ["eu", 2, 3],
@@ -594,12 +594,12 @@ it.each<[PlugType, number, number]>([
             [0, 0, 27.598, 27.598],
             [0, 0, 35.602, 35.602],
           ])
-          expect(slice(s, m, 4.9)).toHaveLength(aboveRecess)
+          expect(slice(s, m, 5.3)).toHaveLength(aboveRecess)
           const { mesh, warning } = exportMesh(m, wasm, "operations")
           expect(warning).toBeUndefined()
           expect(isClosedManifold(mesh)).toBe(true)
           if (!genus) continue
-          const { loose, longest, layers } = unsupported(m, 4, 0.2)
+          const { loose, longest, layers } = unsupported(m, 4, 0.31)
           expect(loose).toEqual([])
           expect(longest).toBeLessThan(16.2)
           expect(layers).toBe(turn ? 3 : 4)

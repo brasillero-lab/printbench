@@ -20,7 +20,7 @@ The Gridfinity tool at `/gridfinity/<part>/` generates bins, baseplates, lids an
 
 - Compartment and wall settings follow stable IDs in `core/layout.ts`. Removing a wall or compartment removes its settings in the same undo step.
 - Recessed feet share `footRecess` in `core/bin.ts` across bins, lids and the charger holder. Lids and the holder have no hollow feet because they have no cavity. Vase mode refuses recessed feet.
-- A hole that opens into a recess needs `bridgeSteps` in `core/bridgeSteps.ts`. It closes the ceiling around the holes in steps one printed layer high. Every bridge must end on material of the layer below. `core/bridgeSteps.test.ts` checks that on the finished solid.
+- A hole that opens into a recess needs `bridgeSteps` in `core/bridgeSteps.ts`. It closes the ceiling around the holes in steps. Each step is thicker than the thickest layer allowed, or the slicer can skip one. Every bridge must end on material of the layer below. `core/bridgeSteps.test.ts` checks that on the finished solid.
 - `bodyHeight()` is the single source of body height. All holes share one cutter system and footprint validation.
 - `seatedFootZOnBin` and `seatedFootZOnBaseplate` derive seating from the profiles.
 - Both sides of a baseplate seam have female joints. Neither side protrudes beyond the cut (`core/joints.ts`).

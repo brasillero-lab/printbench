@@ -161,12 +161,12 @@ export function planBridges(wasm: ManifoldToplevel, ceiling: Vec2[], holes: read
   return []
 }
 
-/** Cutters for the steps above a ceiling at `z`, one per printed layer. Empty without a plan. Owned by `s`. */
-export function bridgeSteps(wasm: ManifoldToplevel, ceiling: Vec2[], holes: readonly Vec2[][], z: number, layerHeight: number, s: Scope): Manifold[] {
+/** Cutters for the steps above a ceiling at `z`. A step at least one printed layer high is never skipped by the slicer. Empty without a plan. Owned by `s`. */
+export function bridgeSteps(wasm: ManifoldToplevel, ceiling: Vec2[], holes: readonly Vec2[][], z: number, height: number, s: Scope): Manifold[] {
   // Starts inside the space below, so the two never share a face.
-  const start = z - layerHeight / 2
+  const start = z - height / 2
   return planBridges(wasm, ceiling, holes).map(({ open }, i) => {
     const section = s.own(s.own(new wasm.CrossSection(open)).offset(-INSET * (i + 1), "Miter"))
-    return s.own(s.own(section.extrude(z + (i + 1) * layerHeight - start)).translate([0, 0, start]))
+    return s.own(s.own(section.extrude(z + (i + 1) * height - start)).translate([0, 0, start]))
   })
 }

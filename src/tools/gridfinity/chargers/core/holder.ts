@@ -14,8 +14,8 @@ import {
 } from "../../core/bin"
 import { bridgeSteps } from "../../core/bridgeSteps"
 import {
-  DEFAULT_HOLE_BRIDGE_LAYER_HEIGHT,
   RECESS_DEPTH,
+  RECESS_STEP_HEIGHT,
 } from "../../core/conventions"
 import { PREVIEW_RESOLUTION } from "../../core/resolution"
 import {
@@ -215,7 +215,7 @@ function recessSteps(
     ],
     holes,
     RECESS_DEPTH,
-    DEFAULT_HOLE_BRIDGE_LAYER_HEIGHT,
+    RECESS_STEP_HEIGHT,
     scope
   )
 }
