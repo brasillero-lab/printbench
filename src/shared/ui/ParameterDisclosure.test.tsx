@@ -1,8 +1,13 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import { expect, it, vi } from "vitest"
 import { ParameterDisclosure } from "./ParameterDisclosure"
+import type { Locale } from "next-intl"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
 
-function render(open: boolean, flagged = false, section = false) {
+const renderToStaticMarkup = (node: ReactNode, locale?: Locale) => renderPlain(<IntlProvider locale={locale}>{node}</IntlProvider>)
+
+function render(open: boolean, flagged = false, section = false, locale?: Locale) {
   return renderToStaticMarkup(
     <ParameterDisclosure
       title="Ajustes"
@@ -14,7 +19,8 @@ function render(open: boolean, flagged = false, section = false) {
       fields={["piece.gap"]}
     >
       <input aria-label="Folga" />
-    </ParameterDisclosure>
+    </ParameterDisclosure>,
+    locale
   )
 }
 
@@ -36,4 +42,6 @@ it("keeps collapsed targets reachable and gives errors priority over changes", (
   expect(closed).not.toContain('aria-label="Folga"')
   expect(render(false, true)).toContain('aria-label="Ajustes (com problema)"')
   expect(render(false, true)).not.toContain("valores alterados")
+  expect(render(false, true, false, "en")).toContain('aria-label="Ajustes (has issues)"')
+  expect(render(false, false, false, "en")).toContain('aria-label="Ajustes (values changed)"')
 })

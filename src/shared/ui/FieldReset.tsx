@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react"
 import { Rotate01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -13,8 +14,6 @@ export function measureText(value: number, unit?: string): string {
   const n = formatNumber(value, 4)
   return !unit ? n : unit === "°" ? `${n}°` : `${n} ${unit}`
 }
-
-export const switchText = (on: boolean) => (on ? "ligado" : "desligado")
 
 /** Floats from a slider or a unit conversion compare equal to the default within a millionth. */
 export function differs(value: unknown, fallback: unknown): boolean {
@@ -34,13 +33,15 @@ export function FieldReset({
   focusId,
 }: {
   label: string
-  /** The default as the user reads it: "120 mm", "Trilho", "ligado". */
-  to: string
+  /** The default as the user reads it ("120 mm", "Trilho"); a switch passes its default state. */
+  to: string | boolean
   modified: boolean
   onReset: () => void
   focusId?: string
 }) {
+  const t = useTranslations("shared.field")
   const isolate = useContext(FieldResetContext)
+  const target = typeof to === "boolean" ? t(to ? "on" : "off") : to
   if (!modified) return <span aria-hidden data-slot="field-reset" className="size-6 shrink-0" />
   return (
     <TooltipProvider delayDuration={350}>
@@ -51,7 +52,7 @@ export function FieldReset({
             size="icon-xs"
             variant="ghost"
             data-slot="field-reset"
-            aria-label={`Restaurar ${label} para ${to}`}
+            aria-label={t("reset", { label, to: target })}
             className="shrink-0 text-muted-foreground hover:text-foreground"
             onClick={() => {
               isolate(onReset)
@@ -61,7 +62,7 @@ export function FieldReset({
             <HugeiconsIcon icon={Rotate01Icon} strokeWidth={2} className="size-3.5" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Restaurar para {to}</TooltipContent>
+        <TooltipContent>{t("resetTo", { to: target })}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )
@@ -69,10 +70,11 @@ export function FieldReset({
 
 /** Beside a collapsed group's title: something inside it differs from the default. */
 export function ModifiedMark() {
+  const t = useTranslations("shared.field")
   return (
-    <span className="inline-flex items-center" title="Há valores alterados aqui">
+    <span data-slot="modified-mark" className="inline-flex items-center" title={t("modified")}>
       <span aria-hidden className="size-1.5 rounded-full bg-primary" />
-      <span className="sr-only">(valores alterados)</span>
+      <span className="sr-only">{t("modifiedSr")}</span>
     </span>
   )
 }

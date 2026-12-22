@@ -1,22 +1,35 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
+import { IntlProvider, messageText } from "@/i18n/testing"
 import { EXPORT_PROGRESS_DELAY, ExportProgressRow, progressView, runExport } from "./useExportRunner"
 
 describe("export progress view", () => {
-  it("formats build and encode phases in pt-BR and delays progress display by 1 s", () => {
+  it("formats build and encode phases and delays progress display by 1 s", () => {
+    const shown = (p: Parameters<typeof progressView>[0], locale?: "en") => {
+      const v = progressView(p)
+      return { label: messageText(v.label, locale), value: v.value }
+    }
     expect(EXPORT_PROGRESS_DELAY).toBe(1000)
-    expect(progressView({ phase: "build", done: 0, total: 4 })).toEqual({ label: "Gerando peças…", value: null })
-    expect(progressView({ phase: "build", done: 1, total: 1 })).toEqual({ label: "Gerando peças…", value: null })
-    expect(progressView({ phase: "build", done: 2, total: 4 })).toEqual({ label: "Gerando peças: 2 de 4", value: 50 })
-    expect(progressView({ phase: "encode" })).toEqual({ label: "Gravando o arquivo…", value: null })
+    expect(shown({ phase: "build", done: 0, total: 4 })).toEqual({ label: "Gerando peças…", value: null })
+    expect(shown({ phase: "build", done: 1, total: 1 })).toEqual({ label: "Gerando peças…", value: null })
+    expect(shown({ phase: "build", done: 2, total: 4 })).toEqual({ label: "Gerando peças: 2 de 4", value: 50 })
+    expect(shown({ phase: "encode" })).toEqual({ label: "Gravando o arquivo…", value: null })
+    expect(shown({ phase: "build", done: 2, total: 4 }, "en")).toEqual({ label: "Generating parts: 2 of 4", value: 50 })
   })
 
   it("renders ExportProgressRow with role=status, label and Cancelar button", () => {
-    const html = renderToStaticMarkup(<ExportProgressRow progress={{ label: "Gerando peças: 2 de 4", value: 50 }} onCancel={vi.fn()} />)
+    const row = (locale?: "en") =>
+      renderToStaticMarkup(
+        <IntlProvider locale={locale}>
+          <ExportProgressRow progress={progressView({ phase: "build", done: 2, total: 4 })} onCancel={vi.fn()} />
+        </IntlProvider>
+      )
+    const html = row()
     expect(html).toContain('role="status"')
     expect(html).toContain("Gerando peças: 2 de 4")
     expect(html).toContain("Cancelar")
+    expect(row("en")).toContain("Cancel")
   })
 
   it("drops a result that arrives after the signal was aborted (Cancelar or leaving the page): no download", async () => {

@@ -1,6 +1,7 @@
 import type { ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
+import { sourceText } from "@/shared/errors"
 import { exportMesh, signedVolume } from "@/shared/geometry/mesh"
 import { toBinaryStl, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
@@ -90,7 +91,7 @@ export function buildPartMesh(
         volume,
         ms: performance.now() - started,
       },
-      ...(warning ? { warning } : {}),
+      ...(warning ? { warning: sourceText(warning) } : {}),
     }
   } finally {
     solid.delete()

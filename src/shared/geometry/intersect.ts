@@ -3,6 +3,7 @@
 // shell wholly inside another, and overlaps whose surfaces only touch without crossing.
 import { orient2d, orient3d } from "robust-predicates"
 
+import { message } from "@/shared/message"
 import { IntegrityError } from "./mesh"
 import type { MeshData } from "./stl"
 
@@ -119,7 +120,7 @@ export function classifyPair(A: readonly V[], ia: readonly number[], B: readonly
 
 export function checkNoSelfIntersection(mesh: MeshData, ids: Uint32Array): number {
   const { hits, tested } = findSelfIntersections(mesh, ids, 1)
-  if (hits.length) throw new IntegrityError("worker.mesh.self-intersection", "a malha cruza a si mesma")
+  if (hits.length) throw new IntegrityError("worker.mesh.self-intersection", message("shared.integrity.selfIntersection"))
   return tested
 }
 

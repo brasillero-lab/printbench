@@ -1,3 +1,5 @@
+import { message, type Message } from "@/shared/message"
+
 export type Section = {
   key: string
   name: string
@@ -25,9 +27,7 @@ export function filterSections(
   )
 }
 
-export function emptyFilterMessage(query: string, changed: boolean) {
-  if (!query.trim()) return "Nenhuma seção alterada."
-  return changed
-    ? "Nenhuma seção alterada corresponde à busca."
-    : "Nenhuma seção encontrada."
+export function emptyFilterMessage(query: string, changed: boolean): Message {
+  if (!query.trim()) return message("shared.inspector.empty.changed")
+  return message(changed ? "shared.inspector.empty.changedQuery" : "shared.inspector.empty.query")
 }

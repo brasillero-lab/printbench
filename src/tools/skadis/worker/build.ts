@@ -2,7 +2,8 @@ import type { ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import { formatNumber } from "@/shared/format"
-import { exportMesh, toMeshData } from "@/shared/geometry/mesh"
+import { sourceText } from "@/shared/errors"
+import { exportMesh, toMeshData, type ExportResult } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import { toBinaryStl, transformMesh, translation, type Affine, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
@@ -48,11 +49,13 @@ function fail(issues: readonly { message: string }[]): void {
   if (issues.length) throw new Error(issues[0].message)
 }
 
+const withText = ({ mesh, warning }: ExportResult) => (warning ? { mesh, warning: sourceText(warning) } : { mesh })
+
 /** Print orientation, certified (strict policy). Previews skip the triangle–triangle check. */
 function printMesh(wasm: ManifoldToplevel, acc: Accessory, quality: Quality): { mesh: MeshData; warning?: string } {
   return scoped((s) => {
     const laid = s.own(toPrint(buildInstalled(wasm, acc, quality), acc))
-    return exportMesh(laid, wasm, "operations", quality === "export")
+    return withText(exportMesh(laid, wasm, "operations", quality === "export"))
   })
 }
 
@@ -63,7 +66,7 @@ export function buildJob(wasm: ManifoldToplevel, job: PreviewJob): BuiltJob {
   return scoped((s) => {
     const shift = previewShift(acc)
     if (job.type === "board") return { mesh: toMeshData(s.own(s.own(buildBoard(wasm, acc, "preview")).translate(shift))) }
-    return exportMesh(s.own(s.own(buildInstalled(wasm, acc, "preview")).translate(shift)), wasm, "operations", false)
+    return withText(exportMesh(s.own(s.own(buildInstalled(wasm, acc, "preview")).translate(shift)), wasm, "operations", false))
   })
 }
 

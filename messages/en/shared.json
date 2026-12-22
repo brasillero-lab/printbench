@@ -1,1 +1,234 @@
-{}
+{
+  "text": "{text}",
+  "workbench": {
+    "skip": {
+      "parameters": "Skip to parameters",
+      "preview": "Skip to the 3D preview",
+      "export": "Skip to issues and export"
+    },
+    "history": {
+      "label": "Part history",
+      "undo": "Undo",
+      "undoTitle": "Undo (Ctrl+Z)",
+      "redo": "Redo",
+      "redoTitle": "Redo (Ctrl+Shift+Z)",
+      "reset": "Restore defaults",
+      "resetShort": "Restore",
+      "resetTitle": "Restore this part's default dimensions",
+      "resetTitleWithFit": "Restore the default dimensions of this part and its fit"
+    },
+    "settings": "Settings",
+    "bed": {
+      "label": "Bed",
+      "button": "Bed {size}",
+      "buttonOverflow": "Bed {size} — part larger than the bed",
+      "title": "Bed size",
+      "titleOverflow": "Part larger than the bed",
+      "overflow": "The part exceeds {size}.",
+      "overflowHint": "{reason} Click to adjust the bed size.",
+      "current": "Current print area: {size}. Click to adjust or pick a preset.",
+      "currentWithReason": "Current print area: {size}. {reason} Click to adjust or pick a preset."
+    },
+    "summary": "Part summary",
+    "preview": "3D preview",
+    "status": {
+      "previewAndExport": "Preview and export failed",
+      "preview": "Preview failed",
+      "export": "Export failed",
+      "details": "Show details",
+      "retry": "Try again"
+    },
+    "controls": {
+      "view": "View",
+      "dimensions": "Dimensions",
+      "dimensionsHint": "Shows the overall dimensions in mm in the 3D view (style set in Settings)",
+      "mode": "3D mode",
+      "camera": "Camera",
+      "top": {
+        "short": "Top",
+        "label": "Top view",
+        "description": "Points the camera down at the top of the part"
+      },
+      "bottom": {
+        "short": "Bottom",
+        "label": "Bottom view",
+        "description": "Shows the underside, feet and holes"
+      },
+      "orbit": {
+        "short": "3D",
+        "label": "Frame in 3D",
+        "description": "Centres the part in a 3/4 perspective"
+      }
+    }
+  },
+  "issues": {
+    "count": "{count, plural, one {# issue} other {{formatted} issues}}",
+    "trigger": "{title}. Show details and fixes",
+    "panel": "Part issues",
+    "blocked": "Export blocked",
+    "fix": "Fix"
+  },
+  "export": {
+    "encoding": "Writing the file…",
+    "building": "Generating parts…",
+    "progress": "Generating parts: {done} of {total}",
+    "busy": "An export is already running.",
+    "done": "File generated",
+    "cancelled": "Export cancelled",
+    "cancel": "Cancel"
+  },
+  "stats": {
+    "steps": {
+      "prep": "Input and setup",
+      "queue": "Worker queue",
+      "transfer": "Transfer",
+      "engine": "3D engine (slowest worker)",
+      "app": "Assembly and interface",
+      "frame": "Frame wait",
+      "webgl": "WebGL",
+      "present": "To screen"
+    },
+    "millions": "{value} M",
+    "trigger": "<count></count> triangles · <time></time>",
+    "close": "Close timings",
+    "open": "Show the timing steps from edit to screen",
+    "region": "Preview timings",
+    "total": "Edit to screen",
+    "workers": "Parallel workers",
+    "workerSum": "Worker total",
+    "recent": "Recent edits",
+    "recentCount": "<n></n> samples",
+    "median": "Median",
+    "p90": "p90",
+    "worst": "Worst",
+    "burst": "Last drag",
+    "skipped": "<n></n> edits skipped",
+    "frames": "Frames",
+    "perSecond": "Per second",
+    "worstGap": "Worst gap"
+  },
+  "settings": {
+    "title": "Workbench settings",
+    "description": "Global preferences for every tool.",
+    "bed": {
+      "title": "Bed size",
+      "description": "Print area used for fit warnings, automatic splitting and packing per bed.",
+      "presets": "Common bed sizes"
+    },
+    "dimensions": {
+      "title": "Dimensions in 3D",
+      "description": "How the values appear when “Dimensions” is on.",
+      "line": "On the line (3D)",
+      "lineHint": "Values set in the middle of the dimension lines in 3D",
+      "floating": "Floating",
+      "floatingHint": "Cards facing the screen beside the line"
+    },
+    "theme": {
+      "title": "Theme",
+      "shortcut": "Shortcut: D",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "language": {
+      "title": "Language"
+    }
+  },
+  "bed": {
+    "unreadable": "The saved bed could not be read; using {size}.",
+    "saveFailed": "Could not save the bed in this browser (storage full or blocked); it only lasts until you reload.",
+    "control": {
+      "title": "Bed print area: used to split large parts and arrange the export",
+      "label": "Bed",
+      "width": "Bed X (mm)",
+      "depth": "Bed Y (mm)",
+      "isDefault": "default",
+      "reset": "Default",
+      "resetLabel": "Back to {size}",
+      "invalid": "Enter the bed print area (> 0 mm). In use: {size}.",
+      "keep": "Keep {size}"
+    }
+  },
+  "draft": {
+    "label": "Draft recovered",
+    "question": "Resume this tab's draft?",
+    "resume": "Resume draft",
+    "discard": "Start over",
+    "discardTitle": "You can undo and get the draft back"
+  },
+  "inspector": {
+    "label": "Parameters",
+    "search": "Search sections",
+    "changed": "Changed · {count}",
+    "showAll": "Show all",
+    "empty": {
+      "changed": "No changed sections.",
+      "changedQuery": "No changed section matches the search.",
+      "query": "No sections found."
+    }
+  },
+  "field": {
+    "reset": "Restore {label} to {to}",
+    "resetTo": "Restore to {to}",
+    "modified": "Values changed here",
+    "modifiedSr": "(values changed)",
+    "on": "on",
+    "off": "off",
+    "option": "option",
+    "flagged": "{title} (has issues)",
+    "modifiedTitle": "{title} (values changed)"
+  },
+  "cellMask": {
+    "title": "2D cell grid",
+    "cellOn": "Cell {x}, {y}: on",
+    "cellDetached": "Cell {x}, {y}: on (detached piece)",
+    "cellOff": "Cell {x}, {y}: off",
+    "hint": "Click or drag to turn cells on or off",
+    "count": "{count} of {total} cells",
+    "all": "All",
+    "invert": "Invert",
+    "clear": "Clear"
+  },
+  "paint": {
+    "detached": "Detached piece",
+    "pinch": "Touches only at a corner"
+  },
+  "cut": {
+    "piece": "{number}/{count} · {width} × {depth} mm",
+    "pieceOverflow": "Exceeds the bed · {number}/{count} · {width} × {depth} mm"
+  },
+  "visibility": {
+    "label": "Visibility",
+    "description": "Choose what shows in 3D besides the part",
+    "title": "Show in 3D"
+  },
+  "viewport": {
+    "front": "FRONT"
+  },
+  "integrity": {
+    "solidStatus": "the geometry kernel rejected the construction ({status})",
+    "solidEmpty": "the solid came out empty",
+    "solidVolume": "the solid has no volume",
+    "meshEmpty": "the mesh came out empty",
+    "meshBuffers": "the mesh has incomplete buffers",
+    "meshFinite": "the mesh has invalid coordinates",
+    "meshIndex": "the mesh has invalid indices",
+    "meshClosed": "the mesh is not closed",
+    "meshOrientation": "the mesh has no volume or its orientation is inverted",
+    "meshVolume": "the mesh does not match the solid's volume",
+    "meshWatertight": "the written mesh has open edges or overlapping surfaces",
+    "selfIntersection": "the mesh intersects itself",
+    "degenerate": "Exported mesh has degenerate triangles."
+  },
+  "pattern": {
+    "cropOnWall": "Holes cropped on an upright face would have a flat ceiling."
+  },
+  "fonts": {
+    "unreadable": "Embedded font is unreadable.",
+    "notLoaded": "The font {font} has not loaded yet."
+  },
+  "worker": {
+    "cancelled": "Operation cancelled.",
+    "disposed": "Worker pool shut down."
+  }
+}

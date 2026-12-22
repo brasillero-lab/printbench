@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { messageText } from "@/i18n/testing"
+
 import { DEFAULT_BED_DEPTH, DEFAULT_BED_WIDTH, DEFAULT_BED_AREA, bedLabel, isDefaultBedArea } from "./bedArea"
 import { BED_AREA_STORAGE_KEY, loadBedArea, saveBedArea, type BedAreaStorage } from "./storage"
 
@@ -38,7 +40,8 @@ describe("shared bed area", () => {
       storage.setItem(BED_AREA_STORAGE_KEY, text)
       const r = loadBedArea(storage)
       expect(r.bedArea).toEqual(DEFAULT_BED_AREA)
-      expect(r.warning).toMatch(/não pôde ser lida/)
+      expect(messageText(r.warning!)).toBe("A mesa salva não pôde ser lida; usando 260 × 260 mm.")
+      expect(messageText(r.warning!, "en")).toBe("The saved bed could not be read; using 260 × 260 mm.")
     }
   })
 
@@ -53,7 +56,7 @@ describe("shared bed area", () => {
     }
     expect(loadBedArea(throwing)).toEqual({ bedArea: DEFAULT_BED_AREA })
     expect(loadBedArea(null)).toEqual({ bedArea: DEFAULT_BED_AREA })
-    expect(saveBedArea(throwing, DEFAULT_BED_AREA)).toMatch(/Não foi possível salvar a mesa/)
-    expect(saveBedArea(null, DEFAULT_BED_AREA)).toMatch(/Não foi possível salvar a mesa/)
+    expect(messageText(saveBedArea(throwing, DEFAULT_BED_AREA)!)).toMatch(/^Não foi possível salvar a mesa/)
+    expect(messageText(saveBedArea(null, DEFAULT_BED_AREA)!)).toMatch(/^Não foi possível salvar a mesa/)
   })
 })

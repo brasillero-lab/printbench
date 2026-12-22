@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -7,6 +7,11 @@ import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { EditorRoute } from "./editorRoute"
 import { ParameterGroup } from "./ParameterGroup"
 import { ExportBlocker, focusFirstInvalidField, INVALID_FIELD_SELECTOR, Inspector, PreviewPane, PreviewStage, PreviewStatus, ViewportControls, Workbench } from "./Workbench"
+import type { Locale } from "next-intl"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
+
+const renderToStaticMarkup = (node: ReactNode, locale?: Locale) => renderPlain(<IntlProvider locale={locale}>{node}</IntlProvider>)
 
 describe("ExportBlocker focus target", () => {
   it("excludes disabled invalid inputs from the focus selector", () => {
@@ -40,6 +45,13 @@ describe("ExportBlocker focus target", () => {
     expect(html).toContain("A largura deve ser positiva.")
     expect(html).toContain('data-slot="issue-trigger"')
     expect(html).toContain("Corrigir")
+    expect(html).toContain("1 problema")
+  })
+
+  it("follows the language", () => {
+    const html = renderToStaticMarkup(<ExportBlocker messages={["Width must be positive.", "Too tall."]} />, "en")
+    expect(html).toContain('aria-label="2 issues. Show details and fixes"')
+    expect(html).toContain(">Fix</button>")
   })
 })
 
@@ -86,6 +98,21 @@ describe("Workbench header", () => {
     expect(html).toContain('aria-label="Configurações"')
     expect(html).toContain('aria-label="Mesa 260 × 260 mm"')
     expect(html).not.toContain('data-bed-overflow="true"')
+  })
+
+  it("follows the language in the header", () => {
+    const html = renderToStaticMarkup(
+      <ThemeProvider defaultTheme="light">
+        <Workbench tool="opengrid" bedArea={DEFAULT_BED_AREA} onBedChange={vi.fn()} canUndo={false} canRedo={false} undo={vi.fn()} redo={vi.fn()} reset={vi.fn()} isDefault>
+          <div />
+        </Workbench>
+      </ThemeProvider>,
+      "en"
+    )
+    expect(html).toContain('aria-label="Settings"')
+    expect(html).toContain('aria-label="Bed 260 × 260 mm"')
+    expect(html).toContain('title="Restore this part&#x27;s default dimensions"')
+    expect(html).toContain(">Skip to parameters</a>")
   })
 
   it("renders part summary in the 3D HUD and marks the header Mesa button in warning amber on bed overflow", () => {

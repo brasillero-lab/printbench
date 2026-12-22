@@ -1,13 +1,15 @@
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon, MoreHorizontalCircle01Icon } from "@hugeicons/core-free-icons"
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+  const t = useTranslations("ui.breadcrumb")
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label={t("label")}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}

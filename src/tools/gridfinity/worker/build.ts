@@ -1,6 +1,6 @@
 import type { ManifoldToplevel } from "manifold-3d"
 
-import { ValidationError } from "@/shared/errors"
+import { ValidationError, sourceText } from "@/shared/errors"
 import { checkSolid, exportMesh } from "@/shared/geometry/mesh"
 import type { Affine } from "@/shared/geometry/stl"
 import { GRIDFINITY_MESH_POLICY } from "@/tools/gridfinity/core/meshPolicy"
@@ -151,7 +151,7 @@ export function buildPart(
         plate.volume += v
         plate.saved += piece.saved ?? 0
       }
-      if (warning) warnings.push(warning)
+      if (warning) warnings.push(sourceText(warning))
       const box = withBox ? piece.solid.boundingBox() : undefined
       if (box && ![...box.min, ...box.max].every(Number.isFinite)) {
         throw new BuildError(toFailure(new Error("as medidas do objeto não são finitas"), { operation: 0, stage: "solid", object }))

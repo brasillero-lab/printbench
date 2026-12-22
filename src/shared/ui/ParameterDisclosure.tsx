@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "cn"
+import { useTranslations } from "next-intl"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ModifiedMark } from "./FieldReset"
@@ -27,6 +28,7 @@ export function ParameterDisclosure({
   title, children, open, onOpenChange, section, modified, flagged,
   fields, searchTerms, icon, summary, triggerSlot, contentClassName,
 }: Props) {
+  const t = useTranslations("shared.field")
   const marked = modified && !open && !flagged
   return (
     <Collapsible
@@ -42,7 +44,7 @@ export function ParameterDisclosure({
           data-section-heading={section ? "" : undefined}
           aria-invalid={flagged || undefined}
           data-fields={fields?.join(" ")}
-          aria-label={flagged ? `${title} (com problema)` : marked ? `${title} (valores alterados)` : summary ? undefined : title}
+          aria-label={flagged ? t("flagged", { title }) : marked ? t("modifiedTitle", { title }) : summary ? undefined : title}
           className="group flex min-h-9 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-control font-medium hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <span aria-hidden className="shrink-0 text-muted-foreground group-data-[state=open]:text-primary">

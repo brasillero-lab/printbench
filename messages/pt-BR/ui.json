@@ -1,1 +1,45 @@
-{}
+{
+  "close": "Fechar",
+  "toast": {
+    "region": "Notificações",
+    "close": "Fechar notificação"
+  },
+  "breadcrumb": {
+    "label": "Trilha de navegação"
+  },
+  "pagination": {
+    "label": "Paginação",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "previousLabel": "Ir para a página anterior",
+    "nextLabel": "Ir para a próxima página",
+    "more": "Mais páginas"
+  },
+  "carousel": {
+    "previous": "Slide anterior",
+    "next": "Próximo slide"
+  },
+  "sidebar": {
+    "title": "Barra lateral",
+    "description": "Mostra a barra lateral no celular.",
+    "toggle": "Alternar barra lateral"
+  },
+  "command": {
+    "title": "Paleta de comandos",
+    "description": "Busque um comando para executar…"
+  },
+  "codeBlock": {
+    "copy": "Copiar",
+    "copied": "Copiado"
+  },
+  "scroller": {
+    "toEnd": "Rolar até o fim",
+    "toStart": "Rolar até o início"
+  },
+  "questionnaire": {
+    "previous": "Anterior",
+    "skip": "Pular",
+    "next": "Próxima",
+    "submit": "Enviar"
+  }
+}

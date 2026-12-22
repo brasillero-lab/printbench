@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Grid2X2Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
+import { formatCount } from "@/shared/format"
 import { ParameterDisclosure } from "./ParameterDisclosure"
 import { offCellsOf, paintCells, strokeBrush } from "./cellPaintGrid"
 
@@ -23,6 +25,7 @@ export interface CellMaskGridProps {
 
 /** Front at the bottom. A drag paints the state the first cell switches to and is one undo step. */
 export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detached, invalid, allowClear = false, defaultOpen = false }: CellMaskGridProps) {
+  const t = useTranslations("shared.cellMask")
   const [open, setOpen] = useState(defaultOpen)
   const [draft, setDraft] = useState<boolean[] | null>(null)
   // A ref, because pointer release can precede the next render.
@@ -68,7 +71,7 @@ export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detache
   const rowIndices = Array.from({ length: rows }, (_, k) => rows - 1 - k)
   return (
     <ParameterDisclosure
-      title="Grade 2D de células"
+      title={t("title")}
       open={open}
       onOpenChange={setOpen}
       flagged={invalid}
@@ -97,7 +100,7 @@ export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detache
                 type="button"
                 role="gridcell"
                 aria-pressed={on[i]}
-                aria-label={`Célula ${ix + 1}, ${iy + 1}: ${on[i] ? (isDetached ? "ligada (parte solta)" : "ligada") : "desligada"}`}
+                aria-label={t(on[i] ? (isDetached ? "cellDetached" : "cellOn") : "cellOff", { x: String(ix + 1), y: String(iy + 1) })}
                 title={`${ix + 1}, ${iy + 1}`}
                 className={`aspect-square w-full rounded-xs border transition-colors outline-offset-1 ${
                   isDetached
@@ -125,21 +128,19 @@ export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detache
           })
         )}
       </div>
-      <p className="text-center text-xs text-muted-foreground">Clique ou arraste para ligar ou desligar células</p>
+      <p className="text-center text-xs text-muted-foreground">{t("hint")}</p>
       <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground tabular-nums">
-        <span>
-          {count} de {total} células
-        </span>
+        <span>{t("count", { count: formatCount(count), total: formatCount(total) })}</span>
         <div className="flex gap-1">
           <Button size="xs" variant="outline" disabled={count === total} onClick={() => onChange([])}>
-            Tudo
+            {t("all")}
           </Button>
           <Button size="xs" variant="outline" onClick={() => onChange(offCellsOf(mask.map((v) => !v), columns))}>
-            Inverter
+            {t("invert")}
           </Button>
           {allowClear && (
             <Button size="xs" variant="outline" disabled={count === 0} onClick={() => onChange(offCellsOf(mask.map(() => false), columns))}>
-              Limpar
+              {t("clear")}
             </Button>
           )}
         </div>

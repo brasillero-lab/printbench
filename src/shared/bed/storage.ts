@@ -1,4 +1,5 @@
-// Blocked or full storage and unreadable data fall back to the default with a pt-BR notice instead of throwing.
+// Blocked or full storage and unreadable data fall back to the default with a notice instead of throwing.
+import { message, type Message } from "@/shared/message"
 import { DEFAULT_BED_AREA, bedLabel, validBedArea, type BedArea } from "./bedArea"
 
 export const BED_AREA_STORAGE_KEY = "printbench:mesa"
@@ -11,7 +12,7 @@ export function decodeBedArea(raw: unknown): BedArea | null {
   return validBedArea(raw) ? { bedWidth: raw.bedWidth, bedDepth: raw.bedDepth } : null
 }
 
-export function loadBedArea(storage: BedAreaStorage | null): { bedArea: BedArea; warning?: string } {
+export function loadBedArea(storage: BedAreaStorage | null): { bedArea: BedArea; warning?: Message } {
   let text: string | null
   try {
     text = storage?.getItem(BED_AREA_STORAGE_KEY) ?? null
@@ -26,11 +27,11 @@ export function loadBedArea(storage: BedAreaStorage | null): { bedArea: BedArea;
     raw = null
   }
   const bedArea = decodeBedArea(raw)
-  return bedArea ? { bedArea } : { bedArea: DEFAULT_BED_AREA, warning: `A mesa salva não pôde ser lida; usando ${bedLabel(DEFAULT_BED_AREA)}.` }
+  return bedArea ? { bedArea } : { bedArea: DEFAULT_BED_AREA, warning: message("shared.bed.unreadable", { size: bedLabel(DEFAULT_BED_AREA) }) }
 }
 
-export function saveBedArea(storage: BedAreaStorage | null, bedArea: BedArea): string | null {
-  const failed = "Não foi possível salvar a mesa neste navegador (armazenamento cheio ou bloqueado); ela vale só até recarregar."
+export function saveBedArea(storage: BedAreaStorage | null, bedArea: BedArea): Message | null {
+  const failed = message("shared.bed.saveFailed")
   if (!storage) return failed
   try {
     storage.setItem(BED_AREA_STORAGE_KEY, JSON.stringify({ bedWidth: bedArea.bedWidth, bedDepth: bedArea.bedDepth }))

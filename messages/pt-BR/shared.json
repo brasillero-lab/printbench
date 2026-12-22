@@ -1,1 +1,234 @@
-{}
+{
+  "text": "{text}",
+  "workbench": {
+    "skip": {
+      "parameters": "Ir para parâmetros",
+      "preview": "Ir para a prévia 3D",
+      "export": "Ir para problemas e exportação"
+    },
+    "history": {
+      "label": "Histórico da peça",
+      "undo": "Desfazer",
+      "undoTitle": "Desfazer (Ctrl+Z)",
+      "redo": "Refazer",
+      "redoTitle": "Refazer (Ctrl+Shift+Z)",
+      "reset": "Restaurar padrão",
+      "resetShort": "Restaurar",
+      "resetTitle": "Restaurar medidas padrão desta peça",
+      "resetTitleWithFit": "Restaurar as medidas padrão desta peça e do encaixe"
+    },
+    "settings": "Configurações",
+    "bed": {
+      "label": "Mesa",
+      "button": "Mesa {size}",
+      "buttonOverflow": "Mesa {size} — peça maior que a mesa",
+      "title": "Área da mesa",
+      "titleOverflow": "Peça maior que a mesa",
+      "overflow": "A peça ultrapassa {size}.",
+      "overflowHint": "{reason} Clique para ajustar a área da mesa.",
+      "current": "Área útil atual: {size}. Clique para ajustar ou escolher um preset.",
+      "currentWithReason": "Área útil atual: {size}. {reason} Clique para ajustar ou escolher um preset."
+    },
+    "summary": "Resumo da peça",
+    "preview": "Prévia 3D",
+    "status": {
+      "previewAndExport": "Falha na prévia e na exportação",
+      "preview": "Falha na prévia",
+      "export": "Falha na exportação",
+      "details": "Ver detalhes",
+      "retry": "Tentar novamente"
+    },
+    "controls": {
+      "view": "Visualização",
+      "dimensions": "Medidas",
+      "dimensionsHint": "Exibe as dimensões totais em mm no 3D (estilo ajustável em Configurações)",
+      "mode": "Modo do 3D",
+      "camera": "Câmera",
+      "top": {
+        "short": "Cima",
+        "label": "Vista de cima",
+        "description": "Alinha a câmera sobre o topo da peça"
+      },
+      "bottom": {
+        "short": "Baixo",
+        "label": "De baixo",
+        "description": "Mostra a face inferior, pés e furos"
+      },
+      "orbit": {
+        "short": "3D",
+        "label": "Enquadrar em 3D",
+        "description": "Centraliza a peça em perspectiva 3/4"
+      }
+    }
+  },
+  "issues": {
+    "count": "{count, plural, one {# problema} other {{formatted} problemas}}",
+    "trigger": "{title}. Ver detalhes e correções",
+    "panel": "Problemas da peça",
+    "blocked": "Exportação bloqueada",
+    "fix": "Corrigir"
+  },
+  "export": {
+    "encoding": "Gravando o arquivo…",
+    "building": "Gerando peças…",
+    "progress": "Gerando peças: {done} de {total}",
+    "busy": "Já há uma exportação em andamento.",
+    "done": "Arquivo gerado",
+    "cancelled": "Exportação cancelada",
+    "cancel": "Cancelar"
+  },
+  "stats": {
+    "steps": {
+      "prep": "Entrada e preparo",
+      "queue": "Fila do worker",
+      "transfer": "Transferência",
+      "engine": "Motor 3D (o worker mais lento)",
+      "app": "Montagem e interface",
+      "frame": "Espera do quadro",
+      "webgl": "WebGL",
+      "present": "Até a tela"
+    },
+    "millions": "{value} mi",
+    "trigger": "<count></count> triângulos · <time></time>",
+    "close": "Fechar os tempos",
+    "open": "Ver as etapas do tempo entre a edição e a tela",
+    "region": "Tempos da prévia",
+    "total": "Da edição à tela",
+    "workers": "Workers em paralelo",
+    "workerSum": "Soma dos workers",
+    "recent": "Últimas edições",
+    "recentCount": "<n></n> medidas",
+    "median": "Mediana",
+    "p90": "p90",
+    "worst": "Pior",
+    "burst": "Último arraste",
+    "skipped": "<n></n> edições puladas",
+    "frames": "Quadros",
+    "perSecond": "Por segundo",
+    "worstGap": "Pior intervalo"
+  },
+  "settings": {
+    "title": "Configurações da bancada",
+    "description": "Preferências globais válidas em todas as ferramentas.",
+    "bed": {
+      "title": "Área da mesa",
+      "description": "Área útil usada para avisos de encaixe, divisão automática e empacotamento por mesa.",
+      "presets": "Tamanhos comuns de mesa"
+    },
+    "dimensions": {
+      "title": "Medidas no 3D",
+      "description": "Como os valores numéricos aparecem quando “Medidas” está ligado.",
+      "line": "Na linha (3D)",
+      "lineHint": "Valores assentados no meio das linhas de cota em 3D",
+      "floating": "Flutuante",
+      "floatingHint": "Cartões voltados para a tela ao lado da linha"
+    },
+    "theme": {
+      "title": "Tema",
+      "shortcut": "Atalho: D",
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Sistema"
+    },
+    "language": {
+      "title": "Idioma"
+    }
+  },
+  "bed": {
+    "unreadable": "A mesa salva não pôde ser lida; usando {size}.",
+    "saveFailed": "Não foi possível salvar a mesa neste navegador (armazenamento cheio ou bloqueado); ela vale só até recarregar.",
+    "control": {
+      "title": "Área útil da mesa: usada para dividir peças grandes e organizar a exportação",
+      "label": "Mesa",
+      "width": "Mesa X (mm)",
+      "depth": "Mesa Y (mm)",
+      "isDefault": "padrão",
+      "reset": "Padrão",
+      "resetLabel": "Voltar para {size}",
+      "invalid": "Informe a área útil da mesa (> 0 mm). Em uso: {size}.",
+      "keep": "Manter {size}"
+    }
+  },
+  "draft": {
+    "label": "Rascunho recuperado",
+    "question": "Retomar o rascunho desta aba?",
+    "resume": "Retomar rascunho",
+    "discard": "Começar do zero",
+    "discardTitle": "Você pode desfazer e recuperar o rascunho"
+  },
+  "inspector": {
+    "label": "Parâmetros",
+    "search": "Buscar nas seções",
+    "changed": "Alteradas · {count}",
+    "showAll": "Mostrar todas",
+    "empty": {
+      "changed": "Nenhuma seção alterada.",
+      "changedQuery": "Nenhuma seção alterada corresponde à busca.",
+      "query": "Nenhuma seção encontrada."
+    }
+  },
+  "field": {
+    "reset": "Restaurar {label} para {to}",
+    "resetTo": "Restaurar para {to}",
+    "modified": "Há valores alterados aqui",
+    "modifiedSr": "(valores alterados)",
+    "on": "ligado",
+    "off": "desligado",
+    "option": "opção",
+    "flagged": "{title} (com problema)",
+    "modifiedTitle": "{title} (valores alterados)"
+  },
+  "cellMask": {
+    "title": "Grade 2D de células",
+    "cellOn": "Célula {x}, {y}: ligada",
+    "cellDetached": "Célula {x}, {y}: ligada (parte solta)",
+    "cellOff": "Célula {x}, {y}: desligada",
+    "hint": "Clique ou arraste para ligar ou desligar células",
+    "count": "{count} de {total} células",
+    "all": "Tudo",
+    "invert": "Inverter",
+    "clear": "Limpar"
+  },
+  "paint": {
+    "detached": "Parte solta",
+    "pinch": "Contato só pelo canto"
+  },
+  "cut": {
+    "piece": "{number}/{count} · {width} × {depth} mm",
+    "pieceOverflow": "Excede a mesa · {number}/{count} · {width} × {depth} mm"
+  },
+  "visibility": {
+    "label": "Visibilidade",
+    "description": "Escolher o que aparece no 3D além da peça",
+    "title": "Mostrar no 3D"
+  },
+  "viewport": {
+    "front": "FRENTE"
+  },
+  "integrity": {
+    "solidStatus": "o motor de geometria recusou a construção ({status})",
+    "solidEmpty": "o sólido ficou vazio",
+    "solidVolume": "o sólido ficou sem volume",
+    "meshEmpty": "a malha ficou vazia",
+    "meshBuffers": "a malha tem buffers incompletos",
+    "meshFinite": "a malha tem coordenadas inválidas",
+    "meshIndex": "a malha tem índices inválidos",
+    "meshClosed": "a malha não ficou fechada",
+    "meshOrientation": "a malha ficou sem volume ou com a orientação invertida",
+    "meshVolume": "a malha não reproduz o volume do sólido",
+    "meshWatertight": "a malha gravada tem bordas abertas ou superfícies sobrepostas",
+    "selfIntersection": "a malha cruza a si mesma",
+    "degenerate": "Malha exportada com triângulos degenerados."
+  },
+  "pattern": {
+    "cropOnWall": "Furos cortados numa face em pé teriam teto plano."
+  },
+  "fonts": {
+    "unreadable": "Fonte embutida ilegível.",
+    "notLoaded": "A fonte {font} ainda não foi carregada."
+  },
+  "worker": {
+    "cancelled": "Operação cancelada.",
+    "disposed": "Pool de workers encerrado."
+  }
+}

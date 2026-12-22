@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import * as THREE from "three"
 import { describe, expect, it, vi } from "vitest"
 
@@ -20,6 +20,10 @@ import { DEFAULT_BIN, binPockets, cavityContext, dividerTop, plateTop, withWallC
 import { DEFAULT_WALL_CUTOUT, cutoutShape } from "@/tools/gridfinity/core/cutouts"
 import { compartments, splitEqual, walls, withIds } from "@/tools/gridfinity/core/layout"
 import { DEFAULT_POCKET_ITEM, type PocketItem } from "@/tools/gridfinity/core/pockets"
+import { IntlProvider } from "@/i18n/testing"
+import type { ReactNode } from "react"
+
+const renderToStaticMarkup = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
 
 const BOUNDS = { min: [-40, -20, 0] as [number, number, number], max: [40, 20, 24.8] as [number, number, number] }
 const plane = (axis: SectionAxis, position: number, flip = false, bounds = BOUNDS): SectionPlane =>

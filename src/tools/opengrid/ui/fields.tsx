@@ -6,7 +6,7 @@ import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { formatNumber } from "@/shared/format"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
-import { FieldReset, differs, measureText, switchText } from "@/shared/ui/FieldReset"
+import { FieldReset, differs, measureText } from "@/shared/ui/FieldReset"
 import { useInputDraft } from "@/shared/ui/useInputDraft"
 import { parseCount } from "./countDraft"
 
@@ -154,7 +154,7 @@ export const ToggleField = memo(function ToggleField({
         {defaultValue !== undefined && (
           <FieldReset
             label={label}
-            to={switchText(defaultValue)}
+            to={defaultValue}
             modified={checked !== defaultValue}
             focusId={id}
             onReset={() => onChange(defaultValue)}

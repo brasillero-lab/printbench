@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react"
 
+import type { Message } from "@/shared/message"
+import { useMessage } from "@/shared/ui/useMessage"
+
 import type { BedArea } from "./bedArea"
 import { BED_AREA_STORAGE_KEY, loadBedArea, saveBedArea, type BedAreaStorage } from "./storage"
 
@@ -11,11 +14,12 @@ function browserStorage(): BedAreaStorage | null {
   }
 }
 
-// `notice`: unreadable saved data or a failed save (pt-BR).
+// `notice`: unreadable saved data or a failed save, in the current language.
 export function useBedArea() {
   const [initial] = useState(() => loadBedArea(browserStorage()))
   const [bedArea, setBedAreaState] = useState<BedArea>(initial.bedArea)
-  const [notice, setNotice] = useState<string | null>(initial.warning ?? null)
+  const [notice, setNotice] = useState<Message | null>(initial.warning ?? null)
+  const text = useMessage()
 
   const setBedArea = useCallback((next: BedArea) => {
     setBedAreaState(next)
@@ -32,5 +36,5 @@ export function useBedArea() {
     return () => window.removeEventListener("storage", onStorage)
   }, [])
 
-  return { bedArea, setBedArea, notice }
+  return { bedArea, setBedArea, notice: notice && text(notice) }
 }

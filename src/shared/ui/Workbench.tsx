@@ -11,6 +11,7 @@ import {
   Undo02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import {
   createContext,
   useCallback,
@@ -31,7 +32,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Toaster } from "@/components/ui/sonner"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { bedLabel, type BedArea } from "@/shared/bed/bedArea"
-import { formatNumber } from "@/shared/format"
 import { SettingsDialog } from "./SettingsDialog"
 import { IssueBar } from "./IssueBar"
 import { StudioInspector } from "./studio/StudioInspector"
@@ -119,21 +119,22 @@ function BedButton({
   bedStatus?: WorkbenchBedStatus
   onOpen: () => void
 }) {
+  const t = useTranslations("shared.workbench.bed")
   const overflows = !!bedStatus?.overflows
-  const sizeText = bedLabel(bedArea)
+  const size = bedLabel(bedArea)
   const description = overflows
-    ? `${bedStatus?.reason ?? `A peça ultrapassa ${sizeText}.`} Clique para ajustar a área da mesa.`
+    ? t("overflowHint", { reason: bedStatus?.reason ?? t("overflow", { size }) })
     : bedStatus?.reason
-      ? `Área útil atual: ${sizeText}. ${bedStatus.reason} Clique para ajustar ou escolher um preset.`
-      : `Área útil atual: ${sizeText}. Clique para ajustar ou escolher um preset.`
+      ? t("currentWithReason", { size, reason: bedStatus.reason })
+      : t("current", { size })
 
   return (
-    <ActionTooltip label={overflows ? "Peça maior que a mesa" : "Área da mesa"} description={description}>
+    <ActionTooltip label={overflows ? t("titleOverflow") : t("title")} description={description}>
       <Button
         variant="outline"
         size="sm"
         onClick={onOpen}
-        aria-label={overflows ? `Mesa ${sizeText} — peça maior que a mesa` : `Mesa ${sizeText}`}
+        aria-label={overflows ? t("buttonOverflow", { size }) : t("button", { size })}
         data-bed-overflow={overflows ? "true" : undefined}
         className={
           overflows
@@ -142,10 +143,8 @@ function BedButton({
         }
       >
         {overflows && <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 shrink-0" />}
-        <span className={overflows ? "max-sm:sr-only" : "text-muted-foreground max-sm:sr-only"}>Mesa</span>
-        <span>
-          {formatNumber(bedArea.bedWidth)} × {formatNumber(bedArea.bedDepth)} mm
-        </span>
+        <span className={overflows ? "max-sm:sr-only" : "text-muted-foreground max-sm:sr-only"}>{t("label")}</span>
+        <span>{size}</span>
       </Button>
     </ActionTooltip>
   )
@@ -156,12 +155,13 @@ function summaryDetailText(summary: WorkbenchSummary): string {
 }
 
 function PreviewSummary({ summary }: { summary: WorkbenchSummary }) {
+  const t = useTranslations("shared.workbench")
   const detailText = summaryDetailText(summary)
   return (
     <div
       role="group"
       data-slot="part-summary"
-      aria-label="Resumo da peça"
+      aria-label={t("summary")}
       className="pointer-events-none absolute top-3 left-3 z-20 hidden max-w-[calc(100%-17rem-var(--axes-clearance,0px))] @[580px]/preview:flex @[1000px]/preview:max-w-76 @max-[1000px]/preview:group-has-[[data-preview-stats][aria-expanded=true]]/stage:max-w-[calc(100%-2rem-var(--timing-width,20rem)-var(--axes-clearance,0px))]"
     >
       <ActionTooltip
@@ -189,12 +189,13 @@ function PreviewSummary({ summary }: { summary: WorkbenchSummary }) {
 }
 
 function CompactSummaryBar({ summary }: { summary: WorkbenchSummary }) {
+  const t = useTranslations("shared.workbench")
   const detailText = summaryDetailText(summary)
   return (
     <div
       role="group"
       data-slot="part-summary-compact"
-      aria-label="Resumo da peça"
+      aria-label={t("summary")}
       className="order-first flex h-7 shrink-0 items-center gap-1.5 border-b bg-card/95 px-2.5 text-xs tabular-nums @[580px]/preview:hidden"
     >
       <HugeiconsIcon icon={RulerIcon} className="size-3.5 shrink-0 text-muted-foreground" />
@@ -226,6 +227,7 @@ export function Workbench({
   actions,
   children,
 }: WorkbenchProps) {
+  const t = useTranslations("shared.workbench")
   const route = useContext(EditorRoute)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsFocusBed, setSettingsFocusBed] = useState(false)
@@ -239,9 +241,9 @@ export function Workbench({
     <TooltipProvider delayDuration={350} skipDelayDuration={120}>
     <WorkbenchSummaryContext.Provider value={summary}>
     <div data-slot="workbench" className="flex h-dvh flex-col overflow-hidden">
-      <SkipLink href="#parametros">Ir para parâmetros</SkipLink>
-      <SkipLink href="#previa">Ir para a prévia 3D</SkipLink>
-      <SkipLink href="#exportar">Ir para problemas e exportação</SkipLink>
+      <SkipLink href="#parametros">{t("skip.parameters")}</SkipLink>
+      <SkipLink href="#previa">{t("skip.preview")}</SkipLink>
+      <SkipLink href="#exportar">{t("skip.export")}</SkipLink>
 
       <SettingsDialog
         open={settingsOpen}
@@ -265,28 +267,28 @@ export function Workbench({
             )}
 
             <div className="ml-auto flex min-h-9 shrink-0 items-center gap-0.5 sm:min-h-11 md:gap-2">
-              <div role="group" aria-label="Histórico da peça" className="flex items-center gap-0.5">
-                <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undo} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
+              <div role="group" aria-label={t("history.label")} className="flex items-center gap-0.5">
+                <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undo} title={t("history.undoTitle")} aria-label={t("history.undo")}>
                   <HugeiconsIcon icon={Undo02Icon} className="size-4" />
                 </Button>
-                <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redo} title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">
+                <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redo} title={t("history.redoTitle")} aria-label={t("history.redo")}>
                   <HugeiconsIcon icon={Redo02Icon} className="size-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   disabled={isDefault}
                   onClick={reset}
-                  aria-label="Restaurar padrão"
-                  title={tool === "skadis" ? "Restaurar as medidas padrão desta peça e do encaixe" : "Restaurar medidas padrão desta peça"}
+                  aria-label={t("history.reset")}
+                  title={tool === "skadis" ? t("history.resetTitleWithFit") : t("history.resetTitle")}
                   className="gap-1.5 px-2 text-muted-foreground"
                 >
                   <HugeiconsIcon icon={Rotate01Icon} className="size-4" />
-                  <span className="hidden xl:inline">Restaurar</span>
+                  <span className="hidden xl:inline">{t("history.resetShort")}</span>
                 </Button>
               </div>
               <div className="hidden h-4.5 border-l md:block" />
               <BedButton bedArea={bedArea} bedStatus={bedStatus} onOpen={() => openSettings(true)} />
-              <Button size="icon" variant="ghost" onClick={() => openSettings(false)} aria-label="Configurações">
+              <Button size="icon" variant="ghost" onClick={() => openSettings(false)} aria-label={t("settings")}>
                 <HugeiconsIcon icon={Settings02Icon} className="size-4" />
               </Button>
               {actions}
@@ -342,11 +344,12 @@ export function ExportButton({ children, ...props }: ComponentProps<typeof Butto
 }
 
 export function PreviewPane(props: ComponentProps<"main">) {
+  const t = useTranslations("shared.workbench")
   return (
     <main
       id="previa"
       tabIndex={-1}
-      aria-label="Prévia 3D"
+      aria-label={t("preview")}
       className="@container/preview relative order-1 flex w-full min-w-0 shrink-0 flex-col md:order-none md:h-full md:flex-1"
       {...props}
     />
@@ -428,7 +431,8 @@ interface PreviewStatusProps extends Content {
 }
 
 export function PreviewStatus({ children, previewError, exportError, onRetry }: PreviewStatusProps) {
-  const message = previewError && exportError ? "Falha na prévia e na exportação" : previewError ? "Falha na prévia" : "Falha na exportação"
+  const t = useTranslations("shared.workbench.status")
+  const message = previewError && exportError ? t("previewAndExport") : previewError ? t("preview") : t("export")
   return (
     <div data-preview-status="" data-preview-error={previewError ? "" : undefined} className="text-xs text-muted-foreground tabular-nums">
       {previewError || exportError ? (
@@ -437,13 +441,13 @@ export function PreviewStatus({ children, previewError, exportError, onRetry }: 
             <button type="button" className="-my-1 flex h-6 w-full items-center gap-1.5 rounded-sm text-destructive focus-visible:outline-2 focus-visible:outline-ring">
               <HugeiconsIcon icon={Alert02Icon} aria-hidden className="size-3.5 shrink-0" />
               <span role="alert" className="truncate">{message}</span>
-              <span className="ml-auto shrink-0 underline underline-offset-2">Ver detalhes</span>
+              <span className="ml-auto shrink-0 underline underline-offset-2">{t("details")}</span>
             </button>
           </PopoverTrigger>
           <PopoverContent side="top" align="start" collisionPadding={10} aria-label={message} className="max-h-[50dvh] max-w-[calc(100vw-1.5rem)] gap-2 overflow-y-auto wrap-anywhere">
             {exportError && <p>{exportError}</p>}
             {previewError && <p>{previewError}</p>}
-            {previewError && onRetry && <Button size="sm" variant="outline" onClick={onRetry}>Tentar novamente</Button>}
+            {previewError && onRetry && <Button size="sm" variant="outline" onClick={onRetry}>{t("retry")}</Button>}
           </PopoverContent>
         </Popover>
       ) : children}
@@ -463,9 +467,9 @@ interface ViewportControlsProps {
 }
 
 const views = [
-  { mode: "top", short: "Cima", label: "Vista de cima", description: "Alinha a câmera sobre o topo da peça", icon: ArrowDown02Icon },
-  { mode: "bottom", short: "Baixo", label: "De baixo", description: "Mostra a face inferior, pés e furos", icon: ArrowUp02Icon },
-  { mode: "orbit", short: "3D", label: "Enquadrar em 3D", description: "Centraliza a peça em perspectiva 3/4", icon: CubeIcon },
+  { mode: "top", icon: ArrowDown02Icon },
+  { mode: "bottom", icon: ArrowUp02Icon },
+  { mode: "orbit", icon: CubeIcon },
 ] as const
 
 export function ViewportControls({
@@ -478,26 +482,24 @@ export function ViewportControls({
   editTools,
   editSecondary,
 }: ViewportControlsProps) {
+  const t = useTranslations("shared.workbench.controls")
   return (
     <div
       data-slot="preview-controls"
       className="relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-1 border-t bg-card p-1 floating-preview:[&_button[data-size=sm]]:h-8.5 floating-preview:absolute floating-preview:bottom-3 floating-preview:left-1/2 floating-preview:w-max floating-preview:max-w-[calc(100%-14rem)] floating-preview:-translate-x-1/2 floating-preview:gap-2 floating-preview:rounded-xl floating-preview:border floating-preview:p-1.5 floating-preview:shadow-sm"
     >
-      <div role="group" aria-label="Visualização" className="flex max-w-full flex-wrap items-center justify-center gap-1">
-        <ActionTooltip
-          label="Medidas"
-          description="Exibe as dimensões totais em mm no 3D (estilo ajustável em Configurações)"
-        >
+      <div role="group" aria-label={t("view")} className="flex max-w-full flex-wrap items-center justify-center gap-1">
+        <ActionTooltip label={t("dimensions")} description={t("dimensionsHint")}>
           <Button
             size="sm"
             variant={showDimensions ? "default" : "ghost"}
             aria-pressed={showDimensions}
-            aria-label="Medidas"
+            aria-label={t("dimensions")}
             className="gap-1.5 px-2"
             onClick={() => setShowDimensions((value) => !value)}
           >
             <HugeiconsIcon icon={RulerIcon} className="size-4" />
-            <span className="@max-[580px]/preview:sr-only">Medidas</span>
+            <span className="@max-[580px]/preview:sr-only">{t("dimensions")}</span>
           </Button>
         </ActionTooltip>
         {viewTools}
@@ -510,24 +512,24 @@ export function ViewportControls({
       {editTools && (
         <div
           role="group"
-          aria-label="Modo do 3D"
+          aria-label={t("mode")}
           className="flex max-w-full flex-wrap items-center justify-center gap-0.5 @max-[370px]/preview:max-w-64 @max-[850px]/preview:order-3 @max-[850px]/preview:basis-full @[850px]/preview:border-l @[850px]/preview:pl-2 @max-[1100px]/preview:[&_svg]:hidden max-md:[&_button]:px-1.5 max-md:[&_button]:text-(length:--text-caption)"
         >
           {editTools}
         </div>
       )}
-      <div role="group" aria-label="Câmera" className="flex shrink-0 items-center gap-0.5 border-l pl-1 floating-preview:pl-2">
-        {views.map(({ mode, short, label, description, icon }) => (
-          <ActionTooltip key={mode} label={label} description={description}>
+      <div role="group" aria-label={t("camera")} className="flex shrink-0 items-center gap-0.5 border-l pl-1 floating-preview:pl-2">
+        {views.map(({ mode, icon }) => (
+          <ActionTooltip key={mode} label={t(`${mode}.label`)} description={t(`${mode}.description`)}>
             <Button
               size="sm"
               className="gap-1.5 px-1.5 @[1240px]/preview:px-2.5"
               variant="ghost"
-              aria-label={label}
+              aria-label={t(`${mode}.label`)}
               onClick={() => setView((view) => ({ mode, n: view.n + 1 }))}
             >
               <HugeiconsIcon icon={icon} className="size-4" />
-              <span className={editTools ? "@max-[1240px]/preview:hidden" : "@max-[850px]/preview:hidden"}>{short}</span>
+              <span className={editTools ? "@max-[1240px]/preview:hidden" : "@max-[850px]/preview:hidden"}>{t(`${mode}.short`)}</span>
             </Button>
           </ActionTooltip>
         ))}

@@ -1,5 +1,6 @@
 import { memo, useId, type ReactNode } from "react"
 import { cn } from "cn"
+import { useTranslations } from "next-intl"
 
 import { Field, FieldTitle } from "@/components/ui/field"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -34,6 +35,7 @@ export function Segments<Value extends string>({
   invalid?: boolean
   describedBy?: string
 }) {
+  const t = useTranslations("shared.field")
   const fallbackId = useId()
   const groupId = id ?? (defaultValue !== undefined ? fallbackId : undefined)
   const defaultId = `${groupId}-default`
@@ -84,7 +86,7 @@ export function Segments<Value extends string>({
         </FieldTitle>
         {defaultValue !== undefined && (
           <FieldReset
-            label={label ?? "opção"}
+            label={label ?? t("option")}
             to={fallback ? `“${fallback.label}”` : String(defaultValue)}
             modified={!disabled && value !== defaultValue}
             focusId={fallback ? defaultId : groupId}

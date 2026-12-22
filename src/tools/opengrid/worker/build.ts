@@ -2,7 +2,7 @@ import { zipSync } from "fflate"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { ValidationError } from "@/shared/errors"
+import { ValidationError, sourceText } from "@/shared/errors"
 import { exportMesh } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import type { Affine, MeshData } from "@/shared/geometry/stl"
@@ -75,7 +75,7 @@ export function buildPiece(wasm: ManifoldToplevel, piece: Piece, quality: Qualit
 function certified(wasm: ManifoldToplevel, solid: Manifold, quality: Quality): BuiltMesh {
   try {
     const { mesh, warning } = exportMesh(solid, wasm, "operations", quality === "export")
-    return { mesh, triangles: mesh.indices.length / 3, ...(warning ? { warning } : {}) }
+    return { mesh, triangles: mesh.indices.length / 3, ...(warning ? { warning: sourceText(warning) } : {}) }
   } finally {
     solid.delete()
   }

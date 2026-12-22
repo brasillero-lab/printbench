@@ -1,5 +1,6 @@
 import { Html } from "@react-three/drei"
 import { useThree, type ThreeEvent } from "@react-three/fiber"
+import { useTranslations } from "next-intl"
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 
@@ -210,6 +211,7 @@ export function CutOverlayLayer({
   onDragStart,
   onDragEnd,
 }: CutOverlayLayerProps) {
+  const t = useTranslations("shared.cut")
   const { resolvedTheme } = useTheme()
   const colors = CUT_COLORS[resolvedTheme]
   const section = useSection()
@@ -487,7 +489,12 @@ export function CutOverlayLayer({
                       : "rounded border border-warning/60 bg-card px-1.5 py-0.5 text-caption font-semibold whitespace-nowrap text-warning tabular-nums shadow-xs backdrop-blur-xs"
                   }
                 >
-                  {!p.fits && "Excede a mesa · "}{formatNumber(p.number)}/{formatNumber(visible.pieces.length)} · {formatNumber(p.width)} × {formatNumber(p.depth)} mm
+                  {t(p.fits ? "piece" : "pieceOverflow", {
+                    number: formatNumber(p.number),
+                    count: formatNumber(visible.pieces.length),
+                    width: formatNumber(p.width),
+                    depth: formatNumber(p.depth),
+                  })}
                 </div>
               </Html>
             )

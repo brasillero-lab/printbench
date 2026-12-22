@@ -2,6 +2,7 @@ import { Alert02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Html } from "@react-three/drei"
 import { useThree } from "@react-three/fiber"
+import { useTranslations } from "next-intl"
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
@@ -97,6 +98,7 @@ export function CellPaintLayer({
   pinches = EMPTY_PINCHES,
   hover = null,
 }: CellPaintLayerProps) {
+  const t = useTranslations("shared.paint")
   const { resolvedTheme } = useTheme()
   const palette = resolvedTheme === "dark" ? PALETTE.dark : PALETTE.light
   const invalidate = useThree((s) => s.invalidate)
@@ -240,10 +242,10 @@ export function CellPaintLayer({
         </>
       )}
       {islands.map((position) => (
-        <PaintAlert key={position.join(",")} position={position} label="Parte solta" />
+        <PaintAlert key={position.join(",")} position={position} label={t("detached")} />
       ))}
       {pinches.map(([x, y]) => (
-        <PaintAlert key={`pinch-${x}-${y}`} position={[grid.xs[x], grid.ys[y], z]} label="Contato só pelo canto" />
+        <PaintAlert key={`pinch-${x}-${y}`} position={[grid.xs[x], grid.ys[y], z]} label={t("pinch")} />
       ))}
       {pinchLines.length > 0 && (
         <>

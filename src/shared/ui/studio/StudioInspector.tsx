@@ -1,7 +1,10 @@
 import { Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { formatCount } from "@/shared/format"
+import { useMessage } from "@/shared/ui/useMessage"
 import {
   emptyFilterMessage,
   filterSections,
@@ -40,15 +43,15 @@ function indexSections(body: HTMLElement): Section[] {
       ].join(" ")
     ),
     modified: !!el.querySelector(
-      'button[data-slot="field-reset"], [title="Há valores alterados aqui"]'
+      'button[data-slot="field-reset"], [data-slot="modified-mark"]'
     ),
-    invalid: !!el.querySelector(
-      '[aria-invalid="true"], [aria-label$="(com problema)"]'
-    ),
+    invalid: !!el.querySelector('[aria-invalid="true"]'),
   }))
 }
 
 export function StudioInspector({ children }: { children: ReactNode }) {
+  const t = useTranslations("shared.inspector")
+  const text = useMessage()
   const root = useRef<HTMLElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const [sections, setSections] = useState<Section[]>([])
@@ -118,7 +121,7 @@ export function StudioInspector({ children }: { children: ReactNode }) {
     <aside
       id="parametros"
       tabIndex={-1}
-      aria-label="Parâmetros"
+      aria-label={t("label")}
       ref={root}
       className="studio-inspector"
     >
@@ -128,8 +131,8 @@ export function StudioInspector({ children }: { children: ReactNode }) {
           <input
             ref={field}
             type="search"
-            aria-label="Buscar nas seções"
-            placeholder="Buscar nas seções"
+            aria-label={t("search")}
+            placeholder={t("search")}
             value={query}
             onChange={(e) => search(e.target.value)}
           />
@@ -140,12 +143,12 @@ export function StudioInspector({ children }: { children: ReactNode }) {
           aria-pressed={changed}
           onClick={() => filter(!changed)}
         >
-          Alteradas · {sections.filter((s) => s.modified).length}
+          {t("changed", { count: formatCount(sections.filter((s) => s.modified).length) })}
         </Button>
       </div>
       {!matches.length && sections.length > 0 && (
         <div className="studio-empty" role="status">
-          {emptyFilterMessage(query, changed)}
+          {text(emptyFilterMessage(query, changed))}
           <Button
             size="sm"
             variant="outline"
@@ -155,7 +158,7 @@ export function StudioInspector({ children }: { children: ReactNode }) {
               field.current?.focus()
             }}
           >
-            Mostrar todas
+            {t("showAll")}
           </Button>
         </div>
       )}

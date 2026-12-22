@@ -1,5 +1,6 @@
 import { Layers01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -23,23 +24,21 @@ export function VisibilityMenu({
   layers: Layer[]
   note: string
 }) {
+  const t = useTranslations("shared.visibility")
   return (
     <Popover>
-      <ActionTooltip
-        label="Visibilidade"
-        description="Escolher o que aparece no 3D além da peça"
-      >
+      <ActionTooltip label={t("label")} description={t("description")}>
         <PopoverTrigger asChild>
           <Button
             size="sm"
             variant={
               layers.some((layer) => layer.visible) ? "default" : "ghost"
             }
-            aria-label="Visibilidade"
+            aria-label={t("label")}
             className="gap-1.5 px-2"
           >
             <HugeiconsIcon icon={Layers01Icon} className="size-4" />
-            <span className="@max-[580px]/preview:sr-only">Visibilidade</span>
+            <span className="@max-[580px]/preview:sr-only">{t("label")}</span>
           </Button>
         </PopoverTrigger>
       </ActionTooltip>
@@ -47,10 +46,10 @@ export function VisibilityMenu({
         align="start"
         side="bottom"
         collisionPadding={10}
-        aria-label="Visibilidade"
+        aria-label={t("label")}
         className="w-64 gap-1 p-3"
       >
-        <h2 className="text-sm font-semibold">Mostrar no 3D</h2>
+        <h2 className="text-sm font-semibold">{t("title")}</h2>
         {layers.map(({ label, visible, unavailable, onChange }) => (
           <label
             key={label}

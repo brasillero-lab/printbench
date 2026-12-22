@@ -1,5 +1,6 @@
 import { GizmoHelper, GizmoViewport, Grid, OrbitControls } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import * as THREE from "three"
 
@@ -435,7 +436,7 @@ export function computeCameraPose(bounds: Bounds3, mode: CameraView, fovDeg: num
   return { position, target, near: distance / 100, far: distance * 100 }
 }
 
-function createFrontMarkerTexture(dark: boolean): THREE.CanvasTexture | null {
+function createFrontMarkerTexture(dark: boolean, label: string): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null
   const canvas = document.createElement("canvas")
   canvas.width = 512
@@ -461,7 +462,7 @@ function createFrontMarkerTexture(dark: boolean): THREE.CanvasTexture | null {
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "8px"
-  ctx.fillText("FRENTE", 256, 114)
+  ctx.fillText(label, 256, 114)
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
@@ -474,7 +475,9 @@ function createFrontMarkerTexture(dark: boolean): THREE.CanvasTexture | null {
 
 function FrontFloorMarker({ bounds, dark = true, extraGap = 0 }: { bounds: Bounds3; dark?: boolean; extraGap?: number }) {
   const mesh = useRef<THREE.Mesh>(null)
-  const texture = useMemo(() => createFrontMarkerTexture(dark), [dark])
+  const t = useTranslations("shared.viewport")
+  const label = t("front")
+  const texture = useMemo(() => createFrontMarkerTexture(dark, label), [dark, label])
   useEffect(() => () => texture?.dispose(), [texture])
   useFrame(({ camera }) => {
     if (mesh.current) mesh.current.visible = camera.position.y > 0

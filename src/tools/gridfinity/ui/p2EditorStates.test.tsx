@@ -1,6 +1,6 @@
 import { loadedFonts } from "@/shared/text/fonts"
 import { isValidElement, type ReactElement, type ReactNode } from "react"
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 import { PlateSizingFields } from "./PlateSizingFields"
@@ -31,6 +31,11 @@ import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { MAX_QUANTITY, addEntry, duplicateEntry, emptySet, removeEntry, setQuantity, type PartSet, type SetEntry } from "@/tools/gridfinity/core/project/set"
 import { snapshotPart } from "@/tools/gridfinity/core/project/snapshot"
+import { createTranslator } from "next-intl"
+import { IntlProvider, catalogs } from "@/i18n/testing"
+
+const renderToStaticMarkup = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
+const bedCopy = createTranslator({ locale: "pt-BR", messages: catalogs["pt-BR"], namespace: "shared.bed.control" })
 
 type AnyElement = ReactElement<Record<string, unknown>>
 
@@ -687,6 +692,7 @@ describe("BedAreaControl: invalid bed draft, external reconciliation and default
       onDraftY,
       onChange,
       errorId: "bed-err",
+      t: bedCopy,
     })
     const resetBtn = collect(tree, (el) => el.props["aria-label"] === "Voltar para 260 × 260 mm")[0]
     expect(resetBtn).toBeDefined()
@@ -711,6 +717,7 @@ describe("BedAreaControl: invalid bed draft, external reconciliation and default
       onDraftY,
       onChange: vi.fn(),
       errorId: "bed-err",
+      t: bedCopy,
     }
     const html = renderToStaticMarkup(<BedAreaControlView {...props} />)
     expect(html).toContain('aria-invalid="true"')
@@ -748,6 +755,7 @@ describe("BedAreaControl: invalid bed draft, external reconciliation and default
           bedArea = next
         },
         errorId: "bed-err",
+      t: bedCopy,
       })
       const bedEls = collect(tree, (el) => typeof el.type === "function" && (el.props.label === "Mesa X (mm)" || el.props.label === "Mesa Y (mm)"))
       const rendered = bedEls.map((el) => (el.type as (p: Record<string, unknown>) => AnyElement)(el.props))
@@ -804,6 +812,7 @@ describe("BedAreaControl: invalid bed draft, external reconciliation and default
           bedArea = next
         },
         errorId: "bed-err",
+      t: bedCopy,
       })
       const bedEls = collect(tree, (el) => typeof el.type === "function" && (el.props.label === "Mesa X (mm)" || el.props.label === "Mesa Y (mm)"))
       const rendered = bedEls.map((el) => (el.type as (p: Record<string, unknown>) => AnyElement)(el.props))

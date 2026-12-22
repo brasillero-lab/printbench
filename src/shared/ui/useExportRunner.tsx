@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -7,6 +8,8 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { formatCount } from "@/shared/format"
 import type { EncodedFile, ExportProgress } from "@/shared/export"
+import { message, type Message } from "@/shared/message"
+import { useMessage } from "./useMessage"
 
 export type { EncodedFile, ExportProgress }
 
@@ -14,15 +17,15 @@ export type { EncodedFile, ExportProgress }
 export const EXPORT_PROGRESS_DELAY = 1000
 
 export interface ProgressView {
-  label: string
+  label: Message
   value: number | null
 }
 
 export function progressView(p: ExportProgress): ProgressView {
-  if (p.phase === "encode") return { label: "Gravando o arquivo…", value: null }
+  if (p.phase === "encode") return { label: message("shared.export.encoding"), value: null }
   // The booleans run when the first part is meshed.
-  if (p.done === 0 || p.total <= 1) return { label: "Gerando peças…", value: null }
-  return { label: `Gerando peças: ${formatCount(p.done)} de ${formatCount(p.total)}`, value: (100 * p.done) / p.total }
+  if (p.done === 0 || p.total <= 1) return { label: message("shared.export.building"), value: null }
+  return { label: message("shared.export.progress", { done: formatCount(p.done), total: formatCount(p.total) }), value: (100 * p.done) / p.total }
 }
 
 export function download(data: BlobPart, filename: string, type: string) {
@@ -66,6 +69,7 @@ export async function runExport<TFailure = never>(
 }
 
 export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<TFailure>) {
+  const t = useTranslations("shared.export")
   const mapFailure = options?.mapFailure
   const [exporting, setExporting] = useState(false)
   const [progress, setProgress] = useState<ProgressView | null>(null)
@@ -73,11 +77,11 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
 
   const run = useCallback(
     async (start: ExportStart): Promise<ExportOutcome<TFailure>> => {
-      if (abort.current) return { ok: false, error: "Já há uma exportação em andamento." }
+      if (abort.current) return { ok: false, error: t("busy") }
       const controller = new AbortController()
       abort.current = controller
       setExporting(true)
-      let latest: ProgressView = { label: "Gerando peças…", value: null }
+      let latest: ProgressView = { label: message("shared.export.building"), value: null }
       let visible = false
       const timer = setTimeout(() => {
         visible = true
@@ -93,7 +97,7 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
           },
           (file) => {
             download(file.data as BlobPart, file.filename, file.mime)
-            toast.success("Arquivo gerado", { description: file.filename })
+            toast.success(t("done"), { description: file.filename })
           },
           mapFailure
         )
@@ -104,27 +108,29 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
         setExporting(false)
       }
     },
-    [mapFailure]
+    [mapFailure, t]
   )
 
   const cancel = useCallback(() => {
     if (!abort.current || abort.current.signal.aborted) return
     abort.current.abort()
-    toast("Exportação cancelada")
-  }, [])
+    toast(t("cancelled"))
+  }, [t])
   // Leaving the page cancels: nobody would get the download, and the shared export worker would be stopped by the next Cancelar.
   useEffect(() => () => abort.current?.abort(), [])
   return { exporting, progress, run, cancel }
 }
 
 export function ExportProgressRow({ progress, onCancel }: { progress: ProgressView; onCancel: () => void }) {
+  const t = useTranslations("shared.export")
+  const text = useMessage()
   return (
     <div className="flex flex-col gap-1.5" role="status">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Spinner aria-hidden="true" className="size-3" />
-        <span className="flex-1 tabular-nums">{progress.label}</span>
+        <span className="flex-1 tabular-nums">{text(progress.label)}</span>
         <Button variant="ghost" size="xs" onClick={onCancel}>
-          Cancelar
+          {t("cancel")}
         </Button>
       </div>
       {progress.value !== null && <Progress value={progress.value} />}
