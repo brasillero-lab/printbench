@@ -57,7 +57,7 @@
       "orbit": {
         "short": "3D",
         "label": "Frame in 3D",
-        "description": "Centres the part in a 3/4 perspective"
+        "description": "Centers the part in a 3/4 perspective"
       }
     }
   },
