@@ -1,5 +1,6 @@
 import { formatNumber } from "@/shared/format"
 import type { BedArea } from "@/shared/bed/bedArea"
+import { message, type Message } from "@/shared/message"
 import {
   BACK_PLATE,
   CUP_LIMITS,
@@ -22,31 +23,37 @@ export interface Issue {
   /** `fit.thickness`, `cup.width`, … or `bed`. */
   field: string
   severity: IssueSeverity
-  message: string
+  message: Message
 }
 
 export const blockingIssues = (issues: readonly Issue[]): Issue[] => issues.filter((i) => i.severity === "error")
 
-const mm = (v: number) => `${formatNumber(v, 2)} mm`
+const mm = (v: number) => formatNumber(v, 2)
 
-function range(issues: Issue[], field: string, label: string, v: number, [lo, hi]: readonly [number, number]): void {
-  if (!Number.isFinite(v)) issues.push({ field, severity: "error", message: `${label}: informe um número.` })
-  else if (v < lo || v > hi) issues.push({ field, severity: "error", message: `${label} deve ficar entre ${formatNumber(lo, 2)} e ${mm(hi)}.` })
+type RangeField =
+  | `fit.${"thickness" | "tongueWidth" | "clearance"}`
+  | `hook.${"reach" | "tipHeight" | "armThickness"}`
+  | `cup.${"width" | "depth" | "height" | "wall" | "floor" | "cornerRadius"}`
+  | `shelf.${"width" | "depth" | "floor" | "lipHeight"}`
+
+function range(issues: Issue[], field: RangeField, v: number, [lo, hi]: readonly [number, number]): void {
+  if (!Number.isFinite(v)) issues.push({ field, severity: "error", message: message(`skadis.validation.number.${field}`) })
+  else if (v < lo || v > hi) issues.push({ field, severity: "error", message: message(`skadis.validation.range.${field}`, { lo: mm(lo), hi: mm(hi) }) })
 }
 
 export function validateFit(fit: FitSettings): Issue[] {
   const issues: Issue[] = []
-  range(issues, "fit.thickness", "A espessura do painel", fit.thickness, FIT_LIMITS.thickness)
-  range(issues, "fit.tongueWidth", "A largura da língua", fit.tongueWidth, FIT_LIMITS.tongueWidth)
-  range(issues, "fit.clearance", "A folga do pé", fit.clearance, FIT_LIMITS.clearance)
+  range(issues, "fit.thickness", fit.thickness, FIT_LIMITS.thickness)
+  range(issues, "fit.tongueWidth", fit.tongueWidth, FIT_LIMITS.tongueWidth)
+  range(issues, "fit.clearance", fit.clearance, FIT_LIMITS.clearance)
   if (issues.length) return issues
   if (fit.tongueWidth >= SLOT_WIDTH) {
-    issues.push({ field: "fit.tongueWidth", severity: "error", message: `A língua precisa ser mais estreita que o rasgo (${mm(SLOT_WIDTH)}).` })
+    issues.push({ field: "fit.tongueWidth", severity: "error", message: message("skadis.validation.tongueTooWide", { slot: mm(SLOT_WIDTH) }) })
   } else if (entryMargin(fit) < 0) {
     issues.push({
       field: "fit.tongueWidth",
       severity: "error",
-      message: `Com ${mm(fit.tongueWidth)} de largura, a língua e o pé não passam juntos pelo rasgo na entrada. Use uma língua mais estreita.`,
+      message: message("skadis.validation.tongueEntry", { width: mm(fit.tongueWidth) }),
     })
   }
   return issues
@@ -57,31 +64,31 @@ function validateParts(acc: Accessory): Issue[] {
   switch (acc.kind) {
     case "hook": {
       const h = acc.hook
-      range(issues, "hook.reach", "O alcance", h.reach, HOOK_LIMITS.reach)
-      range(issues, "hook.tipHeight", "A altura da ponta", h.tipHeight, HOOK_LIMITS.tipHeight)
-      range(issues, "hook.armThickness", "A espessura do braço", h.armThickness, HOOK_LIMITS.armThickness)
+      range(issues, "hook.reach", h.reach, HOOK_LIMITS.reach)
+      range(issues, "hook.tipHeight", h.tipHeight, HOOK_LIMITS.tipHeight)
+      range(issues, "hook.armThickness", h.armThickness, HOOK_LIMITS.armThickness)
       if (issues.length) break
       const minReach = BACK_PLATE + h.armThickness + HOOK_MIN_OPENING
       if (h.reach < minReach) {
         issues.push({
           field: "hook.reach",
           severity: "error",
-          message: `Com braço de ${mm(h.armThickness)}, o alcance precisa ser de pelo menos ${mm(minReach)} para sobrar ${mm(HOOK_MIN_OPENING)} entre o encosto e a ponta.`,
+          message: message("skadis.validation.hookOpening", { arm: mm(h.armThickness), min: mm(minReach), opening: mm(HOOK_MIN_OPENING) }),
         })
       }
       break
     }
     case "cup": {
       const c = acc.cup
-      range(issues, "cup.width", "A largura do pote", c.width, CUP_LIMITS.width)
-      range(issues, "cup.depth", "A profundidade do pote", c.depth, CUP_LIMITS.depth)
-      range(issues, "cup.height", "A altura do pote", c.height, CUP_LIMITS.height)
-      range(issues, "cup.wall", "A parede", c.wall, CUP_LIMITS.wall)
-      range(issues, "cup.floor", "O fundo", c.floor, CUP_LIMITS.floor)
-      range(issues, "cup.cornerRadius", "O raio dos cantos", c.cornerRadius, CUP_LIMITS.cornerRadius)
+      range(issues, "cup.width", c.width, CUP_LIMITS.width)
+      range(issues, "cup.depth", c.depth, CUP_LIMITS.depth)
+      range(issues, "cup.height", c.height, CUP_LIMITS.height)
+      range(issues, "cup.wall", c.wall, CUP_LIMITS.wall)
+      range(issues, "cup.floor", c.floor, CUP_LIMITS.floor)
+      range(issues, "cup.cornerRadius", c.cornerRadius, CUP_LIMITS.cornerRadius)
       if (issues.length) break
       if (c.width - 2 * c.wall <= 0 || c.depth - 2 * c.wall <= 0 || c.height - c.floor <= 0) {
-        issues.push({ field: "cup.wall", severity: "error", message: "As paredes e o fundo não deixam espaço dentro do pote." })
+        issues.push({ field: "cup.wall", severity: "error", message: message("skadis.validation.cupNoRoom") })
         break
       }
       // Each tongue's root has to land on the flat part of the back wall, clear of the rounded corners.
@@ -90,19 +97,19 @@ function validateParts(acc: Accessory): Issue[] {
         issues.push({
           field: "cup.width",
           severity: "error",
-          message: `Com cantos de ${mm(c.cornerRadius)}, o pote precisa de pelo menos ${mm(minWidth)} de largura para as duas línguas (a ${mm(CUP_SPACING)}) caberem na parede reta de trás.`,
+          message: message("skadis.validation.cupTongues", { radius: mm(c.cornerRadius), min: mm(minWidth), spacing: mm(CUP_SPACING) }),
         })
       }
       break
     }
     case "shelf": {
       const p = acc.shelf
-      range(issues, "shelf.width", "A largura da prateleira", p.width, SHELF_LIMITS.width)
-      range(issues, "shelf.depth", "A profundidade da prateleira", p.depth, SHELF_LIMITS.depth)
-      range(issues, "shelf.floor", "O piso", p.floor, SHELF_LIMITS.floor)
-      range(issues, "shelf.lipHeight", "A borda da frente", p.lipHeight, SHELF_LIMITS.lipHeight)
+      range(issues, "shelf.width", p.width, SHELF_LIMITS.width)
+      range(issues, "shelf.depth", p.depth, SHELF_LIMITS.depth)
+      range(issues, "shelf.floor", p.floor, SHELF_LIMITS.floor)
+      range(issues, "shelf.lipHeight", p.lipHeight, SHELF_LIMITS.lipHeight)
       if (!SHELF_SPACINGS.some((v) => v === p.spacing)) {
-        issues.push({ field: "shelf.spacing", severity: "error", message: "A distância entre os encaixes deve ser 40, 80, 120 ou 160 mm." })
+        issues.push({ field: "shelf.spacing", severity: "error", message: message("skadis.validation.shelfSpacing") })
       }
       if (issues.length) break
       const minWidth = p.spacing + 2 * SHELF_EDGE_MARGIN
@@ -110,7 +117,7 @@ function validateParts(acc: Accessory): Issue[] {
         issues.push({
           field: "shelf.width",
           severity: "error",
-          message: `Com encaixes a ${mm(p.spacing)}, a prateleira precisa de pelo menos ${mm(minWidth)} de largura (${mm(SHELF_EDGE_MARGIN)} de material entre o centro de cada encaixe e a borda).`,
+          message: message("skadis.validation.shelfEdge", { spacing: mm(p.spacing), min: mm(minWidth), margin: mm(SHELF_EDGE_MARGIN) }),
         })
       }
       break

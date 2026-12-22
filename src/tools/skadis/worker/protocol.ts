@@ -1,5 +1,6 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
+import type { Message } from "@/shared/message"
 import type { WorkerClock } from "@/shared/timing/trace"
 import type { Accessory, FitSettings, TestSeries } from "../core/params"
 
@@ -40,4 +41,4 @@ export type WorkerMessage =
   | { id: number; type: "progress"; progress: ExportProgress }
   | { id: number; type: "previewed"; mesh: MeshData; warning?: string; timing?: WorkerClock }
   | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: string }
-  | { id: number; type: "error"; message: string }
+  | { id: number; type: "error"; messages: Message[] }

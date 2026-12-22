@@ -1,12 +1,14 @@
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
 
+import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold } from "@/shared/geometry/mesh"
 import { rawManifold } from "@/shared/geometry/raw"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { DEFAULT_CUP, DEFAULT_FIT, DEFAULT_HOOK, DEFAULT_SHELF, type Accessory } from "../core/params"
 import { buildExport, buildJob, loadLabelFont } from "./build"
+import { failureMessages } from "./failure"
 import { previewJobs } from "./jobs"
 import type { Bed } from "./protocol"
 
@@ -17,6 +19,16 @@ beforeAll(async () => {
 })
 
 const BED: Bed = [260, 260]
+
+/** The text the editor shows for what `run` throws, in `locale`. */
+function failureText(run: () => unknown, locale: "pt-BR" | "en" = "pt-BR"): string {
+  try {
+    run()
+  } catch (err) {
+    return failureMessages(err).map((m) => messageText(m, locale)).join(" ")
+  }
+  throw new Error("did not throw")
+}
 
 function shells(mesh: { positions: Float32Array; indices: Uint32Array }): number {
   const m = rawManifold(wasm, mesh, "untrusted", true)
@@ -67,7 +79,9 @@ describe("export", () => {
 
   it("refuses geometrically invalid parts, yet exports oversized valid parts", () => {
     const invalid: Accessory = { kind: "hook", fit: DEFAULT_FIT, hook: { ...DEFAULT_HOOK, reach: 5 } }
-    expect(() => buildExport(wasm, { kind: "part", acc: invalid, format: "3mf", bed: BED })).toThrow(/alcance/i)
+    const refuse = () => buildExport(wasm, { kind: "part", acc: invalid, format: "3mf", bed: BED })
+    expect(failureText(refuse)).toBe("O alcance deve ficar entre 15 e 65 mm.")
+    expect(failureText(refuse, "en")).toBe("Reach must be between 15 and 65 mm.")
     const oversized: Accessory = { kind: "shelf", fit: DEFAULT_FIT, shelf: DEFAULT_SHELF }
     const out = buildExport(wasm, { kind: "part", acc: oversized, format: "3mf", bed: [100, 100] })
     expect(readThreeMf(out.file.data).items).toHaveLength(1)
@@ -110,7 +124,7 @@ describe("export", () => {
       "Corpo de prova L4,5 F0,5",
       "Corpo de prova L4,5 F0,7",
     ])
-    expect(() => buildExport(wasm, { kind: "testSet", fit: DEFAULT_FIT, series: "clearance", bed: [100, 100] })).toThrow(
+    expect(failureText(() => buildExport(wasm, { kind: "testSet", fit: DEFAULT_FIT, series: "clearance", bed: [100, 100] }))).toMatch(
       /Exporte só esta variante/
     )
     expect(previewJobs({ kind: "testSet", fit: DEFAULT_FIT, series: "clearance", bed: [100, 100] })).toHaveLength(4)

@@ -1,1 +1,165 @@
-{}
+{
+  "beta": "<strong>Beta.</strong> The fit still depends on test prints.",
+  "groups": {
+    "fit": "Pegboard fit",
+    "hook": "Hook",
+    "cup": "Cup",
+    "shelf": "Shelf",
+    "test": "Test piece"
+  },
+  "fields": {
+    "thickness": "Pegboard thickness",
+    "thicknessHint": "painted ≈5.2 · wood ≈4.8: measure yours",
+    "tongueWidth": "Tongue width",
+    "clearance": "Foot clearance",
+    "clearanceHint": "behind the pegboard; not the distance to the wall",
+    "reach": "Reach",
+    "reachHint": "from the pegboard face to the tip",
+    "tipHeight": "Tip height",
+    "armThickness": "Arm thickness",
+    "width": "Width",
+    "depth": "Depth",
+    "height": "Height",
+    "wall": "Wall",
+    "floor": "Bottom",
+    "cornerRadius": "Corner radius",
+    "shelfFloor": "Floor",
+    "lipHeight": "Front lip",
+    "lipHeightHint": "0 leaves the front open",
+    "spacing": "Tongue spacing"
+  },
+  "untested": "Haven't tested it on your pegboard yet? <test>Print the test piece first</test>.",
+  "series": {
+    "show": "Show on bed",
+    "single": "Back to a single piece",
+    "width": {
+      "question": "Does the tongue slide?",
+      "varies": "Tongue {widths}, clearance fixed at {clearance} mm.",
+      "observe": "Lift, push in until it stops and let go. Keep the widest one that drops all the way on its own.",
+      "showTitle": "Show the four pieces of the width series on the bed",
+      "export": "Export the 4 widths (3MF)"
+    },
+    "clearance": {
+      "question": "Does the back seat?",
+      "varies": "Clearance {clearances}, tongue fixed at {width} mm.",
+      "observe": "Once in, the piece sits flush with the pegboard and doesn't come out with a straight pull. Keep the smallest clearance where that happens.",
+      "showTitle": "Show the four pieces of the clearance series on the bed",
+      "export": "Export the 4 clearances (3MF)"
+    }
+  },
+  "test": {
+    "engraving": "The engraving gives each piece's width (L) and clearance (F). Carry both choices over to “Pegboard fit”.",
+    "back": "<back>Back to a single piece</back>."
+  },
+  "printHints": {
+    "hook": "Prints lying on its side, profile on the bed: no supports.",
+    "test": "Prints lying on its side, like the hook: no supports. The engraving faces up.",
+    "cup": "Prints upright, bottom on the bed. The tongues overhang at the back: print with supports from the bed, only under the tongues.",
+    "shelf": "Prints upright, floor on the bed. The tongues overhang at the back: print with supports from the bed, only under the tongues."
+  },
+  "previewNote": {
+    "part": "The preview shows the piece mounted on the pegboard.",
+    "series": "The preview shows the piece mounted on the pegboard; the series shows as it prints on the bed."
+  },
+  "summary": {
+    "series": "4 pieces side by side",
+    "onSide": "on its side",
+    "upright": "upright",
+    "turned": "turned on the bed",
+    "fitsTurned": "The part fits the bed turned 90°."
+  },
+  "export": {
+    "bedFit": "Bed fit",
+    "busy": "Generating…",
+    "part": "Export 3MF",
+    "series": "Export series (3MF)",
+    "more": "Other formats",
+    "threeMf": "3MF (recommended)"
+  },
+  "status": {
+    "loading": "Loading geometry kernel…",
+    "invalid": "Fix the parameters to generate the preview.",
+    "stale": "Invalid parameters: showing the last valid part."
+  },
+  "board": {
+    "label": "Pegboard",
+    "description": "Shows a patch of pegboard behind the part (preview only, not exported)",
+    "unavailable": "Unavailable for the test series on the bed"
+  },
+  "validation": {
+    "range": {
+      "fit": {
+        "thickness": "Pegboard thickness must be between {lo} and {hi} mm.",
+        "tongueWidth": "Tongue width must be between {lo} and {hi} mm.",
+        "clearance": "Foot clearance must be between {lo} and {hi} mm."
+      },
+      "hook": {
+        "reach": "Reach must be between {lo} and {hi} mm.",
+        "tipHeight": "Tip height must be between {lo} and {hi} mm.",
+        "armThickness": "Arm thickness must be between {lo} and {hi} mm."
+      },
+      "cup": {
+        "width": "Cup width must be between {lo} and {hi} mm.",
+        "depth": "Cup depth must be between {lo} and {hi} mm.",
+        "height": "Cup height must be between {lo} and {hi} mm.",
+        "wall": "Wall must be between {lo} and {hi} mm.",
+        "floor": "Bottom must be between {lo} and {hi} mm.",
+        "cornerRadius": "Corner radius must be between {lo} and {hi} mm."
+      },
+      "shelf": {
+        "width": "Shelf width must be between {lo} and {hi} mm.",
+        "depth": "Shelf depth must be between {lo} and {hi} mm.",
+        "floor": "Floor must be between {lo} and {hi} mm.",
+        "lipHeight": "Front lip must be between {lo} and {hi} mm."
+      }
+    },
+    "number": {
+      "fit": {
+        "thickness": "Pegboard thickness: enter a number.",
+        "tongueWidth": "Tongue width: enter a number.",
+        "clearance": "Foot clearance: enter a number."
+      },
+      "hook": {
+        "reach": "Reach: enter a number.",
+        "tipHeight": "Tip height: enter a number.",
+        "armThickness": "Arm thickness: enter a number."
+      },
+      "cup": {
+        "width": "Cup width: enter a number.",
+        "depth": "Cup depth: enter a number.",
+        "height": "Cup height: enter a number.",
+        "wall": "Wall: enter a number.",
+        "floor": "Bottom: enter a number.",
+        "cornerRadius": "Corner radius: enter a number."
+      },
+      "shelf": {
+        "width": "Shelf width: enter a number.",
+        "depth": "Shelf depth: enter a number.",
+        "floor": "Floor: enter a number.",
+        "lipHeight": "Front lip: enter a number."
+      }
+    },
+    "tongueTooWide": "The tongue must be narrower than the slot ({slot} mm).",
+    "tongueEntry": "At {width} mm wide, the tongue and foot can't pass through the slot together on entry. Use a narrower tongue.",
+    "hookOpening": "With a {arm} mm arm, the reach must be at least {min} mm to leave {opening} mm between the back and the tip.",
+    "cupNoRoom": "The walls and bottom leave no room inside the cup.",
+    "cupTongues": "With {radius} mm corners, the cup must be at least {min} mm wide so both tongues ({spacing} mm apart) fit on the flat back wall.",
+    "shelfSpacing": "Tongue spacing must be 40, 80, 120 or 160 mm.",
+    "shelfEdge": "With tongues {spacing} mm apart, the shelf must be at least {min} mm wide ({margin} mm of material from each tongue's centre to the edge)."
+  },
+  "bed": {
+    "hook": "The hook, lying on its side, takes {size} and doesn't fit the {bed} bed.",
+    "test": "The test piece, lying on its side, takes {size} and doesn't fit the {bed} bed.",
+    "cup": "The cup, upright, takes {size} and doesn't fit the {bed} bed.",
+    "shelf": "The shelf, upright, takes {size} and doesn't fit the {bed} bed.",
+    "series": "The {count} test pieces side by side take {size} and don't fit the {bed} bed. Export only this variant."
+  },
+  "errors": {
+    "preview": "Couldn't generate the preview.",
+    "workerFailed": "The geometry kernel stopped. Try again.",
+    "disposed": "Geometry client closed.",
+    "unreadable": "Unreadable request.",
+    "unexpected": "Unexpected failure while generating the geometry.",
+    "detail": "{detail}"
+  }
+}

@@ -7,6 +7,7 @@ import { exportMesh, toMeshData, type ExportResult } from "@/shared/geometry/mes
 import { scoped } from "@/shared/geometry/scope"
 import { toBinaryStl, transformMesh, translation, type Affine, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
+import type { Message } from "@/shared/message"
 import { loadFont } from "@/shared/text/fonts"
 import { buildBoard, buildInstalled, previewShift, toPrint } from "../core/build"
 import type { Quality } from "../core/conventions"
@@ -14,6 +15,7 @@ import { LABEL_FONT, labelLines } from "../core/label"
 import { QUARTER_TURN, bedSize, planTestSet } from "../core/layout"
 import { SKADIS_TOOL_NAME, type Accessory, type FitSettings } from "../core/params"
 import { blockingIssues, exportIssues, testSetIssues } from "../core/validation"
+import { WorkerFailure } from "./failure"
 import { bedAreaOf } from "./jobs"
 import type { ExportTarget, PreviewJob, SetSeries, WorkerRequest } from "./protocol"
 
@@ -45,8 +47,8 @@ export function loadLabelFont(): Promise<unknown> {
   return loadFont(LABEL_FONT)
 }
 
-function fail(issues: readonly { message: string }[]): void {
-  if (issues.length) throw new Error(issues[0].message)
+function fail(issues: readonly { message: Message }[]): void {
+  if (issues.length) throw new WorkerFailure([issues[0].message])
 }
 
 const withText = ({ mesh, warning }: ExportResult) => (warning ? { mesh, warning: sourceText(warning) } : { mesh })

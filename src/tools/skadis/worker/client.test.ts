@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest"
 
+import { messageText } from "@/i18n/testing"
+import { message } from "@/shared/message"
 import type { WorkerLike } from "@/shared/worker/pool"
 import { DEFAULT_CUP, DEFAULT_FIT, type Accessory } from "../core/params"
 import { SkadisClient } from "./client"
+import { failureMessages } from "./failure"
 import type { WorkerRequest } from "./protocol"
 
 type Seen = { worker: number; req: WorkerRequest }
@@ -101,5 +104,31 @@ describe("SkadisClient preview", () => {
     expect((await last)?.meshes).toHaveLength(1)
     const heights = jobs(seen).map((s) => (s.req.type === "part" && s.req.acc.kind === "cup" ? s.req.acc.cup.height : null))
     expect(heights).toEqual([70, 90])
+  })
+})
+
+describe("SkadisClient failures", () => {
+  it("rejects with the worker's messages, shown in the current language", async () => {
+    const failing = (): WorkerLike => ({
+      onmessage: null,
+      onerror: null,
+      onmessageerror: null,
+      postMessage(req: WorkerRequest) {
+        const data = req.type === "warm" ? { id: req.id, type: "ready" } : { id: req.id, type: "error", messages: [message("skadis.validation.cupNoRoom")] }
+        setTimeout(() => this.onmessage?.({ data } as MessageEvent), 0)
+      },
+      terminate() {},
+    })
+    client = new SkadisClient({ workers: 1, createWorker: failing })
+    const err = await client.preview({ kind: "part", acc: CUP, board: false }).then(
+      () => null,
+      (e: unknown) => e
+    )
+    expect(failureMessages(err).map((m) => messageText(m))).toEqual(["As paredes e o fundo não deixam espaço dentro do pote."])
+    expect(failureMessages(err).map((m) => messageText(m, "en"))).toEqual(["The walls and bottom leave no room inside the cup."])
+  })
+
+  it("passes a foreign error's text through unchanged", () => {
+    expect(failureMessages(new Error("kernel exploded")).map((m) => messageText(m, "en"))).toEqual(["kernel exploded"])
   })
 })

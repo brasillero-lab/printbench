@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest"
 
+import { messageText } from "@/i18n/testing"
+import { message } from "@/shared/message"
 import type { WorkerLike } from "@/shared/worker/pool"
 import type { Region } from "../core/board"
 import { DEFAULT_BOARD } from "../core/params"
 import { OpenGridClient } from "./client"
+import { failureMessages } from "./failure"
 import type { WorkerRequest } from "./protocol"
 
 /** Answers each preview with a one-triangle mesh whose x is the region's x0 (a piece job's: its index), after `delay` ms. */
@@ -37,6 +40,17 @@ class FakeWorker implements WorkerLike {
   }
 }
 
+/** Refuses every job with a validation message, the way the worker reports a refusal. */
+class RefusingWorker extends FakeWorker {
+  constructor() {
+    super([], 0)
+  }
+  override postMessage(req: WorkerRequest): void {
+    const reply = req.type === "warm" ? { id: req.id, type: "ready" } : { id: req.id, type: "error", messages: [message("opengrid.validation.kitEmpty")] }
+    queueMicrotask(() => this.onmessage?.({ data: reply } as MessageEvent))
+  }
+}
+
 let client: OpenGridClient | null = null
 afterEach(() => client?.dispose())
 
@@ -50,6 +64,14 @@ describe("OpenGridClient preview", () => {
     expect(res?.meshes.map((m) => m.positions[0])).toEqual([-112, -56, 0, 56])
     expect(res?.triangles).toBe(4)
     expect(res?.timings).toHaveLength(4)
+  })
+
+  it("rejects with the worker's messages, shown in the current language", async () => {
+    client = new OpenGridClient({ workers: 1, createWorker: () => new RefusingWorker() })
+    const failure = await client.preview(DEFAULT_BOARD).then(() => null, failureMessages)
+    expect(failure?.map((m) => messageText(m))).toEqual(["Ligue pelo menos um item para montar o kit de teste."])
+    expect(failure?.map((m) => messageText(m, "en"))).toEqual(["Turn on at least one item to build the fit test."])
+    expect(failureMessages(new Error("kernel said no")).map((m) => messageText(m, "en"))).toEqual(["kernel said no"])
   })
 
   it("keeps a small board in one job", async () => {

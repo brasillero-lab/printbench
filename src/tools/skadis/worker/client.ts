@@ -1,14 +1,17 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
+import { message } from "@/shared/message"
 import type { JobTiming } from "@/shared/timing/trace"
 import { WorkerPool, type WorkerFactory } from "@/shared/worker/pool"
+import { WorkerFailure } from "./failure"
 import { previewJobs, type Offset } from "./jobs"
 import type { ExportTarget, PreviewTarget, WorkerMessage, WorkerRequest } from "./protocol"
 
 const skadisWorker: WorkerFactory = () => new Worker(new URL("./skadis.worker.ts", import.meta.url), { type: "module" })
 
-const WORKER_FAILED = "O motor de geometria foi interrompido. Tente novamente."
-const DISPOSED = "Cliente de geometria encerrado."
+const WORKER_FAILED = message("skadis.errors.workerFailed")
+const workerFailed = () => new WorkerFailure([WORKER_FAILED])
+const disposed = () => new WorkerFailure([message("skadis.errors.disposed")])
 
 export interface PreviewResult {
   /** The part, or each test piece of a series at its spot on the bed. */
@@ -40,10 +43,9 @@ export class SkadisClient {
       createWorker: options.createWorker ?? skadisWorker,
       protocol: {
         parseProgress: (m) => (m.type === "progress" ? m.progress : undefined),
-        parseError: (m) => (m.type === "error" ? new Error(m.message || WORKER_FAILED) : null),
-        transportError: () => new Error(WORKER_FAILED),
-        abortError: () => new DOMException("Exportação cancelada.", "AbortError"),
-        disposedError: () => new Error(DISPOSED),
+        parseError: (m) => (m.type === "error" ? new WorkerFailure(m.messages.length ? m.messages : [WORKER_FAILED]) : null),
+        transportError: workerFailed,
+        disposedError: disposed,
         warmRequest: (id) => ({ id, type: "warm" }),
       },
     })
@@ -60,7 +62,7 @@ export class SkadisClient {
   }
 
   preview(target: PreviewTarget): Promise<PreviewResult | null> {
-    if (this.workers.disposed) return Promise.reject(new Error(DISPOSED))
+    if (this.workers.disposed) return Promise.reject(disposed())
     return new Promise((resolve, reject) => {
       this.waiting?.resolve(null)
       this.waiting = { target, resolve, reject }
@@ -77,7 +79,7 @@ export class SkadisClient {
         try {
           job.resolve(await this.run(job.target))
         } catch (err) {
-          job.reject(err instanceof Error ? err : new Error(WORKER_FAILED))
+          job.reject(err instanceof Error ? err : workerFailed())
         }
         this.warmPreviewWorkers()
       }
@@ -97,7 +99,7 @@ export class SkadisClient {
         let worker: JobTiming["worker"]
         for (let k = h; k < planned.length; k += handles.length) {
           const reply = await handle.call({ id: this.workers.allocId(), ...planned[k].job })
-          if (reply.type !== "previewed") throw new Error(WORKER_FAILED)
+          if (reply.type !== "previewed") throw workerFailed()
           replies[k] = { mesh: reply.mesh, ...(reply.warning ? { warning: reply.warning } : {}) }
           if (reply.timing) worker = worker ? { ...worker, end: reply.timing.end } : reply.timing
         }
@@ -123,7 +125,7 @@ export class SkadisClient {
   ): Promise<{ file: EncodedFile; triangles: number; warning?: string }> {
     return this.workers.withExportWorkers(async (_workers, exporter) => {
       const reply = await exporter.call({ id: this.workers.allocId(), type: "export", target }, [], options.onProgress)
-      if (reply.type !== "exported") throw new Error(WORKER_FAILED)
+      if (reply.type !== "exported") throw workerFailed()
       return { file: reply.file, triangles: reply.triangles, ...(reply.warning ? { warning: reply.warning } : {}) }
     }, options.signal)
   }
