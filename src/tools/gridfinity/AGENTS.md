@@ -4,7 +4,7 @@ The Gridfinity tool at `/gridfinity/<part>/` generates bins, baseplates, lids an
 
 ## Parts
 
-- The parts are Caixa (`bin`), Base (`baseplate`), Tampa (`lid`) and Gaveteiro (`drawers`).
+- The parts are Caixa (`bin`), Base (`baseplate`), Tampa (`lid`) and Gaveteiro (`drawers`). The UI must identify Gaveteiro as beta until test prints confirm the fit.
 - [Porta-carregadores](chargers/AGENTS.md) (`chargers`) has a dedicated editor and uses the solid bin and its feet.
 - Conjunto (`PartSet` in `core/project/set.ts`) groups parts and quantities for export.
 

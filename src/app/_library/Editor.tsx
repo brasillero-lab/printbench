@@ -63,7 +63,7 @@ export function Editor({ piece }: { piece: Piece }) {
   const compatNote =
     piece.tool === "skadis"
       ? "Encaixe em teste. Confira a folga com um corpo de prova."
-      : piece.id === "chargers"
+      : piece.beta
         ? "Beta · Encaixe ainda sem teste de impressão."
         : undefined
   const navigation = (

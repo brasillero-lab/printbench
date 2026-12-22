@@ -140,6 +140,7 @@ function Tile({ piece, ctx }: { piece: Piece; ctx: Context }) {
       <Link prefetch={false} href={pathOf(piece)}>
         <div className="pb-art">
           <Art piece={piece} />
+          {piece.beta && <Badge variant="outline" className="absolute top-3 left-3">beta</Badge>}
         </div>
         <div className="pb-text">
           {!isSystem(ctx.section) && <span>{systemName(piece.tool)}</span>}

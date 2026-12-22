@@ -16,6 +16,7 @@ export interface Piece {
   group: (typeof groups)[number]
   image: string
   keywords: string
+  beta?: boolean
 }
 
 const pictures: Record<string, string> = { board: "opengrid", hook: "skadis", tray: "sofa" }
@@ -54,6 +55,7 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
     label,
     slug: normalize(label).replaceAll(" ", "-"),
     description: details[id],
+    beta: id === "drawers",
     group: id === "kit" || id === "test" ? groups[3] : tool === "skadis" || id === "peg" || id === "snap" ? groups[2] : groups[0],
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
     keywords: [
@@ -71,6 +73,7 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
       keywords: "tomada pinos carregador celular guardar fonte Brasil 10A 20A Europa Europlug EUA Canadá Japão",
       group: groups[1],
       image: "/generators/chargers.webp",
+      beta: true,
     })
   }
   return items
