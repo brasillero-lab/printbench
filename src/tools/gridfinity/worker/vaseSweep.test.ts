@@ -1,5 +1,6 @@
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { errorText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
@@ -39,7 +40,7 @@ describe("the review repros, in the worker", () => {
   it("2: a 1e-10 fine slit is refused before geometry (it failed the oracle at d4b0b19…c931642), so 'Usar fenda fina' is not offered; the offered repair builds", () => {
     const p: BinParams = { ...DEFAULT_BIN, vaseMode: true, vaseSlit: "visible", vaseVisibleSlitWidth: 90, vaseSliceWidth: 1e-10 }
     expect(both({ ...p, vaseSlit: "fine" })).toEqual(["worker.input.params", "worker.input.params"])
-    expect(failure({ ...p, vaseSlit: "fine" }, "preview")!.message).toMatch(/pelo menos 0,001 mm/)
+    expect(errorText(failure({ ...p, vaseSlit: "fine" }, "preview"))).toMatch(/pelo menos 0,001 mm/)
     const a = analyze({ kind: "bin", params: p }, DEFAULT_BED_AREA)
     expect(a.repairs.map((r) => r.id)).toEqual(["bin.vaseVisibleSlitWidth=0.1", "bin.vaseMode.off"])
     for (const r of a.repairs) expect(both(applyPatch({ kind: "bin", params: p }, r.patch).params as BinParams), r.id).toEqual([null, null])

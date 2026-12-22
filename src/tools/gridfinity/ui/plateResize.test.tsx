@@ -1,4 +1,6 @@
-import { renderToStaticMarkup as renderPlain } from "react-dom/server"
+import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
+import { IntlProvider } from "@/i18n/testing"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import * as THREE from "three"
 import { describe, expect, it } from "vitest"
 
@@ -47,12 +49,7 @@ import {
 import type { CutoutView, GeoRay } from "./CutoutOverlay"
 import { DEFAULT_BASEPLATE, baseplateSplit, withBedArea, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
-import { IntlProvider } from "@/i18n/testing"
-import type { ReactNode } from "react"
-
-const renderToStaticMarkup = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
 
 // 42 mm per cell (spec, no clearance on the plate); Frame 0,35 + 4,65 = 5 mm tall (spec).
 
@@ -243,10 +240,12 @@ describe("baseplate handles: pruning on release", () => {
     expect(n.viewport).toBe("Redimensionamento removeu 1 corte manual e 1 célula desligada fora da grade.")
     expect(n.panel).toBeNull()
     const ui = { analysis: analyze({ kind: "baseplate", params: ed.h.present }, DEFAULT_BED_AREA), focus: null, requestFocus: () => {}, claim: () => () => {}, applyRepair: () => {}, leaveVase: () => {}, dragging: false } as unknown as DiagnosticsUI
-    const panel = renderToStaticMarkup(
-      <DiagnosticsContext.Provider value={ui}>
-        <BaseplatePanelView params={ed.h.present} summary={null} onChange={() => {}} bedArea={DEFAULT_BED_AREA} pruneNotice={n.state} onPruneNotice={() => {}} />
-      </DiagnosticsContext.Provider>
+    const panel = renderToStaticMarkupRaw(
+      <IntlProvider>
+        <DiagnosticsContext.Provider value={ui}>
+          <BaseplatePanelView params={ed.h.present} summary={null} onChange={() => {}} bedArea={DEFAULT_BED_AREA} pruneNotice={n.state} onPruneNotice={() => {}} />
+        </DiagnosticsContext.Provider>
+      </IntlProvider>
     )
     expect(panel).not.toContain("Redimensionamento removeu")
     ed.undo()
@@ -274,7 +273,7 @@ describe("baseplate handles: pruning on release", () => {
   it("an empty or disconnected outline after a shrink is diagnosed (no clamp), and the handles frame the request", () => {
     const empty = applyPlateResize({ ...PLATE, cellsY: 1, offCells: [[0, 0], [1, 0]] }, { field: "cellsX", value: 2, side: 1 }).next
     expect(empty).toMatchObject({ cellsX: 2, offCells: [[0, 0], [1, 0]] })
-    const errors = (p: BaseplateParams) => analyze({ kind: "baseplate", params: p }, DEFAULT_BED_AREA).diagnostics.filter((x) => x.severity === "error").map((x) => formatMessage(x.message))
+    const errors = (p: BaseplateParams) => analyze({ kind: "baseplate", params: p }, DEFAULT_BED_AREA).diagnostics.filter((x) => x.severity === "error").map((x) => shownText(x.message))
     expect(errors(empty)).toContain("Ligue pelo menos uma célula da base.")
     const islands = applyPlateResize({ ...PLATE, offCells: [[1, 0]] }, { field: "cellsY", value: 1, side: 1 }).next
     expect(islands).toMatchObject({ cellsY: 1, offCells: [[1, 0]] })

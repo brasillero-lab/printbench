@@ -1,10 +1,12 @@
-/** Rules switch on the stable id, never on the translated text. */
+import type { Message } from "@/shared/message"
+
+/** Rules switch on the stable id, never on the message. */
 export interface Check<F extends string = string> {
   id: string
   fields: readonly F[]
-  text: string
+  message: Message
 }
 
-export const texts = (checks: readonly Check[]): string[] => checks.map((c) => c.text)
+export const messagesOf = (checks: readonly Check[]): Message[] => checks.map((c) => c.message)
 
-export const check = <F extends string>(id: string, fields: readonly F[], text: string): Check<F> => ({ id, fields, text })
+export const check = <F extends string>(id: string, fields: readonly F[], message: Message): Check<F> => ({ id, fields, message })

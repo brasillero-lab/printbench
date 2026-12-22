@@ -1,26 +1,26 @@
 // Options vase mode safely ignores (label tab, scoop, divider fillet, wall and floor sizes) go dormant with their values: not changes.
 import { formatMm, formatNumber } from "@/shared/format"
-import { DEFAULT_WALL_CUTOUT, WALL_SIDE_LABELS, WALL_SIDES } from "@/tools/gridfinity/core/cutouts"
+import { message, type Message, type MessageKey } from "@/shared/message"
+import { DEFAULT_WALL_CUTOUT, WALL_SIDES } from "@/tools/gridfinity/core/cutouts"
 import { tallOf } from "@/tools/gridfinity/core/tall"
-import { VASE_FIELD_LABELS, cavityContext, enabledCutouts, removableIds, vaseModeChecks, wallModeOf, type BinParams } from "@/tools/gridfinity/core/bin"
+import { BIN_LABELS, VASE_FIELD_LABELS, cavityContext, enabledCutouts, removableIds, vaseModeChecks, wallModeOf, type BinParams } from "@/tools/gridfinity/core/bin"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { walls, withIds } from "@/tools/gridfinity/core/layout"
 import { applyPatch, diagnosticKey, patchFields, type FieldRef, type ParamPatch } from "./diagnostics"
-import { formatMessage } from "./messages"
 import { analyze, vaseModeRepairs } from "./rules"
 
 export interface ModeChange {
   field: FieldRef
-  label: string
-  from: string
-  to: string
+  label: Message
+  from: Message
+  to: Message
 }
 
 export interface VaseActivation {
   patch: ParamPatch
   changes: ModeChange[]
   /** Errors vase mode would still have after the patch; non-empty refuses activation. */
-  blockers: { field?: FieldRef; text: string; vaseOnly?: boolean }[]
+  blockers: { field?: FieldRef; message: Message; vaseOnly?: boolean }[]
 }
 
 /** Controls mount only in vase mode, so a blocker there gets its verified repair joined to the patch instead of a pointer. */
@@ -37,7 +37,10 @@ export const VASE_ONLY_FIELDS: ReadonlySet<string> = new Set([
   "vasePinch",
 ])
 
-const onOff = (v: unknown) => (v ? "ligado" : "desligado")
+const onOff = (v: unknown) => message(v ? "gridfinity.options.state.on" : "gridfinity.options.state.off")
+const value = (shown: string) => message("gridfinity.options.value", { value: shown })
+const binLabel = (field: keyof BinParams) => message(BIN_LABELS[field]!)
+const change = (key: string, values?: Record<string, string>) => message(`gridfinity.rules.bin.modeChange.${key}` as MessageKey, values)
 
 export function vaseActivation(p: BinParams): VaseActivation {
   const checks = vaseModeChecks({ ...p, vaseMode: true })
@@ -78,17 +81,21 @@ export function vaseActivation(p: BinParams): VaseActivation {
   const after = applyPatch({ kind: "bin", params: p }, patch).params as BinParams
   const blockers = fresh(analyze({ kind: "bin", params: after }, DEFAULT_BED_AREA, { repairs: false })).map((d) => ({
     ...(d.fields[0] ? { field: d.fields[0], vaseOnly: VASE_ONLY_FIELDS.has(String(d.fields[0].field)) } : {}),
-    text: formatMessage(d.message),
+    message: d.message,
   }))
   return { patch, changes: describe(p, after, patchFields(patch)), blockers }
 }
 
-const floorLabels = { solid: "maciço", lite: "leve", recessed: "econômico" }
+
+/** A vase field's label; another field shows its name. */
+function vaseLabel(f: FieldRef): Message {
+  return f.part === "bin" && VASE_FIELD_LABELS[f.field] ? message(VASE_FIELD_LABELS[f.field]!) : message("gridfinity.fields.raw", { field: String(f.field) })
+}
 
 function describe(before: BinParams, after: BinParams, fields: FieldRef[]): ModeChange[] {
   const out: ModeChange[] = []
   const ids = walls(withIds(before.layout), cavityContext(before)).map((w) => w.id)
-  const wallName = (id: string) => `divisória ${ids.indexOf(id) + 1}`
+  const wallNumber = (id: string) => String(ids.indexOf(id) + 1)
   const seen = new Set<string>()
   for (const f of fields) {
     if (f.part !== "bin") continue
@@ -99,56 +106,56 @@ function describe(before: BinParams, after: BinParams, fields: FieldRef[]): Mode
     const b = after[f.field]
     switch (f.field) {
       case "solid":
-        if (a !== b) out.push({ field: f, label: "Sólido", from: onOff(a), to: onOff(b) })
+        if (a !== b) out.push({ field: f, label: binLabel("solid"), from: onOff(a), to: onOff(b) })
         break
       case "floorStyle":
-        if (a !== b) out.push({ field: f, label: "Piso", from: floorLabels[before.floorStyle], to: floorLabels[after.floorStyle] })
+        if (a !== b) out.push({ field: f, label: binLabel("floorStyle"), from: message(`gridfinity.options.floor.${before.floorStyle}`), to: message(`gridfinity.options.floor.${after.floorStyle}`) })
         break
       case "thumbscrew":
-        if (a !== b) out.push({ field: f, label: "Thumbscrew", from: onOff(a), to: onOff(b) })
+        if (a !== b) out.push({ field: f, label: binLabel("thumbscrew"), from: onOff(a), to: onOff(b) })
         break
       case "slidingLid":
-        if (a !== b) out.push({ field: f, label: "Tampa deslizante", from: onOff(a), to: onOff(b) })
+        if (a !== b) out.push({ field: f, label: binLabel("slidingLid"), from: onOff(a), to: onOff(b) })
         break
       case "floorFillet":
-        if (a !== b) out.push({ field: f, label: "Fundo arredondado", from: a ? formatMm(a as number) : "desligado", to: b ? formatMm(b as number) : "desligado" })
+        if (a !== b) out.push({ field: f, label: binLabel("floorFillet"), from: a ? value(formatMm(a as number)) : onOff(false), to: b ? value(formatMm(b as number)) : onOff(false) })
         break
       case "wallModes": {
         const id = f.entity?.kind === "wall" ? f.entity.id : ""
         const modeOf = (p: BinParams) => (removableIds(p).includes(id) ? "removable" : wallModeOf(p, id) === "tall" ? "tall" : "fixed")
-        const names = { fixed: "fixa", removable: "removível", tall: "alta" } as const
         const was = modeOf(before)
         const is = modeOf(after)
-        if (was !== is) out.push({ field: f, label: `Divisória ${wallName(id).split(" ")[1]}`, from: names[was], to: names[is] })
+        if (was !== is) out.push({ field: f, label: change("wall", { n: wallNumber(id) }), from: message(`gridfinity.options.wallMode.${was}`), to: message(`gridfinity.options.wallMode.${is}`) })
         break
       }
       case "dividerCutouts": {
         const id = f.entity?.kind === "wall" ? f.entity.id : ""
         const was = !!(before.dividerCutouts?.[id] ?? DEFAULT_WALL_CUTOUT).enabled
         const is = !!(after.dividerCutouts?.[id] ?? DEFAULT_WALL_CUTOUT).enabled
-        if (was !== is) out.push({ field: f, label: `Recorte na ${wallName(id)}`, from: onOff(was), to: onOff(is) })
+        if (was !== is) out.push({ field: f, label: change("dividerCutout", { n: wallNumber(id) }), from: onOff(was), to: onOff(is) })
         break
       }
       case "wallCutouts": {
         const side = f.entity?.kind === "side" ? f.entity.id : "front"
         const was = !!before.wallCutouts?.[side]?.enabled
         const is = !!after.wallCutouts?.[side]?.enabled
-        if (was !== is) out.push({ field: f, label: `Recorte da parede ${WALL_SIDE_LABELS[side]}`, from: onOff(was), to: onOff(is) })
+        if (was !== is) out.push({ field: f, label: change(`wallCutout.${side}`), from: onOff(was), to: onOff(is) })
         break
       }
       case "tall": {
-        const raised = (q: BinParams) => WALL_SIDES.filter((s) => tallOf(q).sides[s]).map((s) => WALL_SIDE_LABELS[s]).join(", ") || "nenhuma"
-        if (raised(before) !== raised(after)) out.push({ field: f, label: "Paredes altas", from: raised(before), to: raised(after) })
+        // One key per set of sides, named by the sides in WALL_SIDES order ("none" for no side).
+        const raised = (q: BinParams) => WALL_SIDES.filter((s) => tallOf(q).sides[s]).join("_") || "none"
+        const sides = (id: string) => message(`gridfinity.options.wallSides.${id}` as MessageKey)
+        if (raised(before) !== raised(after)) out.push({ field: f, label: change("tallWalls"), from: sides(raised(before)), to: sides(raised(after)) })
         break
       }
       case "vaseSlit":
-        if (a !== b) out.push({ field: f, label: "Fenda", from: a === "visible" ? "visível" : "fina", to: b === "visible" ? "visível" : "fina" })
+        if (a !== b) out.push({ field: f, label: binLabel("vaseSlit"), from: message(a === "visible" ? "gridfinity.options.slit.visible" : "gridfinity.options.slit.fine"), to: message(b === "visible" ? "gridfinity.options.slit.visible" : "gridfinity.options.slit.fine") })
         break
       default: {
         if (a === b) break
-        const label = VASE_FIELD_LABELS[f.field] ?? String(f.field)
-        const show = (v: unknown) => (typeof v === "number" ? (f.field === "vaseBottomLayers" ? formatNumber(v) : formatMm(v, 3)) : String(v))
-        out.push({ field: f, label, from: show(a), to: show(b) })
+        const show = (v: unknown) => value(typeof v === "number" ? (f.field === "vaseBottomLayers" ? formatNumber(v) : formatMm(v, 3)) : String(v))
+        out.push({ field: f, label: vaseLabel(f), from: show(a), to: show(b) })
       }
     }
   }

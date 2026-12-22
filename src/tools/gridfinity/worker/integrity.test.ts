@@ -1,5 +1,6 @@
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { errorText, listText, thrownText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { IntegrityError, dropFlatComponents, checkSolid, checkWatertight, cleanMesh, cleanMeshSplits, cleanPath, exportMesh, finalizeMesh, manifoldRebuilder, isClosedManifold, positionIds, signedVolume, toMeshData } from "@/shared/geometry/mesh"
@@ -66,12 +67,12 @@ describe("vase repros (P1a: typed build failures; P1b: diagnosed before any geom
     ["2 × 1, centre wall, gap 50 mm", EMPTY_BODY_WIDE, 18.5],
   ] as const) {
     it(`empty body (${label}): refused at the gap with the bar's limit, an input failure at both qualities`, () => {
-      expect(partErrors(bin(p)).join(" ")).toContain(`deixa a divisória 1 sem trecho comum entre as camadas (as pontas se alternam a cada camada). Reduza para menos de ${String(limit).replace(".", ",")} mm`)
+      expect(listText(partErrors(bin(p)))).toContain(`deixa a divisória 1 sem trecho comum entre as camadas (as pontas se alternam a cada camada). Reduza para menos de ${String(limit).replace(".", ",")} mm`)
       for (const quality of ["preview", "export"] as const) {
         const err = failureOf(bin(p), quality)
         expect(err!.failure, quality).toMatchObject({ stage: "input", rule: "worker.input.params", retryable: false })
       }
-      expect(() => buildBinParts(wasm, p, PREVIEW_RESOLUTION)).toThrow(/sem trecho comum/)
+      expect(thrownText(() => buildBinParts(wasm, p, PREVIEW_RESOLUTION))).toMatch(/sem trecho comum/)
     })
   }
 
@@ -648,7 +649,7 @@ describe("the file as written, identity, input", () => {
   it("refused parameters are a non-retryable input failure (the generators' own check), structure is checked before building", () => {
     const negative = failureOf(bin({ ...DEFAULT_BIN, wallThickness: -1 }), "preview")
     expect(negative?.failure).toMatchObject({ stage: "input", rule: "worker.input.params", retryable: false })
-    expect(negative?.message).toMatch(/parede/i)
+    expect(errorText(negative)).toMatch(/parede/i)
     const stringly = { kind: "bin", params: { ...DEFAULT_BIN, lip: "false" } } as unknown as PartSpec
     expect(() => checkPartStructure(stringly)).toThrow(DecodeError)
     const err = (() => {
@@ -659,7 +660,7 @@ describe("the file as written, identity, input", () => {
       }
     })()
     expect(err?.failure).toMatchObject({ stage: "input", rule: "worker.input.structure", retryable: false })
-    expect(err?.message).toMatch(/lip/)
+    expect(errorText(err)).toMatch(/lip/)
     for (const job of [
       { part: bin(DEFAULT_BIN), quality: "draft" },
       { part: bin(DEFAULT_BIN), quality: "preview", select: { pieces: [-1] } },

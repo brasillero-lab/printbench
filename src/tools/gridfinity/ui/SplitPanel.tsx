@@ -11,7 +11,7 @@ import type { BedArea } from "@/shared/bed/bedArea"
 import { butterflyGeometry, joinFitText } from "@/tools/gridfinity/core/joints"
 import { kitMisfits, misfitMessage } from "@/tools/gridfinity/core/project/bedFit"
 import { fieldKey } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { useMessageText } from "./messageText"
 import type { MountCells, MountStyle } from "@/tools/gridfinity/core/mount"
 
 const JOIN_OPTIONS: { value: JoinMethod; label: string }[] = [
@@ -104,6 +104,7 @@ export function SplitPanel({
   exporting?: boolean
 }) {
   const { analysis } = useDiagnostics()
+  const text = useMessageText()
   const d = DEFAULT_BASEPLATE
   const plan = summary?.plan
   const pieces = plan?.pieces.length ?? 1
@@ -121,7 +122,7 @@ export function SplitPanel({
   if (method === "clip" && onExportClipKit) {
     try {
       const [f] = kitMisfits(withBedArea(params, bedArea))
-      kitMisfit = f ? formatMessage(misfitMessage(f, bedArea)) : null
+      kitMisfit = f ? text(misfitMessage(f, bedArea)) : null
     } catch {
       kitMisfit = null
     }
@@ -222,7 +223,7 @@ export function SplitPanel({
         )}
         {fit && (
           <p className="text-xs text-muted-foreground">
-            Folga: {fit.text} <span className="opacity-75">({fit.source})</span>
+            Folga: {text(fit.message)} <span className="opacity-75">({text(fit.source)})</span>
           </p>
         )}
         {method !== "none" && (
@@ -318,7 +319,7 @@ export function SplitPanel({
           <p className="text-xs text-muted-foreground tabular-nums">
             {printedName
               ? `${summary.printed} ${summary.printed === 1 ? printedName[0] : printedName[1]} para imprimir (no mesmo 3MF)`
-              : summary.hardware}
+              : summary.hardware && text(summary.hardware)}
           </p>
         )}
         {method === "butterfly" && (

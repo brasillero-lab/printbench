@@ -1,4 +1,7 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { CompartmentPopoverView, tabTextIssuesOf, type CompartmentPopoverViewProps } from "./CompartmentOverlay"
@@ -9,6 +12,8 @@ import { LEAF, compartments, removeWall, splitLeaf, withIds } from "@/tools/grid
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { loadAllFonts } from "@/shared/text/fonts"
+
+const renderToStaticMarkup = (el: ReactNode) => renderToStaticMarkupRaw(<IntlProvider>{el}</IntlProvider>)
 
 beforeAll(loadAllFonts)
 
@@ -72,11 +77,11 @@ describe("tab text in the compartment popover", () => {
     const [a, b] = compartments(layout, ctx)
     const p: BinParams = { ...DEFAULT_BIN, layout, tabStyle: "full", tabText: "M3", tabTextOverrides: { [b.id]: "Parafusos ✓" } }
     const analysis = analyze({ kind: "bin", params: p }, DEFAULT_BED_AREA)
-    const issues = tabTextIssuesOf(analysis, b.id)
+    const issues = tabTextIssuesOf(analysis, b.id, shownText)
     expect(issues).toHaveLength(1)
     expect(issues[0].severity).toBe("error")
     expect(issues[0].text).toContain("“✓”")
-    expect(tabTextIssuesOf(analysis, a.id)).toEqual([])
+    expect(tabTextIssuesOf(analysis, a.id, shownText)).toEqual([])
     const d = analysis.diagnostics.find((x) => x.rule === "bin.tabText")!
     expect(d.fields[0]).toEqual({ part: "bin", field: "tabTextOverrides", entity: { kind: "compartment", id: b.id } })
     const html = renderToStaticMarkup(<CompartmentPopoverView {...popover({ tabText: "Parafusos ✓", tabTextIssues: issues })} />)
@@ -91,7 +96,7 @@ describe("tab text repairs", () => {
     expect(binChecks(p).map((c) => c.rule)).toEqual(["bin.tabText"])
     const analysis = analyze({ kind: "bin", params: p }, DEFAULT_BED_AREA)
     const d = analysis.diagnostics.find((x) => x.rule === "bin.tabText")!
-    const labels = (d.repairs ?? []).map((id) => analysis.repairs.find((r) => r.id === id)!.label.values!.text)
+    const labels = (d.repairs ?? []).map((id) => shownText(analysis.repairs.find((r) => r.id === id)!.label))
     expect(labels[0]).toMatch(/^Usar letras de \d,\d mm$/)
     expect(labels).toContain("Usar tamanho automático")
   })
@@ -112,7 +117,7 @@ describe("tab text repairs", () => {
     const ids = new Set(errors.flatMap((d) => d.repairs ?? []))
     const repairs = analysis.repairs.filter((r) => ids.has(r.id))
     // 0.3: the default engraving depth.
-    expect(repairs.map((r) => r.label.values!.text)).toEqual(["Usar profundidade da gravação da etiqueta de 0,74 mm", "Usar profundidade da gravação da etiqueta de 0,3 mm"])
+    expect(repairs.map((r) => shownText(r.label))).toEqual(["Usar profundidade da gravação da etiqueta de 0,74 mm", "Usar profundidade da gravação da etiqueta de 0,3 mm"])
     expect(repairs[0].patch.set).toEqual({ tabTextDepth: 0.74 })
     for (const d of errors) expect(d.repairs).toContain(repairs[0].id)
     expect(binChecks({ ...p, tabTextDepth: 0.74 })).toEqual([])
@@ -133,7 +138,7 @@ describe("raised tab text repairs", () => {
     expect(errors[0].fields[0]).toEqual({ part: "bin", field: "tabTextRelief" })
     const ids = new Set(errors.flatMap((d) => d.repairs ?? []))
     const repairs = analysis.repairs.filter((r) => ids.has(r.id))
-    expect(repairs.map((r) => r.label.values!.text)).toEqual(["Usar altura do relevo da etiqueta de 0,74 mm", "Usar altura do relevo da etiqueta de 0,4 mm", "Usar texto gravado"])
+    expect(repairs.map((r) => shownText(r.label))).toEqual(["Usar altura do relevo da etiqueta de 0,74 mm", "Usar altura do relevo da etiqueta de 0,4 mm", "Usar texto gravado"])
     expect(repairs[0].patch.set).toEqual({ tabTextRelief: 0.74 })
     for (const d of errors) expect(d.repairs).toContain(repairs[0].id)
   })
@@ -166,12 +171,12 @@ describe("raised tab text repairs", () => {
     const analysis = analyze({ kind: "bin", params: p }, DEFAULT_BED_AREA)
     const errors = analysis.diagnostics.filter((d) => d.severity === "error")
     expect(errors.map((d) => d.instance)).toEqual([`fit:${first.id}`])
-    expect(errors[0].message.values!.text).toBe(
+    expect(shownText([errors[0].message, ...(errors[0].details ?? [])])).toBe(
       "Compartimento 1: com o relevo de 0,6 mm o texto não cabe na etiqueta. Encurte o texto, use letras de até 2,2 mm ou um relevo de até 0,15 mm."
     )
     expect(errors[0].fields.map((f) => f.field)).toEqual(["tabTextSize", "tabText", "tabTextRelief"])
     const repairs = (errors[0].repairs ?? []).map((id) => analysis.repairs.find((r) => r.id === id)!)
-    expect(repairs.map((r) => r.label.values!.text)).toEqual(["Usar altura do relevo da etiqueta de 0,15 mm", "Usar texto gravado"])
+    expect(repairs.map((r) => shownText(r.label))).toEqual(["Usar altura do relevo da etiqueta de 0,15 mm", "Usar texto gravado"])
     expect(repairs[0].patch.set).toEqual({ tabTextRelief: 0.15 })
     expect(binChecks({ ...p, tabTextRelief: 0.15 })).toEqual([])
     expect(binChecks({ ...p, tabTextRelief: 0.16 }).map((c) => c.instance)).toEqual([`fit:${first.id}`])
@@ -185,7 +190,7 @@ describe("raised tab text repairs", () => {
     const [d] = analysis.diagnostics.filter((x) => x.severity === "error")
     expect(d.rule).toBe("bin.tabText")
     const repairs = (d.repairs ?? []).map((id) => analysis.repairs.find((r) => r.id === id)!)
-    expect(repairs.map((r) => r.label.values!.text)).toEqual(["Usar texto gravado"])
+    expect(repairs.map((r) => shownText(r.label))).toEqual(["Usar texto gravado"])
     expect(repairs[0].patch.set).toEqual({ tabTextMode: "engraved" })
     expect(binChecks({ ...p, tabTextMode: "engraved" })).toEqual([])
   })

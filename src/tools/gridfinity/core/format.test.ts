@@ -1,8 +1,13 @@
+import { messageText } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
 
 import { formatCount, formatMm, formatNumber } from "@/shared/format"
-import { DEFAULT_BASEPLATE_BUILD, baseplateParamErrors } from "./baseplate"
-import { DEFAULT_BIN, binParamErrors } from "./bin"
+import { DEFAULT_BASEPLATE_BUILD, baseplateParamErrors as baseplateParamErrorsMessages } from "./baseplate"
+import { DEFAULT_BIN, binParamErrors as binParamMessages } from "./bin"
+
+const baseplateParamErrors = (...args: Parameters<typeof baseplateParamErrorsMessages>) => baseplateParamErrorsMessages(...args).map((m) => messageText(m))
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 describe("pt-BR display formatting", () => {
   it("uses a decimal comma, no grouping for lengths, grouping for counts", () => {

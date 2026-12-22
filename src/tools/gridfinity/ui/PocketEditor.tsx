@@ -11,7 +11,7 @@ import { formatNumber } from "@/shared/format"
 import type { Compartment } from "@/tools/gridfinity/core/layout"
 import { drawableFootprint, partsBox, type PlacedPocket, type PocketFill, type PocketItem, type PocketShape, type PocketShapeKind } from "@/tools/gridfinity/core/pockets"
 import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, type Translate } from "./messageText"
 
 type Vec3 = [number, number, number]
 
@@ -145,12 +145,12 @@ export interface PocketEditorMessage {
   severity: "error" | "warning"
 }
 
-export function pocketEditorMessages(analysis: Analysis | null, entity: string): PocketEditorMessage[] {
+export function pocketEditorMessages(analysis: Analysis | null, entity: string, text: Translate): PocketEditorMessage[] {
   if (!analysis) return []
   const out: PocketEditorMessage[] = []
   for (const d of analysis.diagnostics) {
     if (d.severity === "info" || !d.entities.some((e) => e.kind === "pocket" && e.id === entity)) continue
-    out.push({ text: formatMessage(d.message), severity: d.severity })
+    out.push({ text: text(diagnosticText(d)), severity: d.severity })
   }
   return out.sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error"))
 }

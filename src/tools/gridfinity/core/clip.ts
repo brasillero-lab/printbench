@@ -3,10 +3,11 @@
  * Only clipClearance (per flank) and clipAperto (per leg) move with the fit; the pocket, roof planes,
  * lip heights and cap outline are fixed.
  */
-import { check, texts, type Check } from "./checks"
+import { check, messagesOf, type Check } from "./checks"
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { formatMm, formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { Scope } from "@/shared/geometry/scope"
 import { arcSteps, type Resolution } from "@/shared/geometry/shapes"
 import { BASEPLATE_OUTER_RADIUS, BASEPLATE_PROFILE } from "./spec"
@@ -169,13 +170,13 @@ export function clipParamChecks(p: Pick<BaseplateParams, "clipClearance" | "clip
   const c = p.clipClearance
   const d = p.clipAperto
   const m = p.minWall
-  if (!(Number.isFinite(c) && c >= 0)) return [check("clearance", ["clipClearance"], "A folga do clipe não pode ser negativa.")]
-  if (!(Number.isFinite(d) && d >= 0)) return [check("aperto", ["clipAperto"], "O aperto do clipe não pode ser negativo.")]
+  if (!(Number.isFinite(c) && c >= 0)) return [check("clearance", ["clipClearance"], message("gridfinity.rules.clip.clearance"))]
+  if (!(Number.isFinite(d) && d >= 0)) return [check("aperto", ["clipAperto"], message("gridfinity.rules.clip.apertoNegative"))]
   if (!(d < MAX_APERTO - 1e-9)) {
-    return [check("aperto", ["clipAperto"], `O aperto do clipe precisa ficar abaixo de ${formatMm(MAX_APERTO, 3)}: acima disso o lábio encosta no pescoço do trilho da base e trava.`)]
+    return [check("aperto", ["clipAperto"], message("gridfinity.rules.clip.apertoMax", { max: formatMm(MAX_APERTO, 3) }))]
   }
   if (!(Number.isFinite(p.clipSize) && p.clipSize >= CLIP_MIN_SIZE - 1e-9)) {
-    return [check("size", ["clipSize"], `O clipe precisa de pelo menos ${formatMm(CLIP_MIN_SIZE)} de lado.`)]
+    return [check("size", ["clipSize"], message("gridfinity.rules.clip.size", { min: formatMm(CLIP_MIN_SIZE) }))]
   }
   // The rail neck is fixed: a thicker minimum wall conflicts with this connector, the clearance can't fix it.
   if (!(CLIP_TENON_HALF >= m - 1e-9)) {
@@ -183,26 +184,26 @@ export function clipParamChecks(p: Pick<BaseplateParams, "clipClearance" | "clip
       check(
         "tenon",
         ["minWall"],
-        `O trilho do clipe deixa ${formatMm(CLIP_TENON_HALF, 2)} de encaixe em cada peça da base (fixo), menos que a parede mínima de ${formatMm(m)}. Baixe a parede mínima para ${formatMm(CLIP_TENON_HALF, 2)} ou escolha outro método de conexão.`
+        message("gridfinity.rules.clip.tenon", { tenon: formatMm(CLIP_TENON_HALF, 2), wall: formatMm(m) })
       ),
     ]
   }
   const w = clipWalls(p)
   if (!(w.wall >= CLIP_MIN_SPRING_WALL - 1e-9)) {
-    const where = w.wall === w.toe ? "no apoio de cada perna" : w.wall === w.leg ? "na perna flexível" : "no teto do clipe"
-    return [check("walls", ["clipClearance"], `O clipe deixaria parede de ${formatMm(w.wall, 3)} ${where}, menos que o mínimo de ${formatMm(CLIP_MIN_SPRING_WALL, 2)}: reduza a folga do clipe.`)]
+    const where = w.wall === w.toe ? "toe" : w.wall === w.leg ? "leg" : "roof"
+    return [check("walls", ["clipClearance"], message(`gridfinity.rules.clip.walls.${where}`, { wall: formatMm(w.wall, 3), min: formatMm(CLIP_MIN_SPRING_WALL, 2) }))]
   }
   const pocketTop = VAULT_APEX - (CLIP_SHOULDER_HALF + c)
   if (!(pocketTop > CLIP_SHOULDER_HIGH + 1e-9)) {
-    return [check("roof", ["clipClearance"], `Com essa folga o teto do clipe desce até o ombro do trilho (${formatMm(pocketTop, 3)}): reduza a folga do clipe.`)]
+    return [check("roof", ["clipClearance"], message("gridfinity.rules.clip.roof", { top: formatMm(pocketTop, 3) }))]
   }
   return []
 }
 
-export const clipParamErrors = (p: Pick<BaseplateParams, "clipClearance" | "clipAperto" | "clipSize" | "minWall">): string[] => texts(clipParamChecks(p))
+export const clipParamErrors = (p: Pick<BaseplateParams, "clipClearance" | "clipAperto" | "clipSize" | "minWall">): Message[] => messagesOf(clipParamChecks(p))
 
-export function clipFitText(p: Pick<BaseplateParams, "clipClearance" | "clipAperto">): string {
-  return `${formatNumber(p.clipClearance, 3)} mm por flanco no ombro, aperto ${formatNumber(p.clipAperto, 3)} mm por perna; trilho da base fixo (${formatNumber(CLIP_END_CLEARANCE, 2)} nas pontas)`
+export function clipFitText(p: Pick<BaseplateParams, "clipClearance" | "clipAperto">): Message {
+  return message("gridfinity.rules.joints.fit.clip.value", { clearance: formatNumber(p.clipClearance, 3), aperto: formatNumber(p.clipAperto, 3), ends: formatNumber(CLIP_END_CLEARANCE, 2) })
 }
 
 /**

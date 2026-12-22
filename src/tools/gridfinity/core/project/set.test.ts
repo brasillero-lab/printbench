@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { errorText, listText, thrownText } from "@/tools/gridfinity/core/textTesting"
 import { DEFAULT_BASEPLATE, baseplateSplit, withBedArea } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { DEFAULT_BIN, cavityContext, withWallMode, type BinParams } from "@/tools/gridfinity/core/bin"
@@ -84,15 +85,15 @@ describe("set (Conjunto) model", () => {
     expect(new Set(s.entries.map((e) => e.id)).size).toBe(3)
     const noId = encodeSet(sampleSet()) as { entries: Record<string, unknown>[] }
     delete noId.entries[2].id
-    expect(() => decodeSet(noId)).toThrow(/^Este conjunto está no formato v0, que ainda está mudando, e não pôde ser aberto .*Detalhe: Item 3: id ausente/)
+    expect(thrownText(() => decodeSet(noId))).toMatch(/^Este conjunto está no formato v0, que ainda está mudando, e não pôde ser aberto .*Detalhe: Item 3: id ausente/)
     const noQuantity = encodeSet(sampleSet()) as { entries: Record<string, unknown>[] }
     delete noQuantity.entries[2].quantity
-    expect(() => decodeSet(noQuantity)).toThrow(/^Este conjunto está no formato v0, que ainda está mudando, e não pôde ser aberto .*Detalhe: Item 3: quantidade ausente\.$/)
+    expect(thrownText(() => decodeSet(noQuantity))).toMatch(/^Este conjunto está no formato v0, que ainda está mudando, e não pôde ser aberto .*Detalhe: Item 3: quantidade ausente\.$/)
     const noPart = encodeSet(sampleSet()) as { entries: Record<string, unknown>[] }
     delete noPart.entries[1].part
-    expect(() => decodeSet(noPart)).toThrow(/^Este conjunto está no formato v0, .*Detalhe: Item 2: peça ausente\.$/)
+    expect(thrownText(() => decodeSet(noPart))).toMatch(/^Este conjunto está no formato v0, .*Detalhe: Item 2: peça ausente\.$/)
     noPart.entries[1].part = "caixa"
-    expect(() => decodeSet(noPart)).toThrow(/^Este conjunto está no formato v0, .*Detalhe: Item 2: peça inválida \(esperava um objeto\)\.$/)
+    expect(thrownText(() => decodeSet(noPart))).toMatch(/^Este conjunto está no formato v0, .*Detalhe: Item 2: peça inválida \(esperava um objeto\)\.$/)
   })
 
   it("refuses unsupported, missing, or nested-part versions with DecodeError, version, and path", () => {
@@ -103,7 +104,7 @@ describe("set (Conjunto) model", () => {
         throw new Error("expected DecodeError")
       } catch (err) {
         expect(err).toBeInstanceOf(DecodeError)
-        expect((err as Error).message).toMatch(pattern)
+        expect(errorText(err)).toMatch(pattern)
       }
     }
     expectSetDecodeError({ ...good, version: 1 }, /\(v1\).*v0/)
@@ -135,7 +136,7 @@ describe("set (Conjunto) model", () => {
       [{ ...good, entries: [{ ...entries[0], part: { ...(entries[0].part as object), kind: "drawer" } }] }, /Item 1, peça\.kind/],
       [{ ...good, entries: [{ ...entries[0], part: { ...(entries[0].part as object), params: { cellsX: "10" } } }] }, /Item 1, peça\.params\.cellsX/],
     ]
-    for (const [raw, msg] of cases) expect(() => decodeSet(raw), JSON.stringify(raw).slice(0, 80)).toThrow(msg)
+    for (const [raw, msg] of cases) expect(thrownText(() => decodeSet(raw)), JSON.stringify(raw).slice(0, 80)).toMatch(msg)
   })
 })
 
@@ -178,11 +179,14 @@ describe("set persistence (localStorage)", () => {
       storage.setItem(SET_STORAGE_KEY, text)
       const r = loadSet(storage)
       expect(r.set).toEqual(emptySet())
-      expect(r.warning).toMatch(/não pôde ser lido/)
+      expect(listText(r.warning!)).toMatch(/não pôde ser lido/)
       expect(storage.getItem(`${SET_STORAGE_KEY}:ilegivel`)).toBe(text)
       expect(storage.getItem(SET_STORAGE_KEY)).toBe(text)
       storage.writes.length = 0
-      expect(loadSet(storage)).toEqual({ set: emptySet(), warning: "O conjunto salvo não pôde ser lido (já guardado à parte); começando vazio." })
+      const again = loadSet(storage)
+      expect(again.set).toEqual(emptySet())
+      expect(listText(again.warning!)).toBe("O conjunto salvo não pôde ser lido (já guardado à parte); começando vazio.")
+      expect(listText(again.warning!, "en")).toBe("The saved set couldn’t be read (already kept aside); starting empty.")
       expect(storage.writes).toEqual([])
     }
   })
@@ -200,10 +204,10 @@ describe("set persistence (localStorage)", () => {
       },
     }
     expect(loadSet(throwing)).toEqual({ set: emptySet() })
-    expect(saveSet(throwing, sampleSet())).toMatch(/Não foi possível salvar o conjunto/)
+    expect(listText(saveSet(throwing, sampleSet())!)).toMatch(/Não foi possível salvar o conjunto/)
   })
 
   it("no storage at all (window.localStorage blocked) is reported, not a silent success", () => {
-    expect(saveSet(null, sampleSet())).toMatch(/Não foi possível salvar o conjunto.*Salve o \.json/)
+    expect(listText(saveSet(null, sampleSet())!)).toMatch(/Não foi possível salvar o conjunto.*Salve o \.json/)
   })
 })

@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -7,8 +8,8 @@ import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/r
 import {
   DEFAULT_BIN,
   binJunctions,
-  binNotes,
-  binParamErrors,
+  binNotes as binNoteMessages,
+  binParamErrors as binParamMessages,
   binRemovable,
   buildBin,
   buildSlidingLid,
@@ -26,6 +27,9 @@ import { compartments, walls, withIds, type Layout } from "./layout"
 import { buildBinParts, type BinPart } from "./vase"
 import { BENCH_CASES } from "@/tools/gridfinity/bench/cases"
 import { loadAllFonts } from "@/shared/text/fonts"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+const binNotes = (...args: Parameters<typeof binNoteMessages>) => binNoteMessages(...args).map((m) => messageText(m))
 
 // Not in the spec. Radius: a multiple of the inner corner radius, outer R3.75 (spec) less the wall: 3.75 − 0.95 = 2.8;
 // ¼× 0.7, ½× 1.4, 1× 2.8; with a 1.5 wall ¼× is 0.5625. 2 × 2 × 3 bin: cavity ±40.8 (83.5 / 2 − 0.95), divider 1.2,

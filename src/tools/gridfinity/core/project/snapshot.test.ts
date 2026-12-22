@@ -7,7 +7,8 @@ import { LEAF, splitEqual, walls, withIds } from "@/tools/gridfinity/core/layout
 import type { StoredPart } from "./part"
 import { DEFAULT_LID } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_POCKET_FILL, DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
-import { BASEPLATE_FIELDS, BIN_FIELDS, DecodeError, LID_FIELDS, type Schema } from "./schema"
+import { errorText, thrownText } from "@/tools/gridfinity/core/textTesting"
+import { BASEPLATE_FIELDS, BIN_FIELDS, DecodeError, LID_FIELDS, type DecodePath, type Schema } from "./schema"
 import { PART_SNAPSHOT_VERSION, decodePartSnapshot, snapshotPart, snapshotSpec } from "./snapshot"
 
 function richBin(): BinParams {
@@ -86,29 +87,29 @@ describe("saved part snapshot", () => {
     expect("internalFloorCap" in back.params).toBe(false)
     const { cellsY: _y, ...noCellsY } = snap.params
     void _y
-    expect(() => decodePartSnapshot({ ...snap, params: noCellsY })).toThrow(/peça\.params\.cellsY: campo ausente/)
+    expect(thrownText(() => decodePartSnapshot({ ...snap, params: noCellsY }))).toMatch(/peça\.params\.cellsY: campo ausente/)
     const cutouts = JSON.parse(JSON.stringify(snap.params.wallCutouts)) as Record<string, Record<string, unknown>>
     delete cutouts.front.width
-    expect(() => decodePartSnapshot({ ...snap, params: { ...snap.params, wallCutouts: cutouts } })).toThrow(/peça\.params\.wallCutouts\.front\.width: campo ausente/)
+    expect(thrownText(() => decodePartSnapshot({ ...snap, params: { ...snap.params, wallCutouts: cutouts } }))).toMatch(/peça\.params\.wallCutouts\.front\.width: campo ausente/)
   })
 
   it("name and date are required", () => {
     const snap = roundTrip(snapshotPart({ kind: "baseplate", params: DEFAULT_BASEPLATE }, { now: NOW })) as Record<string, unknown>
-    expect(() => decodePartSnapshot({ ...snap, name: undefined })).toThrow(/peça\.name: esperava um texto/)
-    expect(() => decodePartSnapshot({ ...snap, createdAt: undefined })).toThrow(/peça\.createdAt: data inválida/)
+    expect(thrownText(() => decodePartSnapshot({ ...snap, name: undefined }))).toMatch(/peça\.name: esperava um texto/)
+    expect(thrownText(() => decodePartSnapshot({ ...snap, createdAt: undefined }))).toMatch(/peça\.createdAt: data inválida/)
     expect(decodePartSnapshot({ ...snap, name: "  " }).name).toBe("Base 3×2")
   })
 
   it("refuses missing, non-numeric, or unsupported snapshot versions with DecodeError, version, and path", () => {
     expect(PART_SNAPSHOT_VERSION).toBe(0)
     const snap = roundTrip(snapshotPart({ kind: "bin", params: DEFAULT_BIN }, { now: NOW })) as Record<string, unknown>
-    const expectVersionError = (raw: unknown, pattern: RegExp, opts?: { path?: string }) => {
+    const expectVersionError = (raw: unknown, pattern: RegExp, opts?: { path?: DecodePath }) => {
       try {
         decodePartSnapshot(raw, opts)
         throw new Error("expected DecodeError")
       } catch (err) {
         expect(err).toBeInstanceOf(DecodeError)
-        expect((err as Error).message).toMatch(pattern)
+        expect(errorText(err)).toMatch(pattern)
       }
     }
     for (const v of [PART_SNAPSHOT_VERSION + 1, -1, 0.5]) {
@@ -117,17 +118,18 @@ describe("saved part snapshot", () => {
     expectVersionError({ ...snap, version: undefined }, /campo "version" ausente/)
     expectVersionError({ ...snap, version: "0" }, /campo "version" inválido: "0"/)
     expectVersionError({ ...snap, version: null }, /campo "version" inválido: null/)
-    expectVersionError({ ...snap, version: 3 }, /^Item 2, peça:.*\(v3\)/, { path: "Item 2, peça" })
+    expectVersionError({ ...snap, version: 3 }, /^Item 2, peça:.*\(v3\)/, { path: { root: "entryPart", item: 2, rest: "" } })
   })
 
   it("a v0 file that doesn't match the current schema says the v0 format is still changing, with the field as detail", () => {
     const snap = roundTrip(snapshotPart({ kind: "bin", params: DEFAULT_BIN }, { now: NOW })) as { params: Record<string, unknown> }
     const { railFilletMode, ...rest } = snap.params
     const old = { ...snap, params: { ...rest, railFillet: railFilletMode } }
-    expect(() => decodePartSnapshot(old)).toThrow(
-      new DecodeError(
-        "Esta peça está no formato v0, que ainda está mudando, e não pôde ser aberta (provavelmente foi salva por uma versão anterior do printbench em desenvolvimento). Detalhe: peça.params.railFilletMode: campo ausente"
-      )
+    expect(thrownText(() => decodePartSnapshot(old))).toBe(
+      "Esta peça está no formato v0, que ainda está mudando, e não pôde ser aberta (provavelmente foi salva por uma versão anterior do printbench em desenvolvimento). Detalhe: peça.params.railFilletMode: campo ausente"
+    )
+    expect(thrownText(() => decodePartSnapshot(old), "en")).toBe(
+      "This part is in format v0, which is still changing, and couldn’t be opened (it was probably saved by an earlier development version of printbench). Detail: part.params.railFilletMode: missing field"
     )
   })
 
@@ -172,20 +174,20 @@ describe("saved part snapshot", () => {
         err = e
       }
       expect(err, JSON.stringify(raw)).toBeInstanceOf(DecodeError)
-      expect((err as Error).message, JSON.stringify(raw)).toMatch(msg)
+      expect(errorText(err), JSON.stringify(raw)).toMatch(msg)
     }
   })
 
   it("non-finite numbers are refused (NaN from a hand-edited file)", () => {
     const snap = snapshotPart({ kind: "bin", params: DEFAULT_BIN }, { now: NOW })
-    expect(() => decodePartSnapshot({ ...snap, params: { ...snap.params, cellsX: Number.NaN } })).toThrow(/não finito/)
+    expect(thrownText(() => decodePartSnapshot({ ...snap, params: { ...snap.params, cellsX: Number.NaN } }))).toMatch(/não finito/)
   })
 
   it("a layout nested deeper than 16 levels is refused", () => {
     let layout: unknown = { kind: "leaf" }
     for (let i = 0; i < 18; i++) layout = { kind: "split", axis: "x", weights: [1, 1], children: [layout, { kind: "leaf" }] }
     const snap = snapshotPart({ kind: "bin", params: DEFAULT_BIN }, { now: NOW })
-    expect(() => decodePartSnapshot({ ...snap, params: { ...snap.params, layout } })).toThrow(/aninhadas demais/)
+    expect(thrownText(() => decodePartSnapshot({ ...snap, params: { ...snap.params, layout } }))).toMatch(/aninhadas demais/)
   })
 })
 
@@ -255,18 +257,18 @@ describe("current features go round the file unchanged", () => {
     const saved = roundTrip(snapshotPart(part, { now: NOW })) as { params: Record<string, unknown> }
     expect(saved).toMatchObject({ version: 0, kind: "lid", name: "Tampa 3×1" })
     expect(decodePartSnapshot({ ...saved, params: { ...saved.params, extra: 1 } }).params).toEqual(part.params)
-    expect(() => decodePartSnapshot({ ...saved, params: { ...saved.params, top: "dome" } })).toThrow(/peça\.params\.top/)
+    expect(thrownText(() => decodePartSnapshot({ ...saved, params: { ...saved.params, top: "dome" } }))).toMatch(/peça\.params\.top/)
     const { magnets: _m, ...partial } = saved.params
     void _m
-    expect(() => decodePartSnapshot({ ...saved, params: partial })).toThrow(/peça\.params\.magnets: campo ausente/)
+    expect(thrownText(() => decodePartSnapshot({ ...saved, params: partial }))).toMatch(/peça\.params\.magnets: campo ausente/)
   })
 
   it("a malformed or missing pocket field names it", () => {
     const params = { ...DEFAULT_BIN, pocketItems: [{ ...DEFAULT_POCKET_ITEM, id: "p1", finger: "scoop" as const }] }
     const bad = roundTrip(snapshotPart({ kind: "bin", params }, { now: NOW })) as { params: { pocketItems: Record<string, unknown>[] } }
     bad.params.pocketItems[0].finger = "hook"
-    expect(() => decodePartSnapshot(bad)).toThrow(/pocketItems\[0\]\.finger/)
+    expect(thrownText(() => decodePartSnapshot(bad))).toMatch(/pocketItems\[0\]\.finger/)
     delete bad.params.pocketItems[0].finger
-    expect(() => decodePartSnapshot(bad)).toThrow(/pocketItems\[0\]\.finger: campo ausente/)
+    expect(thrownText(() => decodePartSnapshot(bad))).toMatch(/pocketItems\[0\]\.finger: campo ausente/)
   })
 })

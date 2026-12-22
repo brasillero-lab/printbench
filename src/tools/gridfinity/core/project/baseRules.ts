@@ -1,9 +1,10 @@
 import { DEFAULT_BASEPLATE, joinMethodOf, type BaseplateParams, type JoinMethod } from "@/tools/gridfinity/core/baseplate"
-import { JOIN_LABELS, jointFailureText, joinParamChecks, planJoints, screwLayout } from "@/tools/gridfinity/core/joints"
+import { jointFailureText, joinParamChecks, planJoints, screwLayout } from "@/tools/gridfinity/core/joints"
 import { formatMm } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { chamferIssue, chamferText, pocketCells, seatIssue, seatText } from "@/tools/gridfinity/core/weightedChecks"
 import type { Diagnostic, EntityRef, FieldRef, RepairCandidate, Rule, RuleInput } from "./diagnostics"
-import { ALL, cellEntities, isPlate, moves, plateFields, plateOf, plateOff, platePatch, plateValue, text, type Move, type PlateField } from "./baseKit"
+import { ALL, cellEntities, isPlate, moves, offLabel, plateFields, plateOf, plateOff, platePatch, plateValue, type Move, type PlateField } from "./baseKit"
 import { misfitMessage, misfits, partFootprints } from "./bedFit"
 import { LID_RULES } from "./lidRules"
 import { PLATE_RULES, PLATE_VALID } from "./plateRules"
@@ -35,7 +36,7 @@ const seatRule: Rule = {
       fields,
       entities: cellEntities(p, cells),
       measured: [{ key: issue.where === "under" ? "skin" : "wall", value: issue.thickness, unit: "mm" }],
-      message: text(seatText(issue, n)),
+      message: seatText(issue, n),
     }
     const clean = (q: BaseplateParams) => !seatIssue(q)
     const fixes = (q: BaseplateParams) => !seatIssue(q)?.opens
@@ -55,7 +56,7 @@ const seatRule: Rule = {
 }
 
 function chamferOff(d: Diagnostic): RepairCandidate {
-  return { id: "baseplate.magnetChamfer=0", resolves: [{ rule: d.rule, instance: d.instance }], label: { key: "base.repair.off", values: { label: "o chanfro do ímã" } }, patch: platePatch({ magnetChamfer: 0 }), option: true }
+  return { id: "baseplate.magnetChamfer=0", resolves: [{ rule: d.rule, instance: d.instance }], label: offLabel("magnetChamfer"), patch: platePatch({ magnetChamfer: 0 }), option: true }
 }
 
 const chamferRule: Rule = {
@@ -68,7 +69,7 @@ const chamferRule: Rule = {
     const p = plateOf(i)
     const issue = chamferIssue(p)
     if (!issue) return {}
-    const message = text(chamferText(issue, p))
+    const message = chamferText(issue, p)
     const error = issue.kind !== "thin"
     const d: Diagnostic = {
       rule: "baseplate.weighted.chamfer",
@@ -134,7 +135,7 @@ const bedRule: Rule = {
     }
     const candidates: RepairCandidate[] =
       kind === "baseplate" && plateOf(i).splitMode !== "auto"
-        ? [{ id: "baseplate.splitMode=auto", resolves: [{ rule: d.rule, instance: d.instance }], label: { key: "base.repair.autoSplit" }, patch: platePatch({ splitMode: "auto" }) }]
+        ? [{ id: "baseplate.splitMode=auto", resolves: [{ rule: d.rule, instance: d.instance }], label: message("gridfinity.repairs.baseplate.autoSplit"), patch: platePatch({ splitMode: "auto" }) }]
         : []
     return { diagnostics: [d], candidates }
   },
@@ -148,11 +149,11 @@ function methodCandidates(d: Diagnostic, p: BaseplateParams): RepairCandidate[] 
   const out: RepairCandidate[] = METHODS.filter((m) => m !== now).map((m) => ({
     id: `baseplate.joinMethod=${m}`,
     resolves: [{ rule: d.rule, instance: d.instance }],
-    label: { key: "base.repair.method", values: { label: JOIN_LABELS[m] } },
+    label: message(`gridfinity.repairs.baseplate.method.${m}`),
     patch: platePatch({ joinMethod: m }),
     option: true,
   }))
-  out.push({ id: "baseplate.joinMethod=none", resolves: [{ rule: d.rule, instance: d.instance }], label: { key: "base.repair.noJoin" }, patch: platePatch({ joinMethod: "none" }), fallback: true })
+  out.push({ id: "baseplate.joinMethod=none", resolves: [{ rule: d.rule, instance: d.instance }], label: message("gridfinity.repairs.baseplate.noJoin"), patch: platePatch({ joinMethod: "none" }), fallback: true })
   return out
 }
 
@@ -171,13 +172,13 @@ const joinRule: Rule = {
     for (const c of joinParamChecks(p)) {
       // Fields and id from the validation, never matched from the text.
       const fields = c.fields as PlateField[]
-      const d: Diagnostic = { rule: "baseplate.join", instance: c.id, severity: "error", blocks: ALL, fields: plateFields(...fields), entities: [], message: text(c.text) }
+      const d: Diagnostic = { rule: "baseplate.join", instance: c.id, severity: "error", blocks: ALL, fields: plateFields(...fields), entities: [], message: c.message }
       diagnostics.push(d)
       const fix = c.id === "screwLayout" ? screwLayout(p).fix : null
       if (fix) {
-        candidates.push({ id: "baseplate.screws.compatible", resolves: [{ rule: d.rule, instance: d.instance }], label: { key: "base.repair.screws", values: { detail: screwFixDetail(fix) } }, patch: platePatch(fix) })
+        candidates.push({ id: "baseplate.screws.compatible", resolves: [{ rule: d.rule, instance: d.instance }], label: screwFixLabel(fix), patch: platePatch(fix) })
       }
-      if (c.id === "screwsThumbscrew") candidates.push(plateOff(d, "thumbscrewHoles", "o thumbscrew", { thumbscrewHoles: false }))
+      if (c.id === "screwsThumbscrew") candidates.push(plateOff(d, "thumbscrewHoles", "thumbscrew", { thumbscrewHoles: false }))
       for (const f of fields) {
         const v = DEFAULT_BASEPLATE[f]
         if (typeof v === "number" && v !== p[f] && f !== "joinMethod") candidates.push(plateValue(d, f, v, f === "joinMax" || f === "screwsPerCell" ? "" : "mm"))
@@ -188,12 +189,18 @@ const joinRule: Rule = {
   },
 }
 
-function screwFixDetail(fix: Partial<BaseplateParams>): string {
-  if (fix.profileStart !== undefined) return `Frame alta, perfil a ${formatMm(fix.profileStart)}`
-  if (fix.weightPocketDepth !== undefined) return `bolso do peso de ${formatMm(fix.weightPocketDepth)}`
-  if (fix.weightedFloor !== undefined) return `piso de ${formatMm(fix.weightedFloor)}`
-  if (fix.screwsPerCell !== undefined) return `${fix.screwsPerCell} por lado de célula`
-  return ""
+function screwFixLabel(fix: Partial<BaseplateParams>): Message {
+  const S = "gridfinity.repairs.baseplate.screws"
+  if (fix.profileStart !== undefined) return message(`${S}.profileStart`, { value: formatMm(fix.profileStart) })
+  if (fix.weightPocketDepth !== undefined) return message(`${S}.weightPocketDepth`, { value: formatMm(fix.weightPocketDepth) })
+  if (fix.weightedFloor !== undefined) return message(`${S}.weightedFloor`, { value: formatMm(fix.weightedFloor) })
+  if (fix.screwsPerCell !== undefined) return message(`${S}.screwsPerCell`, { value: String(fix.screwsPerCell) })
+  return message(`${S}.plain`)
+}
+
+/** The head sentence, then the reasons as details. */
+function jointMessage([head, ...rest]: readonly Message[]): Pick<Diagnostic, "message" | "details"> {
+  return { message: head, details: rest }
 }
 
 const jointsRule: Rule = {
@@ -219,11 +226,11 @@ const jointsRule: Rule = {
           { kind: "piece", id: String(f.a) },
           { kind: "piece", id: String(f.b) },
         ],
-        message: text(jointFailureText(f)),
+        ...jointMessage(jointFailureText(f)),
       }
       diagnostics.push(d)
       candidates.push(...methodCandidates(d, p))
-      if (p.splitMode === "manual") candidates.push({ id: "baseplate.splitMode=auto", resolves: [{ rule: d.rule, instance: d.instance }], label: { key: "base.repair.autoSplit" }, patch: platePatch({ splitMode: "auto" }) })
+      if (p.splitMode === "manual") candidates.push({ id: "baseplate.splitMode=auto", resolves: [{ rule: d.rule, instance: d.instance }], label: message("gridfinity.repairs.baseplate.autoSplit"), patch: platePatch({ splitMode: "auto" }) })
     }
     return { diagnostics, candidates }
   },

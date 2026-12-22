@@ -9,7 +9,10 @@ import type { PocketFill, PocketItem } from "@/tools/gridfinity/core/pockets"
 import type { ScoopStyle } from "@/tools/gridfinity/core/scoops"
 import type { TabStyle } from "@/tools/gridfinity/core/tabs"
 import type { BedArea } from "@/shared/bed/bedArea"
+import { message, type Message } from "@/shared/message"
 import { buildSpec, type PartKind, type PartSpec, type StoredPart } from "./part"
+
+export type { Message }
 
 export type Revision = number
 export type Scope = "preview" | "export" | "beds" | "set" | "coupon"
@@ -27,10 +30,6 @@ export type FieldRef =
     }[PartKind]
   | { part: "project"; field: "bedWidth" | "bedDepth" | "exportFormat" | "set"; entity?: EntityRef }
 
-export type Message = {
-  key: string
-  values?: Readonly<Record<string, string | number | boolean>>
-}
 export type Measurement = { key: string; value: number; unit: "mm" | "mm²" | "mm³" | "graus" | "unidade" }
 export type DiagnosticRef = { rule: RuleId; instance: string }
 export type Diagnostic = DiagnosticRef & {
@@ -40,6 +39,8 @@ export type Diagnostic = DiagnosticRef & {
   entities: readonly EntityRef[]
   measured?: readonly Measurement[]
   message: Message
+  /** Fragments shown after `message`, joined by a space: a seam failure lists its reasons. */
+  details?: readonly Message[]
   repairs?: readonly string[]
 }
 
@@ -137,7 +138,7 @@ function internal(rule: Rule, error: unknown): Diagnostic {
     blocks: rule.scopes,
     fields: [],
     entities: [],
-    message: { key: "project.internal", values: { rule: rule.id, cause: error instanceof Error ? error.message : String(error) } },
+    message: message("gridfinity.project.internal", { rule: rule.id, cause: error instanceof Error ? error.message : String(error) }),
   }
 }
 
@@ -227,7 +228,7 @@ export function patchFields(patch: ParamPatch): FieldRef[] {
 
 /** Heights in units go through withHeightUnits, so the mm a mm mode remembers becomes 7·N too. */
 export function applyPatch(part: StoredPart, patch: ParamPatch): StoredPart {
-  if (part.kind !== patch.part) throw new Error(`Correção para ${patch.part} aplicada a ${part.kind}.`)
+  if (part.kind !== patch.part) throw new Error(`A ${patch.part} repair cannot apply to a ${part.kind}.`)
   if (part.kind === "bin" && patch.part === "bin") {
     let p: BinParams = { ...part.params, ...patch.set }
     if (patch.set.heightUnits !== undefined && patch.set.heightMm === undefined) p = withHeightUnits(p, patch.set.heightUnits)
@@ -252,7 +253,7 @@ export function applyPatch(part: StoredPart, patch: ParamPatch): StoredPart {
   }
   if (part.kind === "lid" && patch.part === "lid") return { kind: "lid", params: { ...part.params, ...patch.set } }
   if (part.kind === "drawers" && patch.part === "drawers") return { kind: "drawers", params: { ...part.params, ...patch.set } }
-  throw new Error("Correção incompatível com a peça.")
+  throw new Error("The repair does not match the part.")
 }
 
 function magnitude(part: StoredPart, patch: ParamPatch): number {

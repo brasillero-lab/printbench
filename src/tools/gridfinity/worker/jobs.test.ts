@@ -1,5 +1,6 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { listText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { rawManifold } from "@/shared/geometry/raw"
@@ -236,7 +237,7 @@ describe("output manifest (P1a): planned before meshing, proved per share and on
     const swapped = results[1].map((o) => ({ ...o, role: "piece" as const }))
     manifestFailure(() => gatherParts(split, "export", slots, [results[0], swapped], jobs))
     const twice = [slots[0], slots[1].map((k, i) => (i === 0 ? slots[0][0] : k))]
-    expect(manifestFailure(() => gatherParts(split, "export", twice, results, jobs)).message).toMatch(/^Dois trabalhos devolveram o objeto 1\./)
+    expect(listText(manifestFailure(() => gatherParts(split, "export", twice, results, jobs)).messages)).toMatch(/^Dois trabalhos devolveram o objeto 1\./)
   })
 
   it("a single job proves its own manifest in the worker: a vase whose body is missing from the output is refused before meshing", () => {
@@ -257,7 +258,8 @@ describe("output manifest (P1a): planned before meshing, proved per share and on
     expect(results[0].map((o) => o.role)).toEqual(results[1].map((o) => o.role))
     expect(gatherParts(four, "export", slots, results, jobs)).toHaveLength(results[0].length * 2)
     const replay = manifestFailure(() => gatherParts(four, "export", slots, [results[0], results[0]], jobs))
-    expect(replay.message).toMatch(/^A parte 2 de 2 do trabalho: /)
+    expect(listText(replay.messages)).toMatch(/^A parte 2 de 2 do trabalho: /)
+    expect(listText(replay.messages, "en")).toMatch(/^Share 2 of 2 of the job: /)
     const vase: PartSpec = { kind: "bin", params: { ...DEFAULT_BIN, vaseMode: true } }
     const v = planJobs(vase, "preview", 1)
     const [b, f1, f2] = buildPart(wasm, v.jobs[0]).parts

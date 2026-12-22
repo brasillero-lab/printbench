@@ -1,4 +1,5 @@
 import type { PatternStyle } from "@/shared/geometry/pattern"
+import { useMessageText } from "./messageText"
 import { withFonts, type LoadedFonts } from "@/shared/text/fonts"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { DEFAULT_BIN, binChecks, binPatternCounts, type BinParams } from "@/tools/gridfinity/core/bin"
@@ -38,6 +39,7 @@ export function PatternFields({
   fonts: LoadedFonts
   onChange: (update: (p: BinParams) => BinParams, mergeKey?: string) => void
 }) {
+  const tm = useMessageText()
   const w = params.wallPattern ?? DEFAULT_WALL_PATTERN
   const f = params.floorPattern ?? DEFAULT_FLOOR_PATTERN
   const bin = DEFAULT_BIN
@@ -58,7 +60,7 @@ export function PatternFields({
             label="Estilo dos furos nas paredes"
             value={w.style}
             defaultValue={dw.style}
-            options={STYLES.map((s) => ({ value: s, label: WALL_PATTERN_STYLE_LABELS[s] }))}
+            options={STYLES.map((s) => ({ value: s, label: tm({ key: WALL_PATTERN_STYLE_LABELS[s] }) }))}
             onChange={(v) => setWall({ style: v })}
           />
           <ToggleGroup
@@ -104,7 +106,7 @@ export function PatternFields({
             label="Estilo dos furos no fundo"
             value={f.style}
             defaultValue={df.style}
-            options={STYLES.map((s) => ({ value: s, label: FLOOR_PATTERN_STYLE_LABELS[s] }))}
+            options={STYLES.map((s) => ({ value: s, label: tm({ key: FLOOR_PATTERN_STYLE_LABELS[s] }) }))}
             onChange={(v) => setFloor({ style: v })}
           />
           <NumberField label="Tamanho do furo" unit="mm" hint={f.style === "slot" ? "largura" : "entre faces"} value={f.size} defaultValue={df.size} min={MIN_PATTERN_HOLE} max={30} step={0.1} onChange={(v) => setFloor({ size: v })} />

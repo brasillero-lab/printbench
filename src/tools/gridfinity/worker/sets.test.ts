@@ -1,6 +1,7 @@
 import { unzipSync } from "fflate"
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { listText, thrownText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold } from "@/shared/geometry/mesh"
@@ -211,22 +212,21 @@ describe("set export (real geometry)", () => {
     // Bins 83.5 × 41.5 (spec: 42 n − 0.5), plate pieces 84 × 84; a narrower bed than the plate was split for.
     const bed = { bedWidth: 83.8, bedDepth: 200 }
     const { warning } = encodeSetExport(setEncodeInput(plan, bed, built, "3mf"))
-    expect(warning).toBe("A peça “Base 4×2 — Base 1/2 (col 1, lin 1)” mede 84 × 84 mm e não cabe na mesa de 83,8 × 200 mm. Outra peça também não cabe. No 3MF único ela fica numa mesa só dela.")
+    expect(listText(warning!)).toBe("A peça “Base 4×2 — Base 1/2 (col 1, lin 1)” mede 84 × 84 mm e não cabe na mesa de 83,8 × 200 mm. Outra peça também não cabe. No 3MF único ela fica numa mesa só dela.")
+    expect(listText(warning!, "en")).toBe(
+      "The part “Base 4×2 — Base 1/2 (col 1, lin 1)” measures 84 × 84 mm and doesn’t fit the 83,8 × 200 mm bed. Another part doesn’t fit either. In the single 3MF it gets a bed of its own."
+    )
     expect(() => encodeSetExport(setEncodeInput(plan, bed, built, "beds"))).toThrow(
-      expect.objectContaining({
-        failure: expect.objectContaining({
-          stage: "encode",
-          rule: "project.bed",
-          retryable: false,
-          message: "A peça “Base 4×2 — Base 1/2 (col 1, lin 1)” mede 84 × 84 mm e não cabe na mesa de 83,8 × 200 mm. Outra peça também não cabe. Exporte sem separar por mesa (3MF único).",
-        }),
-      })
+      expect.objectContaining({ failure: expect.objectContaining({ stage: "encode", rule: "project.bed", retryable: false }) })
+    )
+    expect(thrownText(() => encodeSetExport(setEncodeInput(plan, bed, built, "beds")))).toBe(
+      "A peça “Base 4×2 — Base 1/2 (col 1, lin 1)” mede 84 × 84 mm e não cabe na mesa de 83,8 × 200 mm. Outra peça também não cabe. Exporte sem separar por mesa (3MF único)."
     )
   })
 
   it("an entry with invalid parameters stops the plan with its name", () => {
     const s = addEntry(drawerSet(), snapshotPart({ kind: "bin", params: { ...DEFAULT_BIN, cellsX: 0 } }, { name: "Quebrada" }))
-    expect(planSetExport(s, BED_100, 4).errors).toEqual([expect.stringMatching(/^“Quebrada”: /)])
+    expect(listText(planSetExport(s, BED_100, 4).errors)).toMatch(/^“Quebrada”: /)
   })
 })
 
@@ -236,7 +236,7 @@ describe("set export: objects larger than the bed", () => {
     s = addEntry(s, snapshotPart({ kind: "bin", params: { ...DEFAULT_BIN, cellsX: 1 } }, { now: NOW }), 3)
     const { plan, built } = buildSet(s)
     const { file, warning } = encodeSetExport(setEncodeInput(plan, BED_100, built, "3mf"))
-    expect(warning).toMatch(/^A peça “Caixa 6×1×3.*” mede 251,5 × 41,5 mm e não cabe na mesa de 100 × 100 mm\. Outra peça também não cabe\./)
+    expect(listText(warning!)).toMatch(/^A peça “Caixa 6×1×3.*” mede 251,5 × 41,5 mm e não cabe na mesa de 100 × 100 mm\. Outra peça também não cabe\./)
     const items = read3mf(file.data)
     expect(items).toHaveLength(5)
     // 6 × 42 − 0.5 = 251.5 mm (spec).
@@ -414,7 +414,7 @@ describe("multi-object bin export: 3MF único or one 3MF per bed, like a set", (
 
   it("an object larger than the bed: a warning in the single 3MF, one 3MF per bed refused", () => {
     const { warning } = encodePartExport(half, halfParts, "3mf", [60, 60])
-    expect(warning).toMatch(/^A peça “.*corpo \(modo vaso\)” mede 83,5 × 41,5 mm e não cabe na mesa de 60 × 60 mm\. No 3MF único/)
+    expect(listText(warning!)).toMatch(/^A peça “.*corpo \(modo vaso\)” mede 83,5 × 41,5 mm e não cabe na mesa de 60 × 60 mm\. No 3MF único/)
     expect(() => encodePartExport(half, halfParts, "beds", [60, 60])).toThrow(expect.objectContaining({ failure: expect.objectContaining({ rule: "project.bed", stage: "encode" }) }))
     const { file } = encodePartExport(half, halfParts, "beds", [90, 90])
     expect(checkBeds(file.data, Infinity, Infinity, fileBase(half)).sort()).toEqual(halfParts.map((p) => p.name).sort())

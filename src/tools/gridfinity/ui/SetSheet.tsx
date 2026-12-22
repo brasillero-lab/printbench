@@ -26,8 +26,9 @@ import { withFonts, type LoadedFonts } from "@/shared/text/fonts"
 import { useTextFont } from "./useTextFont"
 import { compartments } from "@/tools/gridfinity/core/layout"
 import { misfitMessage, setMisfits } from "@/tools/gridfinity/core/project/bedFit"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { shortPartName } from "@/tools/gridfinity/core/project/naming"
+import type { Message } from "@/shared/message"
+import { diagnosticText, useMessageText } from "./messageText"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import {
   MAX_QUANTITY,
@@ -69,9 +70,10 @@ function binFeatures(p: BinParams): string[] {
   ].filter((x): x is string => !!x)
 }
 
-export function entryErrorCause(e: SetEntry, bedArea: BedArea): string {
+/** null: no error found, the row says the parameters are invalid. */
+export function entryErrorCause(e: SetEntry, bedArea: BedArea): readonly Message[] | null {
   const first = analyze(snapshotSpec(e.part), bedArea, { repairs: false }).diagnostics.find((d) => d.severity === "error")
-  return first ? formatMessage(first.message) : "Parâmetros inválidos."
+  return first ? diagnosticText(first) : null
 }
 
 export function suggestedQuantity(draft: string, fallback: number): number {
@@ -197,6 +199,7 @@ export interface EntryRowViewProps {
 
 export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, nameDraft, setNameDraft, qtyDraft, setQtyDraft, qtyId }: EntryRowViewProps) {
   const qtyErrorId = `${qtyId}-erro`
+  const text = useMessageText()
   const name = activeNameDraft(nameDraft, entry)
   const qty = activeQtyDraft(qtyDraft, entry)
   const commitName = () => {
@@ -230,7 +233,10 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
       ) : (
         <div className="flex flex-col items-start gap-1">
           <p className="text-xs text-destructive" role="alert">
-            {withFonts(fonts, () => entryErrorCause(entry, bedArea))}
+            {(() => {
+              const cause = withFonts(fonts, () => entryErrorCause(entry, bedArea))
+              return cause ? text(cause) : "Parâmetros inválidos."
+            })()}
           </p>
           <Button
             size="xs"
@@ -395,6 +401,7 @@ export interface SetSheetViewProps extends SetSheetProps {
 export function SetSheetView(props: SetSheetViewProps) {
   const { set, onChange, bedArea, fonts, drafts: rawDrafts, setDrafts, pending, setPending, fileError, setFileError, fileRef, idPrefix } = props
   const drafts = reconcileSetDrafts(rawDrafts, set.entries, props.open)
+  const text = useMessageText()
   // The decoder would refuse a set past the entry limit.
   const full = set.entries.length >= MAX_SET_ENTRIES
   const totals = withFonts(fonts, () => setTotals(set, bedArea))
@@ -523,7 +530,7 @@ export function SetSheetView(props: SetSheetViewProps) {
           <p className="text-xs text-muted-foreground tabular-nums">Mesa: {bedLabel(bedArea)}</p>
           {misfit.length > 0 && (
             <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning" role="note">
-              {formatMessage(misfitMessage(misfit[0], bedArea, misfit.length - 1))} “Um 3MF por mesa” fica indisponível; o 3MF único leva a peça numa mesa só dela.
+              {text(misfitMessage(misfit[0], bedArea, misfit.length - 1))} “Um 3MF por mesa” fica indisponível; o 3MF único leva a peça numa mesa só dela.
             </p>
           )}
           <ButtonGroup className="w-full">

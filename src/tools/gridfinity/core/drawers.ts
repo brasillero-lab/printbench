@@ -5,7 +5,7 @@ import type {
   Vec2,
 } from "manifold-3d"
 
-import { ValidationError } from "@/shared/errors"
+import { message, type Message } from "@/shared/message"
 import { formatMm, formatNumber } from "@/shared/format"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import {
@@ -21,7 +21,8 @@ import {
   receiverSections,
   seatedFootZOnBaseplate,
 } from "./baseplate"
-import { check, texts, type Check } from "./checks"
+import { check, messagesOf, type Check } from "./checks"
+import { PartValidationError } from "./errors"
 import {
   DEFAULT_BASEPLATE_PROFILE_START,
   DEFAULT_CHEST_CLEARANCE,
@@ -246,7 +247,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "cells",
         ["cellsX", "cellsY"],
-        "As gavetas usam células inteiras (mínimo 1 × 1)."
+        message("gridfinity.rules.drawers.cells")
       )
     )
   if (!(
@@ -258,7 +259,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "columns",
         ["columns"],
-        `O gaveteiro tem de 1 a ${MAX_COLUMNS} colunas.`
+        message("gridfinity.rules.drawers.columns", { max: String(MAX_COLUMNS) })
       )
     )
   if (!(
@@ -271,12 +272,12 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "rows",
         ["rows"],
-        `O gaveteiro tem de 1 a ${MAX_ROWS} gavetas por coluna, cada uma com pelo menos 1 unidade (7 mm) de altura.`
+        message("gridfinity.rules.drawers.rows", { max: String(MAX_ROWS) })
       )
     )
   }
   if (!DRAWER_FLOORS.includes(p.floor))
-    out.push(check("floor", ["floor"], "Piso da gaveta inválido."))
+    out.push(check("floor", ["floor"], message("gridfinity.rules.drawers.floor")))
   const numbers = [
     p.drawerWall,
     p.chestWall,
@@ -303,7 +304,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
           "stopHeight",
           "maxOpen",
         ],
-        "Valor inválido no gaveteiro."
+        message("gridfinity.rules.drawers.value")
       )
     )
   if (out.length) return out
@@ -316,7 +317,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "walls",
         ["drawerWall", "chestWall"],
-        `Paredes do gaveteiro e das gavetas precisam de pelo menos ${fmt(DEFAULT_MIN_WALL)}.`
+        message("gridfinity.rules.drawers.walls", { min: fmt(DEFAULT_MIN_WALL) })
       )
     )
   }
@@ -330,7 +331,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "clearance",
         ["binClearance", "chestClearance"],
-        `As folgas do gaveteiro ficam entre 0 e ${fmt(MAX_CLEARANCE)}.`
+        message("gridfinity.rules.drawers.clearance", { max: fmt(MAX_CLEARANCE) })
       )
     )
   }
@@ -343,7 +344,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "stopRange",
         ["stopHeight", "maxOpen"],
-        `A trava fica entre ${formatNumber(STOP_RANGE[0])} e ${fmt(STOP_RANGE[1])}, e a abertura entre ${formatNumber(OPEN_RANGE[0] * 100)} % e ${formatNumber(OPEN_RANGE[1] * 100)} % da gaveta.`
+        message("gridfinity.rules.drawers.stopRange", { stopMin: formatNumber(STOP_RANGE[0]), stopMax: fmt(STOP_RANGE[1]), openMin: formatNumber(OPEN_RANGE[0] * 100), openMax: formatNumber(OPEN_RANGE[1] * 100) })
       )
     )
   }
@@ -352,7 +353,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "handleDepth",
         ["handleDepth"],
-        `A saliência do puxador fica entre ${formatNumber(HANDLE_DEPTH_RANGE[0])} e ${fmt(HANDLE_DEPTH_RANGE[1])}.`
+        message("gridfinity.rules.drawers.handleDepth", { min: formatNumber(HANDLE_DEPTH_RANGE[0]), max: fmt(HANDLE_DEPTH_RANGE[1]) })
       )
     )
   if (p.handleWidth < 0)
@@ -360,7 +361,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "handleWidth",
         ["handleWidth"],
-        "A largura do puxador não pode ser negativa (0 = automática)."
+        message("gridfinity.rules.drawers.handleWidthNegative")
       )
     )
   if (p.railWidth < 0)
@@ -368,7 +369,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "rail",
         ["railWidth"],
-        "O trilho não pode ser negativo (0 = prateleira cheia)."
+        message("gridfinity.rules.drawers.railNegative")
       )
     )
   if (out.length) return out
@@ -384,7 +385,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
         check(
           "rail",
           ["railWidth"],
-          `Trilho de ${fmt(p.railWidth)}: use 0 (prateleira cheia) ou de ${formatNumber(Math.ceil(min * 10) / 10)} a ${fmt(Math.floor(max * 10) / 10)}.`
+          message("gridfinity.rules.drawers.railRange", { rail: fmt(p.railWidth), min: formatNumber(Math.ceil(min * 10) / 10), max: fmt(Math.floor(max * 10) / 10) })
         )
       )
     }
@@ -399,7 +400,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
         check(
           "stopCorner",
           ["stopHeight", "drawerWall"],
-          `A trava de ${fmt(p.stopHeight)} corta demais a quina da gaveta: aumente a parede ou reduza a trava (máx. ${fmt(Math.max(0, Math.floor(max * 100) / 100))}).`
+          message("gridfinity.rules.drawers.stopCorner", { stop: fmt(p.stopHeight), max: fmt(Math.max(0, Math.floor(max * 100) / 100)) })
         )
       )
     }
@@ -411,7 +412,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
         check(
           "stopShoulder",
           ["maxOpen", "cellsY"],
-          `Numa gaveta de ${fmt(plan.outerD)} de fundo a abertura de ${formatNumber(p.maxOpen * 100)} % não deixa ombro para a trava: no máximo ${formatNumber(Math.floor(max * 100))} %.`
+          message("gridfinity.rules.drawers.stopShoulder", { depth: fmt(plan.outerD), open: formatNumber(p.maxOpen * 100), max: formatNumber(Math.floor(max * 100)) })
         )
       )
     }
@@ -422,7 +423,7 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "handleWidth",
         ["handleWidth"],
-        `O puxador (${fmt(plan.handleW)}) não cabe na frente da gaveta (máx. ${fmt(straight)}).`
+        message("gridfinity.rules.drawers.handleWidth", { width: fmt(plan.handleW), max: fmt(straight) })
       )
     )
   }
@@ -433,15 +434,15 @@ export function drawersChecks(p: DrawersBuild): DrawersCheck[] {
       check(
         "handleHeight",
         ["handleDepth", "rows"],
-        `A aba do puxador (${fmt(plan.handleH)} de altura) é mais alta que a gaveta de ${formatNumber(u)} u (${fmt(low)}): reduza a saliência.`
+        message("gridfinity.rules.drawers.handleHeight", { height: fmt(plan.handleH), units: formatNumber(u), drawer: fmt(low) })
       )
     )
   }
   return out
 }
 
-export const drawersErrors = (p: DrawersBuild): string[] =>
-  texts(drawersChecks(p))
+export const drawersErrors = (p: DrawersBuild): Message[] =>
+  messagesOf(drawersChecks(p))
 
 /** Geometric checks pass: the plan, summaries and footprints can be computed. */
 export const drawersPlannable = (p: DrawersParams): boolean =>
@@ -510,7 +511,7 @@ export function buildDrawersParts(
   cache?: DrawersRefCache
 ): DrawersPiece[] {
   const errors = drawersErrors(p)
-  if (errors.length) throw new ValidationError(errors)
+  if (errors.length) throw new PartValidationError(errors)
   const plan = drawersPlan(p)
   return scoped((s) => {
     const distinct = [...new Set(p.rows)]

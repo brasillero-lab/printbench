@@ -1,6 +1,8 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { partObjects } from "./objects"
-import { BudgetError, DecodeError } from "./schema"
+import { message, type Message } from "@/shared/message"
+import { errorMessages, type MessageList } from "@/tools/gridfinity/core/errors"
+import { BudgetError, DecodeError, pathMessage } from "./schema"
 import { decodePartSnapshot, otherVersionMessage, snapshotSpec, type PartSnapshot } from "./snapshot"
 
 export interface SetEntry {
@@ -56,13 +58,13 @@ export function renameEntry(set: PartSet, id: string, name: string): PartSet {
 }
 
 /** Every import budget is an edit-time limit too, so the editor never saves what it refuses to reopen. */
-export function reopenRefusal(set: PartSet): string | null {
-  if (set.entries.length > MAX_SET_ENTRIES) return `O conjunto já tem ${MAX_SET_ENTRIES} peças, o máximo que o printbench abre de volta. Remova uma antes de acrescentar outra.`
+export function reopenRefusal(set: PartSet): MessageList | null {
+  if (set.entries.length > MAX_SET_ENTRIES) return [message("gridfinity.project.set.full", { max: String(MAX_SET_ENTRIES) })]
   try {
     decodeSet(encodeSet(set))
     return null
   } catch (e) {
-    return `Essa mudança deixaria o conjunto impossível de abrir de novo, e não foi feita. Detalhe: ${(e as Error).message}`
+    return [message("gridfinity.project.set.unreopenable"), ...(errorMessages(e) ?? [message("gridfinity.project.raw", { text: (e as Error).message })])]
   }
 }
 
@@ -94,23 +96,22 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v ===
 export const MAX_SET_ENTRIES = 512
 
 export function decodeSet(raw: unknown): PartSet {
-  if (!isPlainObject(raw) || raw.format !== SET_FORMAT) throw new DecodeError("Não é um arquivo de conjunto do printbench.")
-  if (raw.version !== SET_VERSION) throw new DecodeError(otherVersionMessage(raw.version, SET_VERSION, "Este conjunto", "salvo"))
-  const unstable = (detail: string) =>
-    new DecodeError(`Este conjunto está no formato v${SET_VERSION}, que ainda está mudando, e não pôde ser aberto (provavelmente foi salvo por uma versão anterior do printbench em desenvolvimento). Detalhe: ${detail}`)
+  if (!isPlainObject(raw) || raw.format !== SET_FORMAT) throw new DecodeError([message("gridfinity.project.set.notSet")])
+  if (raw.version !== SET_VERSION) throw new DecodeError([otherVersionMessage(raw.version, SET_VERSION, "set")])
+  const unstable = (...detail: Message[]) => new DecodeError([message("gridfinity.project.set.unstable", { version: String(SET_VERSION) }), ...detail])
   const set = emptySet()
-  if (!Array.isArray(raw.entries)) throw unstable("conjunto sem a lista de peças.")
-  if (raw.entries.length > MAX_SET_ENTRIES) throw new BudgetError(`Este conjunto passa da capacidade de cálculo do printbench (${raw.entries.length} peças; máximo ${MAX_SET_ENTRIES}) e não foi aberto.`)
+  if (!Array.isArray(raw.entries)) throw unstable(message("gridfinity.project.set.noEntries"))
+  if (raw.entries.length > MAX_SET_ENTRIES) throw new BudgetError([message("gridfinity.project.set.overBudget", { count: String(raw.entries.length), max: String(MAX_SET_ENTRIES) })])
   const used = new Set<string>()
   raw.entries.forEach((e, i) => {
-    const where = `Item ${i + 1}`
-    if (!isPlainObject(e)) throw unstable(`${where}: esperava um objeto.`)
-    if (typeof e.id !== "string" || !e.id) throw unstable(`${where}: id ausente ou inválido (${JSON.stringify(e.id)}).`)
+    const where = pathMessage({ root: "entry", item: i + 1, rest: "" })
+    if (!isPlainObject(e)) throw unstable(where, message("gridfinity.project.decode.objectExpected"))
+    if (typeof e.id !== "string" || !e.id) throw unstable(where, message("gridfinity.project.set.entryId", { value: String(JSON.stringify(e.id)) }))
     const quantity = e.quantity
-    if (quantity === undefined) throw unstable(`${where}: quantidade ausente.`)
-    if (typeof quantity !== "number" || !validQuantity(quantity)) throw unstable(`${where}: quantidade inválida (${JSON.stringify(quantity)}; inteiro de 1 a ${MAX_QUANTITY}).`)
-    if (!isPlainObject(e.part)) throw unstable(`${where}: peça ${e.part === undefined ? "ausente" : "inválida (esperava um objeto)"}.`)
-    const part = decodePartSnapshot(e.part, { path: `${where}, peça` })
+    if (quantity === undefined) throw unstable(where, message("gridfinity.project.set.noQuantity"))
+    if (typeof quantity !== "number" || !validQuantity(quantity)) throw unstable(where, message("gridfinity.project.set.quantity", { value: String(JSON.stringify(quantity)), max: String(MAX_QUANTITY) }))
+    if (!isPlainObject(e.part)) throw unstable(where, message(e.part === undefined ? "gridfinity.project.set.noPart" : "gridfinity.project.set.partNotObject"))
+    const part = decodePartSnapshot(e.part, { path: { root: "entryPart", item: i + 1, rest: "" } })
     const id = used.has(e.id) ? newId(set.entries) : e.id
     used.add(id)
     set.entries.push({ id, part, quantity })
@@ -133,7 +134,7 @@ export function readSet(storage: SetStorage | null): PartSet | null {
 }
 
 /** Never writes SET_STORAGE_KEY (another tab may have saved a valid set by now): an unreadable set stays until the first edit replaces it. */
-export function loadSet(storage: SetStorage | null): { set: PartSet; warning?: string } {
+export function loadSet(storage: SetStorage | null): { set: PartSet; warning?: MessageList } {
   let text: string | null
   try {
     text = storage?.getItem(SET_STORAGE_KEY) ?? null
@@ -144,26 +145,26 @@ export function loadSet(storage: SetStorage | null): { set: PartSet; warning?: s
   try {
     return { set: decodeSet(JSON.parse(text)) }
   } catch (e) {
-    const why = e instanceof DecodeError ? e.message : "JSON ilegível."
+    const why = e instanceof DecodeError ? e.messages : [message("gridfinity.project.set.badJson")]
     try {
       if (storage.getItem(SET_BACKUP_KEY) === text) return { set: emptySet(), warning: KNOWN_UNREADABLE }
       storage.setItem(SET_BACKUP_KEY, text)
     } catch {
       return {
         set: emptySet(),
-        warning: `O conjunto salvo não pôde ser lido, e não foi possível guardar uma cópia à parte (armazenamento cheio ou bloqueado): o conjunto antigo continua salvo neste navegador e não foi aberto. Mudar o conjunto agora o substitui. ${why}`,
+        warning: [message("gridfinity.project.set.unreadableNoBackup"), ...why],
       }
     }
-    return { set: emptySet(), warning: `O conjunto salvo não pôde ser lido e foi guardado à parte; começando vazio. ${why}` }
+    return { set: emptySet(), warning: [message("gridfinity.project.set.unreadable"), ...why] }
   }
 }
 
-export const KNOWN_UNREADABLE = "O conjunto salvo não pôde ser lido (já guardado à parte); começando vazio."
+export const KNOWN_UNREADABLE: MessageList = [message("gridfinity.project.set.knownUnreadable")]
 
-const NOT_SAVED = "Não foi possível salvar o conjunto neste navegador (armazenamento cheio ou bloqueado). Salve o .json para não perder."
+const NOT_SAVED: MessageList = [message("gridfinity.project.set.notSaved")]
 
 /** Blocked storage (null) is a failure too, not a silent success. */
-export function saveSet(storage: SetStorage | null, set: PartSet): string | null {
+export function saveSet(storage: SetStorage | null, set: PartSet): MessageList | null {
   if (!storage) return NOT_SAVED
   try {
     storage.setItem(SET_STORAGE_KEY, JSON.stringify(encodeSet(set)))

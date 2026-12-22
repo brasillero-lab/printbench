@@ -1,13 +1,16 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, binParamErrors, cavityContext, plateTop, withWallMode, type BinParams } from "./bin"
+import { DEFAULT_BIN, binParamErrors as binParamMessages, cavityContext, plateTop, withWallMode, type BinParams } from "./bin"
 import { DEFAULT_PLATE_NUB_HEIGHT, DEFAULT_PLATE_NUB_INTERFERENCE } from "./conventions"
 import { walls, withIds, type Layout } from "./layout"
 import { buildBinParts, type BinPart } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Not in the spec. Ridge 0.25 into a slot with 0.15 face clearance → 0.1 interference per face, nub axis 5
 // above the floor. Ours: one cylinder of radius (2 + √2)(0.15 + 0.1) = 0.8536, 0.1 into the plate face, 0.25 out of

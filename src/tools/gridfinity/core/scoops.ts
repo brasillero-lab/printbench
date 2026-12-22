@@ -1,6 +1,7 @@
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { formatMm } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { scoped } from "@/shared/geometry/scope"
 import type { Resolution } from "@/shared/geometry/shapes"
 import type { WallSide } from "./cutouts"
@@ -184,11 +185,11 @@ export function scoopPrism(wasm: ManifoldToplevel, s: ScoopPlacement, floorTop: 
   })
 }
 
-export function scoopNotes(placed: { scoops: ScoopPlacement[]; omitted: number[] }): string[] {
-  const notes: string[] = []
+export function scoopNotes(placed: { scoops: ScoopPlacement[]; omitted: number[] }): Message[] {
+  const notes: Message[] = []
   for (const s of placed.scoops) {
-    if (s.reduced) notes.push(`Concha do compartimento ${s.index} reduzida para ${formatMm(s.radius)} para caber.`)
+    if (s.reduced) notes.push(message("gridfinity.rules.bin.scoopNotes.reduced", { index: String(s.index), radius: formatMm(s.radius) }))
   }
-  for (const n of placed.omitted) notes.push(`Compartimento ${n}: sem espaço para a concha (omitida).`)
+  for (const n of placed.omitted) notes.push(message("gridfinity.rules.bin.scoopNotes.omitted", { index: String(n) }))
   return notes
 }

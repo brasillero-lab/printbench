@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 
 import {
   cellAt,
@@ -40,7 +41,6 @@ import {
 } from "./viewportModes"
 import { DEFAULT_BASEPLATE, normalizeOffCells, occupiedMask, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { preflight } from "@/tools/gridfinity/core/project/preflight"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { certified } from "@/tools/gridfinity/core/project/diagnostics"
@@ -327,7 +327,7 @@ describe("cells: the release", () => {
 })
 
 describe("cells: an invalid request and its repair", () => {
-  const errors = (p: BaseplateParams) => analyze({ kind: "baseplate", params: p }, DEFAULT_BED_AREA).diagnostics.filter((x) => x.severity === "error").map((x) => formatMessage(x.message))
+  const errors = (p: BaseplateParams) => analyze({ kind: "baseplate", params: p }, DEFAULT_BED_AREA).diagnostics.filter((x) => x.severity === "error").map((x) => shownText(x.message))
 
   it("an empty request is diagnosed (no clamp), the painter stays mounted, and the next stroke repairs it", () => {
     const P = plate({ cellsX: 2, cellsY: 1 })

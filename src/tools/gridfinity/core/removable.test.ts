@@ -1,5 +1,6 @@
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { historyReducer, type State } from "@/shared/ui/useHistory"
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
@@ -242,11 +243,11 @@ describe("removable dividers", () => {
   it("tabs, fixed walls and cutouts keep clear of the plates", () => {
     // Compartment 1's back wall is the plate: its tab is omitted.
     const p = removableBin(split("y", [1, 1]), undefined, { tabStyle: "full" })
-    expect(binNotes(p).join(" ")).toMatch(/Compartimento 1: etiqueta omitida/)
-    expect(binParamErrors(removableBin(split("x", [100, 1, 100]), [0])).join(" ")).toMatch(/trilhos/)
+    expect(binNotes(p).map((m) => messageText(m)).join(" ")).toMatch(/Compartimento 1: etiqueta omitida/)
+    expect(binParamErrors(removableBin(split("x", [100, 1, 100]), [0])).map((m) => messageText(m)).join(" ")).toMatch(/trilhos/)
     const on = { ...DEFAULT_WALL_CUTOUT, enabled: true }
     const cut = removableBin(split("x", [1, 1]), undefined, { wallCutouts: { ...DEFAULT_BIN.wallCutouts, front: on } })
-    expect(binParamErrors(cut).join(" ")).toMatch(/trilhos/)
+    expect(binParamErrors(cut).map((m) => messageText(m)).join(" ")).toMatch(/trilhos/)
     const tee = removableBin(split("x", [1, 1], [split("y", [1, 1]), { kind: "leaf" }]), [0])
     expect(binParamErrors(tee)).toEqual([])
     const [body, plate] = parts(tee)
@@ -270,14 +271,14 @@ describe("removable dividers", () => {
     const layout = splitLeaf(splitLeaf(LEAF, [], "x", 33.9, ctx), [1], "y", 0, ctx)
     const p = removableBin(layout, undefined, options)
     const issue = binChecks(p).find((check) => check.instance.startsWith("teeTravel:"))
-    expect(issue?.text).toContain("folga na largura")
+    expect(issue && messageText(issue.message)).toContain("folga na largura")
     expect(issue?.fields).toEqual(["plateWidthClearance", "plateLengthClearance", "wallModes"])
     expect(binParamErrors({ ...p, plateWidthClearance: 0.2 })).toEqual([])
   })
 
   it("validation: vase mode refused (lite floor: combinations.test.ts)", () => {
     expect(binParamErrors(removableBin(split("x", [1, 1]), undefined, { floorStyle: "lite" }))).toEqual([])
-    expect(binParamErrors(removableBin(split("x", [1, 1]), undefined, { vaseMode: true })).join(" ")).toMatch(/vaso/)
+    expect(binParamErrors(removableBin(split("x", [1, 1]), undefined, { vaseMode: true })).map((m) => messageText(m)).join(" ")).toMatch(/vaso/)
     expect(binParamErrors(removableBin(split("x", [1, 1]), undefined, { railDepth: 0 }))).not.toHaveLength(0)
   })
 })
@@ -316,6 +317,6 @@ describe("removable plates drop in from above", () => {
   })
 
   it("a plate too close to a parallel wall to pass the lip is refused", () => {
-    for (const w of [50, 100]) expect(binParamErrors(removableBin(split("x", [1, w]))).join(" ")).toMatch(/não passa pela abertura/)
+    for (const w of [50, 100]) expect(binParamErrors(removableBin(split("x", [1, w]))).map((m) => messageText(m)).join(" ")).toMatch(/não passa pela abertura/)
   })
 })

@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
@@ -7,7 +8,7 @@ import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import {
   DEFAULT_BIN,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   binRemovable,
   binScoops,
   buildBin,
@@ -25,6 +26,8 @@ import { DEFAULT_WALL_CUTOUT, type WallCutout, type WallSide } from "./cutouts"
 import { LEAF, splitLeaf, walls, withIds, type Layout } from "./layout"
 import { buildBinParts, vaseInsertFeet, type BinPart } from "./vase"
 import { partObjects } from "@/tools/gridfinity/core/project/objects"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // 2 × 1 × 3 bin (spec): wall 0.95 → cavity front y = −19.8, body top 21, foot cap 21 − 0.35 = 20.65.
 // Lite floor: bottom inside the feet at 1, shell 0.95.

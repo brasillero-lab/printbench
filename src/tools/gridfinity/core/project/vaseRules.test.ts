@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
 
 import { DEFAULT_BIN, binTabs, cavityContext, vaseBars, vaseGapLimit, vaseMaxInset, vaseMinOpening, vaseSlitPlan, vaseWallDepth, withWallMode, withDividerCutout, type BinParams } from "@/tools/gridfinity/core/bin"
@@ -5,8 +6,7 @@ import { DEFAULT_WALL_CUTOUT } from "@/tools/gridfinity/core/cutouts"
 import { splitLeaf, walls, withIds, type Layout } from "@/tools/gridfinity/core/layout"
 import { DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
-import { applyPatch, diagnosticKey, fieldKey, type Analysis, type Diagnostic } from "./diagnostics"
-import { formatMessage } from "./messages"
+import { applyPatch, diagnosticKey, fieldKey, type Analysis, type Availability, type Diagnostic } from "./diagnostics"
 import { vaseActivation } from "./modes"
 import type { StoredPart } from "./part"
 import { analyze } from "./rules"
@@ -64,7 +64,7 @@ describe("bin.vase.bar: the bar plan (gap and support chamfer), shared with the 
 
   it("repro: gap 50 mm on the 2 × 1 centre wall is refused at the gap, with a verified repair back to 0,1 mm", () => {
     const a = analyze(bin({ ...p, vaseDividerGap: 50 }), P)
-    expect(formatMessage(find(a, "bin.vase.bar")!.message)).toBe(
+    expect(messageText(find(a, "bin.vase.bar")!.message)).toBe(
       "A folga de 50 mm nas duas pontas deixa a divisória 1 sem trecho comum entre as camadas (as pontas se alternam a cada camada). Reduza para menos de 18,5 mm ou desative o modo vaso."
     )
     expect(a.repairs.map((r) => r.id)).toEqual(["bin.vaseDividerGap=0.1", "bin.vaseMode.off"])
@@ -81,7 +81,7 @@ describe("bin.vase.bar: the bar plan (gap and support chamfer), shared with the 
     const a = analyze(bin({ ...q, vaseDividerGap: cross.gapLimit + 0.5 }), P)
     const loose = errors(a).filter((d) => d.rule === "bin.vase.bar")
     expect(loose.map((d) => d.instance)).toEqual([cross.wall.id])
-    expect(formatMessage(loose[0].message)).toMatch(/A divisória 2 se apoia perto da ponta da divisória 1, onde a folga alterna a cada camada, e fica sem ligação em metade delas\. Reduza a folga para menos de 3,95 mm/)
+    expect(messageText(loose[0].message)).toMatch(/A divisória 2 se apoia perto da ponta da divisória 1, onde a folga alterna a cada camada, e fica sem ligação em metade delas\. Reduza a folga para menos de 3,95 mm/)
     expect(find(analyze(bin({ ...q, vaseDividerGap: cross.gapLimit - 1e-4 }), P), "bin.vase.bar")).toBeUndefined()
     expect(find(analyze(bin({ ...q, vaseDividerGap: 0.1 }), P), "bin.vase.bar")).toBeUndefined()
   })
@@ -92,7 +92,7 @@ describe("bin.vase.domain: the vase numbers, one field each", () => {
     const a = analyze(bin({ ...VASE, layout: CENTRE, vaseDividerGap: -1 }), P)
     const d = find(a, "bin.vase.domain", "vaseDividerGap")!
     expect(d.fields.map(fieldKey)).toEqual(["bin.vaseDividerGap"])
-    expect(formatMessage(d.message)).toMatch(/^A folga das divisórias \(-1 mm\) precisa ser maior que 0/)
+    expect(messageText(d.message)).toMatch(/^A folga das divisórias \(-1 mm\) precisa ser maior que 0/)
     expect(a.repairs.map((r) => r.id)).toEqual(["bin.vaseDividerGap=0.1"])
     checkRepairs({ ...VASE, layout: CENTRE, vaseDividerGap: -1, scoopStyle: "rounded" })
     expect(find(analyze(bin({ ...VASE, layout: CENTRE, vaseDividerGap: 0 }), P), "bin.vase.domain")).toBeDefined()
@@ -102,7 +102,7 @@ describe("bin.vase.domain: the vase numbers, one field each", () => {
   it("each number its own field; NaN says 'Valor inválido'", () => {
     const a = analyze(bin({ ...VASE, vaseExtrusionWidth: Number.NaN, vaseLayerHeight: -0.2, vaseBottomLayers: 1.5 }), P)
     expect(errors(a).map((d) => d.instance)).toEqual(["vaseExtrusionWidth", "vaseLayerHeight", "vaseBottomLayers"])
-    expect(formatMessage(errors(a)[0].message)).toBe("Valor inválido: largura de extrusão do modo vaso.")
+    expect(messageText(errors(a)[0].message)).toBe("Valor inválido: largura de extrusão do modo vaso.")
     checkRepairs({ ...VASE, vaseExtrusionWidth: Number.NaN, vaseLayerHeight: -0.2, vaseBottomLayers: 1.5 })
   })
 })
@@ -135,7 +135,7 @@ describe("bin.vase.slit: the cut's authorised band and reach (vaseSlitPlan, the 
     const d = find(a, "bin.vase.slit", "front")!
     expect(d.fields.map(fieldKey)).toEqual(["bin.vaseVisibleSlitWidth"])
     expect(d.entities).toEqual([{ kind: "side", id: "front" }])
-    expect(formatMessage(d.message)).toBe("A fenda de 90 mm sai da faixa autorizada da parede frente: o trecho reto entre os cantos e as divisórias tem 76 mm livres. Use uma fenda mais estreita.")
+    expect(messageText(d.message)).toBe("A fenda de 90 mm sai da faixa autorizada da parede frente: o trecho reto entre os cantos e as divisórias tem 76 mm livres. Use uma fenda mais estreita.")
     checkRepairs({ ...VASE, vaseSlit: "visible", vaseVisibleSlitWidth: 90, tabStyle: "left" })
     expect(find(analyze(bin({ ...VASE, vaseSlit: "visible", vaseVisibleSlitWidth: 76 }), P), "bin.vase.slit")).toBeUndefined()
     expect(find(analyze(bin({ ...VASE, vaseSlit: "visible", vaseVisibleSlitWidth: 76.001 }), P), "bin.vase.slit")).toBeDefined()
@@ -170,7 +170,7 @@ describe("bin.vase.slit: the cut's authorised band and reach (vaseSlitPlan, the 
     expect(d.measured?.find((m) => m.key === "depth")?.value).toBeCloseTo(2.6, 9)
     const id = walls(withIds(close), cavityContext({ ...VASE, layout: close }))[0].id
     expect(d.entities).toEqual([{ kind: "wall", id }, { kind: "side", id: "front" }])
-    expect(formatMessage(d.message)).toMatch(/precisa parar antes da divisória 1, a 1,6 mm da face externa/)
+    expect(messageText(d.message)).toMatch(/precisa parar antes da divisória 1, a 1,6 mm da face externa/)
     // A thinner extrusion doesn't help (the lip's 2.6 sets the depth).
     expect(a.repairs.map((r) => r.id)).toEqual(["bin.vaseMode.off"])
   })
@@ -217,8 +217,8 @@ describe("availability in vase mode (dormant: kept and restored; unavailable: li
   it("label tab and scoop dormant with their values; back when vase mode is off", () => {
     const p: BinParams = { ...DEFAULT_BIN, tabStyle: "full", scoopStyle: "rounded", tabWidth: 30 }
     const on = analyze(bin({ ...p, vaseMode: true }), P)
-    expect(on.availability["bin.tabStyle"]).toMatchObject({ state: "dormant", reason: { key: "availability.vase" } })
-    expect(formatMessage((on.availability["bin.tabStyle"] as { reason: { key: string } }).reason)).toMatch(/^Inativo no modo vaso: /)
+    expect(on.availability["bin.tabStyle"]).toMatchObject({ state: "dormant", reason: { key: "gridfinity.availability.bin.vase.tab" } })
+    expect(messageText((on.availability["bin.tabStyle"] as Exclude<Availability, { state: "available" }>).reason)).toMatch(/^Inativo no modo vaso: /)
     expect(on.availability["bin.scoopStyle"]).toMatchObject({ state: "dormant" })
     expect(errors(on)).toEqual([])
     const on1 = applyPatch(bin(p), vaseActivation(p).patch).params as BinParams
@@ -231,7 +231,9 @@ describe("availability in vase mode (dormant: kept and restored; unavailable: li
 
   it("derived measures for the replaced walls and floor", () => {
     const a = analyze(bin({ ...VASE, vaseExtrusionWidth: 0.45 }), P)
-    expect(formatMessage((a.availability["bin.wallThickness"] as { reason: { key: string } }).reason)).toBe("Inativo no modo vaso: paredes e divisórias de 2 × 0,45 = 0,9 mm")
+    const walls = (a.availability["bin.wallThickness"] as Exclude<Availability, { state: "available" }>).reason
+    expect(messageText(walls)).toBe("Inativo no modo vaso: paredes e divisórias de 2 × 0,45 = 0,9 mm")
+    expect(messageText(walls, "en")).toBe("Inactive in vase mode: walls and dividers of 2 × 0,45 = 0,9 mm")
     expect(a.availability["bin.slidingLid"]).toMatchObject({ state: "unavailable" })
   })
 })
@@ -240,7 +242,7 @@ describe("vase activation (the confirmation): one patch, the list from its diff"
   it("sliding lid, removable wall, solid: listed with their values; applying is one patch; tab values untouched", () => {
     const p = withWallMode({ ...DEFAULT_BIN, layout: CENTRE, slidingLid: true, solid: false, tabStyle: "full" as const, floorFillet: 2.5 }, WALL, true)
     const act = vaseActivation(p)
-    expect(act.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`)).toEqual(["Tampa deslizante: ligado → desligado", "Fundo arredondado: 2,5 mm → desligado", "Divisória 1: removível → fixa"])
+    expect(act.changes.map((c) => `${messageText(c.label)}: ${messageText(c.from)} → ${messageText(c.to)}`)).toEqual(["Tampa deslizante: ligado → desligado", "Fundo arredondado: 2,5 mm → desligado", "Divisória 1: removível → fixa"])
     expect(act.blockers).toEqual([])
     const on = applyPatch(bin(p), act.patch).params as BinParams
     expect(on).toMatchObject({ vaseMode: true, slidingLid: false, floorFillet: 0, wallModes: {}, tabStyle: "full" })
@@ -266,7 +268,7 @@ describe("openings, overreach, interior repairs, inactive alternatives", () => {
     expect(vaseMinOpening({ cellsX: 256, cellsY: 1 })).toBe(32 * 2 ** -11)
     const tiny = analyze(bin({ ...VASE, vaseSliceWidth: 1e-10 }), P)
     const d = find(tiny, "bin.vase.domain", "vaseSliceWidth")!
-    expect(formatMessage(d.message)).toBe("Largura da fenda fina (0 mm) precisa ser de pelo menos 0,001 mm: mais estreita, o motor de geometria e o arquivo a fecham.")
+    expect(messageText(d.message)).toBe("Largura da fenda fina (0 mm) precisa ser de pelo menos 0,001 mm: mais estreita, o motor de geometria e o arquivo a fecham.")
     expect(find(analyze(bin({ ...VASE, vaseSliceWidth: 0.0009 }), P), "bin.vase.domain")).toBeDefined()
     expect(errors(analyze(bin({ ...VASE, vaseSliceWidth: 0.001 }), P))).toEqual([])
     expect(find(analyze(bin({ ...VASE, layout: CENTRE, vaseDividerGap: 0.0005 }), P), "bin.vase.domain", "vaseDividerGap")).toBeDefined()
@@ -306,7 +308,7 @@ describe("openings, overreach, interior repairs, inactive alternatives", () => {
     const at = (e: number) => analyze(bin({ ...VASE, cellsX: 0.25, cellsY: 0.25, footDivision: 4, vaseExtrusionWidth: e }), P)
     expect(find(at(2.475), "bin.vase.slit")).toBeUndefined()
     const d = find(at(2.48), "bin.vase.slit")!
-    expect(formatMessage(d.message)).toMatch(/precisa parar antes da parede trás, a 5,04 mm da face externa: sobram 0,08 mm, e a fenda precisa de 0,1 mm/)
+    expect(messageText(d.message)).toMatch(/precisa parar antes da parede trás, a 5,04 mm da face externa: sobram 0,08 mm, e a fenda precisa de 0,1 mm/)
   })
 
   it("repro: a gap limit of 0,08 mm: 0,1 does not fit, the interior 0,04 is offered and verified", () => {
@@ -358,13 +360,13 @@ describe("activation never switches into an invalid vase: each incompatible feat
 
   it("names both floors when the vase replaces recessed feet", () => {
     const act = vaseActivation({ ...DEFAULT_BIN, floorStyle: "recessed" })
-    expect(act.changes).toContainEqual(expect.objectContaining({ label: "Piso", from: "econômico", to: "maciço" }))
+    expect(act.changes.map((c) => [messageText(c.label), messageText(c.from), messageText(c.to)])).toContainEqual(["Piso", "econômico", "maciço"])
   })
 
   it("front + back cutouts: the back one is turned off and listed, its values kept", () => {
     const p: BinParams = { ...DEFAULT_BIN, wallCutouts: { ...DEFAULT_BIN.wallCutouts, front: notch, back: { ...notch, width: 0.3 } } }
     const act = vaseActivation(p)
-    expect(act.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`)).toEqual(["Recorte da parede trás: ligado → desligado"])
+    expect(act.changes.map((c) => `${messageText(c.label)}: ${messageText(c.from)} → ${messageText(c.to)}`)).toEqual(["Recorte da parede trás: ligado → desligado"])
     const on = applyPatch(bin(p), act.patch).params as BinParams
     expect(on.wallCutouts.back).toEqual({ ...notch, width: 0.3, enabled: false })
     expect(on.wallCutouts.front.enabled).toBe(true)
@@ -395,7 +397,7 @@ describe("activation never switches into an invalid vase: each incompatible feat
       checked++
       const act = vaseActivation(p)
       const on = applyPatch(bin(p), act.patch).params as BinParams
-      if (!act.blockers.length) expect(errors(analyze(bin(on), P)).map((d) => formatMessage(d.message)), JSON.stringify(p)).toEqual([])
+      if (!act.blockers.length) expect(errors(analyze(bin(on), P)).map((d) => messageText(d.message)), JSON.stringify(p)).toEqual([])
     }
     expect(checked).toBeGreaterThan(20)
   })
@@ -417,7 +419,7 @@ describe("P1b final: activation never points at a field it can't show", () => {
     expect(errors(analyze(bin(p), P))).toEqual([])
     const act = vaseActivation(p)
     expect(act.blockers).toEqual([])
-    expect(act.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`)).toEqual(["Largura da fenda visível: 90 mm → 0,1 mm"])
+    expect(act.changes.map((c) => `${messageText(c.label)}: ${messageText(c.from)} → ${messageText(c.to)}`)).toEqual(["Largura da fenda visível: 90 mm → 0,1 mm"])
     const on = applyPatch(bin(p), act.patch).params as BinParams
     expect(on).toMatchObject({ vaseMode: true, vaseSlit: "visible", vaseVisibleSlitWidth: 0.1 })
     expect(errors(analyze(bin(on), P))).toEqual([])
@@ -427,7 +429,7 @@ describe("P1b final: activation never points at a field it can't show", () => {
     const p: BinParams = { ...DEFAULT_BIN, layout: CENTRE, vaseDividerGap: -1 }
     const act = vaseActivation(p)
     expect(act.blockers).toEqual([])
-    expect(act.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`)).toEqual(["Folga das divisórias: -1 mm → 0,1 mm"])
+    expect(act.changes.map((c) => `${messageText(c.label)}: ${messageText(c.from)} → ${messageText(c.to)}`)).toEqual(["Folga das divisórias: -1 mm → 0,1 mm"])
   })
 
   it("a vase-only blocker with no verified repair is marked so (the dialog mounts the field; no pointer)", () => {

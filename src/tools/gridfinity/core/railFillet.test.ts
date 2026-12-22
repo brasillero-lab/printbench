@@ -1,14 +1,18 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, binNotes, binParamErrors, binRemovable, cavityContext, plateTop, railFillet, withWallMode, type BinParams } from "./bin"
+import { DEFAULT_BIN, binNotes as binNoteMessages, binParamErrors as binParamMessages, binRemovable, cavityContext, plateTop, railFillet, withWallMode, type BinParams } from "./bin"
 import { DEFAULT_POCKET_ITEM } from "./pockets"
 import { walls, withIds, type Layout } from "./layout"
 import { removablePlan } from "./removable"
 import { buildBinParts, type BinPart } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+const binNotes = (...args: Parameters<typeof binNoteMessages>) => binNoteMessages(...args).map((m) => messageText(m))
 
 // Radius: a multiple of the inner corner radius, R3.75 (spec) − wall 0.95 = 2.8; with a 1.5 wall 2.25. A rail's outer
 // face is 0.6 + 0.15 + 1.2 = 1.95 off the plate's middle plane. Along the diagonal the arc is R(√2 − 1) from the corner.

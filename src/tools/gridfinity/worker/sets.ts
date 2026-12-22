@@ -4,14 +4,16 @@ import { bodyHeight } from "@/tools/gridfinity/core/bin"
 import { composeAffine, type Affine, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
 import type { BedArea } from "@/shared/bed/bedArea"
-import { misfitText } from "@/tools/gridfinity/core/project/baseMessages"
+import { message, type Message } from "@/shared/message"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
+import { misfitAt } from "@/tools/gridfinity/core/project/bedFit"
 import { fileBase, partName } from "@/tools/gridfinity/core/project/naming"
 import { buildSpec, partErrors, type PartSpec } from "@/tools/gridfinity/core/project/part"
 import type { PartSet } from "@/tools/gridfinity/core/project/set"
 import { snapshotSpec } from "@/tools/gridfinity/core/project/snapshot"
 import { zipSync } from "fflate"
 import { EXPORT_MIME, certifyThreeMf, checkBeds, encodeExport, placedExtent, type EncodedFile, type ExportFormat } from "./encode"
-import { BuildError } from "./failure"
+import { BuildError, entryMessages } from "./failure"
 import { gatherParts, objectManifest, planJobs } from "./jobs"
 import type { BuildJob, ExportNaming, NamedMeshData } from "./protocol"
 
@@ -29,7 +31,8 @@ export interface SetPlan {
   jobs: { source: number; share: number }[]
   /** Each distinct part once: the progress total. */
   objects: number
-  errors: string[]
+  /** Each refused entry: “<name>”: and its errors. */
+  errors: Message[]
 }
 
 /** Independent of parameter key order. */
@@ -57,7 +60,7 @@ export function planSetExport(set: PartSet, bedArea: BedArea, workers: number): 
   const index = new Map<string, number>()
   const distinct: SetPlan["distinct"] = []
   const instances: SetInstance[] = []
-  const errors: string[] = []
+  const errors: Message[] = []
   const usedNames = new Set<string>()
   for (const entry of set.entries) {
     const part = buildSpec(snapshotSpec(entry.part), bedArea)
@@ -67,15 +70,15 @@ export function planSetExport(set: PartSet, bedArea: BedArea, workers: number): 
     const key = stableKey(part)
     let source = index.get(key)
     if (source === undefined) {
-      let errs: string[]
+      let errs: Message[]
       try {
         errs = partErrors(part)
       } catch (e) {
         // A check that throws is a failure of this entry, not a crash of the export.
-        errs = [`Não foi possível verificar a peça (${(e as Error).message}).`]
+        errs = [message("gridfinity.worker.set.uncheckable", { cause: (e as Error).message })]
       }
       if (errs.length) {
-        errors.push(`“${entry.part.name}”: ${errs.join(" ")}`)
+        errors.push(...entryMessages(entry.part.name, errs))
         continue
       }
       source = distinct.length
@@ -100,7 +103,7 @@ export function gatherSet(plan: SetPlan, results: readonly NamedMeshData[][]): N
     try {
       return gatherParts(d.part, "export", d.slots, perSource[i] as NamedMeshData[][], d.jobs)
     } catch (e) {
-      if (e instanceof BuildError) throw new BuildError({ ...e.failure, entry: d.label, message: `“${d.label}”: ${e.failure.message}` })
+      if (e instanceof BuildError) throw new BuildError({ ...e.failure, entry: d.label, messages: entryMessages(d.label, e.failure.messages) })
       throw e
     }
   })
@@ -207,14 +210,14 @@ export function layoutSet(input: SetEncodeInput): SetItem[] {
 
 /** One failed or missing entry aborts the whole file. */
 function checkSetInput(input: SetEncodeInput): void {
-  const fail = (message: string, entry?: string): never => {
-    throw new BuildError({ operation: 0, stage: "manifest", rule: "worker.manifest.set", ...(entry ? { entry } : {}), message, retryable: false })
+  const fail = (messages: MessageList, entry?: string): never => {
+    throw new BuildError({ operation: 0, stage: "manifest", rule: "worker.manifest.set", ...(entry ? { entry } : {}), messages, retryable: false })
   }
-  if (!input.instances.length) fail("O conjunto está vazio.")
+  if (!input.instances.length) fail([message("gridfinity.worker.set.empty")])
   for (const inst of input.instances) {
     const source = input.sources[inst.source]
-    if (!source) fail(`“${inst.name}”: a peça de origem não foi gerada.`, inst.name)
-    if (!source.objects?.length) fail(`“${inst.name}”: a peça não tem objetos para gravar.`, inst.name)
+    if (!source) fail(entryMessages(inst.name, [message("gridfinity.worker.set.noSource")]), inst.name)
+    if (!source.objects?.length) fail(entryMessages(inst.name, [message("gridfinity.worker.set.noObjects")]), inst.name)
   }
   input.sources.forEach((source, i) => {
     const entry = input.instances.find((inst) => inst.source === i)?.name ?? source.base
@@ -224,13 +227,13 @@ function checkSetInput(input: SetEncodeInput): void {
         source.keys
       )
     } catch (e) {
-      if (e instanceof BuildError) throw new BuildError({ ...e.failure, entry, message: `“${entry}”: ${e.failure.message}` })
+      if (e instanceof BuildError) throw new BuildError({ ...e.failure, entry, messages: entryMessages(entry, e.failure.messages) })
       throw e
     }
   })
 }
 
-export function encodeSetExport(input: SetEncodeInput): { file: EncodedFile; warning?: string } {
+export function encodeSetExport(input: SetEncodeInput): { file: EncodedFile; warning?: MessageList } {
   checkSetInput(input)
   const items = layoutSet(input)
   const expected = input.instances.flatMap((inst, n) => input.sources[inst.source].objects.map((o, i) => `${n}:${o.key ?? i}`))
@@ -246,9 +249,12 @@ export function encodeSetExport(input: SetEncodeInput): { file: EncodedFile; war
   const [W, D] = input.bed
   const first = tooBig[0]
   const extent = first ? placedExtent(first.mesh, first.bed.transform) : null
-  const warning =
+  const warning: MessageList | undefined =
     first && extent
-      ? `${misfitText(`a peça “${first.name}”`, +(extent.x1 - extent.x0).toFixed(2), +(extent.y1 - extent.y0).toFixed(2), W, D, tooBig.length - 1)} No 3MF único ela fica numa mesa só dela.`
+      ? [
+          misfitAt({ subject: { kind: "part", name: first.name }, w: +(extent.x1 - extent.x0).toFixed(2), d: +(extent.y1 - extent.y0).toFixed(2) }, W, D, tooBig.length - 1),
+          message("gridfinity.worker.set.ownBed"),
+        ]
       : undefined
   if (input.format === "3mf") {
     return { file: { data: toThreeMf(items, { title: input.title }), filename: `${input.fileBase}.3mf`, mime: EXPORT_MIME["3mf"] }, ...(warning ? { warning } : {}) }
@@ -278,7 +284,7 @@ export function encodePartExport(
   bed: [number, number],
   naming?: ExportNaming,
   expectedKeys?: readonly string[]
-): { file: EncodedFile; warning?: string } {
+): { file: EncodedFile; warning?: MessageList } {
   if ((target.kind !== "bin" && target.kind !== "drawers") || parts.length < 2) return { file: encodeExport(target, parts, format, naming, expectedKeys, bed) }
   const name = partName(target)
   const input: SetEncodeInput = {

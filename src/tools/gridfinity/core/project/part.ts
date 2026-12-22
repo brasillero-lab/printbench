@@ -4,7 +4,8 @@ import { binParamErrors, limitFloorToHeight, type BinParams } from "@/tools/grid
 import { lidErrors, type LidParams } from "@/tools/gridfinity/core/lid"
 import { drawersErrors, withDrawersBedArea, type DrawersBuild, type DrawersParams } from "@/tools/gridfinity/core/drawers"
 import type { BedArea } from "@/shared/bed/bedArea"
-import { formatMessage, preflightMessage } from "./messages"
+import type { Message } from "@/shared/message"
+import { preflightMessage } from "./messages"
 import { preflight } from "./preflight"
 
 export type StoredPart =
@@ -32,9 +33,9 @@ export function buildSpec(part: StoredPart, bedArea: BedArea): PartSpec {
 }
 
 /** The allocation preflight runs first: an over-budget part is refused before any validator plans it. */
-export function partErrors(part: PartSpec): string[] {
+export function partErrors(part: PartSpec): Message[] {
   const over = preflight(part as StoredPart)
-  if (over.length) return over.map((i) => formatMessage(preflightMessage(part.kind, i)))
+  if (over.length) return over.map((i) => preflightMessage(part.kind, i))
   if (part.kind === "bin") return binParamErrors(part.params)
   if (part.kind === "lid") return lidErrors(part.params)
   if (part.kind === "drawers") return drawersErrors(part.params)

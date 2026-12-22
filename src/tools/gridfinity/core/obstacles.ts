@@ -190,19 +190,21 @@ export function grow(b: Box3, m: number): Box3 {
   return { x0: b.x0 - m, x1: b.x1 + m, y0: b.y0 - m, y1: b.y1 + m, z0: b.z0 - m, z1: b.z1 + m }
 }
 
-/** pt-BR fragment. Each box is already grown by the wall it needs. */
-export function blocked(m: SolidModel, boxes: readonly Box3[], opts: FitOptions = {}): string | null {
+export type BlockReason = "edge" | "top" | "receivers" | "weighted" | "light" | "mount"
+
+/** Each box is already grown by the wall it needs. */
+export function blocked(m: SolidModel, boxes: readonly Box3[], opts: FitOptions = {}): BlockReason | null {
   for (const b of boxes) {
-    if (!boxInsideEnvelope(m, b)) return "fica perto demais da borda"
-    if (b.z1 > m.height + TOUCH) return "passa do topo"
-    if (!opts.ignoreReceivers && boxHitsReceivers(m, b)) return "deixa parede fina demais junto ao encaixe das caixas"
+    if (!boxInsideEnvelope(m, b)) return "edge"
+    if (b.z1 > m.height + TOUCH) return "top"
+    if (!opts.ignoreReceivers && boxHitsReceivers(m, b)) return "receivers"
     if (m.weighted && cellObstacles(m, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b).some((o) => ("r" in o ? boxHitsDisc(b, o) : boxHitsBox(b, o)))) {
-      return "fica perto demais do bolso do peso ou dos furos"
+      return "weighted"
     }
     if (m.weighted?.light && cellsNear(m, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, PITCH / 2 + (b.x1 - b.x0) / 2, PITCH / 2 + (b.y1 - b.y0) / 2).some(([cx, cy]) => boxHitsLightCut(m, cx, cy, b))) {
-      return "cai no vão da base leve"
+      return "light"
     }
-    if (m.mount.some((d) => boxHitsDisc(b, d))) return "fica perto demais de um furo de fixação"
+    if (m.mount.some((d) => boxHitsDisc(b, d))) return "mount"
   }
   return null
 }

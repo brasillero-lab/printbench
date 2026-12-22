@@ -1,4 +1,5 @@
-import { ValidationError } from "@/shared/errors"
+import type { Message } from "@/shared/message"
+import { PartValidationError } from "./errors"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import { Scope } from "@/shared/geometry/scope"
@@ -48,7 +49,7 @@ export interface BaseplatePart {
 export const PACK_GAP = 5
 const BED_GAP = 20
 
-export function baseplateErrors(p: BaseplateBuild, opts: PlateValidation = {}): string[] {
+export function baseplateErrors(p: BaseplateBuild, opts: PlateValidation = {}): Message[] {
   const base = baseplateParamErrors(p, opts)
   if (base.length) return base
   const seats = weightedSeatErrors(p)
@@ -61,7 +62,7 @@ export interface BaseplateSummary {
   joints: JointPlan
   tooBig: string[]
   printed: number
-  hardware: string | null
+  hardware: Message | null
 }
 
 export function baseplateSummary(p: BaseplateBuild): BaseplateSummary {
@@ -231,7 +232,7 @@ export function buildBaseplateParts(
   options: { preview?: boolean; cache?: PlateSolidCache; select?: PlateSelection } = {}
 ): BaseplatePart[] {
   const errors = baseplateErrors(p, { allowIslands: options.preview })
-  if (errors.length) throw new ValidationError(errors)
+  if (errors.length) throw new PartValidationError(errors)
   const plan = baseplateSplit(p)
   const jp = planJoints(p, plan)
   const { ctx } = jp

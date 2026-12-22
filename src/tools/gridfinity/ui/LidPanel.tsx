@@ -1,4 +1,5 @@
 import { Note01Icon } from "@hugeicons/core-free-icons"
+import { useMessageText } from "./messageText"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 
@@ -18,6 +19,7 @@ export function LidPanel({
   onChange: (update: (p: LidParams) => LidParams, mergeKey?: string) => void
 }) {
   const [notesOpen, setNotesOpen] = useState(false)
+  const tm = useMessageText()
   const d = DEFAULT_LID
   // The key merges rapid changes to the same fields into one undo step.
   const set = (patch: Partial<LidParams>) => onChange((p) => ({ ...p, ...patch }), Object.keys(patch).join())
@@ -160,8 +162,8 @@ export function LidPanel({
           contentClassName="gap-1.5"
         >
           {lidSummary(params).map((line) => (
-            <p key={line} className="text-xs leading-snug text-muted-foreground">
-              {line}
+            <p key={tm(line)} className="text-xs leading-snug text-muted-foreground">
+              {tm(line)}
             </p>
           ))}
           <p className="text-xs leading-snug text-muted-foreground">

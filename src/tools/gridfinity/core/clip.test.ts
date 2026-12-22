@@ -4,13 +4,14 @@
 // with R0.25 blends; c = 0.10, δ = 0.40; shelf at floor + 0.35 + 0.7, plate top 3.95 above it.
 import type { CrossSection, Manifold, Vec2, Vec3 } from "manifold-3d"
 import { afterAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import { buildBaseplateParts, pieceRegion } from "./assembly"
 import { baseplateMountHoles, baseplateSplit, buildBaseplate, buildPlateSolid, seatedFootZOnBaseplate, type BaseplateBuild } from "./baseplate"
 import { DEFAULT_BIN, buildBin } from "./bin"
-import { bedEndRelief, clipParamErrors, clipWalls, vaultSection, type ClipShape } from "./clip"
+import { bedEndRelief, clipParamErrors as clipErrors, clipWalls, vaultSection, type ClipShape } from "./clip"
 import { jointCutter, jointInserts, planJoints, type Joint } from "./joints"
 import { setupJointTests, wasm, HIT, SMALL, VOL_EPS, interVol, own, plate, vol } from "./joints.fixtures"
 
@@ -386,6 +387,7 @@ describe("clip validation", () => {
     expect(clipWalls({ clipClearance: 0.2 }).leg).toBeCloseTo(2.15 - 1.54, 9)
 
     const ok = { clipSize: 10, minWall: 0.9 }
+    const clipParamErrors = (p: Parameters<typeof clipErrors>[0]) => clipErrors(p).map((m) => messageText(m))
     for (const c of [0, 0.08, 0.1, 0.12, 0.2, 0.21]) expect(clipParamErrors({ ...ok, clipClearance: c, clipAperto: 0.4 }), `c ${c}`).toEqual([])
     // 2.15 − 1.56 = 0.59.
     expect(clipParamErrors({ ...ok, clipClearance: 0.22, clipAperto: 0.4 })[0]).toMatch(/parede de 0,59 mm .* menos que o mínimo de 0,6/)
@@ -398,6 +400,7 @@ describe("clip validation", () => {
     )
     expect(clipParamErrors({ ...ok, clipSize: 3.5, clipClearance: 0.1, clipAperto: 0.4 })[0]).toMatch(/pelo menos 4 mm de lado/)
     expect(clipParamErrors({ ...ok, clipSize: 4, clipClearance: 0.1, clipAperto: 0.4 })).toEqual([])
+    expect(messageText(clipErrors({ ...ok, clipSize: 3.5, clipClearance: 0.1, clipAperto: 0.4 })[0], "en")).toBe("The clip needs at least 4 mm per side.")
   })
 
   it("puts clips only at the centre of each cell crossed by a cut, including on a padded plate", () => {

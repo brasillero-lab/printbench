@@ -5,8 +5,9 @@
  */
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
-import { check, texts, type Check } from "./checks"
+import { check, messagesOf, type Check } from "./checks"
 import { formatMm } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import type { Resolution } from "@/shared/geometry/shapes"
 import {
   DEFAULT_MOUNT_COUNTERBORE_DEPTH,
@@ -132,23 +133,23 @@ const xy = ([x, y]: [number, number]) => ({ x, y })
 
 export function mountChecks(m: MountInput): Check<"mountStyle" | "mountCells" | "mountPadding" | "style" | "weightedFloor" | "fitWidth" | "fitDepth">[] {
   if (m.mountStyle === "none") return []
-  if (!MOUNT_STYLES.includes(m.mountStyle) || !MOUNT_CELLS.includes(m.mountCells)) return [check("choice", ["mountStyle", "mountCells"], "Fixação inválida.")]
+  if (!MOUNT_STYLES.includes(m.mountStyle) || !MOUNT_CELLS.includes(m.mountCells)) return [check("choice", ["mountStyle", "mountCells"], message("gridfinity.rules.baseplate.mount.choice"))]
   const out: ReturnType<typeof mountChecks> = []
   if (m.mountCells !== "none" && m.style !== "weighted") {
-    out.push(check("frameCells", ["mountCells", "style"], "A célula aberta da base vazada (Frame) não segura a cabeça do parafuso. Use furos nas margens impressas ou a base com piso."))
+    out.push(check("frameCells", ["mountCells", "style"], message("gridfinity.rules.mount.frameCells")))
   }
   const head = mountHead(m.mountStyle)
   if (m.mountCells !== "none" && m.style === "weighted" && !(head.depth < m.floor)) {
-    out.push(check("head", ["mountCells", "weightedFloor"], `A cabeça do parafuso (${formatMm(head.depth)}) atravessaria o piso (${formatMm(m.floor)}).`))
+    out.push(check("head", ["mountCells", "weightedFloor"], message("gridfinity.rules.mount.head", { depth: formatMm(head.depth), floor: formatMm(m.floor) })))
   }
   if (m.mountPadding && !m.pieces.some((p) => paddingHoles(m, p, head.radius).length)) {
-    out.push(check("padding", ["mountPadding", "fitWidth", "fitDepth"], `O furo precisa de uma margem impressa maior que ${formatMm(2 * head.radius)}.`))
+    out.push(check("padding", ["mountPadding", "fitWidth", "fitDepth"], message("gridfinity.rules.mount.padding", { min: formatMm(2 * head.radius) })))
   }
-  if (m.mountCells === "none" && !m.mountPadding) out.push(check("where", ["mountPadding", "mountCells"], "Escolha onde ficam os furos de fixação."))
+  if (m.mountCells === "none" && !m.mountPadding) out.push(check("where", ["mountPadding", "mountCells"], message("gridfinity.rules.mount.where")))
   return out
 }
 
-export const mountErrors = (m: MountInput): string[] => texts(mountChecks(m))
+export const mountErrors = (m: MountInput): Message[] => messagesOf(mountChecks(m))
 
 export function mountDiscs(holes: readonly MountHole[], style: MountStyle): Disc[] {
   const head = mountHead(style)

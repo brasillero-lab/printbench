@@ -154,7 +154,7 @@ import type { PocketItem, PocketShape } from "@/tools/gridfinity/core/pockets"
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { ScoopStyle } from "@/tools/gridfinity/core/scoops"
 import type { TabStyle } from "@/tools/gridfinity/core/tabs"
-import { shortPartName } from "@/tools/gridfinity/core/project/naming"
+import { partLabel } from "@/tools/gridfinity/core/project/naming"
 import { partObjects } from "@/tools/gridfinity/core/project/objects"
 import { certified, fieldKey, type EntityRef, type Repair } from "@/tools/gridfinity/core/project/diagnostics"
 import { binEditKey } from "@/tools/gridfinity/core/project/binRules"
@@ -162,7 +162,8 @@ import { repairUpdate } from "./repairs"
 import type { StoredPart } from "@/tools/gridfinity/core/project/part"
 import { preflight } from "@/tools/gridfinity/core/project/preflight"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, useMessageText, type Translate } from "./messageText"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
 import { DiagnosticsContext, type DiagnosticsUI, type FocusOptions, type FocusRequest } from "./diagnosticsContext"
 import { DiagnosticSummary } from "./Diagnostics"
 import { BedFitNotice } from "./BedFit"
@@ -175,7 +176,7 @@ import { freezeSnapshot, revisionOf } from "./revision"
 import { ControlDragContext, type ControlDrag } from "@/shared/ui/controlDrag"
 import { getGeometryClient } from "@/tools/gridfinity/worker/client"
 import type { ExportFormat } from "@/tools/gridfinity/worker/encode"
-import { failureOf } from "@/tools/gridfinity/worker/failure"
+import { causeMessages, failureOf } from "@/tools/gridfinity/worker/failure"
 import type { BuildStats, Failure, NamedMeshData, PartKind, PartSpec } from "@/tools/gridfinity/worker/protocol"
 import type { SetExportFormat } from "@/tools/gridfinity/worker/sets"
 
@@ -233,6 +234,7 @@ export function createViewportModeActions(deps: {
   setRemoveArmed: (id: string | null) => void
   setPocketSelection: (next: PocketSelection) => void
   setCutoutSelection?: (next: CutoutSelection) => void
+  text: Translate
 }) {
   const changeViewportMode = (next: ViewportMode) => {
     if (deps.effectiveMode === "dividers" && next !== "dividers") {
@@ -268,7 +270,7 @@ export function createViewportModeActions(deps: {
   }
 
   const onAddPocketFromCompartment = (comp: Pick<Compartment, "id" | "rect">): PocketRefusal | null => {
-    const res = addCompartmentPocket(deps.stored, comp, deps.bedArea)
+    const res = addCompartmentPocket(deps.stored, comp, deps.bedArea, deps.text)
     if (!res.ok) return { reason: res.reason, fixes: res.fixes }
     insert(res.params, res.item)
     return null
@@ -304,7 +306,8 @@ export function App() {
   const [exportFailure, setExportFailure] = useState<Failure | null>(null)
   const [exportNote, setExportNote] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [meshWarning, setMeshWarning] = useState<string | null>(null)
+  const [meshWarning, setMeshWarning] = useState<MessageList | null>(null)
+  const text = useMessageText()
   const exports = useExportRunner({ mapFailure: failureOf })
   const exporting = exports.exporting
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
@@ -506,33 +509,43 @@ export function App() {
       if (current.current !== asked) setExportNote(note)
       return out
     }
-    if ("error" in out) setExportFailure(out.failure ?? { operation: 0, stage: "build", message: out.error, retryable: true })
+    if ("error" in out) setExportFailure(out.failure ?? { operation: 0, stage: "build", messages: causeMessages(new Error(out.error)), retryable: true })
     return null
   }
 
+  // The export runner shows warnings as text; the meshes' own warning stays a message list.
+  const exported = <R extends { warning?: MessageList }>(r: R) => ({ ...r, warning: r.warning?.length ? text(r.warning) : undefined })
+
   async function exportFile(format: ExportFormat) {
     const target = freezeSnapshot(part)
-    const out = await runExport((o) => client.exportFile(target, format, bedArea, { ...o, revision }))
-    if (out) setMeshWarning(out.warning ?? null)
+    let warning: MessageList | undefined
+    const out = await runExport((o) => client.exportFile(target, format, bedArea, { ...o, revision }).then((r) => ((warning = r.warning), exported(r))))
+    if (out) setMeshWarning(warning ?? null)
   }
 
   async function exportClipKit() {
     const target: PartSpec = freezeSnapshot({ kind: "baseplate", params: plateBuild })
     const asked = kitRevision
-    const out = await runExport((o) => client.exportClipCoupon(target, { ...o, revision: asked }), asked, currentKitRevision, "O kit corresponde à base como estava quando a exportação começou.")
-    if (out) setMeshWarning(out.warning ?? null)
+    let warning: MessageList | undefined
+    const out = await runExport(
+      (o) => client.exportClipCoupon(target, { ...o, revision: asked }).then((r) => ((warning = r.warning), exported(r))),
+      asked,
+      currentKitRevision,
+      "O kit corresponde à base como estava quando a exportação começou."
+    )
+    if (out) setMeshWarning(warning ?? null)
   }
 
   async function exportSet(format: SetExportFormat) {
     setSetMessage(null)
     const target = freezeSnapshot(partSet.set)
     const asked = setRevision
-    const out = await exports.run((o) => client.exportSet(target, format, bedArea, { ...o, revision: asked }))
+    const out = await exports.run((o) => client.exportSet(target, format, bedArea, { ...o, revision: asked }).then(exported))
     if (out.ok) {
       const changed = currentSetRevision.current !== asked ? "O arquivo corresponde ao conjunto como estava quando a exportação começou." : ""
-      const text = [out.warning, changed].filter(Boolean).join(" ")
-      setSetMessage(text ? { text, tone: "warning" } : null)
-    } else if ("error" in out) setSetMessage({ text: out.error, tone: "error" })
+      const shown = [out.warning, changed].filter(Boolean).join(" ")
+      setSetMessage(shown ? { text: shown, tone: "warning" } : null)
+    } else if ("error" in out) setSetMessage({ text: out.failure ? text(out.failure.messages) : out.error, tone: "error" })
   }
 
   function addCurrentToSet() {
@@ -555,7 +568,7 @@ export function App() {
     try {
       return decodeSet(JSON.parse(await file.text()))
     } catch (e) {
-      return e instanceof SyntaxError ? "O arquivo não é um JSON válido." : (e as Error).message
+      return e instanceof SyntaxError ? "O arquivo não é um JSON válido." : text(causeMessages(e))
     }
   }
 
@@ -733,8 +746,9 @@ export function App() {
         setRemoveArmed,
         setPocketSelection,
         setCutoutSelection,
+        text,
       }),
-    [effectiveMode, bin.value, bedArea, setBin]
+    [effectiveMode, bin.value, bedArea, setBin, text]
   )
   const changeViewportMode = viewportActions.changeViewportMode
   const onSplitCompartmentEqual = useCallback(
@@ -1100,7 +1114,7 @@ export function App() {
     () => (kind === "bin" && effectiveMode === "pockets" && !binOver ? resolvePocketEditorTarget(bin.value.pocketItems ?? [], bin.value.pocketFills ?? {}, binComps, placedPockets, pocketSelection) : null),
     [kind, effectiveMode, binOver, bin.value.pocketItems, bin.value.pocketFills, binComps, placedPockets, pocketSelection]
   )
-  const pocketEditorNotes = useMemo(() => (pocketEditorTarget ? pocketEditorMessages(analysis, pocketEditorTarget.entity) : []), [analysis, pocketEditorTarget])
+  const pocketEditorNotes = useMemo(() => (pocketEditorTarget ? pocketEditorMessages(analysis, pocketEditorTarget.entity, text) : []), [analysis, pocketEditorTarget, text])
   const onPocketEditorChange = useCallback(
     (patch: Partial<PocketShape>, key: string) => {
       if (!pocketEditorTarget) return
@@ -1124,8 +1138,8 @@ export function App() {
   )
   const bedStatus = useMemo<WorkbenchBedStatus>(() => {
     const bedDiag = analysis.diagnostics.find((d) => d.rule === "project.bed")
-    return { overflows: !!bedDiag, reason: bedDiag ? formatMessage(bedDiag.message) : undefined }
-  }, [analysis])
+    return { overflows: !!bedDiag, reason: bedDiag ? text(diagnosticText(bedDiag)) : undefined }
+  }, [analysis, text])
   const firstErrorDiagnostic = useMemo(
     () => analysis.diagnostics.find((d) => d.severity === "error" && d.fields.length > 0) ?? null,
     [analysis]
@@ -1252,10 +1266,10 @@ export function App() {
               </button>
             </p>
           )}
-          {partSet.notice && <p className="text-xs text-warning">{partSet.notice}</p>}
-          {meshWarning && <p className="text-xs text-warning">{meshWarning}</p>}
+          {partSet.notice && <p className="text-xs text-warning">{text(partSet.notice)}</p>}
+          {meshWarning && meshWarning.length > 0 && <p className="text-xs text-warning">{text(meshWarning)}</p>}
           {exportNote && <p className="text-xs text-muted-foreground">{exportNote}</p>}
-          <PreviewStatus previewError={currentFailure?.message} exportError={exportFailure?.message} onRetry={currentFailure?.retryable ? retryPreview : undefined}>
+          <PreviewStatus previewError={currentFailure ? text(currentFailure.messages) : undefined} exportError={exportFailure ? text(exportFailure.messages) : undefined} onRetry={currentFailure?.retryable ? retryPreview : undefined}>
             {stats ? (
               kind === "baseplate" &&
               shown?.kind === "baseplate" &&
@@ -1282,7 +1296,7 @@ export function App() {
         bedArea={bedArea}
         onChange={partSet.update}
         onAddCurrent={valid && certified(analysis, "set") ? addCurrentToSet : null}
-        currentLabel={shortPartName(part)}
+        currentLabel={text(partLabel(part))}
         onOpen={openInEditor}
         onExport={exportSet}
         exporting={exporting}
@@ -1295,7 +1309,7 @@ export function App() {
           setSetMessage(null)
         }}
         message={setMessage}
-        notice={partSet.notice}
+        notice={partSet.notice && text(partSet.notice)}
       />
       <PreviewPane
         // For the browser checks: a slow machine builds for longer than any fixed quiet time.
@@ -1466,7 +1480,7 @@ export function App() {
             ) : !valid && shown && (
               analysis.readiness === "pending" && !analysis.diagnostics.some((d) => d.severity === "error") ? (
                 <p className="text-xs text-muted-foreground md:rounded-md md:border md:bg-card md:px-2.5 md:py-1 md:shadow-sm" role="status">
-                  {formatMessage(analysis.pending[0].reason)}
+                  {text(analysis.pending[0].reason)}
                   {shownParts.length > 0 && " Mostrando a última prévia."}
                 </p>
               ) : (
@@ -1484,7 +1498,7 @@ export function App() {
                             : firstErrorField.entity
                               ? [firstErrorField.entity]
                               : [],
-                          label: formatMessage(firstErrorDiagnostic.message),
+                          label: text(diagnosticText(firstErrorDiagnostic)),
                           severity: "error",
                           diagnostic: { rule: firstErrorDiagnostic.rule, instance: firstErrorDiagnostic.instance },
                         })

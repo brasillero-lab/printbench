@@ -1,6 +1,7 @@
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 
 import { formatMm } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import type { Scope } from "@/shared/geometry/scope"
 import type { Resolution } from "@/shared/geometry/shapes"
 import { other, span, walls, type Axis, type Layout, type LayoutContext, type Rect, type Wall } from "./layout"
@@ -110,8 +111,8 @@ export interface RemovablePlan {
   teeKeepOut: { plate: number; rect: Rect }[]
   /** With a lite floor these become solid pads where the floor is hollow. */
   pads: Rect[]
-  errors: string[]
-  /** Same order as the texts, one per text. */
+  errors: Message[]
+  /** Same order as the messages, one per message. */
   issues: PlateIssue[]
 }
 
@@ -119,12 +120,13 @@ export interface PlateIssue {
   plate: number
   walls: string[]
   kind: "end" | "parallel" | "short" | "teeOrphan" | "teeSides" | "teeEnd" | "teeTravel" | "rails" | "teeLip"
-  text: string
+  message: Message
   measured?: { key: string; value: number }[]
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
 const fmt = (v: number) => formatMm(v)
+const sameMessage = (a: Message, b: Message) => a.key === b.key && JSON.stringify(a.values) === JSON.stringify(b.values)
 
 function rectFor(axis: Axis, across: [number, number], along: [number, number]): Rect {
   return axis === "x"
@@ -193,7 +195,8 @@ export function removablePlan(layout: Layout, ctx: LayoutContext, modes: WallMod
 
   const issues: PlateIssue[] = []
   const wallsOf = (index: number) => chains[index - 1]?.walls.map((w) => w.id) ?? []
-  const issue = (plate: number, kind: PlateIssue["kind"], text: string, measured?: PlateIssue["measured"]) => issues.push({ plate, walls: wallsOf(plate), kind, text, ...(measured ? { measured } : {}) })
+  const issue = (plate: number, kind: PlateIssue["kind"], values: Record<string, string> = {}, measured?: PlateIssue["measured"]) =>
+    issues.push({ plate, walls: wallsOf(plate), kind, message: message(`gridfinity.rules.bin.removable.${kind}` as MessageKey, { index: String(plate), ...values }), ...(measured ? { measured } : {}) })
   const c = o.widthClearance / 2
   const e = o.lengthClearance / 2
   const nub = o.nubInterference ? c + o.nubInterference : 0
@@ -235,7 +238,7 @@ export function removablePlan(layout: Layout, ctx: LayoutContext, modes: WallMod
         ends.push({ kind: tee ? "tee" : "fixed", face, supportId: s.wall.id, gap: tee ? c + e : e, reach: o.railDepth })
       }
       else {
-        issue(index, "end", `Divisória removível ${index}: não encontrei onde ela termina; deixe-a fixa.`)
+        issue(index, "end")
         return
       }
     }
@@ -243,7 +246,7 @@ export function removablePlan(layout: Layout, ctx: LayoutContext, modes: WallMod
     const a = Math.max(Math.abs(pos - d / 2 - c), Math.abs(pos + d / 2 + c))
     const [hAcross, hAlong] = first.axis === "x" ? [hx, hy] : [hy, hx]
     if (!(a < hAcross)) {
-      issue(index, "parallel", `Divisória removível ${index}: perto demais da parede paralela; não passa pela abertura do topo (lip) para encaixar. Afaste-a da parede ou deixe-a fixa.`)
+      issue(index, "parallel")
       return
     }
     const limit = a <= hAcross - r ? hAlong : hAlong - r + Math.sqrt(r * r - (a - (hAcross - r)) ** 2)
@@ -271,7 +274,7 @@ export function removablePlan(layout: Layout, ctx: LayoutContext, modes: WallMod
       issue(
         index,
         "short",
-        `Divisória removível ${index}: curta demais (${fmt(Math.max(0, end - start))}) para os trilhos das duas pontas (${fmt(ends[0].reach + ends[1].reach)}: o encaixe mais o quanto a placa anda no comprimento).`,
+        { length: fmt(Math.max(0, end - start)), need: fmt(ends[0].reach + ends[1].reach) },
         [
           { key: "length", value: end - start },
           { key: "need", value: ends[0].reach + ends[1].reach },
@@ -329,7 +332,7 @@ export function removablePlan(layout: Layout, ctx: LayoutContext, modes: WallMod
   for (const { stem, end, through } of tees) {
     const bar = plateOf.get(through.id)
     if (!bar) {
-      issue(stem.index, "teeOrphan", `Divisória removível ${stem.index}: termina na divisória removível ${chainOf.get(through.id)}, que não pôde virar placa (veja o erro dela).`)
+      issue(stem.index, "teeOrphan", { other: String(chainOf.get(through.id)) })
       continue
     }
     // The stem sits on this side of the crossing plate (+1: beyond its high face).
@@ -350,59 +353,42 @@ export function removablePlan(layout: Layout, ctx: LayoutContext, modes: WallMod
       teeKeepOut.push({ plate: bar.index, rect: rectFor(stem.axis, swept, [along[0] - c, along[1] + c]) })
     }
     if (bar.railSide !== 0 && bar.railSide !== side) {
-      issue(
-        bar.index,
-        "teeSides",
-        `Divisória removível ${bar.index}: tem junções em T dos dois lados; com trilhos nas duas faces a placa não imprime deitada. Alinhe as divisórias dos dois lados (vira cruzamento) ou deixe as de um lado fixas.`
-      )
+      issue(bar.index, "teeSides")
     }
     bar.railSide = side
     if (!(acrossLow[0] >= bar.start - 1e-9 && acrossHigh[1] <= bar.end + 1e-9)) {
-      issue(
-        stem.index,
-        "teeEnd",
-        `Divisória removível ${stem.index}: a junção em T fica perto demais da ponta da divisória ${bar.index}; os trilhos (${fmt(2 * (c + rw) + d)} de largura) não cabem nela. Afaste a junção da ponta ou deixe uma delas fixa.`
-      )
+      issue(stem.index, "teeEnd", { bar: String(bar.index), width: fmt(2 * (c + rw) + d) })
     }
   }
 
   const keepOut = plates.map((p) => rectFor(p.axis, [p.pos - d / 2 - c, p.pos + d / 2 + c], [p.start, p.end]))
 
-  const railError = (index: number) =>
-    `Divisória removível ${index}: os trilhos (${fmt(c + d)} de cada lado) batem em outra parede; afaste as paredes ou deixe a divisória fixa.`
+  const railError = (index: number) => issue(index, "rails", { width: fmt(c + d) })
   rails.forEach((q, i) => {
     const owner = railOwners[i]
     const hitsWall = ws.some((w) => !isRem(w) && w.id !== owner.supportId && overlaps(q, wallRect(w, d)))
     const hitsPlate = plates.some((p, j) => p.index !== owner.plate && overlaps(q, keepOut[j]))
     const hitsTee = teeRails.some((t) => t.stem !== owner.plate && overlaps(q, t.rect))
-    if (hitsWall || hitsPlate || hitsTee) issue(owner.plate, "rails", railError(owner.plate))
+    if (hitsWall || hitsPlate || hitsTee) railError(owner.plate)
   })
   const guides = [...guideRails, ...stops]
   teeRails.forEach((t, i) => {
     const hitsWall = ws.some((w) => !isRem(w) && overlaps(t.rect, wallRect(w, d)))
     const hitsPlate = plates.some((p, j) => p.index !== t.plate && p.index !== t.stem && overlaps(t.rect, keepOut[j]))
     const hitsRail = rails.some((q) => overlaps(t.rect, q)) || teeRails.some((u, j) => j !== i && u.stem !== t.stem && overlaps(t.rect, u.rect))
-    if (hitsWall || hitsPlate || hitsRail) issue(t.stem, "rails", railError(t.stem))
+    if (hitsWall || hitsPlate || hitsRail) railError(t.stem)
     else if (guides.some((q) => overlaps(t.travel, q))) {
-      issue(
-        t.plate,
-        "teeTravel",
-        `Divisória removível ${t.plate}: os trilhos da junção em T batem numa guia fixa ou num batente durante o curso da placa. Reduza a folga na largura ou no comprimento, ou afaste a junção desse apoio.`
-      )
+      issue(t.plate, "teeTravel")
     } else if (!passes(t.rect)) {
-      issue(
-        t.plate,
-        "teeLip",
-        `Divisória removível ${t.plate}: os trilhos da junção em T com a divisória ${t.stem} não passam pela abertura do topo (lip) perto do canto; afaste a junção da parede ou deixe uma delas fixa.`
-      )
+      issue(t.plate, "teeLip", { stem: String(t.stem) })
     }
   })
 
   const fillets = railFillets(channels, plates, keepOut, teeKeepOut, ws.filter((w) => !isRem(w)), guides, ctx, o, overlap, passes)
   for (const f of fillets) if (f.owner !== null && f.radius > 0) for (const rect of filletKeepOut(f)) teeKeepOut.push({ plate: f.owner, rect })
   // The same rail error can come from several rails.
-  const unique = issues.filter((x, i) => issues.findIndex((y) => y.text === x.text) === i)
-  return { plates, rails, channels, fillets, stops, keepOut, teeKeepOut, pads, errors: unique.map((x) => x.text), issues: unique }
+  const unique = issues.filter((x, i) => issues.findIndex((y) => sameMessage(y.message, x.message)) === i)
+  return { plates, rails, channels, fillets, stops, keepOut, teeKeepOut, pads, errors: unique.map((x) => x.message), issues: unique }
 }
 
 /** The export's shortest segment: below it the quarter arc is at most one segment, a chamfer, so it counts as none. */

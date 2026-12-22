@@ -1,4 +1,5 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
@@ -207,7 +208,7 @@ describe("pocket editor target", () => {
     expect(placed).toEqual([])
     const z = resolvePocketEditorTarget([], huge.pocketFills, comps, placed, { kind: "fill", id: cid })
     expect(z).toMatchObject({ copies: 0, auto: true, anchor: [(comps[0].rect.x0 + comps[0].rect.x1) / 2, (comps[0].rect.y0 + comps[0].rect.y1) / 2] })
-    const notes = pocketEditorMessages(analyze({ kind: "bin", params: huge }, DEFAULT_BED_AREA), `fill:${cid}`)
+    const notes = pocketEditorMessages(analyze({ kind: "bin", params: huge }, DEFAULT_BED_AREA), `fill:${cid}`, shownText)
     expect(notes[0]).toMatchObject({ severity: "error" })
     expect(notes[0].text).toContain("Nenhum bolsão cabe no compartimento 1")
     expect(resolvePocketEditorTarget([], {}, comps, [], { kind: "fill", id: cid })).toBeNull()
@@ -226,10 +227,10 @@ describe("pocket editor target", () => {
     const params: BinParams = { ...BIN, pocketItems: [item({ id: "p1", x: -30 }), item({ id: "p2", x: 30 })] }
     const bad = pocketItemUpdate("p2", { width: 0 })(params)
     const a = analyze({ kind: "bin", params: bad }, DEFAULT_BED_AREA)
-    expect(pocketEditorMessages(a, "p1")).toEqual([])
-    const mine = pocketEditorMessages(a, "p2")
+    expect(pocketEditorMessages(a, "p1", shownText)).toEqual([])
+    const mine = pocketEditorMessages(a, "p2", shownText)
     expect(mine[0]).toEqual({ severity: "error", text: "A largura do bolsão livre 2 deve ser maior que 0." })
-    expect(pocketEditorMessages(analyze({ kind: "bin", params: pocketItemUpdate("p2", { width: 8 })(bad) }, DEFAULT_BED_AREA), "p2")).toEqual([])
+    expect(pocketEditorMessages(analyze({ kind: "bin", params: pocketItemUpdate("p2", { width: 8 })(bad) }, DEFAULT_BED_AREA), "p2", shownText)).toEqual([])
   })
 })
 
