@@ -12,6 +12,7 @@ import type { PieceMeshes, PiecesJob } from "../core/previewPieces"
 import { buildTrayPieces, trayPieceFrame, trayPiecesKey, trayPlacements, type TrayPieces } from "../core/trayPieces"
 import type { Quality } from "../core/conventions"
 import { planSetLayout } from "../core/layout"
+import { MessageError } from "../core/messageError"
 import { SOFA_TOOL_NAME, type ChainParams, type TrayParams } from "../core/params"
 import { buildTray } from "../core/tray"
 import { validateChain, validateTray, validateTrayChainFit } from "../core/validation"
@@ -164,17 +165,17 @@ export function buildAndEncodeExport(
 
   // 1 Bandeja + 2 Abas articuladas in one 3MF.
   const trayIssues = validateTray(target.tray)
-  if (trayIssues.length > 0) throw new Error(trayIssues[0].message)
+  if (trayIssues.length > 0) throw new MessageError(trayIssues[0].message)
   const chainIssues = validateChain(target.chain)
-  if (chainIssues.length > 0) throw new Error(chainIssues[0].message)
+  if (chainIssues.length > 0) throw new MessageError(chainIssues[0].message)
   const cross = validateTrayChainFit(target.tray, target.chain)
-  if (cross) throw new Error(cross)
+  if (cross) throw new MessageError(cross)
 
   const layout = planSetLayout(target.tray, target.chain, {
     bedWidth: target.bed[0],
     bedDepth: target.bed[1],
   })
-  if (!layout.ok) throw new Error(layout.message)
+  if (!layout.ok) throw new MessageError(layout.message)
 
   onProgress?.({ phase: "build", done: 0, total: 2 })
   const trayBuilt = buildPartMesh(wasm, { kind: "tray", params: target.tray }, "export")

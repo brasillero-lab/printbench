@@ -1,4 +1,5 @@
 import { formatMm, formatNumber } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import {
   CHAIN_LIMITS,
   GROOVE_DEPTH,
@@ -19,7 +20,7 @@ import { chainDims, cupSpacing, hingeRootArea, type ChainParams, type EndConnect
 
 export interface ValidationIssue {
   field: string
-  message: string
+  message: Message
 }
 
 /** Not a printing tolerance. */
@@ -34,17 +35,19 @@ const roundDown = (v: number, digits: number) => Math.floor(v * 10 ** digits) / 
 const inIntRange = (v: number, [min, max]: readonly [number, number]) =>
   Number.isInteger(v) && v >= min && v <= max
 
-// Degrees sit on the number (150°); millimetres take a space (400 mm).
-const range = ([min, max]: readonly [number, number], unit = "mm") =>
-  `entre ${formatNumber(min)} e ${formatNumber(max)}${!unit ? "" : unit === "°" ? "°" : ` ${unit}`}`
+// Each key carries its unit: degrees sit on the number (150°), millimetres take a space (400 mm).
+const range = (field: string, key: MessageKey, [min, max]: readonly [number, number]): ValidationIssue => ({
+  field,
+  message: message(key, { min: formatNumber(min), max: formatNumber(max) }),
+})
 
 /** The groove needs a lip above and below its mouth. */
 function thicknessIssue(thickness: number): ValidationIssue | null {
   if (!inRange(thickness, THICKNESS_LIMITS)) {
-    return { field: "thickness", message: `A espessura deve ficar ${range(THICKNESS_LIMITS)}.` }
+    return range("thickness", "sofa.validation.range.thickness", THICKNESS_LIMITS)
   }
   if ((thickness - GROOVE_MOUTH) / 2 < MIN_GROOVE_LIP - EPS) {
-    return { field: "thickness", message: "A espessura é pequena demais para o canal lateral do encaixe." }
+    return { field: "thickness", message: message("sofa.validation.thicknessForGroove") }
   }
   return null
 }
@@ -54,34 +57,25 @@ export function validateTray(p: TrayParams): ValidationIssue[] {
   const thick = thicknessIssue(p.thickness)
   if (thick) issues.push(thick)
   if (!inRange(p.width, TRAY_LIMITS.width)) {
-    issues.push({ field: "width", message: `A largura da bandeja deve ficar ${range(TRAY_LIMITS.width)}.` })
+    issues.push(range("width", "sofa.validation.range.trayWidth", TRAY_LIMITS.width))
   }
   if (!inRange(p.length, TRAY_LIMITS.length)) {
-    issues.push({ field: "length", message: `O comprimento da bandeja deve ficar ${range(TRAY_LIMITS.length)}.` })
+    issues.push(range("length", "sofa.validation.range.trayLength", TRAY_LIMITS.length))
   }
   if (!inIntRange(p.cupCount, TRAY_LIMITS.cupCount)) {
-    issues.push({
-      field: "cupCount",
-      message: `A quantidade de copos deve ser um inteiro ${range(TRAY_LIMITS.cupCount, "")}.`,
-    })
+    issues.push(range("cupCount", "sofa.validation.range.cupCount", TRAY_LIMITS.cupCount))
   }
   if (!inRange(p.cupDiameter, TRAY_LIMITS.cupDiameter)) {
-    issues.push({ field: "cupDiameter", message: `O diâmetro do copo deve ficar ${range(TRAY_LIMITS.cupDiameter)}.` })
+    issues.push(range("cupDiameter", "sofa.validation.range.cupDiameter", TRAY_LIMITS.cupDiameter))
   }
   if (!inRange(p.cupDepth, TRAY_LIMITS.cupDepth)) {
-    issues.push({ field: "cupDepth", message: `A profundidade do copo deve ficar ${range(TRAY_LIMITS.cupDepth)}.` })
+    issues.push(range("cupDepth", "sofa.validation.range.cupDepth", TRAY_LIMITS.cupDepth))
   }
   if (!inRange(p.cornerRadius, TRAY_LIMITS.cornerRadius)) {
-    issues.push({
-      field: "cornerRadius",
-      message: `O arredondamento dos cantos deve ficar ${range(TRAY_LIMITS.cornerRadius)}.`,
-    })
+    issues.push(range("cornerRadius", "sofa.validation.range.cornerRadius", TRAY_LIMITS.cornerRadius))
   }
   if (!inRange(p.cupRimRadius, TRAY_LIMITS.cupRimRadius)) {
-    issues.push({
-      field: "cupRimRadius",
-      message: `O arredondamento da borda do copo deve ficar ${range(TRAY_LIMITS.cupRimRadius)}.`,
-    })
+    issues.push(range("cupRimRadius", "sofa.validation.range.cupRimRadius", TRAY_LIMITS.cupRimRadius))
   }
   if (issues.length > 0) return issues
 
@@ -89,7 +83,7 @@ export function validateTray(p: TrayParams): ValidationIssue[] {
   if (p.cornerRadius > Math.min(p.width, p.length) / 2 - 1 + EPS) {
     issues.push({
       field: "cornerRadius",
-      message: "O arredondamento dos cantos é grande demais para esta bandeja.",
+      message: message("sofa.validation.cornerTooLarge"),
     })
     return issues
   }
@@ -98,13 +92,16 @@ export function validateTray(p: TrayParams): ValidationIssue[] {
   if (p.thickness - p.cupDepth < MIN_CUP_WEB - EPS) {
     issues.push({
       field: "cupDepth",
-      message: `A profundidade do copo deixa fundo insuficiente: com ${formatMm(p.thickness)} de espessura, o máximo é ${formatMm(p.thickness - MIN_CUP_WEB)}.`,
+      message: message("sofa.validation.cupFloor", {
+        thickness: formatMm(p.thickness),
+        max: formatMm(p.thickness - MIN_CUP_WEB),
+      }),
     })
   }
   if (p.cupRimRadius > p.cupDepth - 0.2 + EPS) {
     issues.push({
       field: "cupRimRadius",
-      message: "O arredondamento da borda do copo precisa ser menor que a profundidade do copo.",
+      message: message("sofa.validation.cupRimDepth"),
     })
   }
   if (issues.length > 0) return issues
@@ -119,8 +116,7 @@ export function validateTray(p: TrayParams): ValidationIssue[] {
   if ((wallNearGroove && sideGrooveClear < MIN_CUP_WEB - EPS) || (rimNearGroove && sideMouthGrooveClear < -EPS)) {
     issues.push({
       field: "cupDiameter",
-      message:
-        "O diâmetro do copo não cabe na largura desta bandeja com folga para os canais laterais. Aumente a largura ou reduza o diâmetro.",
+      message: message("sofa.validation.cupWidthGrooves"),
     })
     return issues
   }
@@ -129,8 +125,7 @@ export function validateTray(p: TrayParams): ValidationIssue[] {
   if (p.cupCount >= 2 && s - 2 * p.cupRimRadius < MIN_CUP_WEB - EPS) {
     issues.push({
       field: "length",
-      message:
-        "Os recortes dos copos não cabem nesta bandeja. Aumente o comprimento, reduza o diâmetro ou diminua a quantidade de copos.",
+      message: message("sofa.validation.cupsDontFit"),
     })
     return issues
   }
@@ -140,14 +135,12 @@ export function validateTray(p: TrayParams): ValidationIssue[] {
   if (mouthRadius > p.width / 2 - inset + EPS) {
     issues.push({
       field: "cupDiameter",
-      message:
-        "O diâmetro do copo não cabe na largura desta bandeja com folga para o chanfro da borda. Aumente a largura ou reduza o diâmetro.",
+      message: message("sofa.validation.cupWidthChamfer"),
     })
   } else if (s - p.cupRimRadius < inset - EPS) {
     issues.push({
       field: "length",
-      message:
-        "Os recortes dos copos não cabem nesta bandeja. Aumente o comprimento, reduza o diâmetro ou diminua a quantidade de copos.",
+      message: message("sofa.validation.cupsDontFit"),
     })
   }
   return issues
@@ -168,40 +161,37 @@ export function validateChain(p: ChainParams): ValidationIssue[] {
   if (thick) issues.push(thick)
   const L = CHAIN_LIMITS
   if (!inRange(p.length, L.length)) {
-    issues.push({ field: "length", message: `O comprimento da aba deve ficar ${range(L.length)}.` })
+    issues.push(range("length", "sofa.validation.range.chainLength", L.length))
   }
   if (!inIntRange(p.linkCount, L.linkCount)) {
-    issues.push({ field: "linkCount", message: `O número de ripas deve ser um inteiro ${range(L.linkCount, "")}.` })
+    issues.push(range("linkCount", "sofa.validation.range.linkCount", L.linkCount))
   }
   if (!inRange(p.linkWidth, L.linkWidth)) {
-    issues.push({ field: "linkWidth", message: `A largura da ripa deve ficar ${range(L.linkWidth)}.` })
+    issues.push(range("linkWidth", "sofa.validation.range.linkWidth", L.linkWidth))
   }
   if (!CONNECTORS.includes(p.startConnector)) {
-    issues.push({ field: "startConnector", message: "Escolha o encaixe da ponta de cima." })
+    issues.push({ field: "startConnector", message: message("sofa.validation.startConnector") })
   }
   if (!CONNECTORS.includes(p.endConnector)) {
-    issues.push({ field: "endConnector", message: "Escolha o encaixe da ponta de baixo." })
+    issues.push({ field: "endConnector", message: message("sofa.validation.endConnector") })
   }
   if (!inRange(p.hingeClearance, L.hingeClearance)) {
-    issues.push({ field: "hingeClearance", message: `A folga da dobradiça deve ficar ${range(L.hingeClearance)}.` })
+    issues.push(range("hingeClearance", "sofa.validation.range.hingeClearance", L.hingeClearance))
   }
   if (!inRange(p.railClearance, L.railClearance)) {
-    issues.push({ field: "railClearance", message: `A folga do encaixe deve ficar ${range(L.railClearance)}.` })
+    issues.push(range("railClearance", "sofa.validation.range.railClearance", L.railClearance))
   }
   if (!inIntRange(p.hingesPerLink, L.hingesPerLink)) {
-    issues.push({
-      field: "hingesPerLink",
-      message: `O número de dobradiças por ripa deve ser um inteiro ${range(L.hingesPerLink, "")}.`,
-    })
+    issues.push(range("hingesPerLink", "sofa.validation.range.hingesPerLink", L.hingesPerLink))
   }
   if (!inRange(p.maxBendDeg, L.maxBendDeg)) {
-    issues.push({ field: "maxBendDeg", message: `A dobra máxima deve ficar ${range(L.maxBendDeg, "°")}.` })
+    issues.push(range("maxBendDeg", "sofa.validation.range.maxBendDeg", L.maxBendDeg))
   }
   if (!HINGE_STYLES.includes(p.hingeStyle)) {
-    issues.push({ field: "hingeStyle", message: "Escolha o modelo da dobradiça." })
+    issues.push({ field: "hingeStyle", message: message("sofa.validation.hingeStyle") })
   }
   if (!inRange(p.barGap, L.barGap)) {
-    issues.push({ field: "barGap", message: `O vão entre ripas deve ficar ${range(L.barGap)}.` })
+    issues.push(range("barGap", "sofa.validation.range.barGap", L.barGap))
   }
   if (issues.length > 0) return issues
 
@@ -211,13 +201,13 @@ export function validateChain(p: ChainParams): ValidationIssue[] {
     const min = 2 * d.radius + d.clearance + MIN_HINGE_STOCK
     issues.push({
       field: "thickness",
-      message: `A aba precisa de pelo menos ${formatMm(min)} de espessura para as dobradiças com esta folga.`,
+      message: message("sofa.validation.thicknessForHinges", { min: formatMm(min) }),
     })
     return issues
   }
 
   if (d.chamferLeg > p.thickness - MIN_HINGE_STOCK + EPS) {
-    issues.push({ field: "maxBendDeg", message: "Esta dobra máxima corta demais a ripa. Reduza a dobra ou aumente a espessura." })
+    issues.push({ field: "maxBendDeg", message: message("sofa.validation.bendCutsBar") })
     return issues
   }
 
@@ -242,14 +232,14 @@ export function validateChain(p: ChainParams): ValidationIssue[] {
     if (bar.width - bar.pockets - (bar.groove ? GROOVE_DEPTH : 0) < MIN_HINGE_STOCK - EPS) {
       issues.push({
         field: "linkWidth",
-        message: "As ripas são estreitas demais para as dobradiças e os encaixes. Aumente a largura da ripa.",
+        message: message("sofa.validation.barsTooNarrow"),
       })
       return issues
     }
     if (bar.width - bar.legs < MIN_HINGE_STOCK - EPS) {
       issues.push({
         field: "maxBendDeg",
-        message: "Esta dobra máxima chanfra demais as ripas. Reduza a dobra ou aumente a largura da ripa.",
+        message: message("sofa.validation.bendChamfersBars"),
       })
       return issues
     }
@@ -261,7 +251,10 @@ export function validateChain(p: ChainParams): ValidationIssue[] {
     if (pin < MIN_SKETCH_PIN_AREA - EPS) {
       issues.push({
         field: "maxBendDeg",
-        message: `Com esta dobra máxima o chanfro afina demais o pino da dobradiça original (sobram ${formatNumber(roundDown(pin, 2), 2)} mm², mínimo ${formatNumber(MIN_SKETCH_PIN_AREA, 2)} mm²). Reduza a dobra máxima ou use a dobradiça com colares.`,
+        message: message("sofa.validation.sketchPinThin", {
+          left: formatNumber(roundDown(pin, 2), 2),
+          min: formatNumber(MIN_SKETCH_PIN_AREA, 2),
+        }),
       })
       return issues
     }
@@ -273,31 +266,34 @@ export function validateChain(p: ChainParams): ValidationIssue[] {
   if (root < MIN_HINGE_ROOT_AREA - EPS) {
     issues.push({
       field: "maxBendDeg",
-      message: `Com esta dobra máxima o chanfro corta a base das dobradiças (sobram ${formatNumber(roundDown(root, 1), 1)} mm², mínimo ${formatNumber(MIN_HINGE_ROOT_AREA)} mm²). Reduza a dobra máxima ou o vão entre ripas.`,
+      message: message("sofa.validation.hingeRootCut", {
+        left: formatNumber(roundDown(root, 1), 1),
+        min: formatNumber(MIN_HINGE_ROOT_AREA),
+      }),
     })
     return issues
   }
 
   const most = maxHingesPerLink(p.length, d.reliefOuterY)
   if (most < CHAIN_LIMITS.hingesPerLink[0]) {
-    issues.push({ field: "length", message: "A aba é curta demais para as dobradiças." })
+    issues.push({ field: "length", message: message("sofa.validation.chainTooShort") })
   } else if (p.hingesPerLink > most) {
     issues.push({
       field: "hingesPerLink",
-      message: `Neste comprimento cabem no máximo ${most} dobradiças por ripa.`,
+      message: message("sofa.validation.hingesMax", { max: formatNumber(most) }),
     })
   }
   return issues
 }
 
 /** The flap's rail must fit the tray's closed-end side groove. */
-export function validateTrayChainFit(tray: TrayParams, chain: ChainParams): string | null {
+export function validateTrayChainFit(tray: TrayParams, chain: ChainParams): Message | null {
   const hasRail = chain.startConnector === "rail" || chain.endConnector === "rail"
   if (!hasRail) return null
   const rail = railLength(chain.length, chain.railClearance)
   const groove = trayGrooveLength(tray)
   if (rail > groove + EPS) {
-    return `O trilho da aba (${formatMm(rail)}) é mais comprido que o canal da bandeja (${formatMm(groove)}). Encurte a aba ou alongue a bandeja.`
+    return message("sofa.validation.railLongerThanGroove", { rail: formatMm(rail), groove: formatMm(groove) })
   }
   return null
 }

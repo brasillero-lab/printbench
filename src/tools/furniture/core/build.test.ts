@@ -6,6 +6,7 @@ import { rawManifold } from "@/shared/geometry/raw"
 import { scoped } from "@/shared/geometry/scope"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { buildExport, preview } from "../worker/build"
+import { text, texts, thrown } from "./testText"
 import { buildPull } from "./build"
 import { selectThread, type Thread } from "./fasteners"
 import {
@@ -190,7 +191,7 @@ it("keeps manual holes independent and warns when a short M5 insert needs wider 
   }
   const large = selectThread({ ...custom, mounting: "insert" }, "M5")
   expect(drillInfo(large).recommended).toBe(14)
-  expect(validate(large).socketDiameter).toMatch(/lateral/)
+  expect(text(validate(large).socketDiameter)).toMatch(/lateral/)
   expect(validate({ ...large, thickness: 14 })).toEqual({})
   const direct = { ...large, mounting: "direct" } as const
   expect(drillInfo(direct).boreDepth).toBe(9)
@@ -208,26 +209,26 @@ it("warns when the insert wall is short in height and refuses a socket the screw
   const low = { ...m5, height: 9.5 }
   expect(validate(low)).toEqual({})
   expect(drillInfo(low).recommendedHeight).toBe(12)
-  expect(insertWallNote(low)).toBe(
+  expect(text(insertWallNote(low))).toBe(
     "Para a parede mínima deste inserto, use pelo menos 12 mm de altura."
   )
-  expect(insertWallNote({ ...low, thickness: 13 })).toBe(
+  expect(text(insertWallNote({ ...low, thickness: 13 }))).toBe(
     "Para a parede mínima deste inserto, use pelo menos 14 mm de espessura e 12 mm de altura."
   )
   const m4 = { ...defaults, mounting: "insert" } as const
-  expect(validate({ ...m4, socketDiameter: 4 }).socketDiameter).toMatch(
+  expect(text(validate({ ...m4, socketDiameter: 4 }).socketDiameter)).toMatch(
     /mais largo que o parafuso/
   )
   expect(validate({ ...m4, socketDiameter: 4.1 })).toEqual({})
   // An out-of-range handle measure must not hide a screw the dialog would otherwise apply.
-  expect(validate({ ...defaults, spacing: 500, panel: 30 })).toEqual({
+  expect(texts(validate({ ...defaults, spacing: 500, panel: 30 }))).toEqual({
     spacing: "Use um valor entre 32 e 480 mm.",
     boreDepth: "O parafuso não atravessa o substrato. Aumente o comprimento.",
   })
   expect(
     Object.keys(validate({ ...m4, spacing: 500, socketDiameter: 3 }))
   ).toEqual(["spacing", "socketDiameter"])
-  expect(validate({ ...defaults, angle: 41 }).angle).toBe(
+  expect(text(validate({ ...defaults, angle: 41 }).angle)).toBe(
     "Use um valor entre 0 e 40°."
   )
 })
@@ -338,28 +339,28 @@ it.each(mounts)(
 
 it("accepts only combinations with a grip, flat faces and room for the active bores", () => {
   expect(validate({ ...defaults, chamfer: 0, fillet: 20 })).toEqual({})
-  expect(validate({ ...defaults, chamfer: 0.1, fillet: 0.8 }).fillet).toMatch(
+  expect(text(validate({ ...defaults, chamfer: 0.1, fillet: 0.8 }).fillet)).toMatch(
     /chanfro/
   )
-  expect(validate({ ...defaults, chamfer: 0.02 }).chamfer).toMatch(/0,1/)
-  expect(validate({ ...defaults, fillet: 0.01 }).fillet).toMatch(/0,1/)
+  expect(text(validate({ ...defaults, chamfer: 0.02 }).chamfer)).toMatch(/0,1/)
+  expect(text(validate({ ...defaults, fillet: 0.01 }).fillet)).toMatch(/0,1/)
   expect(validate({ ...defaults, insertLength: 50 })).toEqual({})
   expect(
     validate({ ...defaults, mounting: "insert", pilotDiameter: -2 })
   ).toEqual({})
-  expect(validate({ ...defaults, angle: 30 }).pilotDiameter).toMatch(/lateral/)
-  expect(validate({ ...defaults, spacing: 32 }).spacing).toMatch(/barra/)
+  expect(text(validate({ ...defaults, angle: 30 }).pilotDiameter)).toMatch(/lateral/)
+  expect(text(validate({ ...defaults, spacing: 32 }).spacing)).toMatch(/barra/)
   expect(
-    validate({ ...defaults, mounting: "insert", height: 6 }).height
+    text(validate({ ...defaults, mounting: "insert", height: 6 }).height)
   ).toMatch(/altura/)
-  expect(validate({ ...defaults, directLength: 31 }).boreDepth).toMatch(/curva/)
-  expect(validate({ ...defaults, spacing: 500 }).spacing).toMatch(/480/)
+  expect(text(validate({ ...defaults, directLength: 31 }).boreDepth)).toMatch(/curva/)
+  expect(text(validate({ ...defaults, spacing: 500 }).spacing)).toMatch(/480/)
   expect(layout(defaults, { bedWidth: 170, bedDepth: 170 }).overflows).toBe(
     true
   )
   const invalid = { ...defaults, taper: 10 }
-  expect(() => preview(wasm, invalid)).toThrow(/afinamento/)
-  expect(() =>
-    buildExport(wasm, invalid, { bedWidth: 260, bedDepth: 260 })
-  ).toThrow(/afinamento/)
+  expect(thrown(() => preview(wasm, invalid))).toMatch(/afinamento/)
+  expect(
+    thrown(() => buildExport(wasm, invalid, { bedWidth: 260, bedDepth: 260 }))
+  ).toMatch(/afinamento/)
 })

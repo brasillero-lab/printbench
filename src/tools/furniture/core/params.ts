@@ -1,5 +1,6 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import {
   assembly,
   lengthKey,
@@ -104,13 +105,13 @@ export function drillInfo(p: Pull) {
 export function insertWallNote(p: Pull) {
   const { recommended, recommendedHeight } = drillInfo(p)
   if (recommended === undefined) return undefined
-  const short = [
-    p.thickness < recommended && `${formatMm(recommended)} de espessura`,
-    p.height < recommendedHeight && `${formatMm(recommendedHeight)} de altura`,
-  ].filter(Boolean)
-  return short.length
-    ? `Para a parede mínima deste inserto, use pelo menos ${short.join(" e ")}.`
-    : undefined
+  const thin = p.thickness < recommended
+  const low = p.height < recommendedHeight
+  const values = { thickness: formatMm(recommended), height: formatMm(recommendedHeight) }
+  if (thin && low) return message("furniture.validation.insertWall.both", values)
+  if (thin) return message("furniture.validation.insertWall.thickness", values)
+  if (low) return message("furniture.validation.insertWall.height", values)
+  return undefined
 }
 
 export function layout(p: Pull, bed: BedArea) {
@@ -121,7 +122,7 @@ export function layout(p: Pull, bed: BedArea) {
 }
 
 export const measures = Object.keys(ranges) as Measure[]
-export type Issues = Partial<Record<Measure | "boreDepth", string>>
+export type Issues = Partial<Record<Measure | "boreDepth", Message>>
 
 export function validate(p: Pull): Issues {
   const issues: Issues = {}
@@ -131,8 +132,10 @@ export function validate(p: Pull): Issues {
     if (key === "fillet" && p.chamfer === 0) continue
     const [low, high] = ranges[key]
     if (!Number.isFinite(p[key]) || p[key] < low || p[key] > high)
-      issues[key] =
-        `Use um valor entre ${formatNumber(low)} e ${formatNumber(high)}${key === "angle" ? "°" : " mm"}.`
+      issues[key] = message(
+        key === "angle" ? "furniture.validation.rangeDegrees" : "furniture.validation.rangeMm",
+        { min: formatNumber(low), max: formatNumber(high) }
+      )
   }
   // The fastening rules need no handle measures, so the screw dialog sees them even while one is out of range.
   const outOfRange = Object.keys(issues).length > 0
@@ -140,43 +143,36 @@ export function validate(p: Pull): Issues {
   const { issue, boreDepth } = assembly(p)
   if (issue) issues.boreDepth = issue
   else if (!Number.isFinite(boreDepth) || boreDepth > 40)
-    issues.boreDepth =
-      "O furo pode ter até 40 mm. Escolha um parafuso mais curto."
+    issues.boreDepth = message("furniture.validation.boreTooDeep")
   if (
     insert &&
     !issues.socketDiameter &&
     p.socketDiameter <= screws[p.insertThread].diameter
   )
-    issues.socketDiameter =
-      "O alojamento precisa ser mais largo que o parafuso, que passa do inserto."
+    issues.socketDiameter = message("furniture.validation.socketNarrow")
   if (outOfRange) return issues
   const d = dimensions(p)
   const edge = edgeProfile(p)
   if (p.chamfer > 0 && p.chamfer < 0.1)
-    issues.chamfer = "Use pelo menos 0,1 mm ou zero para remover o chanfro."
+    issues.chamfer = message("furniture.validation.chamferMin")
   if (edge.radius > 0 && edge.radius < 0.1)
-    issues.fillet = "Use pelo menos 0,1 mm ou zero para remover o filete."
+    issues.fillet = message("furniture.validation.filletMin")
   if (p.chamfer > 0 && edge.tangentZ < 0.01)
-    issues.fillet =
-      "Reduza o raio do filete ou aumente o chanfro para manter a parte reta a 45°."
+    issues.fillet = message("furniture.validation.filletTooLarge")
   // Two 1 mm chamfers still leave a 1 mm flat at the narrowest section.
   if (p.thickness - p.taper < 3)
-    issues.taper = "Reduza o afinamento para manter pelo menos 3 mm no centro."
+    issues.taper = message("furniture.validation.taperCentre")
   if (d.halfGrip < 4)
-    issues.spacing =
-      "Aumente a distância entre furos ou reduza a inclinação e o raio dos cantos para deixar 8 mm de barra reta."
+    issues.spacing = message("furniture.validation.spacingStraight")
   if (
     !issues.boreDepth &&
     d.bendDepth + p.radius * d.sin < d.boreDepth + boreWall
   )
-    issues.boreDepth =
-      "O furo chega à curva da alça. Use um parafuso mais curto ou aumente a profundidade da alça."
+    issues.boreDepth = message("furniture.validation.boreReachesBend")
   if (d.diameter + 2 * Math.max(boreWall, edge.centreZ) > p.height)
-    issues.height =
-      "Aumente a altura para acomodar o furo entre as bordas arredondadas."
+    issues.height = message("furniture.validation.heightForBore")
   if (!issues[diameterKey] && d.boreSpan + 2 * boreWall > p.thickness)
-    issues[diameterKey] =
-      "O furo fica perto demais da lateral. Aumente a espessura ou reduza o comprimento do parafuso, o diâmetro do furo ou a inclinação."
+    issues[diameterKey] = message("furniture.validation.boreNearSide")
   return issues
 }
 

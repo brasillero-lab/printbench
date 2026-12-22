@@ -8,6 +8,7 @@ import { buildChain, chainLayoutX } from "./chain"
 import { seatRailInGroove } from "./connector"
 import { DEFAULT_CHAIN, DEFAULT_TRAY, type ChainParams } from "./params"
 import { buildTray } from "./tray"
+import { text, thrown } from "./testText"
 import { validateTrayChainFit } from "./validation"
 
 // Expected values are worked out by hand from the design formulas.
@@ -164,7 +165,7 @@ describe("sofa settings on the real solids", () => {
       maxBendDeg: 135,
       hingeStyle: "collar",
     }
-    expect(() => buildChain(wasm, loose, "export")).toThrow(/base das dobradiças/)
+    expect(thrown(() => buildChain(wasm, loose, "export"))).toMatch(/base das dobradiças/)
   })
 
   it("rounded tray corners keep a closed stop at each groove end, even for the shallowest rail", () => {
@@ -183,7 +184,7 @@ describe("sofa settings on the real solids", () => {
     }
     // R30, 80 mm: groove 2·(10 + √(30² − 29.344²)) = 32.47 mm against a 40 − 4 − 0.8 = 35.2 mm rail.
     expect(
-      validateTrayChainFit({ ...DEFAULT_TRAY, length: 80, cornerRadius: 30, cupCount: 0 }, { ...DEFAULT_CHAIN, length: 40, railClearance: 0.4 })
+      text(validateTrayChainFit({ ...DEFAULT_TRAY, length: 80, cornerRadius: 30, cupCount: 0 }, { ...DEFAULT_CHAIN, length: 40, railClearance: 0.4 }))
     ).toMatch(/canal da bandeja/)
   })
 

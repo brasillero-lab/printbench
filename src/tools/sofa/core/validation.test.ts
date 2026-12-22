@@ -4,6 +4,8 @@ import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { checkBedFit, chainFootprint, planSetLayout, trayFootprint } from "./layout"
 import { bendForChamferLeg, chainDims, chamferLegForBend, DEFAULT_CHAIN, DEFAULT_TRAY, SKETCH_BEND_DEG } from "./params"
 import { maxHingesPerLink, validateChain, validateTray, validateTrayChainFit } from "./validation"
+import { text } from "./testText"
+import { messageText } from "@/i18n/testing"
 
 describe("sofa validation and layout", () => {
   it("accepts defaults and derives the hinge travel analytically", () => {
@@ -34,46 +36,46 @@ describe("sofa validation and layout", () => {
   })
 
   it("refuses out-of-range and non-fitting tray parameters with pt-BR messages", () => {
-    expect(validateTray({ ...DEFAULT_TRAY, width: 39 })[0].message).toMatch(/40 e 400 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, width: 401 })[0].message).toMatch(/40 e 400 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, length: 19 })[0].message).toMatch(/20 e 420 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, length: 421 })[0].message).toMatch(/20 e 420 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: -1 })[0].message).toMatch(/0 e 4/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: 5 })[0].message).toMatch(/0 e 4/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: 1.5 })[0].message).toMatch(/inteiro/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: 0.9999999 })[0].message).toMatch(/inteiro/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: 1.0000001 })[0].message).toMatch(/inteiro/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: 0.0000001 })[0].message).toMatch(/inteiro/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupCount: 3.9999999 })[0].message).toMatch(/inteiro/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupDiameter: 29 })[0].message).toMatch(/30 e 110 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupDiameter: 111 })[0].message).toMatch(/30 e 110 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupDepth: 1.1 })[0].message).toMatch(/1,2 e 12 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupDepth: 12.1 })[0].message).toMatch(/1,2 e 12 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, width: 39 })[0].message)).toMatch(/40 e 400 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, width: 401 })[0].message)).toMatch(/40 e 400 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, length: 19 })[0].message)).toMatch(/20 e 420 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, length: 421 })[0].message)).toMatch(/20 e 420 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: -1 })[0].message)).toMatch(/0 e 4/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: 5 })[0].message)).toMatch(/0 e 4/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: 1.5 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: 0.9999999 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: 1.0000001 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: 0.0000001 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupCount: 3.9999999 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupDiameter: 29 })[0].message)).toMatch(/30 e 110 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupDiameter: 111 })[0].message)).toMatch(/30 e 110 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupDepth: 1.1 })[0].message)).toMatch(/1,2 e 12 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupDepth: 12.1 })[0].message)).toMatch(/1,2 e 12 mm/)
     expect(validateTray({ ...DEFAULT_TRAY, cupDepth: 7 })).toEqual([])
-    expect(validateTray({ ...DEFAULT_TRAY, cupDepth: 7.1 })[0].message).toMatch(/fundo insuficiente/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupDepth: 7.1 })[0].message)).toMatch(/fundo insuficiente/)
     expect(validateTray({ ...DEFAULT_TRAY, thickness: 12, cupDepth: 11 })).toEqual([])
 
     // Ø85 needs ≥ 85 + 5 = 90 mm.
-    expect(validateTray({ ...DEFAULT_TRAY, width: 89 })[0].message).toMatch(/largura/i)
+    expect(text(validateTray({ ...DEFAULT_TRAY, width: 89 })[0].message)).toMatch(/largura/i)
     expect(validateTray({ ...DEFAULT_TRAY, width: 90 })).toEqual([])
 
     // 2 × Ø85 needs s ≥ 3 → L ≥ 2·85 + 3·3 = 179 mm.
-    expect(validateTray({ ...DEFAULT_TRAY, length: 178 })[0].message).toMatch(/não cabem/i)
+    expect(text(validateTray({ ...DEFAULT_TRAY, length: 178 })[0].message)).toMatch(/não cabem/i)
     expect(validateTray({ ...DEFAULT_TRAY, length: 179 })).toEqual([])
 
     expect(validateTray({ ...DEFAULT_TRAY, width: 40, length: 20, cupCount: 0 })).toEqual([])
   })
 
   it("refuses out-of-range chain parameters and short chains", () => {
-    expect(validateChain({ ...DEFAULT_CHAIN, length: 39 })[0].message).toMatch(/40 e 400 mm/)
-    expect(validateChain({ ...DEFAULT_CHAIN, length: 401 })[0].message).toMatch(/40 e 400 mm/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 1 })[0].message).toMatch(/2 e 20/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 21 })[0].message).toMatch(/2 e 20/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 3.5 })[0].message).toMatch(/inteiro/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 1.9999999 })[0].message).toMatch(/inteiro/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 2.0000001 })[0].message).toMatch(/inteiro/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 11.9999999 })[0].message).toMatch(/inteiro/)
-    expect(validateChain({ ...DEFAULT_CHAIN, linkCount: 12.0000001 })[0].message).toMatch(/inteiro/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, length: 39 })[0].message)).toMatch(/40 e 400 mm/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, length: 401 })[0].message)).toMatch(/40 e 400 mm/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 1 })[0].message)).toMatch(/2 e 20/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 21 })[0].message)).toMatch(/2 e 20/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 3.5 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 1.9999999 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 2.0000001 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 11.9999999 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkCount: 12.0000001 })[0].message)).toMatch(/inteiro/)
 
     // 40 mm leaves 1.22 mm between relief envelopes (≥ 1.2).
     expect(validateChain({ ...DEFAULT_CHAIN, length: 40, linkCount: 2 })).toEqual([])
@@ -83,17 +85,17 @@ describe("sofa validation and layout", () => {
   it("refuses out-of-range and non-fitting flap settings", () => {
     // The collar style; the sketch style is in sketchHinge.test.ts.
     const c = { ...DEFAULT_CHAIN, hingeStyle: "collar" as const }
-    expect(validateChain({ ...c, linkWidth: 11.9 })[0].message).toMatch(/12 e 30 mm/)
-    expect(validateChain({ ...c, hingeClearance: 0.19 })[0].message).toMatch(/0,2 e 0,5 mm/)
-    expect(validateChain({ ...c, railClearance: 0.41 })[0].message).toMatch(/0,05 e 0,4 mm/)
-    expect(validateChain({ ...c, hingesPerLink: 2.5 })[0].message).toMatch(/inteiro/)
-    expect(validateChain({ ...c, maxBendDeg: 29 })[0].message).toMatch(/entre 30 e 150°\./)
-    expect(validateChain({ ...c, barGap: 0.25 })[0].message).toMatch(/0,3 e 0,8 mm/)
-    expect(validateChain({ ...c, thickness: 5.5 })[0].message).toMatch(/6 e 15 mm/)
+    expect(text(validateChain({ ...c, linkWidth: 11.9 })[0].message)).toMatch(/12 e 30 mm/)
+    expect(text(validateChain({ ...c, hingeClearance: 0.19 })[0].message)).toMatch(/0,2 e 0,5 mm/)
+    expect(text(validateChain({ ...c, railClearance: 0.41 })[0].message)).toMatch(/0,05 e 0,4 mm/)
+    expect(text(validateChain({ ...c, hingesPerLink: 2.5 })[0].message)).toMatch(/inteiro/)
+    expect(text(validateChain({ ...c, maxBendDeg: 29 })[0].message)).toMatch(/entre 30 e 150°\./)
+    expect(text(validateChain({ ...c, barGap: 0.25 })[0].message)).toMatch(/0,3 e 0,8 mm/)
+    expect(text(validateChain({ ...c, thickness: 5.5 })[0].message)).toMatch(/6 e 15 mm/)
 
     // Pocket floor: thickness ≥ 2R + c + 1.2 = 7.52 mm (design).
     expect(validateChain({ ...c, thickness: 7.5 })[0]).toMatchObject({ field: "thickness" })
-    expect(validateChain({ ...c, thickness: 7.5 })[0].message).toMatch(/7,52 mm/)
+    expect(text(validateChain({ ...c, thickness: 7.5 })[0].message)).toMatch(/7,52 mm/)
     expect(validateChain({ ...c, thickness: 7.55 })).toEqual([])
     expect(validateChain({ ...c, thickness: 7.55, hingeClearance: 0.4 })[0]).toMatchObject({ field: "thickness" })
 
@@ -115,7 +117,7 @@ describe("sofa validation and layout", () => {
     expect(maxHingesPerLink(50, 4.39)).toBe(4)
     expect(maxHingesPerLink(40, 4.39)).toBe(3)
     expect(validateChain({ ...c, hingesPerLink: 4 })).toEqual([])
-    expect(validateChain({ ...c, hingesPerLink: 5 })[0].message).toMatch(/no máximo 4 dobradiças/)
+    expect(text(validateChain({ ...c, hingesPerLink: 5 })[0].message)).toMatch(/no máximo 4 dobradiças/)
     expect(validateChain({ ...c, length: 200, hingesPerLink: 19 })).toEqual([])
     expect(validateChain({ ...c, length: 200, hingesPerLink: 20 })[0]).toMatchObject({ field: "hingesPerLink" })
 
@@ -126,8 +128,8 @@ describe("sofa validation and layout", () => {
   })
 
   it("refuses tray corners and cup rims that do not fit", () => {
-    expect(validateTray({ ...DEFAULT_TRAY, cornerRadius: 0.9 })[0].message).toMatch(/1 e 30 mm/)
-    expect(validateTray({ ...DEFAULT_TRAY, cupRimRadius: 3.1 })[0].message).toMatch(/0 e 3 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cornerRadius: 0.9 })[0].message)).toMatch(/1 e 30 mm/)
+    expect(text(validateTray({ ...DEFAULT_TRAY, cupRimRadius: 3.1 })[0].message)).toMatch(/0 e 3 mm/)
     expect(validateTray({ ...DEFAULT_TRAY, cupRimRadius: 0 })).toEqual([])
     expect(validateTray({ ...DEFAULT_TRAY, cupRimRadius: 1.9 })[0]).toMatchObject({ field: "cupRimRadius" })
     expect(validateTray({ ...DEFAULT_TRAY, cupCount: 0, cornerRadius: 30, width: 61 })[0]).toMatchObject({ field: "cornerRadius" })
@@ -148,9 +150,9 @@ describe("sofa validation and layout", () => {
     const collar = { ...DEFAULT_CHAIN, hingeStyle: "collar" as const, linkWidth: 30 }
     expect(validateChain({ ...collar, maxBendDeg: 125.5 })).toEqual([])
     expect(validateChain({ ...collar, maxBendDeg: 126 })[0]).toMatchObject({ field: "maxBendDeg" })
-    expect(validateChain({ ...collar, maxBendDeg: 126 })[0].message).toMatch(/base das dobradiças/)
+    expect(text(validateChain({ ...collar, maxBendDeg: 126 })[0].message)).toMatch(/base das dobradiças/)
     expect(validateChain({ ...DEFAULT_CHAIN, linkWidth: 30, maxBendDeg: 102.9 })).toEqual([])
-    expect(validateChain({ ...DEFAULT_CHAIN, linkWidth: 30, maxBendDeg: 103.1 })[0].message).toMatch(/pino da dobradiça original/)
+    expect(text(validateChain({ ...DEFAULT_CHAIN, linkWidth: 30, maxBendDeg: 103.1 })[0].message)).toMatch(/pino da dobradiça original/)
   })
 
   it("checks a shallow cup against the side grooves only where it reaches down to them", () => {
@@ -164,10 +166,10 @@ describe("sofa validation and layout", () => {
     // Rail 200.1 − 4 − 0.3 = 195.8 fits a 196 mm groove; 200.4 → 196.1 does not (design).
     expect(validateTrayChainFit(DEFAULT_TRAY, { ...DEFAULT_CHAIN, length: 200.1, linkCount: 3 })).toBeNull()
     const msg = validateTrayChainFit(DEFAULT_TRAY, { ...DEFAULT_CHAIN, length: 200.4, linkCount: 3 })
-    expect(msg).toMatch(/mais comprido que o canal da bandeja/)
+    expect(text(msg)).toMatch(/mais comprido que o canal da bandeja/)
     // R30 leaves a 152.47 mm groove: a 156 mm flap (rail 151.7) fits, 157 (rail 152.7) does not.
     expect(validateTrayChainFit({ ...DEFAULT_TRAY, cornerRadius: 30 }, { ...DEFAULT_CHAIN, length: 156 })).toBeNull()
-    expect(validateTrayChainFit({ ...DEFAULT_TRAY, cornerRadius: 30 }, { ...DEFAULT_CHAIN, length: 157 })).toMatch(/canal/)
+    expect(text(validateTrayChainFit({ ...DEFAULT_TRAY, cornerRadius: 30 }, { ...DEFAULT_CHAIN, length: 157 }))).toMatch(/canal/)
     expect(validateTrayChainFit(DEFAULT_TRAY, { ...DEFAULT_CHAIN, length: 300, startConnector: "groove" })).toBeNull()
   })
 
@@ -182,7 +184,7 @@ describe("sofa validation and layout", () => {
     expect(checkBedFit({ x: 250, y: 180 }, { bedWidth: 200, bedDepth: 260 })).toMatchObject({ fits: true, rotated: true })
     const overflow = checkBedFit({ x: 300, y: 200 }, DEFAULT_BED_AREA)
     expect(overflow.fits).toBe(false)
-    expect(overflow.message).toMatch(/não cabe na mesa/)
+    expect(text(overflow.message)).toMatch(/não cabe na mesa/)
 
     const setOk = planSetLayout(DEFAULT_TRAY, DEFAULT_CHAIN, DEFAULT_BED_AREA)
     expect(setOk.ok).toBe(true)
@@ -224,10 +226,21 @@ describe("sofa validation and layout", () => {
       DEFAULT_BED_AREA
     )
     expect(setTooBig.ok).toBe(false)
-    if (!setTooBig.ok) expect(setTooBig.message).toMatch(/não cabe na mesa/)
+    if (!setTooBig.ok) expect(text(setTooBig.message)).toMatch(/não cabe na mesa/)
 
     const setHugeTray = planSetLayout({ ...DEFAULT_TRAY, width: 250, length: 250 }, DEFAULT_CHAIN, DEFAULT_BED_AREA)
     expect(setHugeTray.ok).toBe(false)
-    if (!setHugeTray.ok) expect(setHugeTray.message).toMatch(/não cabe na mesa/)
+    if (!setHugeTray.ok) expect(text(setHugeTray.message)).toMatch(/não cabe na mesa/)
+  })
+
+  it("returns messages that follow the language", () => {
+    const width = validateTray({ ...DEFAULT_TRAY, width: 39 })[0].message
+    expect(messageText(width)).toBe("A largura da bandeja deve ficar entre 40 e 400 mm.")
+    expect(messageText(width, "en")).toBe("The tray width must be between 40 and 400 mm.")
+    const bend = validateChain({ ...DEFAULT_CHAIN, maxBendDeg: 29 })[0].message
+    expect(messageText(bend, "en")).toBe("The maximum bend must be between 30 and 150°.")
+    const overflow = checkBedFit({ x: 300, y: 200 }, DEFAULT_BED_AREA, "tray").message!
+    expect(messageText(overflow)).toBe("A bandeja (300 mm × 200 mm) não cabe na mesa de 260 × 260 mm.")
+    expect(messageText(overflow, "en")).toBe("The tray (300 mm × 200 mm) does not fit the 260 × 260 mm bed.")
   })
 })

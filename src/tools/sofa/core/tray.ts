@@ -6,6 +6,7 @@ import { buildVGrooveCutter, trayGrooveLength } from "./connector"
 import { SOFA_RESOLUTION, TRAY_TOP_CHAMFER, type Quality } from "./conventions"
 import { cupCentresY, type TrayParams } from "./params"
 import { validateTray } from "./validation"
+import { MessageError } from "./messageError"
 
 /** mm; no coplanar faces with the top. */
 const CUP_TOP_OVERSHOOT = 1.0
@@ -53,7 +54,7 @@ export function buildTray(
   quality: Quality = "preview"
 ): Manifold {
   const issues = validateTray(params)
-  if (issues.length > 0) throw new Error(issues[0].message)
+  if (issues.length > 0) throw new MessageError(issues[0].message)
 
   const res = SOFA_RESOLUTION[quality]
   const w = params.width
