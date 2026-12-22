@@ -132,6 +132,8 @@ export function formatBaseMessage(m: Message): string | undefined {
       return "Usar furos só nas margens impressas"
     case "base.repair.wholeFeet":
       return "Usar pés inteiros"
+    case "base.repair.halfFeet":
+      return "Usar meios pés"
     case "base.availability.frame":
       return `Inativo na Frame: ${String(v.detail)} (valores guardados; voltam na Weighted).`
     case "base.availability.lightPocket":

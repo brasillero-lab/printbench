@@ -173,9 +173,6 @@ export function lidDimensionChecks(p: LidParams): LidCheck[] {
     ]
   }
   if (!FOOT_STYLES.includes(p.footStyle)) return [check("footStyle", ["footStyle"], "Tipo de pé inválido.")]
-  if (p.footStyle === "recessed" && recessSpan(p) <= 1e-9) {
-    return [check("recessFoot", ["footStyle", "footDivision"], `A faixa fixa de ${fmt(RECESS_RIM)} do pé econômico não cabe neste pé. Use pés inteiros, meios pés ou o pé maciço.`)]
-  }
   if (!LID_TOPS.includes(p.top)) return [check("top", ["top"], "Topo da tampa inválido.")]
   const used: (keyof typeof LID_VALUE_LABELS)[] = p.top === "flat" ? ["floorTop"] : ["floorTop", "profileStart", "topTruncation", ...(lidMagnetsActive(p) ? (["magnetDepth"] as const) : [])]
   for (const key of used) {
@@ -228,18 +225,26 @@ export function lidDimensionChecks(p: LidParams): LidCheck[] {
         )
       )
     }
-    const roof = recessDepth(p) + DEFAULT_MIN_WALL
-    if (p.footStyle === "recessed" && p.floorTop < roof - 1e-9) {
-      out.push(
-        check(
-          "recessRoof",
-          ["floorTop", "footStyle"],
-          `Com o pé econômico, o piso do receptor precisa ficar em z ≥ ${fmt(roof)}, para sobrar ${fmt(DEFAULT_MIN_WALL)} de material acima do rebaixo. Suba o piso ou use o pé maciço.`
-        )
-      )
-    }
   }
   return out
+}
+
+/** Independent of the other checks, so a repair for one never uncovers another. */
+export function lidRecessChecks(p: LidParams): LidCheck[] {
+  if (p.footStyle !== "recessed" || !FOOT_DIVISIONS.includes(p.footDivision)) return []
+  if (recessSpan(p) <= 1e-9) {
+    return [check("foot", ["footStyle", "footDivision"], `A faixa fixa de ${fmt(RECESS_RIM)} do pé econômico não cabe neste pé. Use pés inteiros, meios pés ou o pé maciço.`)]
+  }
+  const roof = recessDepth(p) + DEFAULT_MIN_WALL
+  // A flat top and subdivided feet already need a higher floor.
+  if (p.top === "flat" || p.footDivision > 1 || !(p.floorTop > 0) || p.floorTop >= roof - 1e-9) return []
+  return [
+    check(
+      "roof",
+      ["floorTop", "footStyle"],
+      `Com o pé econômico, o piso do receptor precisa ficar em z ≥ ${fmt(roof)}, para sobrar ${fmt(DEFAULT_MIN_WALL)} de material acima do rebaixo. Suba o piso ou use o pé maciço.`
+    ),
+  ]
 }
 
 /** Constant time: no cell layout. */
@@ -254,7 +259,7 @@ export function lidMagnetChecks(p: LidParams): LidCheck[] {
       check(
         "recess",
         ["magnetDepth", "floorTop", "footStyle"],
-        `O furo do ímã chega perto demais do rebaixo do pé econômico: o fundo do furo (z = ${fmt(bottom)}) precisa ficar em z ≥ ${fmt(min)}. ` +
+        `O furo do ímã chega perto demais do rebaixo do pé econômico: o fundo do furo (z = ${fmt(bottom)}) precisa ficar em z ≥ ${fmt(Math.ceil(min * 100 - 1e-6) / 100)}. ` +
           "Reduza a profundidade, suba o piso ou use o pé maciço."
       ),
     ]
@@ -276,7 +281,7 @@ export const lidMagnetErrors = (p: LidParams): string[] => texts(lidMagnetChecks
 
 export function lidErrors(p: LidParams): string[] {
   const dims = lidDimensionErrors(p)
-  return dims.length ? dims : lidMagnetErrors(p)
+  return [...dims, ...texts(lidRecessChecks(p)), ...(dims.length ? [] : lidMagnetErrors(p))]
 }
 
 /**

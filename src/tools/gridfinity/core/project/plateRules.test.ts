@@ -63,8 +63,8 @@ const cases: Case[] = [
   ["lid truncation", lid({ topTruncation: 3 }), "lid.dimensions", "lid.topTruncation", /corte do topo deve ficar entre/, lid({ topTruncation: 1.9 }), lid({ top: "flat", floorTop: 6, topTruncation: 3 }), `lid.topTruncation=${DEFAULT_LID.topTruncation}`],
   ["lid sub-grid floor", lid({ footDivision: 4, floorTop: 5.6 }), "lid.dimensions", "lid.floorTop", /Com pés subdivididos o piso do receptor/, lid({ footDivision: 4, floorTop: 5.65 }), lid({ footDivision: 1, floorTop: 5.6 }), "lid.footDivision=1"],
   ["lid magnet floor", lid({ magnetDepth: DEFAULT_LID.floorTop - 0.89 }), "lid.magnets", "lid.magnetDepth", /deixaria só 0,89 mm de fundo/, lid({ magnetDepth: DEFAULT_LID.floorTop - 0.9 }), lid({ magnetDepth: DEFAULT_LID.floorTop - 0.89, top: "flat", floorTop: DEFAULT_LID.floorTop }), "lid.magnetDepth=" + String(+(DEFAULT_LID.floorTop - 0.9).toFixed(2))],
-  ["lid recess on third feet", lid({ footStyle: "recessed", footDivision: 3 }), "lid.dimensions", "lid.footStyle", /faixa fixa de 4 mm do pé econômico não cabe/, lid({ footStyle: "recessed", footDivision: 2 }), lid({ footDivision: 3 }), "lid.footDivision=1"],
-  ["lid recess roof", lid({ footStyle: "recessed", floorTop: 4.89, magnets: false }), "lid.dimensions", "lid.floorTop", /z ≥ 4,9 mm/, lid({ footStyle: "recessed", floorTop: 4.9, magnets: false }), lid({ floorTop: 4.89, magnets: false }), "lid.floorTop=4.9"],
+  ["lid recess on third feet", lid({ footStyle: "recessed", footDivision: 3 }), "lid.recess", "lid.footStyle", /faixa fixa de 4 mm do pé econômico não cabe/, lid({ footStyle: "recessed", footDivision: 2 }), lid({ footDivision: 3 }), "lid.footDivision=1"],
+  ["lid recess roof", lid({ footStyle: "recessed", floorTop: 4.89, magnets: false }), "lid.recess", "lid.floorTop", /z ≥ 4,9 mm/, lid({ footStyle: "recessed", floorTop: 4.9, magnets: false }), lid({ floorTop: 4.89, magnets: false }), "lid.floorTop=4.9"],
   ["lid magnet over the recess", lid({ footStyle: "recessed", magnetDepth: 2.9 }), "lid.magnets", "lid.magnetDepth", /perto demais do rebaixo/, lid({ footStyle: "recessed", magnetDepth: 2.79 }), lid({ magnetDepth: 2.9 }), "lid.footStyle=solid"],
 ]
 
@@ -98,6 +98,28 @@ describe("row rules", () => {
     })
   }
 
+})
+
+describe("lid recess repairs", () => {
+  it.each<[string, Partial<LidParams>, string, string[]]>([
+    // Values before options, each repair leaving a valid lid when one exists.
+    ["magnet", { magnetDepth: 2.9 }, "lid.magnets", ["lid.magnetDepth=2.75", "lid.floorTop=7.15", "lid.footStyle=solid"]],
+    ["half-foot magnet", { footDivision: 2, floorTop: 6 }, "lid.magnets", ["lid.magnetDepth=2.1", "lid.floorTop=6.3", "lid.footStyle=solid"]],
+    ["roof", { floorTop: 4.89, magnets: false }, "lid.recess", ["lid.floorTop=4.9", "lid.footStyle=solid"]],
+    ["roof and magnet", { floorTop: 4.89 }, "lid.recess", ["lid.floorTop=6.65", "lid.footStyle=solid"]],
+    ["third feet", { footDivision: 3 }, "lid.recess", ["lid.footDivision=2", "lid.footDivision=1", "lid.footStyle=solid"]],
+    ["quarter feet on half cells", { footDivision: 4, cellsX: 1.5 }, "lid.recess", ["lid.footDivision=2", "lid.footStyle=solid"]],
+    ["quarter cells", { footDivision: 4, cellsX: 1.25 }, "lid.recess", ["lid.footStyle=solid"]],
+    ["quarter cells, low floor", { footDivision: 4, cellsX: 2.25, cellsY: 2.5, floorTop: 5.6, magnets: false }, "lid.recess", ["lid.footStyle=solid"]],
+  ])("%s", (_, patch, rule, ids) => {
+    const part = lid({ footStyle: "recessed", ...patch })
+    expect(checkRepairs(part, find(part, rule)[0])).toEqual(ids)
+  })
+
+  it("states a minimum the rejected value does not meet", () => {
+    const [d] = find(lid({ footStyle: "recessed", magnetDepth: 2.8 }), "lid.magnets")
+    expect(formatMessage(d.message)).toContain("(z = 4,2 mm) precisa ficar em z ≥ 4,21 mm")
+  })
 })
 
 describe("availability", () => {
