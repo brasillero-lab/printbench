@@ -1,6 +1,7 @@
 import { formatCount, formatNumber, formatMm } from "@/shared/format"
 import { ModifiedMark } from "@/shared/ui/FieldReset"
 import { MeasureField } from "@/shared/ui/MeasureField"
+import { Segments } from "@/shared/ui/ChoiceField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
 import {
@@ -17,6 +18,9 @@ import {
   type Plug,
 } from "../core/grid"
 import { binOuterSize } from "../../core/spec"
+import { FOOT_OPTIONS, RecessNote } from "../../ui/RecessNote"
+import { RECESS_STEP_MAX_LAYER } from "../../core/conventions"
+import { opensIntoRecess } from "../core/plugs"
 import { requestSize, sizeError, type Axis, type Draft } from "../core/draft"
 
 export function PlugIcon({ type, large }: { type: Plug; large?: boolean }) {
@@ -93,6 +97,29 @@ export function Controls({ history }: { history: History<Draft> }) {
         {(["columns", "rows"] as const).map((key) => (
           <SizeField key={key} axis={key} history={history} />
         ))}
+        <Segments
+          label="Tipo de pé"
+          options={FOOT_OPTIONS}
+          value={grid.footStyle}
+          defaultValue={DEFAULT_GRID.footStyle}
+          onChange={(footStyle) => set((g) => ({ ...g, footStyle }), "footStyle")}
+        />
+        {grid.footStyle === "recessed" && (
+          <>
+            <RecessNote footDivision={1} />
+            {grid.cells.some(
+              (c) => c.type !== "none" && opensIntoRecess(c.type)
+            ) && (
+              <p className="text-xs text-muted-foreground">
+                Os furos dos plugues do Brasil e da Europa atravessam até o
+                rebaixo. O pino não encosta na mesa nem na base. Em volta deles,
+                o teto fecha em degraus que imprimem sem suporte. Use camadas de
+                até {formatNumber(RECESS_STEP_MAX_LAYER)} mm e deixe desligada a
+                ponte para furos rebaixados do fatiador.
+              </p>
+            )}
+          </>
+        )}
       </ParameterGroup>
       <ParameterGroup title="Ajuste dos pinos">
         <MeasureField

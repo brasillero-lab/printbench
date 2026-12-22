@@ -7,6 +7,7 @@ export function chargerGrid(side: number): Grid {
     columns: side,
     rows: side,
     clearance: 0.35,
+    footStyle: "solid",
     cells: Array.from({ length: side * side }, (_, i) => ({
       type: types[i % types.length],
       turn: ((Math.floor(i / side) + 1) % 8) / 2,
