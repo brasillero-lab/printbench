@@ -1,4 +1,6 @@
 import { formatMm, formatNumber } from "@/shared/format"
+import { message } from "@/shared/message"
+import { MessageError } from "./messageError"
 import type { Pull } from "./params"
 
 // Pilot diameters for tapping, or starting sizes for thread-forming screws in plastic.
@@ -90,7 +92,7 @@ export const boreKey = (p: Pull) =>
 export function selectThread(p: Pull, thread: Thread): Pull {
   if (p.mounting === "insert") {
     if (!hasInsert(thread))
-      throw new Error("O inserto exige uma rosca de máquina.")
+      throw new MessageError(message("furniture.validation.insertNeedsMachineThread"))
     return { ...p, insertThread: thread, socketDiameter: inserts[thread].bore }
   }
   return {
@@ -143,9 +145,9 @@ export function assembly(p: Pull) {
     : +(Math.max(0, entry) + 2).toFixed(6)
   const issue =
     entry <= 0
-      ? "O parafuso não atravessa o substrato. Aumente o comprimento."
+      ? message("furniture.validation.screwShort")
       : insert && entry < insert.length
-        ? "O parafuso não alcança o fim do inserto."
+        ? message("furniture.validation.screwBeforeInsertEnd")
         : undefined
   return {
     entry,

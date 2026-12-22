@@ -2,6 +2,7 @@ import type { AssemblyMeshes } from "./build"
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
+import type { Message } from "@/shared/message"
 import type { WorkerClock } from "@/shared/timing/trace"
 import type { Pull } from "../core/params"
 
@@ -21,4 +22,5 @@ export type Reply =
     }
   | { id: number; type: "progress"; progress: ExportProgress }
   | { id: number; type: "export"; file: EncodedFile }
-  | { id: number; type: "error"; message: string }
+  // A string is a foreign error's own text (kernel or shared code), shown as is.
+  | { id: number; type: "error"; message: Message | string }

@@ -1,1 +1,154 @@
-{}
+{
+  "editor": {
+    "summaryGap": "{gap} livres no centro",
+    "bedOverflow": "A alça ocupa {width} × {depth}. Reduza as medidas ou escolha uma mesa maior.",
+    "bedTurned": "A alça cabe girada 90° na mesa.",
+    "turnedNote": "A alça será girada 90° para caber na mesa.",
+    "printHint": "Imprima a alça deitada, como na prévia. Confira o topo dos furos horizontais no fatiador.",
+    "export": "Exportar 3MF",
+    "exporting": "Gerando…",
+    "exportBusy": "Gerando o arquivo…",
+    "exportHint": "Uma alça deitada, com os furos na horizontal.",
+    "loading": "Carregando motor de geometria…",
+    "fixToPreview": "Corrija as medidas para ver a prévia.",
+    "lastValid": "Mostrando a última alça válida.",
+    "previewFailed": "Falha ao gerar a prévia."
+  },
+  "controls": {
+    "groups": {
+      "measures": "Medidas",
+      "profile": "Perfil da alça",
+      "edges": "Bordas",
+      "mounting": "Fixação"
+    },
+    "spacing": { "label": "Distância entre furos", "hint": "De centro a centro" },
+    "height": { "label": "Altura", "hint": "Vista de frente" },
+    "depth": { "label": "Profundidade", "hint": "Da gaveta até a face externa" },
+    "thickness": { "label": "Espessura", "hint": "Nos braços e nas pontas da barra" },
+    "taper": { "label": "Afinamento central", "hint": "Quanto retirar do lado de dentro" },
+    "angle": { "label": "Inclinação dos braços", "hint": "Zero deixa os braços perpendiculares à gaveta" },
+    "radius": { "label": "Raio interno dos cantos" },
+    "chamfer": { "label": "Chanfro a 45°", "hint": "Por dentro e por fora, em cima e embaixo" },
+    "fillet": {
+      "label": "Raio do filete",
+      "hint": "Na transição do chanfro para as laterais",
+      "disabledHint": "Ative o chanfro para usar o filete"
+    },
+    "fastening": {
+      "custom": "Furo personalizado.",
+      "insert": "Inserto de Ø {diameter} × {length}. {free} livres no fundo.",
+      "checkSocket": "Confira a profundidade do alojamento.",
+      "checkPilot": "Confira o pré-furo com o fabricante do parafuso.",
+      "tapPilot": "Abra a rosca no pré-furo com um macho."
+    }
+  },
+  "assembly": {
+    "panel": "Substrato",
+    "panelUnavailable": "Defina a espessura em Fixação.",
+    "screws": "Parafusos",
+    "inserts": "Insertos",
+    "insertsUnavailable": "Escolha a fixação com inserto.",
+    "note": "As medidas e o 3MF incluem apenas a alça."
+  },
+  "screw": {
+    "configure": "Configurar parafuso",
+    "configureHint": "Editar a fixação, o parafuso e o substrato",
+    "description": "O parafuso entra por dentro da gaveta. Os dois furos da alça usam as mesmas medidas.",
+    "panel": "Substrato",
+    "noPanel": "Sem substrato",
+    "socket": "Alojamento",
+    "pilot": "Pré-furo",
+    "mounting": {
+      "label": "Fixação",
+      "direct": "Direto no plástico",
+      "insert": "Inserto metálico",
+      "insertHint": "Usa parafuso de máquina"
+    },
+    "type": {
+      "label": "Tipo de parafuso",
+      "machine": "Máquina",
+      "auto": "Autoatarraxante"
+    },
+    "machineScrew": "Parafuso de máquina",
+    "machineScrewHint": "A rosca deve corresponder à do inserto metálico.",
+    "system": {
+      "label": "Sistema do parafuso",
+      "mm": "Milímetros",
+      "inch": "Polegadas"
+    },
+    "size": {
+      "inchAuto": "Bitola e fios por polegada",
+      "inchMachine": "Rosca unificada · UNC",
+      "metricAuto": "Diâmetro em mm",
+      "metricMachine": "Rosca métrica",
+      "option": "Ø {diameter} · passo de {pitch}"
+    },
+    "specInch": "Ø {diameter} · {tpi} fios/pol · {length}",
+    "specMetric": "Passo de {pitch}",
+    "assembly": "Montagem",
+    "assemblyHint": "Mostrar o substrato e o furo em corte",
+    "dragScrewOrPanel": "Arraste o parafuso ou o substrato",
+    "dragDimensions": "Arraste as cotas",
+    "fit": "{entry} na alça · {gap} de folga no fundo",
+    "length": "Comprimento sob a cabeça",
+    "inchUnit": "pol",
+    "lengthRangeInch": "Use de 1/8″ a 2″ em passos de 1/16″.",
+    "lengthRangeMm": "Use de 2 a 50 mm.",
+    "panelThickness": "Espessura do substrato",
+    "panelThicknessHint": "0 mm desativa o substrato",
+    "panelRange": "Use de 0 a 40 mm. Zero remove o substrato.",
+    "pilotDiameter": "Diâmetro do pré-furo",
+    "socketDiameter": "Diâmetro do alojamento",
+    "boreDepth": "Profundidade do furo",
+    "boreDepthInsert": "Automática. Reserva pelo menos 2 mm sob o inserto e 1 mm além da ponta.",
+    "boreDepthDirect": "Automática. Deixa 2 mm além da ponta do parafuso.",
+    "thickerArms": "Aumente a espessura dos braços para {thickness} ou escolha um inserto menor.",
+    "guide": {
+      "insert": "Inserto de Ø {diameter} × {length}. Confira as medidas do seu inserto.",
+      "auto": "Pré-furo sugerido para plástico. Confira o diâmetro com o fabricante e teste em uma amostra.",
+      "machine": "Pré-furo liso para abrir a rosca com um macho."
+    },
+    "oversized": "O furo pode ficar largo demais para a fixação escolhida. Confira as medidas antes de imprimir.",
+    "holes": "2 furos de Ø {diameter} × {depth}",
+    "suggest": "Usar {length}",
+    "suggestHint": "Ajustar o comprimento ao substrato e ao furo",
+    "cancel": "Cancelar",
+    "cancelHint": "Descartar alterações",
+    "apply": "Aplicar",
+    "applyHint": "Atualizar a alça"
+  },
+  "profile": {
+    "length": "Comprimento",
+    "diameter": "Diâmetro",
+    "panelThickness": "Espessura do substrato",
+    "dragPanel": "Arraste para mudar a espessura do substrato",
+    "panel": "Substrato",
+    "plastic": "Plástico"
+  },
+  "validation": {
+    "rangeMm": "Use um valor entre {min} e {max} mm.",
+    "rangeDegrees": "Use um valor entre {min} e {max}°.",
+    "boreTooDeep": "O furo pode ter até 40 mm. Escolha um parafuso mais curto.",
+    "socketNarrow": "O alojamento precisa ser mais largo que o parafuso, que passa do inserto.",
+    "chamferMin": "Use pelo menos 0,1 mm ou zero para remover o chanfro.",
+    "filletMin": "Use pelo menos 0,1 mm ou zero para remover o filete.",
+    "filletTooLarge": "Reduza o raio do filete ou aumente o chanfro para manter a parte reta a 45°.",
+    "taperCentre": "Reduza o afinamento para manter pelo menos 3 mm no centro.",
+    "spacingStraight": "Aumente a distância entre furos ou reduza a inclinação e o raio dos cantos para deixar 8 mm de barra reta.",
+    "boreReachesBend": "O furo chega à curva da alça. Use um parafuso mais curto ou aumente a profundidade da alça.",
+    "heightForBore": "Aumente a altura para acomodar o furo entre as bordas arredondadas.",
+    "boreNearSide": "O furo fica perto demais da lateral. Aumente a espessura ou reduza o comprimento do parafuso, o diâmetro do furo ou a inclinação.",
+    "screwShort": "O parafuso não atravessa o substrato. Aumente o comprimento.",
+    "screwBeforeInsertEnd": "O parafuso não alcança o fim do inserto.",
+    "insertNeedsMachineThread": "O inserto exige uma rosca de máquina.",
+    "insertWall": {
+      "thickness": "Para a parede mínima deste inserto, use pelo menos {thickness} de espessura.",
+      "height": "Para a parede mínima deste inserto, use pelo menos {height} de altura.",
+      "both": "Para a parede mínima deste inserto, use pelo menos {thickness} de espessura e {height} de altura."
+    }
+  },
+  "errors": {
+    "build": "Não foi possível gerar o puxador.",
+    "engineStopped": "O motor de geometria foi interrompido. Tente novamente."
+  }
+}

@@ -1,1 +1,134 @@
-{}
+{
+  "editor": {
+    "advanced": "Avançado",
+    "thickness": { "label": "Espessura", "hint": "bandeja e aba" },
+    "tray": {
+      "title": "Bandeja",
+      "width": "Largura",
+      "length": "Comprimento",
+      "cornerRadius": "Arredondamento dos cantos"
+    },
+    "cups": {
+      "title": "Porta-copos",
+      "count": "Quantidade de copos",
+      "diameter": "Diâmetro do copo",
+      "depth": "Profundidade",
+      "rimRadius": "Arredondamento da borda do copo"
+    },
+    "cupInfo": "Folga entre recortes: {spacing} · boca Ø{mouth} mm",
+    "chain": {
+      "title": "Aba articulada",
+      "length": "Comprimento",
+      "linkCount": "Número de ripas",
+      "linkWidth": "Largura da ripa",
+      "startConnector": "Encaixe na ponta de cima",
+      "endConnector": "Encaixe na ponta de baixo",
+      "hinge": "Dobradiça",
+      "note": "Pontas com encaixe têm metade da largura · ponta de cima à esquerda na mesa · impressão plana, chanfros para cima.",
+      "noteWithTravel": "Pontas com encaixe têm metade da largura · ponta de cima à esquerda na mesa · impressão plana, chanfros para cima · cada dobradiça dobra {forward}° para o lado dos chanfros e {reverse}° para o outro.",
+      "hingeClearance": "Folga da dobradiça",
+      "railClearance": "Folga do encaixe na bandeja",
+      "hingesPerLink": "Dobradiças por ripa",
+      "maxBend": "Dobra máxima",
+      "barGap": "Vão entre ripas"
+    },
+    "connector": {
+      "rail": { "label": "Trilho", "title": "Trilho (macho): entra no canal da bandeja ou de outra aba" },
+      "groove": { "label": "Canal", "title": "Canal (fêmea): recebe o trilho de outra aba" },
+      "none": { "label": "Nenhum", "title": "Ponta lisa, sem encaixe" }
+    },
+    "hinge": {
+      "sketch": {
+        "label": "Original",
+        "title": "O pino é o próprio material da ripa dentro do bolso, sem colares (com as medidas padrão, dobra até cerca de 103°)"
+      },
+      "collar": {
+        "label": "Com colares",
+        "title": "Pino inteiro preso por colares nas duas pontas do bolso (mais forte; com as medidas padrão, dobra até cerca de 125°)"
+      }
+    },
+    "summary": {
+      "cups": "{count, plural, =1 {# copo} other {# copos}}",
+      "thickness": "espessura {thickness}",
+      "bars": "{count} ripas",
+      "bend": "dobra {forward}° / −{reverse}°"
+    },
+    "bedRotated": "A peça cabe na mesa girada 90°.",
+    "bedFitLabel": "Encaixe na mesa",
+    "export": "Exportar 3MF",
+    "exporting": "Gerando…",
+    "otherFormats": "Outros formatos",
+    "format3mf": "3MF (recomendado)",
+    "set": {
+      "menu": "Conjunto: 1 bandeja + 2 abas (3MF)",
+      "unavailable": "Conjunto indisponível",
+      "popover": "Exportação do conjunto",
+      "hint": "Exportar 1 bandeja e 2 abas articuladas juntas em um único 3MF, dispostas na mesa",
+      "export": "Exportar conjunto (3MF)",
+      "invalidTray": "Bandeja inválida: {reason}",
+      "invalidChain": "Aba inválida: {reason}"
+    },
+    "loading": "Carregando motor de geometria…",
+    "fixToPreview": "Corrija os parâmetros para gerar a prévia.",
+    "lastValid": "Parâmetros inválidos: mostrando a última peça válida.",
+    "previewFailed": "Não foi possível gerar a prévia."
+  },
+  "bedFit": {
+    "rotated": {
+      "tray": "A bandeja ({width} × {depth}) cabe na mesa ({bed}) girada em 90°.",
+      "chain": "A aba articulada ({width} × {depth}) cabe na mesa ({bed}) girada em 90°.",
+      "part": "Esta peça ({width} × {depth}) cabe na mesa ({bed}) girada em 90°."
+    },
+    "overflow": {
+      "tray": "A bandeja ({width} × {depth}) não cabe na mesa de {bed}.",
+      "chain": "A aba articulada ({width} × {depth}) não cabe na mesa de {bed}.",
+      "part": "Esta peça ({width} × {depth}) não cabe na mesa de {bed}."
+    },
+    "set": "O conjunto (1 bandeja + 2 abas, mínimo {width} × {depth}) não cabe na mesa de {bed}."
+  },
+  "validation": {
+    "range": {
+      "thickness": "A espessura deve ficar entre {min} e {max} mm.",
+      "trayWidth": "A largura da bandeja deve ficar entre {min} e {max} mm.",
+      "trayLength": "O comprimento da bandeja deve ficar entre {min} e {max} mm.",
+      "cupCount": "A quantidade de copos deve ser um inteiro entre {min} e {max}.",
+      "cupDiameter": "O diâmetro do copo deve ficar entre {min} e {max} mm.",
+      "cupDepth": "A profundidade do copo deve ficar entre {min} e {max} mm.",
+      "cornerRadius": "O arredondamento dos cantos deve ficar entre {min} e {max} mm.",
+      "cupRimRadius": "O arredondamento da borda do copo deve ficar entre {min} e {max} mm.",
+      "chainLength": "O comprimento da aba deve ficar entre {min} e {max} mm.",
+      "linkCount": "O número de ripas deve ser um inteiro entre {min} e {max}.",
+      "linkWidth": "A largura da ripa deve ficar entre {min} e {max} mm.",
+      "hingeClearance": "A folga da dobradiça deve ficar entre {min} e {max} mm.",
+      "railClearance": "A folga do encaixe deve ficar entre {min} e {max} mm.",
+      "hingesPerLink": "O número de dobradiças por ripa deve ser um inteiro entre {min} e {max}.",
+      "maxBendDeg": "A dobra máxima deve ficar entre {min} e {max}°.",
+      "barGap": "O vão entre ripas deve ficar entre {min} e {max} mm."
+    },
+    "thicknessForGroove": "A espessura é pequena demais para o canal lateral do encaixe.",
+    "cornerTooLarge": "O arredondamento dos cantos é grande demais para esta bandeja.",
+    "cupFloor": "A profundidade do copo deixa fundo insuficiente: com {thickness} de espessura, o máximo é {max}.",
+    "cupRimDepth": "O arredondamento da borda do copo precisa ser menor que a profundidade do copo.",
+    "cupWidthGrooves": "O diâmetro do copo não cabe na largura desta bandeja com folga para os canais laterais. Aumente a largura ou reduza o diâmetro.",
+    "cupWidthChamfer": "O diâmetro do copo não cabe na largura desta bandeja com folga para o chanfro da borda. Aumente a largura ou reduza o diâmetro.",
+    "cupsDontFit": "Os recortes dos copos não cabem nesta bandeja. Aumente o comprimento, reduza o diâmetro ou diminua a quantidade de copos.",
+    "startConnector": "Escolha o encaixe da ponta de cima.",
+    "endConnector": "Escolha o encaixe da ponta de baixo.",
+    "hingeStyle": "Escolha o modelo da dobradiça.",
+    "thicknessForHinges": "A aba precisa de pelo menos {min} de espessura para as dobradiças com esta folga.",
+    "bendCutsBar": "Esta dobra máxima corta demais a ripa. Reduza a dobra ou aumente a espessura.",
+    "barsTooNarrow": "As ripas são estreitas demais para as dobradiças e os encaixes. Aumente a largura da ripa.",
+    "bendChamfersBars": "Esta dobra máxima chanfra demais as ripas. Reduza a dobra ou aumente a largura da ripa.",
+    "sketchPinThin": "Com esta dobra máxima o chanfro afina demais o pino da dobradiça original (sobram {left} mm², mínimo {min} mm²). Reduza a dobra máxima ou use a dobradiça com colares.",
+    "hingeRootCut": "Com esta dobra máxima o chanfro corta a base das dobradiças (sobram {left} mm², mínimo {min} mm²). Reduza a dobra máxima ou o vão entre ripas.",
+    "chainTooShort": "A aba é curta demais para as dobradiças.",
+    "hingesMax": "Neste comprimento cabem no máximo {max} dobradiças por ripa.",
+    "railLongerThanGroove": "O trilho da aba ({rail}) é mais comprido que o canal da bandeja ({groove}). Encurte a aba ou alongue a bandeja."
+  },
+  "errors": {
+    "badRequest": "Pedido ilegível.",
+    "unexpected": "Falha inesperada ao gerar a geometria.",
+    "engineStopped": "O motor de geometria foi interrompido. Tente novamente.",
+    "disposed": "Cliente de geometria encerrado."
+  }
+}

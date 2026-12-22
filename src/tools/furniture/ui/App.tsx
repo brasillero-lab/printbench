@@ -6,9 +6,11 @@ import {
   useRef,
   useState,
 } from "react"
+import { useTranslations } from "next-intl"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import { formatMm, formatNumber } from "@/shared/format"
 import type { MeshData } from "@/shared/geometry/stl"
+import { message, type Message } from "@/shared/message"
 import type { Trace } from "@/shared/timing/previewTimer"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
 import { usePreviewSequence } from "@/shared/ui/previewSequence"
@@ -17,6 +19,7 @@ import { FieldResetContext } from "@/shared/ui/FieldReset"
 import { PreviewStats } from "@/shared/ui/PreviewStats"
 import { ExportProgressRow, useExportRunner } from "@/shared/ui/useExportRunner"
 import { useHistory } from "@/shared/ui/useHistory"
+import { useMessage } from "@/shared/ui/useMessage"
 import { usePreviewTimer } from "@/shared/ui/usePreviewTimer"
 import { Viewport, type CameraView } from "@/shared/ui/Viewport"
 import {
@@ -41,6 +44,7 @@ import {
   validate,
   type Pull,
 } from "../core/params"
+import { errorMessage, MessageError } from "../core/messageError"
 import type { AssemblyMeshes } from "../worker/build"
 import { AssemblyMenu, hidden, sceneParts, visibleLayers } from "./AssemblyView"
 import { PullClient } from "../worker/client"
@@ -48,6 +52,7 @@ import { Controls } from "./Controls"
 import { isDefault, session } from "./storage"
 
 const Scene = memo(Viewport)
+const exportFailure = (e: unknown) => (e instanceof MessageError ? e.msg : undefined)
 interface Shown {
   params: Pull
   mesh: MeshData
@@ -56,6 +61,9 @@ interface Shown {
 }
 
 export function App() {
+  const t = useTranslations("furniture.editor")
+  const msg = useMessage()
+  const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
   const history = useHistory(defaults, session)
   const { value: p, undo, redo, set } = history
   const reset = () => set(() => defaults)
@@ -70,17 +78,17 @@ export function App() {
   const [shown, setShown] = useState<Shown | null>(null)
   const [failure, setFailure] = useState<{
     params: Pull
-    message: string
+    message: Message | string
   } | null>(null)
-  const [exportError, setExportError] = useState<string | null>(null)
+  const [exportError, setExportError] = useState<Message | string | null>(null)
   const [retry, setRetry] = useState(0)
   const timer = usePreviewTimer()
   const sequence = usePreviewSequence()
-  const runner = useExportRunner()
+  const runner = useExportRunner({ mapFailure: exportFailure })
   const client = useRef<PullClient | null>(null)
   const issues = validate(p)
-  const messages = [...new Set(Object.values(issues))]
-  const valid = messages.length === 0
+  const messages = [...new Set(Object.values(issues).map(msg))]
+  const valid = Object.keys(issues).length === 0
 
   useEffect(() => {
     const keyDown = (e: KeyboardEvent) => {
@@ -126,8 +134,7 @@ export function App() {
         if (accept(false))
           setFailure({
             params: p,
-            message:
-              err instanceof Error ? err.message : "Falha ao gerar a prévia.",
+            message: errorMessage(err, message("furniture.editor.previewFailed")),
           })
       }
     )
@@ -141,7 +148,7 @@ export function App() {
     () => (shown ? sceneParts(shown, layers) : []),
     [shown, layers]
   )
-  const failed = failure?.params === p ? failure.message : null
+  const failed = failure?.params === p ? show(failure.message) : null
   const disabled = !valid || runner.exporting
   const exportFile = async () => {
     const worker = client.current
@@ -150,7 +157,8 @@ export function App() {
     const result = await runner.run(({ signal, onProgress }) =>
       worker.exportFile(p, bedArea, signal, onProgress)
     )
-    if (!result.ok && "error" in result) setExportError(result.error)
+    if (!result.ok && "error" in result)
+      setExportError(result.failure ?? result.error)
   }
   const displayed = shown?.params
   const summary = displayed && {
@@ -158,16 +166,14 @@ export function App() {
       [dimensions(displayed).width, displayed.depth, displayed.height]
         .map((v) => formatNumber(v))
         .join(" × ") + " mm",
-    details: [`${formatMm(dimensions(displayed).gap)} livres no centro`],
+    details: [t("summaryGap", { gap: formatMm(dimensions(displayed).gap) })],
   }
   const { turned, overflows, width } = layout(p, bedArea)
   const bedNote =
     valid && overflows
-      ? `A alça ocupa ${formatMm(width)} × ${formatMm(p.depth)}. Reduza as medidas ou escolha uma mesa maior.`
+      ? t("bedOverflow", { width: formatMm(width), depth: formatMm(p.depth) })
       : undefined
-  const hint = runner.exporting
-    ? "Gerando o arquivo…"
-    : "Uma alça deitada, com os furos na horizontal."
+  const hint = runner.exporting ? t("exportBusy") : t("exportHint")
 
   return (
     <Workbench
@@ -177,7 +183,7 @@ export function App() {
       bedStatus={{
         overflows: !!bedNote,
         reason:
-          bedNote ?? (turned ? "A alça cabe girada 90° na mesa." : undefined),
+          bedNote ?? (turned ? t("bedTurned") : undefined),
       }}
       summary={summary}
       canUndo={history.canUndo}
@@ -199,8 +205,7 @@ export function App() {
               <Controls history={history} issues={issues} />
             </ControlDragContext.Provider>
             <p className="text-xs text-muted-foreground">
-              Imprima a alça deitada, como na prévia. Confira o topo dos furos
-              horizontais no fatiador.
+              {t("printHint")}
             </p>
           </InspectorBody>
         </FieldResetContext.Provider>
@@ -212,14 +217,14 @@ export function App() {
           )}
           {valid && turned && (
             <p className="text-xs text-muted-foreground">
-              A alça será girada 90° para caber na mesa.
+              {t("turnedNote")}
             </p>
           )}
           {!valid ? (
             <ExportBlocker messages={messages} />
           ) : (
             <ActionTooltip
-              label="Exportar 3MF"
+              label={t("export")}
               description={hint}
               disabled={disabled}
               side="top"
@@ -230,7 +235,7 @@ export function App() {
                 disabled={disabled}
                 onClick={exportFile}
               >
-                {runner.exporting ? "Gerando…" : "Exportar 3MF"}
+                {runner.exporting ? t("exporting") : t("export")}
               </ExportButton>
             </ActionTooltip>
           )}
@@ -242,7 +247,7 @@ export function App() {
           )}
           <PreviewStatus
             previewError={failed}
-            exportError={exportError}
+            exportError={exportError && show(exportError)}
             onRetry={() => {
               client.current?.reset()
               setFailure(null)
@@ -251,8 +256,8 @@ export function App() {
           >
             {!shown &&
               (valid
-                ? "Carregando motor de geometria…"
-                : "Corrija as medidas para ver a prévia.")}
+                ? t("loading")
+                : t("fixToPreview"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -293,7 +298,7 @@ export function App() {
                 role="status"
                 className="rounded-md border bg-card px-2.5 py-1 text-xs text-destructive"
               >
-                Mostrando a última alça válida.
+                {t("lastValid")}
               </p>
             )}
           </PreviewNotice>

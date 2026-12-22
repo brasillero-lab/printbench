@@ -1,7 +1,9 @@
 /// <reference lib="webworker" />
 
 import { loadKernel } from "@/shared/geometry/kernel"
+import { message } from "@/shared/message"
 import { workerClock } from "@/shared/timing/trace"
+import { errorMessage, MessageError } from "../core/messageError"
 import { buildAndEncodeExport, buildPartMesh, buildPiecesJob } from "./build"
 import type { WorkerMessage, WorkerRequest } from "./protocol"
 
@@ -16,7 +18,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const clock = workerClock()
   const post = (m: WorkerMessage, transfer: Transferable[] = []) => self.postMessage(m, transfer)
   try {
-    if (!req || typeof req !== "object") throw new Error("Pedido ilegível.")
+    if (!req || typeof req !== "object") throw new MessageError(message("sofa.errors.badRequest"))
     const wasm = await loadKernel(wasmUrl)
     if (req.type === "warm") {
       post({ id: req.id, type: "ready" })
@@ -47,7 +49,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       [file.data.buffer]
     )
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Falha inesperada ao gerar a geometria."
-    post({ id: req.id, type: "error", message })
+    post({ id: req.id, type: "error", message: errorMessage(err, message("sofa.errors.unexpected")) })
   }
 }

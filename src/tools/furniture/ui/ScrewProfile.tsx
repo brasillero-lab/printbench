@@ -1,4 +1,5 @@
 import { memo, useId, useEffect, useRef, type PointerEvent } from "react"
+import { useTranslations } from "next-intl"
 import { formatMm } from "@/shared/format"
 import {
   assembly,
@@ -309,6 +310,7 @@ interface Props {
 }
 
 export function ScrewProfile({ p, show, onChange, onThread }: Props) {
+  const t = useTranslations("furniture.profile")
   const id = useId(),
     drag = useRef<Drag | null>(null)
   const thread = threadOf(p),
@@ -335,7 +337,7 @@ export function ScrewProfile({ p, show, onChange, onThread }: Props) {
     len: {
       ...lengthRange(imperial),
       value: length,
-      label: "Comprimento",
+      label: t("length"),
       text: lengthText(length, imperial),
     },
     size: {
@@ -343,7 +345,7 @@ export function ScrewProfile({ p, show, onChange, onThread }: Props) {
       max: options.length - 1,
       step: 1,
       value: options.indexOf(thread),
-      label: "Diâmetro",
+      label: t("diameter"),
       text: thread,
     },
     panel: {
@@ -351,7 +353,7 @@ export function ScrewProfile({ p, show, onChange, onThread }: Props) {
       max: 40,
       step: 1,
       value: p.panel,
-      label: "Espessura do substrato",
+      label: t("panelThickness"),
       text: formatMm(p.panel),
     },
   }
@@ -528,7 +530,7 @@ export function ScrewProfile({ p, show, onChange, onThread }: Props) {
               className="cursor-ew-resize touch-none"
               onPointerDown={(e) => start(e, "panel")}
             >
-              <title>Arraste para mudar a espessura do substrato</title>
+              <title>{t("dragPanel")}</title>
               <path
                 d={`M${x} 54H${joint}V${y - r - 3}H${x}ZM${x} ${y + r + 3}H${joint}V210H${x}Z`}
                 fill={`url(#${id}wood)`}
@@ -536,7 +538,7 @@ export function ScrewProfile({ p, show, onChange, onThread }: Props) {
               />
               {joint - x > 98 && (
                 <text x={(x + joint) / 2} y="75" fill="#6b401a">
-                  Substrato
+                  {t("panel")}
                 </text>
               )}
             </g>
@@ -549,7 +551,7 @@ export function ScrewProfile({ p, show, onChange, onThread }: Props) {
               y="75"
               fill="var(--selection-foreground)"
             >
-              Plástico
+              {t("plastic")}
             </text>
           )}
           <path

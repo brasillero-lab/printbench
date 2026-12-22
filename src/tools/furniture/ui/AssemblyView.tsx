@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import type { ViewPart } from "@/shared/ui/Viewport"
 import { VisibilityMenu } from "@/shared/ui/VisibilityMenu"
 import { wood, woodSurface } from "./wood"
@@ -26,6 +27,7 @@ export function AssemblyMenu({
   layers: Layers
   set: (layers: Layers) => void
 }) {
+  const t = useTranslations("furniture.assembly")
   const visible = visibleLayers(p, layers)
   function layer(key: keyof Layers, label: string, unavailable?: string) {
     return {
@@ -40,17 +42,17 @@ export function AssemblyMenu({
       layers={[
         layer(
           "panel",
-          "Substrato",
-          p.panel === 0 ? "Defina a espessura em Fixação." : undefined
+          t("panel"),
+          p.panel === 0 ? t("panelUnavailable") : undefined
         ),
-        layer("screw", "Parafusos"),
+        layer("screw", t("screws")),
         layer(
           "insert",
-          "Insertos",
-          p.mounting !== "insert" ? "Escolha a fixação com inserto." : undefined
+          t("inserts"),
+          p.mounting !== "insert" ? t("insertsUnavailable") : undefined
         ),
       ]}
-      note="As medidas e o 3MF incluem apenas a alça."
+      note={t("note")}
     />
   )
 }

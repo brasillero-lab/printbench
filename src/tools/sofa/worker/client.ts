@@ -1,7 +1,9 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
 import type { JobTiming } from "@/shared/timing/trace"
+import { message } from "@/shared/message"
 import { WorkerPool, type WorkerFactory, type WorkerLike } from "@/shared/worker/pool"
+import { MessageError } from "../core/messageError"
 import type { PieceMeshes, PiecesJob } from "../core/previewPieces"
 import type { BuildStats, ExportTarget, PreviewTarget, WorkerMessage, WorkerRequest } from "./protocol"
 
@@ -10,7 +12,8 @@ export type { WorkerFactory, WorkerLike }
 const sofaWorker: WorkerFactory = () =>
   new Worker(new URL("./sofa.worker.ts", import.meta.url), { type: "module" })
 
-const WORKER_FAILED = "O motor de geometria foi interrompido. Tente novamente."
+const failed = () => new MessageError(message("sofa.errors.engineStopped"))
+const disposed = () => new MessageError(message("sofa.errors.disposed"))
 const aborted = () => new DOMException("Exportação cancelada.", "AbortError")
 
 export interface PreviewResult {
@@ -58,10 +61,17 @@ export class SofaClient {
       createWorker: options.createWorker ?? sofaWorker,
       protocol: {
         parseProgress: (m) => (m.type === "progress" ? m.progress : undefined),
-        parseError: (m) => (m.type === "error" ? new Error(m.message || WORKER_FAILED) : null),
-        transportError: () => new Error(WORKER_FAILED),
+        parseError: (m) =>
+          m.type !== "error"
+            ? null
+            : !m.message
+              ? failed()
+              : typeof m.message === "string"
+                ? new Error(m.message)
+                : new MessageError(m.message),
+        transportError: failed,
         abortError: aborted,
-        disposedError: () => new Error("Cliente de geometria encerrado."),
+        disposedError: disposed,
         warmRequest: (id) => ({ id, type: "warm" }),
       },
     })
@@ -69,7 +79,7 @@ export class SofaClient {
 
   /** Null if superseded while queued. */
   preview(target: PreviewTarget): Promise<PreviewResult | null> {
-    if (this.workers.disposed) return Promise.reject(new Error("Cliente de geometria encerrado."))
+    if (this.workers.disposed) return Promise.reject(disposed())
     const id = this.workers.allocId()
     return new Promise((resolve, reject) => {
       if (this.previewBusy) {
@@ -92,7 +102,7 @@ export class SofaClient {
           const [handle] = this.workers.poolOf(1)
           const started = performance.now()
           const reply = await handle.call({ id: job.id, type: "preview", target: job.target })
-          if (reply.type !== "previewed") throw new Error(WORKER_FAILED)
+          if (reply.type !== "previewed") throw failed()
           const receivedAt = performance.now()
           job.resolve({
             id: job.id,
@@ -102,7 +112,7 @@ export class SofaClient {
             timing: { postedAt: started, receivedAt, ...(reply.timing ? { worker: reply.timing } : {}) },
           })
         } catch (err) {
-          job.reject(err instanceof Error ? err : new Error(WORKER_FAILED))
+          job.reject(err instanceof Error ? err : failed())
         }
         if (this.queued && !this.workers.disposed) {
           current = this.queued
@@ -116,7 +126,7 @@ export class SofaClient {
 
   /** The flap's bar templates run on slots 0–2 at once. Latest wins per slot, so a dragged slider never queues a backlog of shapes. */
   pieces(job: PiecesJob, slot: number): Promise<PiecesResult | null> {
-    if (this.workers.disposed) return Promise.reject(new Error("Cliente de geometria encerrado."))
+    if (this.workers.disposed) return Promise.reject(disposed())
     const lane = (this.lanes[slot] ??= { busy: false, queued: null })
     return new Promise((resolve, reject) => {
       const item = { job, resolve, reject }
@@ -143,11 +153,11 @@ export class SofaClient {
           const handle = this.workers.poolOf(slot + 1)[slot]
           const postedAt = performance.now()
           const reply = await handle.call({ id: this.workers.allocId(), type: "pieces", job: item.job })
-          if (reply.type !== "pieces") throw new Error(WORKER_FAILED)
+          if (reply.type !== "pieces") throw failed()
           const timing: JobTiming = { postedAt, receivedAt: performance.now(), ...(reply.timing ? { worker: reply.timing } : {}) }
           item.resolve({ meshes: reply.meshes, ms: reply.ms, timing })
         } catch (err) {
-          item.reject(err instanceof Error ? err : new Error(WORKER_FAILED))
+          item.reject(err instanceof Error ? err : failed())
         }
         if (lane.queued && !this.workers.disposed) {
           current = lane.queued
@@ -166,7 +176,7 @@ export class SofaClient {
     return this.workers.withExportWorkers(async (_workers, exporter) => {
       const id = this.workers.allocId()
       const reply = await exporter.call({ id, type: "export", target }, [], options.onProgress)
-      if (reply.type !== "exported") throw new Error(WORKER_FAILED)
+      if (reply.type !== "exported") throw failed()
       return {
         file: reply.file,
         triangles: reply.triangles,

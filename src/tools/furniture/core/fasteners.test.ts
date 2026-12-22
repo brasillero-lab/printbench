@@ -8,6 +8,7 @@ import {
   selectThread,
 } from "./fasteners"
 import { defaults, validate, suggestedLength } from "./params"
+import { text, thrown } from "./testText"
 
 it("reports actual penetration and the room left in the blind hole", () => {
   expect(assembly(defaults)).toMatchObject({
@@ -16,7 +17,7 @@ it("reports actual penetration and the room left in the blind hole", () => {
     issue: undefined,
   })
   const short = { ...defaults, panel: 25 }
-  expect(assembly(short).issue).toMatch(/substrato/)
+  expect(text(assembly(short).issue)).toMatch(/substrato/)
   expect(suggestedLength(short)).toBe(35)
   const longer = { ...defaults, directLength: 27 }
   expect(assembly(longer)).toMatchObject({ entry: 12, boreDepth: 14, gap: 2 })
@@ -25,7 +26,7 @@ it("reports actual penetration and the room left in the blind hole", () => {
     boreDepth: 11,
   })
   expect(
-    validate({ ...defaults, directLength: 50, panel: 0 }).boreDepth
+    text(validate({ ...defaults, directLength: 50, panel: 0 }).boreDepth)
   ).toMatch(/40 mm/)
   expect(suggestedLength({ ...defaults, directLength: 50, panel: 0 })).toBe(10)
 })
@@ -35,9 +36,9 @@ it("distinguishes the machine thread from the plastic profile even with the same
   expect(matchingThread(auto)).toBe("Ø 4")
   expect(auto.pilotDiameter).toBe(3.3)
   expect(screwName(auto)).toBe("Ø 4 × 25 mm")
-  expect(() =>
-    selectThread({ ...defaults, mounting: "insert" }, "Ø 4")
-  ).toThrow(/máquina/)
+  expect(
+    thrown(() => selectThread({ ...defaults, mounting: "insert" }, "Ø 4"))
+  ).toMatch(/máquina/)
 })
 it("uses whole sixteenths without rounding the length used for assembly", () => {
   const p = selectThread({ ...defaults, directLength: 25.4 }, "#6-32")
@@ -50,7 +51,7 @@ it("uses whole sixteenths without rounding the length used for assembly", () => 
 it("keeps the relief below an insert separate from the length of the screw", () => {
   const p = selectThread({ ...defaults, mounting: "insert" }, "#8-32")
   expect(assembly(p).boreDepth).toBe(7)
-  expect(assembly({ ...p, insertLength: 19 }).issue).toMatch(/fim do inserto/)
+  expect(text(assembly({ ...p, insertLength: 19 }).issue)).toMatch(/fim do inserto/)
   expect(assembly({ ...p, insertLength: 22.225 })).toMatchObject({
     boreDepth: 8.225,
     gap: 1,
@@ -87,7 +88,7 @@ it("commits a selected mounting without overwriting the other one with abandoned
 it("rejects a 12 mm bore if the arm bends before there is enough wall left", () => {
   const p = selectThread(defaults, "#8-32")
   expect(validate(p)).toEqual({})
-  expect(validate({ ...p, thickness: 14.5 }).boreDepth).toMatch(/curva/)
+  expect(text(validate({ ...p, thickness: 14.5 }).boreDepth)).toMatch(/curva/)
 })
 
 it("uses the entire screw length without a panel, including short insert screws", () => {

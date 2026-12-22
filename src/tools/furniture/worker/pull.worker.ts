@@ -1,6 +1,8 @@
 /// <reference lib="webworker" />
 import { loadKernel } from "@/shared/geometry/kernel"
+import { message } from "@/shared/message"
 import { workerClock } from "@/shared/timing/trace"
+import { errorMessage } from "../core/messageError"
 import { buildExport, preview, createAssemblyPreview } from "./build"
 import type { Request, Reply } from "./protocol"
 
@@ -36,13 +38,6 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
     )
     post({ id, type: "export", file }, [file.data.buffer])
   } catch (error) {
-    post({
-      id,
-      type: "error",
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível gerar o puxador.",
-    })
+    post({ id, type: "error", message: errorMessage(error, message("furniture.errors.build")) })
   }
 }
