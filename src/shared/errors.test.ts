@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
-import { MessageError, sourceText } from "./errors"
+import { MessageError, errorMessage, sourceText } from "./errors"
 import { DEGENERATE_WARNING, IntegrityError } from "./geometry/mesh"
 import { message } from "./message"
 
@@ -24,5 +24,15 @@ describe("errors that carry a Message", () => {
     expect(sourceText(message("shared.fonts.notLoaded", { font: "Barlow Condensed Bold" }))).toBe("A fonte Barlow Condensed Bold ainda não foi carregada.")
     expect(sourceText(DEGENERATE_WARNING)).toBe("Malha exportada com triângulos degenerados.")
     expect(sourceText(message("app.editor.loading"))).toBe("app.editor.loading")
+  })
+})
+
+describe("errorMessage", () => {
+  it("shows a MessageError's Message, a foreign error's text, or the fallback", () => {
+    const fallback = message("shared.worker.disposed")
+    const detail = message("shared.fonts.unreadable")
+    expect(errorMessage(new MessageError(detail), fallback)).toBe(detail)
+    expect(errorMessage(new Error("RangeError from the kernel"), fallback)).toBe("RangeError from the kernel")
+    expect(errorMessage("not an error", fallback)).toBe(fallback)
   })
 })
