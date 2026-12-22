@@ -32,3 +32,10 @@ export class MessageError extends Error {
     this.detail = detail
   }
 }
+
+/** What a failure shows: its `Message`, a foreign error's own text, or the fallback. */
+export function errorMessage(error: unknown, fallback: Message): Message | string {
+  if (error instanceof MessageError) return error.detail
+  if (error instanceof Error) return error.message
+  return fallback
+}

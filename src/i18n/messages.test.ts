@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs"
+import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser"
 import { createTranslator } from "next-intl"
 import { describe, expect, it } from "vitest"
 import { routing } from "./routing"
@@ -16,12 +17,23 @@ function flatten(tree: Tree, prefix = ""): Map<string, string> {
   return out
 }
 
-// Argument and tag names, ignoring plural bodies (`{#` and `{{`) and quoted literals ('<wink>').
+// Argument and tag names, as "{name}" / "<tag>", from the parsed ICU message (plural and select branches included).
 function placeholders(message: string): string[] {
-  const unquoted = message.replace(/'[^']*'/g, "")
-  const args = [...unquoted.matchAll(/\{\s*([A-Za-z_]\w*)/g)].map((m) => `{${m[1]}}`)
-  const tags = [...unquoted.matchAll(/<([A-Za-z_]\w*)>/g)].map((m) => `<${m[1]}>`)
-  return [...new Set([...args, ...tags])].sort()
+  const found = new Set<string>()
+  const walk = (elements: MessageFormatElement[]) => {
+    for (const el of elements) {
+      if (el.type === TYPE.literal || el.type === TYPE.pound) continue
+      if (el.type === TYPE.tag) {
+        found.add(`<${el.value}>`)
+        walk(el.children)
+        continue
+      }
+      found.add(`{${el.value}}`)
+      if (el.type === TYPE.plural || el.type === TYPE.select) for (const option of Object.values(el.options)) walk(option.value)
+    }
+  }
+  walk(parse(message))
+  return [...found].sort()
 }
 
 const source = flatten(catalogs["pt-BR"] as unknown as Tree)
@@ -47,6 +59,7 @@ describe("message catalogs", () => {
       const errors: string[] = []
       const t = createTranslator({ locale, messages: catalogs[locale], onError: (e) => errors.push(e.message) })
       for (const [key, message] of flatten(catalogs[locale] as unknown as Tree)) {
+        // Every argument gets 1: plural takes it as a number, select falls to `other`, plain text prints it.
         const values = Object.fromEntries(
           placeholders(message).map((p) => [p.slice(1, -1), p.startsWith("<") ? (chunks: string) => chunks : 1])
         )
