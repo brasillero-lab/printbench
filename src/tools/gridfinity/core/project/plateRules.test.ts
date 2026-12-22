@@ -63,6 +63,9 @@ const cases: Case[] = [
   ["lid truncation", lid({ topTruncation: 3 }), "lid.dimensions", "lid.topTruncation", /corte do topo deve ficar entre/, lid({ topTruncation: 1.9 }), lid({ top: "flat", floorTop: 6, topTruncation: 3 }), `lid.topTruncation=${DEFAULT_LID.topTruncation}`],
   ["lid sub-grid floor", lid({ footDivision: 4, floorTop: 5.6 }), "lid.dimensions", "lid.floorTop", /Com pés subdivididos o piso do receptor/, lid({ footDivision: 4, floorTop: 5.65 }), lid({ footDivision: 1, floorTop: 5.6 }), "lid.footDivision=1"],
   ["lid magnet floor", lid({ magnetDepth: DEFAULT_LID.floorTop - 0.89 }), "lid.magnets", "lid.magnetDepth", /deixaria só 0,89 mm de fundo/, lid({ magnetDepth: DEFAULT_LID.floorTop - 0.9 }), lid({ magnetDepth: DEFAULT_LID.floorTop - 0.89, top: "flat", floorTop: DEFAULT_LID.floorTop }), "lid.magnetDepth=" + String(+(DEFAULT_LID.floorTop - 0.9).toFixed(2))],
+  ["lid recess on third feet", lid({ footStyle: "recessed", footDivision: 3 }), "lid.dimensions", "lid.footStyle", /faixa fixa de 4 mm do pé econômico não cabe/, lid({ footStyle: "recessed", footDivision: 2 }), lid({ footDivision: 3 }), "lid.footDivision=1"],
+  ["lid recess roof", lid({ footStyle: "recessed", floorTop: 4.89, magnets: false }), "lid.dimensions", "lid.floorTop", /z ≥ 4,9 mm/, lid({ footStyle: "recessed", floorTop: 4.9, magnets: false }), lid({ floorTop: 4.89, magnets: false }), "lid.floorTop=4.9"],
+  ["lid magnet over the recess", lid({ footStyle: "recessed", magnetDepth: 2.9 }), "lid.magnets", "lid.magnetDepth", /perto demais do rebaixo/, lid({ footStyle: "recessed", magnetDepth: 2.79 }), lid({ magnetDepth: 2.9 }), "lid.footStyle=solid"],
 ]
 
 describe("loose islands", () => {

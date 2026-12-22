@@ -1,6 +1,6 @@
 # Porta-carregadores: agent guide
 
-The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for storing unplugged chargers. Preserve the seating of the feet and the closed floor under every pin. Read the root [AGENTS.md](../../../../AGENTS.md) first.
+The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for storing unplugged chargers. Preserve the seating of the feet and the band that touches the bed. With solid feet, keep a closed floor under every pin. Read the root [AGENTS.md](../../../../AGENTS.md) first.
 
 ## Parts
 
@@ -15,7 +15,7 @@ The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for s
 
 ## Construction
 
-- `core/holder.ts` uses the solid bin without a lip. Keep one foot per cell and a continuous top. Cut each rotated profile about its cell centre. A blank cell stays solid.
+- `core/holder.ts` uses the solid bin without a lip. Keep one foot per cell and a continuous top. Cut each rotated profile about its cell centre. A blank cell stays solid. With recessed feet, a bore too deep to leave a wall above the recess goes all the way through, so no sliver remains on the slope. The pin tips still end above the bed.
 - Preview and export share the holder construction in `worker/build.ts`. Use Manifold for the sample plugs too. Labels, picking targets and selection outlines belong to the viewport.
 
 ## Validation and export
@@ -29,4 +29,4 @@ The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for s
 
 ## Performance
 
-- `../bench/chargers.bench.ts` measures mixed 6 × 6 and 10 × 10 grids and sets the budgets. After building, run `TMPDIR=/var/tmp node scripts/smoke-nav.mjs --no-build --chargers`. Set `CHARGER_BENCH=1` to measure edits and the 3MF download with examples visible.
+- `../bench/chargers.bench.ts` measures mixed 6 × 6 and 10 × 10 grids, the larger one also with recessed feet, and sets the budgets. After building, run `TMPDIR=/var/tmp node scripts/smoke-nav.mjs --no-build --chargers`. Set `CHARGER_BENCH=1` to measure edits and the 3MF download with examples visible.

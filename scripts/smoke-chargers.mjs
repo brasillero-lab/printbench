@@ -107,6 +107,14 @@ export async function smokeChargers({
     ),
     "default Brazilian holder"
   )
+  await settled(() => press("Econômico"))
+  check(
+    await evaluate(
+      `${grid}.footStyle === "recessed" && /atravessam até o rebaixo/.test(document.querySelector("aside").textContent)`
+    ),
+    "recessed feet rebuild the holder and explain the open pin holes"
+  )
+  await settled(() => press("Maciço"))
   const picker = 'select[aria-label="Selecionar pelo endereço"]'
   const pickerVisible = `document.querySelector('${picker}').checkVisibility() && document.querySelector('${picker}').closest('[data-slot="native-select-wrapper"]').parentElement.getBoundingClientRect().width > 120`
   const hint = `document.querySelector('[data-slot="edit-hint"]')`

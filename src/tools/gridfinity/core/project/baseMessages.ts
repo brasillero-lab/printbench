@@ -62,6 +62,7 @@ export const LID_LABELS: Partial<Record<keyof LidParams, string>> = {
   cellsX: "Largura",
   cellsY: "Profundidade",
   footDivision: "Subdivisão do pé",
+  footStyle: "Tipo de pé",
   top: "Topo da tampa",
   floorTop: "Piso do receptor",
   profileStart: "Folga abaixo do perfil",
@@ -79,6 +80,7 @@ const CHOICES: Record<string, string> = {
   false: "desligado",
   frame: "Frame",
   weighted: "Weighted",
+  solid: "maciço",
 }
 
 export function formatBaseMessage(m: Message): string | undefined {

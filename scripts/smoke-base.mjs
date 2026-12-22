@@ -1306,6 +1306,11 @@ try {
     await evaluate("__s.click('Voltar a Receptor')")
     await settle()
     check((await evaluate("__s.selected('Topo da tampa')")) === "Receptor (empilha)", "'Voltar a Receptor' restores the receiver")
+    const solidFeet = await evaluate("__s.stats()")
+    await evaluate("__s.radio('Tipo de pé', 'Econômico')")
+    await settle()
+    text = await evaluate("__s.text()")
+    check((await evaluate("__s.stats()")) !== solidFeet && /rebaixo de 3 mm de profundidade/.test(text) && (await evaluate("__s.summary()")) === "", "the lid takes recessed feet with a new preview")
 
     // A tap: a click with no hover before it, after the view moved.
     await evaluate("__s.tab('Base')")

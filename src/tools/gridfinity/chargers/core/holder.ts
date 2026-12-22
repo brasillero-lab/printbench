@@ -6,7 +6,7 @@ import {
   loftSections,
   type Resolution,
 } from "@/shared/geometry/shapes"
-import { footSections } from "../../core/bin"
+import { footRecess, footSections, type FootStyle } from "../../core/bin"
 import {
   BIN_GAP,
   BIN_OUTER_RADIUS,
@@ -117,24 +117,42 @@ const SEAM_EPS = 1e-4
 const FOOT_OVERLAP = 0.5
 
 /** One 1 × 1 foot extended 0.5 mm upward inside the body footprint so the union joins by volume overlap. */
-export function holderFoot(wasm: ManifoldToplevel, res: Resolution): Manifold {
+export function holderFoot(
+  wasm: ManifoldToplevel,
+  res: Resolution,
+  style: FootStyle = "solid"
+): Manifold {
   const base = footSections(1)
   const top = base[base.length - 1]
   // Float64 loftSections matches the Float64 body prism along z = FOOT_HEIGHT with zero sub-ulp slivers.
-  return loftSections(
-    wasm,
-    [
-      ...base,
-      {
-        z: top.z + FOOT_OVERLAP,
-        width: top.width - 2 * FOOT_OVERLAP,
-        depth: top.depth - 2 * FOOT_OVERLAP,
-        radius: top.radius - FOOT_OVERLAP,
-      },
-    ],
-    res
-  )
+  return scoped((s) => {
+    const solid = s.own(
+      loftSections(
+        wasm,
+        [
+          ...base,
+          {
+            z: top.z + FOOT_OVERLAP,
+            width: top.width - 2 * FOOT_OVERLAP,
+            depth: top.depth - 2 * FOOT_OVERLAP,
+            radius: top.radius - FOOT_OVERLAP,
+          },
+        ],
+        res
+      )
+    )
+    return style === "recessed"
+      ? solid.subtract(s.own(footRecess(wasm, res)))
+      : s.keep(solid)
+  })
 }
+
+const holderCutter = (
+  wasm: ManifoldToplevel,
+  type: PlugType,
+  grid: Grid,
+  res: Resolution
+) => plugCutter(wasm, type, grid.clearance, res, grid.footStyle === "recessed")
 
 /** Direct kernel fallback for a region if the seam-stitching proof ever rejects a mesh. */
 function buildHolderRegionDirect(
@@ -150,7 +168,7 @@ function buildHolderRegionDirect(
   const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
   const rad = BIN_OUTER_RADIUS
   return scoped((s) => {
-    const oneFoot = s.own(holderFoot(wasm, res))
+    const oneFoot = s.own(holderFoot(wasm, res, grid.footStyle))
     const x0 = (c0 - cols / 2) * PITCH + (c0 === 0 ? BIN_GAP / 2 : 0)
     const x1 = (c1 - cols / 2) * PITCH - (c1 === cols ? BIN_GAP / 2 : 0)
     const y0 = (rows / 2 - r1) * PITCH + (r1 === rows ? BIN_GAP / 2 : 0)
@@ -190,7 +208,7 @@ function buildHolderRegionDirect(
         if (type === "none") continue
         let p = plugs.get(type)
         if (!p) {
-          p = s.own(plugCutter(wasm, type, grid.clearance, res))
+          p = s.own(holderCutter(wasm, type, grid, res))
           plugs.set(type, p)
         }
         const oriented = turn ? s.own(p.rotate([0, 0, 90 * turn])) : p
@@ -221,7 +239,7 @@ export function buildHolderRegion(
   const r0 = region?.r0 ?? 0
   const r1 = region?.r1 ?? rows
 
-  const scopeKey = `${grid.clearance}|${res.arcStepDeg}|${res.minSegment ?? 0}`
+  const scopeKey = `${grid.footStyle}|${grid.clearance}|${res.arcStepDeg}|${res.minSegment ?? 0}`
   if (cache && cache.scopeKey !== scopeKey) {
     cache.entries.clear()
     cache.scopeKey = scopeKey
@@ -230,7 +248,7 @@ export function buildHolderRegion(
   const stitched = scoped((s): Manifold | null => {
     let oneFoot: Manifold | null = null
     const getFoot = () => {
-      if (!oneFoot) oneFoot = s.own(holderFoot(wasm, res))
+      if (!oneFoot) oneFoot = s.own(holderFoot(wasm, res, grid.footStyle))
       return oneFoot
     }
     const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
@@ -277,7 +295,7 @@ export function buildHolderRegion(
     const getPlug = (type: PlugType) => {
       let p = plugTemplates.get(type)
       if (!p) {
-        p = s.own(plugCutter(wasm, type, grid.clearance, res))
+        p = s.own(holderCutter(wasm, type, grid, res))
         plugTemplates.set(type, p)
       }
       return p

@@ -1,5 +1,6 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatNumber } from "@/shared/format"
+import { FOOT_STYLES, type FootStyle } from "../../core/bin"
 import { binNominalHeight, binOuterSize, PITCH } from "../../core/spec"
 
 export const UNITS = 4
@@ -31,6 +32,7 @@ export interface Grid {
   rows: number
   cells: Cell[]
   clearance: number
+  footStyle: FootStyle
 }
 export const TURN_STEP = 0.5
 export const DEFAULT_TURN = 0.5
@@ -40,6 +42,7 @@ export const DEFAULT_GRID: Grid = {
   rows: 1,
   cells: [FIRST],
   clearance: CLEARANCE.initial,
+  footStyle: "solid",
 }
 
 export function isDefault(grid: Grid) {
@@ -48,7 +51,8 @@ export function isDefault(grid: Grid) {
     grid.rows === 1 &&
     grid.cells[0].type === FIRST.type &&
     grid.cells[0].turn === FIRST.turn &&
-    grid.clearance === CLEARANCE.initial
+    grid.clearance === CLEARANCE.initial &&
+    grid.footStyle === DEFAULT_GRID.footStyle
   )
 }
 
@@ -65,11 +69,12 @@ export function clearanceError(grid: Grid) {
 
 export function isGrid(value: unknown): value is Grid {
   if (!value || typeof value !== "object") return false
-  const { columns, rows, clearance, cells } = value as Grid
+  const { columns, rows, clearance, cells, footStyle } = value as Grid
   return (
     sideValid(columns) &&
     sideValid(rows) &&
     Number.isFinite(clearance) &&
+    FOOT_STYLES.includes(footStyle) &&
     Array.isArray(cells) &&
     cells.length === columns * rows &&
     cells.every(

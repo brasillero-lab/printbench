@@ -8,6 +8,7 @@ import {
 } from "../chargers/core/holder"
 import { buildExamples, encode, preview } from "../chargers/worker/build"
 import { HOST_PROBE_MS } from "./budgets"
+import type { Grid } from "../chargers/core/grid"
 import { chargerGrid, types } from "./chargerGrid"
 import { median, speedProbe } from "./measure"
 
@@ -46,18 +47,22 @@ function runParallelPreview(
 }
 
 it.each([
-  { side: 6, preview: 70, warm: 40, export: 560 },
-  { side: 10, preview: 110, warm: 50, export: 1190 },
-])("chargers-$side x $side", async (budgets) => {
-  const { side } = budgets
-  const name = `chargers-${side}x${side}`
+  { side: 6, suffix: "", preview: 70, warm: 40, export: 560 },
+  { side: 10, suffix: "", preview: 110, warm: 50, export: 1190 },
+  { side: 10, suffix: "-recessed", preview: 110, warm: 50, export: 1190 },
+])("chargers-$side x $side$suffix", async (budgets) => {
+  const { side, suffix } = budgets
+  const name = `chargers-${side}x${side}${suffix}`
   if (
     process.env.BENCH_ONLY &&
     !process.env.BENCH_ONLY.split(",").includes(name)
   )
     return
   const wasm = await loadKernel()
-  const grid = chargerGrid(side)
+  const grid: Grid = {
+    ...chargerGrid(side),
+    footStyle: suffix ? "recessed" : "solid",
+  }
   const rotated = {
     ...grid,
     cells: grid.cells.map((c, i) =>
