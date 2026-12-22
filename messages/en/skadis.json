@@ -145,7 +145,7 @@
     "cupNoRoom": "The walls and bottom leave no room inside the cup.",
     "cupTongues": "With {radius} mm corners, the cup must be at least {min} mm wide so both tongues ({spacing} mm apart) fit on the flat back wall.",
     "shelfSpacing": "Tongue spacing must be 40, 80, 120 or 160 mm.",
-    "shelfEdge": "With tongues {spacing} mm apart, the shelf must be at least {min} mm wide ({margin} mm of material from each tongue's centre to the edge)."
+    "shelfEdge": "With tongues {spacing} mm apart, the shelf must be at least {min} mm wide ({margin} mm of material from each tongue's center to the edge)."
   },
   "bed": {
     "hook": "The hook, lying on its side, takes {size} and doesn't fit the {bed} bed.",

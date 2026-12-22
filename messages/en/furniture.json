@@ -1,6 +1,6 @@
 {
   "editor": {
-    "summaryGap": "{gap} clear in the centre",
+    "summaryGap": "{gap} clear in the center",
     "bedOverflow": "The pull takes {width} × {depth}. Reduce the dimensions or choose a larger bed.",
     "bedTurned": "The pull fits the bed turned 90°.",
     "turnedNote": "The pull will be turned 90° to fit the bed.",
@@ -21,11 +21,11 @@
       "edges": "Edges",
       "mounting": "Mounting"
     },
-    "spacing": { "label": "Hole spacing", "hint": "Centre to centre" },
+    "spacing": { "label": "Hole spacing", "hint": "Center to center" },
     "height": { "label": "Height", "hint": "Seen from the front" },
     "depth": { "label": "Depth", "hint": "From the drawer to the outer face" },
     "thickness": { "label": "Thickness", "hint": "At the arms and the ends of the bar" },
-    "taper": { "label": "Centre taper", "hint": "How much to remove from the inside" },
+    "taper": { "label": "Center taper", "hint": "How much to remove from the inside" },
     "angle": { "label": "Arm angle", "hint": "Zero keeps the arms perpendicular to the drawer" },
     "radius": { "label": "Inner corner radius" },
     "chamfer": { "label": "45° chamfer", "hint": "Inside and outside, top and bottom" },
@@ -73,7 +73,7 @@
     "machineScrewHint": "The thread must match the heat-set insert.",
     "system": {
       "label": "Screw system",
-      "mm": "Millimetres",
+      "mm": "Millimeters",
       "inch": "Inches"
     },
     "size": {
@@ -133,7 +133,7 @@
     "chamferMin": "Use at least 0.1 mm, or zero to remove the chamfer.",
     "filletMin": "Use at least 0.1 mm, or zero to remove the fillet.",
     "filletTooLarge": "Reduce the fillet radius or increase the chamfer to keep the straight 45° part.",
-    "taperCentre": "Reduce the taper to keep at least 3 mm in the centre.",
+    "taperCentre": "Reduce the taper to keep at least 3 mm in the center.",
     "spacingStraight": "Increase the hole spacing or reduce the arm angle and the corner radius to leave 8 mm of straight bar.",
     "boreReachesBend": "The hole reaches the bend of the pull. Use a shorter screw or increase the pull depth.",
     "heightForBore": "Increase the height to fit the hole between the rounded edges.",
