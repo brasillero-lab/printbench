@@ -1,10 +1,11 @@
 import { useDiagnostics } from "./diagnosticsContext"
 import { Button } from "@/components/ui/button"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, useMessageText } from "./messageText"
 
 /** `zip`: the export menu offers one 3MF per bed for this part. */
 export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; onExportPlain: () => void; exporting: boolean }) {
   const ui = useDiagnostics()
+  const text = useMessageText()
   const a = ui.analysis
   const ds = a ? a.diagnostics.filter((d) => d.rule === "project.bed") : []
   if (!ds.length) return null
@@ -19,7 +20,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
         return (
           <div key={`${d.rule}#${d.instance}`} className="flex flex-col gap-1.5">
             <span>
-              {formatMessage(d.message)}
+              {text(diagnosticText(d))}
               {zip && " “Um 3MF por mesa” fica indisponível."}
             </span>
             <span className="flex flex-wrap gap-1.5">
@@ -35,7 +36,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
                   }
                   onClick={() => ui.applyRepair(r)}
                 >
-                  {formatMessage(r.label)}
+                  {text(r.label)}
                 </Button>
               ))}
               {zip && (

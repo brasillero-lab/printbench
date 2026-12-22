@@ -13,7 +13,8 @@ import {
   type SplitPrefer,
 } from "@/shared/grid/split"
 import { countPlan } from "./planCount"
-import { check, texts, type Check } from "./checks"
+import { check, messagesOf, type Check } from "./checks"
+import { message, type Message } from "@/shared/message"
 import { cellIndex, cellsBounds, components, type PlateGrid } from "./outline"
 import { PITCH } from "./spec"
 
@@ -120,9 +121,9 @@ const autoCache = new Map<string, { cutsX: number[]; cutsY: number[] } | null>()
 
 export function splitChecks(s: SplitInput): Check<"splitMode" | "splitPrefer" | "cutsX" | "cutsY" | "fitWidth" | "fitDepth">[] {
   if (s.mode === "off") return []
-  if (!SPLIT_MODES.includes(s.mode) || (s.mode === "auto" && !SPLIT_PREFERS.includes(s.prefer))) return [check("mode", ["splitMode", "splitPrefer"], "Modo de divisão inválido.")]
+  if (!SPLIT_MODES.includes(s.mode) || (s.mode === "auto" && !SPLIT_PREFERS.includes(s.prefer))) return [check("mode", ["splitMode", "splitPrefer"], message("gridfinity.rules.split.mode"))]
   if (!(Number.isFinite(s.bedWidth) && s.bedWidth > 0 && Number.isFinite(s.bedDepth) && s.bedDepth > 0)) {
-    return [check("bed", [], "Informe a área útil da mesa (X e Y maiores que 0).")]
+    return [check("bed", [], message("gridfinity.rules.split.bed"))]
   }
   const out: ReturnType<typeof splitChecks> = []
   if (s.mode === "manual") {
@@ -131,24 +132,27 @@ export function splitChecks(s: SplitInput): Check<"splitMode" | "splitPrefer" | 
       ["Y", s.cutsY, s.cellsY, "cutsY"],
     ] as const) {
       if (!Array.isArray(cuts) || cuts.some((c) => !Number.isInteger(c) || c < 1 || c > n - 1)) {
-        out.push(check(field, [field, "splitMode"], `Os cortes em ${name} devem ficar entre as células (1 a ${n - 1}).`))
+        out.push(check(field, [field, "splitMode"], message("gridfinity.rules.split.cutsRange", { axis: name, max: String(n - 1) })))
       } else if (new Set(cuts).size !== cuts.length) {
-        out.push(check(field, [field, "splitMode"], `Cortes repetidos em ${name}.`))
+        out.push(check(field, [field, "splitMode"], message("gridfinity.rules.split.cutsRepeated", { axis: name })))
       }
     }
   } else if (!autoCuts(s)) {
     const why = noSplitCause(s)
-    out.push(check("auto", ["splitMode", why.axis === "x" ? "fitWidth" : "fitDepth"], `Nenhuma divisão cabe na mesa de ${formatMm(s.bedWidth)} × ${formatMm(s.bedDepth)}: ${why.text}`))
+    out.push(check("auto", ["splitMode", why.axis === "x" ? "fitWidth" : "fitDepth"], message(`gridfinity.rules.split.auto.${why.reason}`, { bedWidth: formatMm(s.bedWidth), bedDepth: formatMm(s.bedDepth), pad: formatMm(why.pad), size: formatMm(why.size) })))
   }
   return out
 }
 
-export const splitErrors = (s: SplitInput): string[] => texts(splitChecks(s))
+export const splitErrors = (s: SplitInput): Message[] => messagesOf(splitChecks(s))
 
 export interface NoSplitCause {
   axis: "x" | "y"
   size: number
-  text: string
+  /** Which piece is too big: a single cell, or the outer column or row that carries the printed padding. */
+  reason: "cell" | "onlyColumn" | "leftColumn" | "rightColumn" | "onlyRow" | "frontRow" | "backRow"
+  /** Printed padding on that piece, mm. */
+  pad: number
 }
 
 /** The surviving outer edge pieces carry drawer padding on their side, a single occupied column both; the larger axis first. */
@@ -166,10 +170,9 @@ export function noSplitCause(s: SplitInput): NoSplitCause {
   const n = axis === "x" ? spanX : spanY
   const pad = axis === "x" ? padX : padY
   const size = axis === "x" ? sx : sy
-  if (pad[0] + pad[1] <= 1e-9) return { axis, size: PITCH, text: `uma célula de ${formatMm(PITCH)} já passa do tamanho da mesa.` }
-  const what = axis === "x" ? (n === 1 ? "a única coluna" : pad[0] >= pad[1] ? "a coluna da esquerda" : "a coluna da direita") : n === 1 ? "a única linha" : pad[0] >= pad[1] ? "a linha da frente" : "a linha de trás"
-  const padText = n === 1 ? `com ${formatMm(pad[0] + pad[1])} de margem impressa` : `com ${formatMm(Math.max(pad[0], pad[1]))} de margem impressa`
-  return { axis, size, text: `${what}, ${padText}, mede ${formatMm(size)} e a menor peça possível já passa da mesa.` }
+  if (pad[0] + pad[1] <= 1e-9) return { axis, size: PITCH, reason: "cell", pad: 0 }
+  const reason = axis === "x" ? (n === 1 ? "onlyColumn" : pad[0] >= pad[1] ? "leftColumn" : "rightColumn") : n === 1 ? "onlyRow" : pad[0] >= pad[1] ? "frontRow" : "backRow"
+  return { axis, size, reason, pad: n === 1 ? pad[0] + pad[1] : Math.max(pad[0], pad[1]) }
 }
 
 export function effectiveCuts(s: SplitInput): { cutsX: number[]; cutsY: number[] } {
@@ -219,6 +222,12 @@ export function splitGrid(s: SplitInput): PlateGrid {
   }
 }
 
+/** The piece's object name in the exported file (data). */
 export function pieceLabel(piece: Piece, total: number): string {
   return `Base ${piece.number}/${total} (col ${piece.col + 1}, lin ${piece.row + 1})`
+}
+
+/** The same name, for display. */
+export function pieceLabelMessage(piece: Piece, total: number): Message {
+  return message("gridfinity.naming.platePiece", { number: String(piece.number), total: String(total), col: String(piece.col + 1), row: String(piece.row + 1) })
 }

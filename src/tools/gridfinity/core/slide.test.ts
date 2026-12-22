@@ -1,12 +1,15 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, binParamErrors, binRemovable, cavityContext, withWallMode, type BinParams } from "./bin"
+import { DEFAULT_BIN, binParamErrors as binParamMessages, binRemovable, cavityContext, withWallMode, type BinParams } from "./bin"
 import { walls, withIds, type Layout } from "./layout"
 import type { Plate } from "./removable"
 import { buildBinParts } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Under the lip a plate end stands 2.6 − 0.95 + 0.1 = 1.75 off the wall (spec). A stop fills the channel to 0.1 of
 // the plate end; the plate slides 0.1 either way and the rails reach 2 + 0.1 past each end, so both ends keep 2 engaged.

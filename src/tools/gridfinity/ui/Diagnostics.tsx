@@ -7,10 +7,12 @@ import { anchorId, messageId, primaryDiagnostics, useDiagnostics, useFieldAnchor
 import { Button } from "@/components/ui/button"
 import { fieldKey, type Analysis, type Diagnostic } from "@/tools/gridfinity/core/project/diagnostics"
 import type { PlateSizing } from "../core/baseplate"
-import { fieldLabel, formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { fieldLabel } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, useMessageText } from "./messageText"
 
 export function RepairButtons({ d }: { d: Diagnostic }) {
   const ui = useDiagnostics()
+  const text = useMessageText()
   const repairs = (d.repairs ?? []).map((id) => ui.analysis?.repairs.find((r) => r.id === id)).filter((r) => !!r)
   if (!repairs.length) return null
   return (
@@ -27,7 +29,7 @@ export function RepairButtons({ d }: { d: Diagnostic }) {
           }
           onClick={() => ui.applyRepair(r)}
         >
-          {formatMessage(r.label)}
+          {text(r.label)}
         </Button>
       ))}
     </span>
@@ -36,6 +38,7 @@ export function RepairButtons({ d }: { d: Diagnostic }) {
 
 export function FieldMessages({ field }: { field: string }) {
   const { analysis } = useDiagnostics()
+  const text = useMessageText()
   const ds = primaryDiagnostics(analysis, field)
   if (!ds.length) return null
   return (
@@ -50,7 +53,7 @@ export function FieldMessages({ field }: { field: string }) {
               : "rounded-md border border-warning/30 bg-warning/10 px-2.5 py-2 text-xs leading-snug text-warning"
           }
         >
-          {formatMessage(d.message)}
+          {text(diagnosticText(d))}
           {d.severity !== "error" && <RepairButtons d={d} />}
         </div>
       ))}
@@ -60,24 +63,25 @@ export function FieldMessages({ field }: { field: string }) {
 
 export function FieldNotes({ field }: { field: string }) {
   const { analysis } = useDiagnostics()
+  const text = useMessageText()
   const ds = analysis ? analysis.diagnostics.filter((d) => d.severity === "info" && d.fields.length > 0 && fieldKey(d.fields[0]) === field) : []
   if (!ds.length) return null
   return (
     <>
       {ds.map((d) => (
         <p key={messageId(d)} id={messageId(d)} className="text-xs text-muted-foreground tabular-nums">
-          {formatMessage(d.message)}
+          {text(diagnosticText(d))}
         </p>
       ))}
     </>
   )
 }
 
-export function announcementOf(a: Analysis | null): string {
+export function announcementOf(a: Analysis | null, text: ReturnType<typeof useMessageText>): string {
   if (!a) return ""
   const errors = a.diagnostics.filter((d) => d.severity === "error")
-  if (errors.length) return `${errors.length === 1 ? "1 problema impede" : `${errors.length} problemas impedem`} a exportação: ${formatMessage(errors[0].message)}`
-  if (a.pending.length) return formatMessage(a.pending[0].reason)
+  if (errors.length) return `${errors.length === 1 ? "1 problema impede" : `${errors.length} problemas impedem`} a exportação: ${text(diagnosticText(errors[0]))}`
+  if (a.pending.length) return text(a.pending[0].reason)
   return ""
 }
 
@@ -88,7 +92,8 @@ export function nextAnnouncement(said: string, now: string, dragging: boolean): 
 export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
   const ui = useDiagnostics()
   const a = ui.analysis
-  const now = announcementOf(a)
+  const text = useMessageText()
+  const now = announcementOf(a, text)
   const [said, setSaid] = useState(now)
   // Set during render (derived state): no effect, no extra frame.
   const next = nextAnnouncement(said, now, ui.dragging)
@@ -99,12 +104,12 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
     if (!field) return
     ui.requestFocus(fieldKey(field), field.entity, {
       entities: d.entities.length ? d.entities : field.entity ? [field.entity] : [],
-      label: formatMessage(d.message),
+      label: text(diagnosticText(d)),
       severity: "error",
       diagnostic: { rule: d.rule, instance: d.instance },
     })
   }
-  const messages = errors.map((d) => formatMessage(d.message))
+  const messages = errors.map((d) => text(diagnosticText(d)))
   return (
     <>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -115,7 +120,7 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
           <ul className="divide-y">
             {errors.map((d, index) => {
               const field = d.fields[0]
-              const text = messages[index]
+              const shown = messages[index]
               return (
                 <li key={messageId(d)} className="py-2 first:pt-0 last:pb-0">
                   {field ? (
@@ -123,12 +128,12 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
                       type="button"
                       className="text-left leading-snug text-destructive underline decoration-dotted underline-offset-2 hover:decoration-solid"
                       aria-controls={anchorId(fieldKey(field))}
-                      title={`Ir para ${fieldLabel(field, sizing)}`}
+                      title={`Ir para ${text(fieldLabel(field, sizing))}`}
                       onClick={() => focus(d)}
                     >
-                      {text}
+                      {shown}
                     </button>
-                  ) : text}
+                  ) : shown}
                   <RepairButtons d={d} />
                 </li>
               )
@@ -136,7 +141,7 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
           </ul>
         </IssueBar>
       ) : a?.pending.length ? (
-        <p className="sr-only">{formatMessage(a.pending[0].reason)}</p>
+        <p className="sr-only">{text(a.pending[0].reason)}</p>
       ) : null}
     </>
   )
@@ -144,22 +149,24 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
 
 export function AvailabilityNote({ field, action = true }: { field: string; action?: boolean }) {
   const ui = useDiagnostics()
+  const text = useMessageText()
   const av = ui.analysis?.availability[field]
   if (!av || av.state === "available") return null
+  const solid = av.reason.key.startsWith("gridfinity.availability.bin.solid.")
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" id={`${anchorId(field)}-estado`}>
-      <span>{formatMessage(av.reason)}</span>
+      <span>{text(av.reason)}</span>
       {action && av.state !== "pending" && (
         <Button
           size="xs"
           variant="outline"
           onClick={() => {
-            if (av.reason.key !== "availability.solid") return ui.leaveVase()
+            if (!solid) return ui.leaveVase()
             ui.leaveSolid?.()
             ui.requestFocus("bin.solid")
           }}
         >
-          {av.reason.key === "availability.solid" ? "Desativar modo sólido" : "Desativar modo vaso"}
+          {solid ? "Desativar modo sólido" : "Desativar modo vaso"}
         </Button>
       )}
     </div>

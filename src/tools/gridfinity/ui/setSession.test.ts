@@ -4,6 +4,8 @@ import { DEFAULT_BIN } from "@/tools/gridfinity/core/bin"
 import { KNOWN_UNREADABLE, MAX_SET_ENTRIES, SET_BACKUP_KEY, SET_STORAGE_KEY, addEntry, duplicateEntry, emptySet, encodeSet, removeEntry, reopenRefusal, type PartSet } from "@/tools/gridfinity/core/project/set"
 import { snapshotPart } from "@/tools/gridfinity/core/project/snapshot"
 import { MemoryStorage } from "@/shared/test/memoryStorage"
+import { listText } from "@/tools/gridfinity/core/textTesting"
+import { message } from "@/shared/message"
 import { openSetSession, type SetSession } from "./setSession"
 
 const NOW = new Date("2026-11-20T12:00:00.000Z")
@@ -24,7 +26,7 @@ describe("set session (usePartSet without React)", () => {
     storage.data.set(SET_STORAGE_KEY, OLD)
     const session = strictOpen(storage)
     expect(session.initial.set).toEqual(emptySet())
-    expect(session.initial.warning).toMatch(/^O conjunto salvo não pôde ser lido e foi guardado à parte; começando vazio\. Este conjunto foi salvo por outra versão do printbench \(v1\)/)
+    expect(listText(session.initial.warning!)).toMatch(/^O conjunto salvo não pôde ser lido e foi guardado à parte; começando vazio\. Este conjunto foi salvo por outra versão do printbench \(v1\)/)
     expect(storage.writes).toEqual([SET_BACKUP_KEY])
     expect(storage.getItem(SET_STORAGE_KEY)).toBe(OLD)
     expect(storage.getItem(SET_BACKUP_KEY)).toBe(OLD)
@@ -65,10 +67,10 @@ describe("set session (usePartSet without React)", () => {
     const storage = new MemoryStorage([SET_BACKUP_KEY])
     storage.data.set(SET_STORAGE_KEY, OLD)
     const session = strictOpen(storage)
-    expect(session.initial.warning).toMatch(/^O conjunto salvo não pôde ser lido, e não foi possível guardar uma cópia à parte \(armazenamento cheio ou bloqueado\): o conjunto antigo continua salvo neste navegador e não foi aberto\. Mudar o conjunto agora o substitui\. Este conjunto foi salvo por outra versão do printbench \(v1\)/)
+    expect(listText(session.initial.warning!)).toMatch(/^O conjunto salvo não pôde ser lido, e não foi possível guardar uma cópia à parte \(armazenamento cheio ou bloqueado\): o conjunto antigo continua salvo neste navegador e não foi aberto\. Mudar o conjunto agora o substitui\. Este conjunto foi salvo por outra versão do printbench \(v1\)/)
     expect(storage.writes).toEqual([])
     expect(storage.getItem(SET_STORAGE_KEY)).toBe(OLD)
-    expect(strictOpen(storage).initial.warning).toBe(session.initial.warning)
+    expect(strictOpen(storage).initial.warning).toEqual(session.initial.warning)
     expect(session.edit(() => oneBin()).notice).toBeNull()
     expect(saved(storage)).toEqual(encodeSet(oneBin()))
   })
@@ -78,13 +80,14 @@ describe("set session (usePartSet without React)", () => {
     storage.data.set(SET_STORAGE_KEY, OLD)
     const a = openSetSession(() => storage)
     const warning = a.initial.warning!
-    expect(warning).toMatch(/continua salvo neste navegador/)
+    expect(listText(warning)).toMatch(/continua salvo neste navegador/)
     expect(a.adopt()).toBeNull()
     expect(a.withoutLoadWarning(warning)).toBeNull()
     storage.data.set(SET_STORAGE_KEY, JSON.stringify(encodeSet(oneBin())))
     expect(a.adopt()).toEqual(oneBin())
     expect(a.withoutLoadWarning(warning)).toBeNull()
-    expect(a.withoutLoadWarning("Não foi possível salvar o conjunto")).toBe("Não foi possível salvar o conjunto")
+    const other = [message("gridfinity.project.set.notSaved")]
+    expect(a.withoutLoadWarning(other)).toBe(other)
     expect(a.withoutLoadWarning(null)).toBeNull()
   })
 
@@ -99,7 +102,7 @@ describe("set session (usePartSet without React)", () => {
     expect(session.edit(() => emptySet())).toEqual({ set: emptySet(), notice: null })
     expect(storage.writes).toEqual([SET_STORAGE_KEY, SET_STORAGE_KEY])
     const full = new MemoryStorage([SET_STORAGE_KEY])
-    expect(openSetSession(() => full).edit(() => set).notice).toMatch(/Não foi possível salvar o conjunto/)
+    expect(listText(openSetSession(() => full).edit(() => set).notice!)).toMatch(/Não foi possível salvar o conjunto/)
   })
 
   it("following another tab is not an edit: nothing is saved back; the next edit applies to the followed set", () => {
@@ -140,7 +143,7 @@ describe("the editor never keeps a set it can't reopen (P1b final)", () => {
     const before = storage.getItem(SET_STORAGE_KEY)
     const refused = session.edit((s) => duplicateEntry(s, s.entries[0].id))
     expect(refused.set).toBe(set)
-    expect(refused.notice).toBe("O conjunto já tem 512 peças, o máximo que o printbench abre de volta. Remova uma antes de acrescentar outra.")
+    expect(listText(refused.notice!)).toBe("O conjunto já tem 512 peças, o máximo que o printbench abre de volta. Remova uma antes de acrescentar outra.")
     expect(storage.getItem(SET_STORAGE_KEY)).toBe(before)
     expect(openSetSession(() => storage).initial.set.entries).toHaveLength(512)
     const fewer = session.edit((s) => removeEntry(s, s.entries[0].id)).set
@@ -154,7 +157,7 @@ describe("the editor never keeps a set it can't reopen (P1b final)", () => {
     const wide = { kind: "split" as const, axis: "x" as const, weights: Array(600).fill(1), children: Array.from({ length: 600 }, () => ({ kind: "leaf" as const })) }
     const refused = session.edit((s) => addEntry(s, snapshotPart({ kind: "bin", params: { ...DEFAULT_BIN, layout: wide } }, { now: NOW })))
     expect(refused.set).toBe(kept)
-    expect(refused.notice).toMatch(/^Essa mudança deixaria o conjunto impossível de abrir de novo, e não foi feita\. Detalhe: .*divisórias demais/)
+    expect(listText(refused.notice!)).toMatch(/^Essa mudança deixaria o conjunto impossível de abrir de novo, e não foi feita\. Detalhe: .*divisórias demais/)
     expect(reopenRefusal(kept)).toBeNull()
   })
 })

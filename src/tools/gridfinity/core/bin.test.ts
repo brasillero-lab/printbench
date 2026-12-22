@@ -1,3 +1,5 @@
+import { messageText } from "@/i18n/testing"
+import { PartValidationError } from "./errors"
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -6,7 +8,7 @@ import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import {
   DEFAULT_BIN,
   binEnvelope,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   buildBin,
   foot,
   cavityContext,
@@ -23,6 +25,8 @@ import {
   DEFAULT_WALL_THICKNESS,
 } from "./conventions"
 import { LEAF, splitEqual, splitLeaf } from "./layout"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Expected values are literals from the spec (section at each use), never imported from spec.ts. EPS is a
 // test-engine epsilon, not a printing tolerance. No cross-generator fixtures exist: fit is checked by
@@ -381,7 +385,13 @@ describe("foot holes", () => {
     expect(outerLoops(between)).toHaveLength(1)
     const tooDeep = { ...DEFAULT_BIN, holes: "screw" as const, screwDepth: 7 }
     expect(binParamErrors(tooDeep)).not.toHaveLength(0)
-    expect(() => buildBin(wasm, tooDeep, EXPORT_RESOLUTION)).toThrow(/piso/)
+    expect(() => buildBin(wasm, tooDeep, EXPORT_RESOLUTION)).toThrow(PartValidationError)
+    try {
+      buildBin(wasm, tooDeep, EXPORT_RESOLUTION)
+    } catch (e) {
+      expect((e as PartValidationError).messages.map((m) => messageText(m)).join(" ")).toMatch(/piso/)
+      expect((e as PartValidationError).messages.map((m) => messageText(m, "en")).join(" ")).toMatch(/through the floor/)
+    }
     expect(binParamErrors({ ...tooDeep, floorTop: 8 })).toEqual([])
     // Solid bins measure against 7N.
     expect(binParamErrors({ ...tooDeep, solid: true, screwDepth: 20.9 })).toEqual([])

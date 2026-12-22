@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -8,14 +9,14 @@ import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/r
 import { loadAllFonts } from "@/shared/text/fonts"
 import {
   DEFAULT_BIN,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   binTabs,
   buildBin,
   cavityContext,
   cutoutInset,
   dividerMaxTop,
   lipHeight,
-  lipSummary,
+  lipSummary as lipSummaryMessages,
   minimumLipBand,
   plateTop,
   seatedFootZOnBin,
@@ -27,6 +28,10 @@ import { DEFAULT_WALL_CUTOUT } from "./cutouts"
 import { MAX_LIP_FILLET_RADIUS } from "./lip"
 import { walls, withIds, type Layout } from "./layout"
 import { buildBinParts, type BinPart } from "./vase"
+
+const lipSummary = (...args: Parameters<typeof lipSummaryMessages>) => lipSummaryMessages(...args).map((m) => messageText(m))
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Literals:
 // - spec receiving profile, inset from the 41.5 envelope (spec): 2.6 at H = 7N, 1.9 from H + 0.7 to H + 2.5, 0 at H + 4.4;

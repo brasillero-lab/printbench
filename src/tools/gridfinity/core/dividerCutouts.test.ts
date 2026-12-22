@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -7,7 +8,7 @@ import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import {
   DEFAULT_BIN,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   cavityContext,
   enabledDividerCutouts,
   pruneCompartmentOverrides,
@@ -18,6 +19,8 @@ import {
 import { DEFAULT_WALL_CUTOUT, type WallCutout } from "./cutouts"
 import {removeWall, walls, withIds, type Layout, compartments } from "./layout"
 import { buildBinParts, type BinPart } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Notch: 70° sides, R5, bottom width 1/3 of the wall, down to the floor.
 // 2 × 1 × 3 bin: cavity x ±40.8, y ±19.8; divider 1.2 up to 21 − 0.35 = 20.65; floor 7.

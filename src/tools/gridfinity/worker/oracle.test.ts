@@ -1,6 +1,7 @@
 /** The generator is wrapped so a bad body (a ring, or empty) reaches the worker's postconditions despite validation. */
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it, vi } from "vitest"
+import { errorText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { DEFAULT_BIN, type BinParams } from "@/tools/gridfinity/core/bin"
@@ -61,7 +62,7 @@ describe("vase body postconditions with an injected body", () => {
       for (const quality of ["preview", "export"] as const) {
         const err = failureOf(VASE, quality)
         expect(err?.failure, quality).toMatchObject({ stage: "oracle", rule: "bin.vase.contour", role: "body", retryable: false })
-        expect(err!.message).toMatch(/corpo \(modo vaso\)”: a seção do corpo a .* mm do fundo tem 2 contornos/)
+        expect(errorText(err)).toMatch(/corpo \(modo vaso\)”: a seção do corpo a .* mm do fundo tem 2 contornos/)
       }
     } finally {
       inject.body = null

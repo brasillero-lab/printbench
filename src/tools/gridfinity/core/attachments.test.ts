@@ -1,11 +1,14 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { scoped } from "@/shared/geometry/scope"
 import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, binHoleSites, binParamErrors, buildBin, type BinParams } from "./bin"
+import { DEFAULT_BIN, binHoleSites, binParamErrors as binParamMessages, buildBin, type BinParams } from "./bin"
 import { buildBinParts } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // spec: foot bottom face 35.6 wide, R0.8 (42/k feet: 35.6 − (42 − 42/k)); spec: holes Ø6.5 / Ø3;
 // Release slot: width 2, length 1.5.

@@ -1,3 +1,4 @@
+import type { Message } from "@/shared/message"
 import { binChecks, binEnvelope, binTall, cavityContext, setWallMode, wallModeOf, type BinParams } from "./bin"
 import { DEFAULT_TALL_TOP, TALL_QUICK_THICKNESS } from "./conventions"
 import { splitEqual, wallCount, walls, withIds } from "./layout"
@@ -25,9 +26,9 @@ export function withFileSorter(p: BinParams): BinParams {
   return { ...out, tall: { ...out.tall!, topInset: Math.min(t.topInset, Math.floor(shortest / 3)) } }
 }
 
-export function fileSorterIssue(p: BinParams): string | null {
+export function fileSorterIssue(p: BinParams): Message | null {
   const errors = binChecks(withFileSorter(p)).filter((c) => (c.severity ?? "error") === "error")
-  return errors[0]?.text ?? null
+  return errors[0]?.message ?? null
 }
 
 export function withAllTall(p: BinParams): BinParams {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 
 import { DEFAULT_BIN, cavityContext, withWallMode, type BinParams } from "@/tools/gridfinity/core/bin"
 import { splitLeaf, walls, withIds } from "@/tools/gridfinity/core/layout"
@@ -71,7 +72,7 @@ describe("the vase mode confirmation", () => {
     let s = start(p0)
     expect(s.past).toHaveLength(0)
     const act = vaseActivation(p0)
-    expect(act.changes.map((c) => c.label)).toEqual(["Tampa deslizante"])
+    expect(act.changes.map((c) => shownText(c.label))).toEqual(["Tampa deslizante"])
     s = run(s, set((p) => (p === p0 ? (applyPatch({ kind: "bin", params: p }, act.patch).params as BinParams) : p)))
     expect(s.past).toHaveLength(1)
     expect(s.present).toMatchObject({ vaseMode: true, slidingLid: false, tabStyle: "full" })

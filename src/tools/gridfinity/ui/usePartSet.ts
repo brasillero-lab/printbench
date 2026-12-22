@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { SET_STORAGE_KEY, type PartSet, type SetStorage } from "@/tools/gridfinity/core/project/set"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
 import { openSetSession, type SetSession } from "./setSession"
 
 /** Reading the property itself can throw. */
@@ -28,7 +29,7 @@ export function usePartSet() {
   const [initial] = useState(resume)
   const { session } = initial
   const [set, setSet] = useState<PartSet>(initial.set)
-  const [notice, setNotice] = useState<string | null>(initial.warning)
+  const [notice, setNotice] = useState<MessageList | null>(initial.warning)
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {

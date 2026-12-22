@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/shared/message"
 import {
   DEFAULT_DRAWERS,
   drawersChecks,
@@ -5,7 +6,9 @@ import {
   type DrawersField,
   type DrawersParams,
 } from "@/tools/gridfinity/core/drawers"
-import { ALL, kept, labelled, solveStep } from "./baseKit"
+import { message } from "@/shared/message"
+import { ALL, kept, labelled, shownValue, solveStep } from "./baseKit"
+import { setLabel } from "./messages"
 import type {
   Diagnostic,
   FieldRef,
@@ -15,22 +18,22 @@ import type {
   RuleInput,
 } from "./diagnostics"
 
-export const DRAWERS_LABELS: Partial<Record<keyof DrawersParams, string>> = {
-  cellsX: "Largura",
-  cellsY: "Profundidade",
-  columns: "Colunas",
-  rows: "Gavetas",
-  floor: "Piso da gaveta",
-  drawerWall: "Parede da gaveta",
-  binClearance: "Folga das caixas",
-  chestWall: "Parede do móvel",
-  chestClearance: "Folga da gaveta",
-  railWidth: "Trilho",
-  handleWidth: "Largura do puxador",
-  handleDepth: "Saliência do puxador",
-  stop: "Trava",
-  stopHeight: "Altura da trava",
-  maxOpen: "Abertura",
+export const DRAWERS_LABELS: Partial<Record<keyof DrawersParams, MessageKey>> = {
+  cellsX: "gridfinity.fields.drawers.cellsX",
+  cellsY: "gridfinity.fields.drawers.cellsY",
+  columns: "gridfinity.fields.drawers.columns",
+  rows: "gridfinity.fields.drawers.rows",
+  floor: "gridfinity.fields.drawers.floor",
+  drawerWall: "gridfinity.fields.drawers.drawerWall",
+  binClearance: "gridfinity.fields.drawers.binClearance",
+  chestWall: "gridfinity.fields.drawers.chestWall",
+  chestClearance: "gridfinity.fields.drawers.chestClearance",
+  railWidth: "gridfinity.fields.drawers.railWidth",
+  handleWidth: "gridfinity.fields.drawers.handleWidth",
+  handleDepth: "gridfinity.fields.drawers.handleDepth",
+  stop: "gridfinity.fields.drawers.stop",
+  stopHeight: "gridfinity.fields.drawers.stopHeight",
+  maxOpen: "gridfinity.fields.drawers.maxOpen",
 }
 
 const drawersOf = (i: RuleInput): DrawersBuild => i.spec.params as DrawersBuild
@@ -58,10 +61,7 @@ function value(
   return labelled(
     d,
     `drawers.${String(field)}=${v}`,
-    {
-      key: "base.repair.value",
-      values: { label: DRAWERS_LABELS[field] ?? String(field), value: v, unit },
-    },
+    setLabel("drawers", field, shownValue(v, unit)),
     patch({ [field]: v })
   )
 }
@@ -91,14 +91,14 @@ const dimensionsRule: Rule = {
     const diagnostics: Diagnostic[] = []
     const candidates: RepairCandidate[] = []
     for (const c of drawersChecks(p)) {
-      const d = kept("drawers.dimensions", c.id, c.text, fields(c.fields))
+      const d = kept("drawers.dimensions", c.id, c.message, fields(c.fields))
       diagnostics.push(d)
       if (c.id === "walls")
         candidates.push(
           labelled(
             d,
             "drawers.walls",
-            { key: "base.repair.defaults" },
+            message("gridfinity.repairs.defaults"),
             patch({
               drawerWall: DEFAULT_DRAWERS.drawerWall,
               chestWall: DEFAULT_DRAWERS.chestWall,
@@ -110,7 +110,7 @@ const dimensionsRule: Rule = {
           labelled(
             d,
             "drawers.clearance",
-            { key: "base.repair.defaults" },
+            message("gridfinity.repairs.defaults"),
             patch({
               binClearance: DEFAULT_DRAWERS.binClearance,
               chestClearance: DEFAULT_DRAWERS.chestClearance,
@@ -122,7 +122,7 @@ const dimensionsRule: Rule = {
           labelled(
             d,
             "drawers.stopRange",
-            { key: "base.repair.defaults" },
+            message("gridfinity.repairs.defaults"),
             patch({
               stopHeight: DEFAULT_DRAWERS.stopHeight,
               maxOpen: DEFAULT_DRAWERS.maxOpen,

@@ -9,7 +9,8 @@ import { checkPartStructure } from "@/tools/gridfinity/worker/gate"
 import { toFailure } from "@/tools/gridfinity/worker/failure"
 import { DecodeError } from "./schema"
 import { fieldKey } from "./diagnostics"
-import { formatMessage } from "./messages"
+import { messageText } from "@/i18n/testing"
+import { errorText, thrownText } from "@/tools/gridfinity/core/textTesting"
 import { partObjects } from "./objects"
 import { buildSpec, partErrors, type StoredPart } from "./part"
 import { MAX_AXIS_FEET, MAX_FEET, MAX_LAYOUT_NODES, preflight } from "./preflight"
@@ -31,9 +32,10 @@ describe("preflight", () => {
     const [d] = a.diagnostics
     expect(d).toMatchObject({ rule: "project.preflight", instance: "grid", severity: "error" })
     expect(d.fields.map(fieldKey)).toEqual(["bin.cellsX"])
-    expect(formatMessage(d.message)).toBe("A grade 4.294.967.296 × 1 excede a capacidade de cálculo (até 4.096 pés, 256 por eixo). Reduza a largura.")
+    expect(messageText(d.message)).toBe("A grade 4.294.967.296 × 1 excede a capacidade de cálculo (até 4.096 pés, 256 por eixo). Reduza a largura.")
+    expect(messageText(d.message, "en")).toBe("The 4.294.967.296 × 1 grid exceeds the computation limit (up to 4.096 feet, 256 per axis). Reduce the width.")
     expect(planCounts()).toEqual({})
-    expect(partErrors(buildSpec(bin({ cellsX: 2 ** 32 }), P))).toEqual([formatMessage(d.message)])
+    expect(partErrors(buildSpec(bin({ cellsX: 2 ** 32 }), P))).toEqual([d.message])
     expect(partObjects(bin({ cellsX: 2 ** 32 }), P)).toBeNull()
     const plate: StoredPart = { kind: "baseplate", params: { ...DEFAULT_BASEPLATE, cellsX: 2 ** 32 } }
     expect(analyze(plate, P).diagnostics.map((x) => x.rule)).toEqual(["project.preflight"])
@@ -63,7 +65,7 @@ describe("preflight", () => {
     expect(preflight(bin({ cellsX: 64, cellsY: 1, footDivision: 4 }))).toEqual([])
     expect(preflight(bin({ cellsX: 64.25, cellsY: 1, footDivision: 4 }))[0]).toMatchObject({ instance: "grid" })
     expect(preflight(bin({ cellsX: 2 ** 60 }))[0]).toMatchObject({ instance: "value", field: "cellsX" })
-    expect(formatMessage(analyze(bin({ cellsY: Number.POSITIVE_INFINITY }), P).diagnostics[0].message)).toBe("Valor inválido: profundidade.")
+    expect(messageText(analyze(bin({ cellsY: Number.POSITIVE_INFINITY }), P).diagnostics[0].message)).toBe("Valor inválido: profundidade.")
     expect(preflight({ kind: "baseplate", params: { ...DEFAULT_BASEPLATE, offCells: Array.from({ length: 7 }, (_, i) => [i % 3, 0] as [number, number]) } })[0]).toMatchObject({ instance: "outline" })
   })
 
@@ -95,21 +97,21 @@ describe("bounded structure before decoding, normalization and job planning", ()
       },
     })
     const layout = { kind: "split", axis: "x", weights: [1, 1], children }
-    expect(() => decodeBinParams({ ...DEFAULT_BIN, layout })).toThrow(/divisórias demais: o layout passa de 512 partes/)
+    expect(thrownText(() => decodeBinParams({ ...DEFAULT_BIN, layout }))).toMatch(/divisórias demais: o layout passa de 512 partes/)
     // 511 leaves + the root = 512 nodes.
     expect(() => decodeBinParams({ ...DEFAULT_BIN, layout: siblings(MAX_LAYOUT_NODES - 1) })).not.toThrow()
     expect(() => decodeBinParams({ ...DEFAULT_BIN, layout: siblings(MAX_LAYOUT_NODES) })).toThrow(DecodeError)
     // A binary tree 9 levels deep: 1023 nodes, no long sibling list.
     const tree = (depth: number): unknown => (depth ? { kind: "split", axis: depth % 2 ? "x" : "y", weights: [1, 1], children: [tree(depth - 1), tree(depth - 1)] } : { kind: "leaf" })
     expect(() => decodeBinParams({ ...DEFAULT_BIN, layout: tree(8) })).not.toThrow()
-    expect(() => decodeBinParams({ ...DEFAULT_BIN, layout: tree(9) })).toThrow(/divisórias demais/)
+    expect(thrownText(() => decodeBinParams({ ...DEFAULT_BIN, layout: tree(9) }))).toMatch(/divisórias demais/)
   })
 
   it("an oversized list is refused without reading its entries (a 70 000-cell mask, 5 000 cuts, 5 000 pockets)", () => {
-    expect(() => decodeBaseplateParams({ ...DEFAULT_BASEPLATE, offCells: untouchable(70_000) })).toThrow(/offCells: lista longa demais \(70000; máximo 4096\)/)
-    expect(() => decodeBaseplateParams({ ...DEFAULT_BASEPLATE, cutsX: untouchable(5_000) })).toThrow(/lista longa demais/)
-    expect(() => decodeBinParams({ ...DEFAULT_BIN, pocketItems: untouchable(5_000) })).toThrow(/lista longa demais/)
-    expect(() => decodeBinParams({ ...DEFAULT_BIN, textFree: "x".repeat(5_000) })).toThrow(/texto longo demais/)
+    expect(thrownText(() => decodeBaseplateParams({ ...DEFAULT_BASEPLATE, offCells: untouchable(70_000) }))).toMatch(/offCells: lista longa demais \(70000; máximo 4096\)/)
+    expect(thrownText(() => decodeBaseplateParams({ ...DEFAULT_BASEPLATE, cutsX: untouchable(5_000) }))).toMatch(/lista longa demais/)
+    expect(thrownText(() => decodeBinParams({ ...DEFAULT_BIN, pocketItems: untouchable(5_000) }))).toMatch(/lista longa demais/)
+    expect(thrownText(() => decodeBinParams({ ...DEFAULT_BIN, textFree: "x".repeat(5_000) }))).toMatch(/texto longo demais/)
   })
 
   it("a 513-fill pocket record is refused by the worker gate before any fill is read (P1b final)", () => {
@@ -123,7 +125,7 @@ describe("bounded structure before decoding, normalization and job planning", ()
       })
     }
     const part = { kind: "bin", params: { ...DEFAULT_BIN, pocketFills: fills } }
-    expect(() => checkPartStructure(part)).toThrow(/Os bolsões excedem a capacidade de cálculo/)
+    expect(thrownText(() => checkPartStructure(part))).toMatch(/Os bolsões excedem a capacidade de cálculo/)
     const ok: Record<string, unknown> = {}
     for (let i = 0; i < MAX_LAYOUT_NODES; i++) ok[`c${i}`] = { countX: 1, countY: 1 }
     expect(preflight({ kind: "bin", params: { ...DEFAULT_BIN, pocketFills: ok as never } })).toEqual([])
@@ -139,9 +141,9 @@ describe("bounded structure before decoding, normalization and job planning", ()
       err = e
     }
     expect(err).toBeInstanceOf(BudgetError)
-    expect((err as Error).message).toMatch(/^Item 1, peça: Esta peça passa da capacidade de cálculo do printbench e não foi aberta\. Detalhe: .*divisórias demais/)
+    expect(errorText(err)).toMatch(/^Item 1, peça: Esta peça passa da capacidade de cálculo do printbench e não foi aberta\. Detalhe: .*divisórias demais/)
     const many = { ...raw, entries: Array.from({ length: 600 }, () => ({})) }
-    expect(() => decodeSet(many)).toThrow(/passa da capacidade de cálculo do printbench \(600 peças; máximo 512\)/)
+    expect(thrownText(() => decodeSet(many))).toMatch(/passa da capacidade de cálculo do printbench \(600 peças; máximo 512\)/)
   })
 
   it("the worker gate measures before it decodes: a 70 000-entry mask, and a grid over budget, are refused unread", () => {
@@ -149,7 +151,7 @@ describe("bounded structure before decoding, normalization and job planning", ()
     expect(() => checkPartStructure(part)).toThrow(DecodeError)
     // Within the list cap: the budget refuses it before the schema reads an entry.
     const big = { kind: "baseplate", params: { ...buildSpec({ kind: "baseplate", params: DEFAULT_BASEPLATE }, P).params, cellsX: 2 ** 32, offCells: untouchable(4_000) } }
-    expect(() => checkPartStructure(big)).toThrow(/A grade 4\.294\.967\.296 × 2 excede a capacidade de cálculo/)
+    expect(thrownText(() => checkPartStructure(big))).toMatch(/A grade 4\.294\.967\.296 × 2 excede a capacidade de cálculo/)
   })
 
   it("a refused part plans no job and no manifest: 300 × 1 vase (301 feet) is an input failure before planning", () => {

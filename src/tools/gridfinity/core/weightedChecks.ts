@@ -5,7 +5,8 @@
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 
 import { formatCount, formatMm } from "@/shared/format"
-import { IntegrityError } from "@/shared/geometry/mesh"
+import { message, type Message } from "@/shared/message"
+import { messageIntegrityError } from "./errors"
 import {
   receiverSections,
   baseplateEnvelope,
@@ -250,33 +251,25 @@ export function chamferIssue(p: BaseplateParams): ChamferIssue | null {
   return null
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
-
-export function seatText(issue: SeatIssue, n: number): string {
-  const count = `${formatCount(n)} ${plural(n, "furo", "furos")} de ímã`
-  if (issue.opens) {
-    const cut = issue.cut === "slot" ? "As fendas do bolso do peso abrem" : "O bolso do peso abre"
-    return `${cut} ${issue.where === "under" ? "o fundo" : "a parede"} de ${count}.`
-  }
-  const what = issue.where === "under" ? "O fundo" : "A parede"
-  const cut = issue.cut === "slot" ? "as fendas do bolso do peso" : "o bolso do peso"
-  return `${what} de ${count} sobre ${cut} mede ${formatMm(Math.max(0, issue.thickness), 3)}, abaixo de 2 perímetros com bico de 0,4 mm.`
+export function seatText(issue: SeatIssue, n: number): Message {
+  const key = `gridfinity.rules.weighted.seat.${issue.opens ? "opens" : "thin"}.${issue.cut}.${issue.where === "under" ? "under" : "wall"}.${n === 1 ? "one" : "many"}` as const
+  return message(key, { count: formatCount(n), thickness: formatMm(Math.max(0, issue.thickness), 3) })
 }
 
-export function chamferText(issue: ChamferIssue, p: Pick<BaseplateParams, "cellsX" | "magnetChamfer">): string {
+export function chamferText(issue: ChamferIssue, p: Pick<BaseplateParams, "cellsX" | "magnetChamfer">): Message {
   if (issue.kind === "side") {
     const [x, y] = cellOf(p, issue.cells[0])
     const n = issue.cells.length
-    const more = n > 1 ? ` e em mais ${formatCount(n - 1)} ${plural(n - 1, "célula", "células")}` : ""
-    return `O chanfro do ímã atravessa a lateral da base na célula [${x + 1}, ${y + 1}]${more}.`
+    const cell = { x: String(x + 1), y: String(y + 1), more: formatCount(n - 1) }
+    return message(n > 2 ? "gridfinity.rules.weighted.chamfer.side.many" : n === 2 ? "gridfinity.rules.weighted.chamfer.side.two" : "gridfinity.rules.weighted.chamfer.side.one", cell)
   }
-  if (issue.kind === "receiver") return `O chanfro do ímã (${formatMm(p.magnetChamfer)}) passa da abertura do receptor e corta a base da parede do encaixe: precisa ser menor que ${formatMm(issue.limit)}.`
-  return `Entre o chanfro do ímã e o vão da base leve sobra ${formatMm(issue.wall ?? 0, 3)}, abaixo de 2 perímetros com bico de 0,4 mm.`
+  if (issue.kind === "receiver") return message("gridfinity.rules.weighted.chamfer.receiver", { chamfer: formatMm(p.magnetChamfer), limit: formatMm(issue.limit) })
+  return message("gridfinity.rules.weighted.chamfer.thin", { wall: formatMm(issue.wall ?? 0, 3) })
 }
 
-export function weightedSeatErrors(p: BaseplateBuild): string[] {
+export function weightedSeatErrors(p: BaseplateBuild): Message[] {
   if (p.style !== "weighted" || !p.magnetHoles) return []
-  const out: string[] = []
+  const out: Message[] = []
   const seat = p.lightweight ? null : seatIssue(p)
   if (seat?.opens) {
     const n = 4 * pocketCells(p).length
@@ -409,9 +402,9 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) sites.push({ cell: i, x: cx + sx * HOLE_OFFSET, y: cy + sy * HOLE_OFFSET, cx, cy })
   }
   if (!sites.length) return
-  const fail = (what: string, cell: number, z: number): never => {
+  const fail = (what: "opened" | "bottomless" | "receiver", cell: number, z: number): never => {
     const [ix, iy] = cellOf(p, cell)
-    throw new IntegrityError("baseplate.weighted.seat", `${what} na célula ${ix + 1}, ${iy + 1} (a ${formatMm(z, 3)} do fundo)`, `cell=${ix},${iy};z=${+z.toFixed(4)}`)
+    throw messageIntegrityError("baseplate.weighted.seat", [message(`gridfinity.rules.weighted.oracle.${what}`, { x: String(ix + 1), y: String(iy + 1), z: formatMm(z, 3) })], `cell=${ix},${iy};z=${+z.toFixed(4)}`)
   }
   const owned: CrossSection[] = []
   const own = <T extends CrossSection>(c: T): T => (owned.push(c), c)
@@ -436,7 +429,7 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
       for (const site of sites) {
         const hole = enclosing(s, site.x, site.y)
         if (material(s, site.x, site.y) || !hole || hole.pl.some(([x, y]) => Math.hypot(x - site.x, y - site.y) > r)) {
-          fail("o furo do ímã se abriu para outro corte ou para a lateral", site.cell, z)
+          fail("opened", site.cell, z)
         }
         holes.push(hole!.pl)
       }
@@ -449,7 +442,7 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
           seats = sites.map((site) => {
             const hole = enclosing(ss, site.x, site.y)
             if (material(ss, site.x, site.y) || !hole || hole.pl.some(([x, y]) => Math.hypot(x - site.x, y - site.y) > rs)) {
-              fail("o furo do ímã se abriu para outro corte ou para a lateral", site.cell, zSeat)
+              fail("opened", site.cell, zSeat)
             }
             return hole!.pl
           })
@@ -471,7 +464,7 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
       }
       if (leak.area() > AREA_EPS) {
         const cell = nearest(leak, (x, y) => sites.reduce((b, s) => (Math.hypot(s.x - x, s.y - y) < Math.hypot(b.x - x, b.y - y) ? s : b)).cell)
-        fail("o furo do ímã ficou sem fundo", cell, z)
+        fail("bottomless", cell, z)
       }
     }
     {
@@ -485,7 +478,7 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
         const openings: Polygon[] = []
         for (const site of cellsSeen) {
           const hole = enclosing(s, site.cx, site.cy)
-          if (!hole || material(s, site.cx, site.cy)) fail("o chanfro do ímã cortou a base da parede do receptor", site.cell, z)
+          if (!hole || material(s, site.cx, site.cy)) fail("receiver", site.cell, z)
           openings.push(hole!.pl)
         }
         const core = own(wasm.CrossSection.square([Math.max(1e-6, rec.width - 2 * rec.radius), Math.max(1e-6, rec.depth - 2 * rec.radius)], true))
@@ -494,7 +487,7 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
         const leak = own(own(new wasm.CrossSection(asRegions(openings), "Positive")).subtract(nominal))
         if (leak.area() > AREA_EPS) {
           const cell = nearest(leak, (x, y) => cellsSeen.reduce((b, c) => (Math.hypot(c.cx - x, c.cy - y) < Math.hypot(b.cx - x, b.cy - y) ? c : b)).cell)
-          fail("o chanfro do ímã cortou a base da parede do receptor", cell, z)
+          fail("receiver", cell, z)
         }
       }
     }

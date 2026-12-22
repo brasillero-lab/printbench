@@ -1,12 +1,25 @@
+import { messageText } from "@/i18n/testing"
+import { errorMessages } from "../errors"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, binBottomText, binParamErrors, binTextFont, buildBin } from "@/tools/gridfinity/core/bin"
+import { DEFAULT_BIN, binBottomText, binParamErrors as binParamMessages, binTextFont, buildBin } from "@/tools/gridfinity/core/bin"
 import { prepareBuild } from "@/tools/gridfinity/worker/build"
 import { fontLoaded, loadFont } from "@/shared/text/fonts"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+
+const thrown = (f: () => unknown): string => {
+  try {
+    f()
+  } catch (e) {
+    return (errorMessages(e) ?? []).map((m) => messageText(m)).join(" ")
+  }
+  return ""
+}
 
 // Each test file runs in its own module context: no font is loaded here yet.
 describe("bottom text loads on demand", () => {
@@ -18,7 +31,7 @@ describe("bottom text loads on demand", () => {
     expect(binTextFont(p)).toBe("barlow-condensed")
     expect(binBottomText(p)).toMatchObject({ pending: true, plan: null })
     expect(binParamErrors(p)).toEqual([])
-    expect(() => buildBin(wasm, p, PREVIEW_RESOLUTION)).toThrow(/ainda não foi carregada/)
+    expect(thrown(() => buildBin(wasm, p, PREVIEW_RESOLUTION))).toMatch(/ainda não foi carregada/)
     await prepareBuild({ part: { kind: "bin", params: DEFAULT_BIN } })
     expect(fontLoaded("barlow-condensed") || fontLoaded("atkinson")).toBe(false)
     await prepareBuild({ part: { kind: "bin", params: p } })

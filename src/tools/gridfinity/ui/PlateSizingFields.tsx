@@ -1,4 +1,5 @@
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons"
+import { useMessageText } from "./messageText"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useId } from "react"
 import { Button } from "@/components/ui/button"
@@ -76,6 +77,7 @@ function Alignment({
 
 function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
   const fitted = !!(params.fitWidth || params.fitDepth)
+  const tm = useMessageText()
   return (
     <AdvancedGroup
       title="Medidas externas por eixo"
@@ -99,7 +101,7 @@ function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
               <>
                 <NumberField
                   field={"baseplate." + key}
-                  label={PLATE_SIZE_LABELS.grid[key]}
+                  label={tm({ key: PLATE_SIZE_LABELS.grid[key] })}
                   unit="mm"
                   value={params[key]}
                   min={PITCH}
@@ -207,6 +209,7 @@ function PrintedMargins({
 
 export function PlateSizingFields({ params, update, overBudget, showMargins, onShowMargins }: Props) {
   const plan = plateSizingSummary(params)
+  const tm = useMessageText()
   const { interior, fill, cells, clearance, base } = plan
   const protect = !!(params.offCells.length || params.cutsX.length || params.cutsY.length)
   const manual = !interior || fill === "manual"
@@ -215,7 +218,7 @@ export function PlateSizingFields({ params, update, overBudget, showMargins, onS
     const key = x ? "cellsX" : "cellsY"
     return (
       <NumberField
-        label={PLATE_SIZE_LABELS[plan.sizing][key]}
+        label={tm({ key: PLATE_SIZE_LABELS[plan.sizing][key] })}
         field={"baseplate." + key}
         unit="u"
         hint={formatMm(gridSize(value))}
@@ -244,7 +247,7 @@ export function PlateSizingFields({ params, update, overBudget, showMargins, onS
       {interior && (
         <>
           <NumberField
-            label={PLATE_SIZE_LABELS.drawer.fitWidth}
+            label={tm({ key: PLATE_SIZE_LABELS.drawer.fitWidth })}
             field="baseplate.fitWidth"
             value={interior.width}
             min={PITCH}
@@ -255,7 +258,7 @@ export function PlateSizingFields({ params, update, overBudget, showMargins, onS
             onChange={(width) => update((p) => setDrawerInterior(p, { width }), "fitWidth")}
           />
           <NumberField
-            label={PLATE_SIZE_LABELS.drawer.fitDepth}
+            label={tm({ key: PLATE_SIZE_LABELS.drawer.fitDepth })}
             field="baseplate.fitDepth"
             value={interior.depth}
             min={PITCH}

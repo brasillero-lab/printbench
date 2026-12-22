@@ -1,6 +1,7 @@
 import type { Manifold, ManifoldToplevel, Vec3 } from "manifold-3d"
 
 import { scoped } from "@/shared/geometry/scope"
+import { message, type Message } from "@/shared/message"
 import { oppositeSide, type WallSide } from "./cutouts"
 import { compartments, type Layout, type LayoutContext } from "./layout"
 
@@ -194,11 +195,11 @@ export function tabSolids(
   })
 }
 
-export function tabNotes(heightUnits: number, placed: { tabs: TabPlacement[]; noRoom: number[] }): string[] {
-  const notes: string[] = []
+export function tabNotes(heightUnits: number, placed: { tabs: TabPlacement[]; noRoom: number[] }): Message[] {
+  const notes: Message[] = []
   if (placed.tabs.length && heightUnits < 3) {
-    notes.push("Em caixas de 2 unidades de altura, a etiqueta invade o interior.")
+    notes.push(message("gridfinity.rules.bin.tabNotes.low"))
   }
-  for (const n of placed.noRoom) notes.push(`Compartimento ${n}: sem espaço para a etiqueta (omitida).`)
+  for (const n of placed.noRoom) notes.push(message("gridfinity.rules.bin.tabNotes.noRoom", { index: String(n) }))
   return notes
 }

@@ -1,4 +1,4 @@
-import { ValidationError } from "@/shared/errors"
+import { message, type Message } from "@/shared/message"
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { Scope } from "@/shared/geometry/scope"
@@ -7,6 +7,7 @@ import { blockContours, layoutText } from "@/shared/text/layout"
 import type { FontId } from "@/shared/text/fonts"
 import { layoutForBeds, bedSize, pieceRegion, type BaseplatePart } from "./assembly"
 import { DEFAULT_BASEPLATE, baseplateMountHoles, baseplateSplit, buildPlateSolid, withBedArea, type BaseplateBuild } from "./baseplate"
+import { PartValidationError } from "./errors"
 import { clipBottom, clipHeight, clipParamErrors, pocketHalf, type ClipShape } from "./clip"
 import {
   CLIP_CREST_DROP,
@@ -63,13 +64,17 @@ export function couponPlate(p: BaseplateBuild): BaseplateBuild {
   }
 }
 
-export function couponErrors(p: BaseplateBuild): string[] {
+export function couponErrors(p: BaseplateBuild): Message[] {
   const q = couponPlate(p)
   const errs = couponClips().flatMap((c) => clipParamErrors({ ...q, clipClearance: c.shape.clearance, clipAperto: c.shape.aperto }))
   const jp = planJoints(q)
   if (jp.errors.length) return jp.errors
-  if (!couponJoint(jp.joints)) return ["O kit de calibração precisa de um clipe no meio da borda de uma célula."]
-  return [...new Set(errs)]
+  if (!couponJoint(jp.joints)) return [message("gridfinity.rules.coupon.noClip")]
+  const seen = new Set<string>()
+  return errs.filter((m) => {
+    const k = JSON.stringify(m)
+    return seen.has(k) ? false : (seen.add(k), true)
+  })
 }
 
 function couponJoint(joints: readonly Joint[]): Joint | undefined {
@@ -112,7 +117,7 @@ export function couponTag(wasm: ManifoldToplevel, label: string, res: Resolution
 
 export function buildClipCoupon(wasm: ManifoldToplevel, p: BaseplateBuild, res: Resolution): BaseplatePart[] {
   const errors = couponErrors(p)
-  if (errors.length) throw new ValidationError(errors)
+  if (errors.length) throw new PartValidationError(errors)
   const q = couponPlate(p)
   const jp = planJoints(q)
   const mid = couponJoint(jp.joints)!

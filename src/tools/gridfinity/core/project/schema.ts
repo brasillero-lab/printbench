@@ -38,15 +38,45 @@ import { TAB_STYLES } from "@/tools/gridfinity/core/tabs"
 import { TAB_TEXT_MODES } from "@/tools/gridfinity/core/tabText"
 import { FONT_IDS } from "@/shared/text/fonts"
 import { TEXT_ALIGNS } from "@/shared/text/layout"
+import { message, type Message } from "@/shared/message"
+import { MessageError, type MessageList } from "@/tools/gridfinity/core/errors"
 import { MAX_AXIS_FEET, MAX_DRAWER_ROWS, MAX_FEET, MAX_LAYOUT_DEPTH, MAX_LAYOUT_NODES, MAX_POCKETS } from "./preflight"
 
-export class DecodeError extends Error {
+/** Refused input; `messages` is the text, `message` keys and values for logs. */
+export class DecodeError extends MessageError {
   override name = "DecodeError"
+  constructor(messages: MessageList) {
+    super(messages)
+    this.message = messages.map((m) => (m.values ? `${m.key} ${JSON.stringify(m.values)}` : m.key)).join(" ")
+  }
 }
 
 /** Over the computation budget: not an older format. */
 export class BudgetError extends DecodeError {
   override name = "BudgetError"
+}
+
+/** Where a decoded value sits: a translated root ("peça", "trabalho", "Item 2, peça") and a data path after it. */
+export interface DecodePath {
+  root: "raw" | "part" | "job" | "entry" | "entryPart"
+  /** The 1-based item number of an entry root. */
+  item?: number
+  /** e.g. ".params.cellsX"; the whole path for a raw root. */
+  rest: string
+}
+
+export const rawPath = (path: string): DecodePath => ({ root: "raw", rest: path })
+export const subPath = (path: DecodePath, suffix: string): DecodePath => ({ ...path, rest: path.rest + suffix })
+
+/** "<path>:", the head of a refusal. */
+export function pathMessage(path: DecodePath): Message {
+  const values = { path: path.rest, ...(path.item !== undefined ? { item: String(path.item) } : {}) }
+  return message(`gridfinity.project.decode.at.${path.root}`, values)
+}
+
+/** "<path>: <problem>". */
+export function decodeError(path: DecodePath, problem: Message): DecodeError {
+  return new DecodeError([pathMessage(path), problem])
 }
 
 export type Schema =
@@ -353,88 +383,98 @@ export const BASEPLATE_SCHEMA = objectSchema(DEFAULT_BASEPLATE, BASEPLATE_FIELDS
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v)
 
-const typeName = (v: unknown) => (v === null ? "nulo" : Array.isArray(v) ? "lista" : typeof v === "number" && !Number.isFinite(v) ? "número não finito" : typeof v)
+type Expected = "number" | "boolean" | "text" | "list" | "object"
 
-function fail(path: string, msg: string): never {
-  throw new DecodeError(`${path}: ${msg}`)
+// A finite number never gets here; nulls, arrays and non-finite numbers have their own words, other types their JS name.
+function expected(what: Expected, v: unknown): Message {
+  if (v === null) return message(`gridfinity.project.decode.expected.${what}.null`)
+  if (Array.isArray(v)) return message(`gridfinity.project.decode.expected.${what}.list`)
+  if (typeof v === "number" && !Number.isFinite(v)) return message(`gridfinity.project.decode.expected.${what}.nonFinite`)
+  return message(`gridfinity.project.decode.expected.${what}.other`, { type: typeof v })
 }
 
-function overBudget(path: string, msg: string): never {
-  throw new BudgetError(`${path}: ${msg}`)
+function fail(path: DecodePath, problem: Message): never {
+  throw decodeError(path, problem)
 }
 
-export function decodeWith(schema: Schema, value: unknown, path: string): unknown {
+function overBudget(path: DecodePath, problem: Message): never {
+  throw new BudgetError([pathMessage(path), problem])
+}
+
+export function decodeWith(schema: Schema, value: unknown, path: DecodePath | string): unknown {
+  const at: DecodePath = typeof path === "string" ? rawPath(path) : path
   switch (schema.t) {
     case "number":
-      if (typeof value !== "number" || !Number.isFinite(value)) fail(path, `esperava um número, veio ${typeName(value)}`)
+      if (typeof value !== "number" || !Number.isFinite(value)) fail(at, expected("number", value))
       return value
     case "boolean":
-      if (typeof value !== "boolean") fail(path, `esperava verdadeiro/falso, veio ${typeName(value)}`)
+      if (typeof value !== "boolean") fail(at, expected("boolean", value))
       return value
     case "string":
-      if (typeof value !== "string") fail(path, `esperava um texto, veio ${typeName(value)}`)
-      if (value.length > (schema.max ?? MAX_TEXT)) overBudget(path, `texto longo demais (máximo ${schema.max ?? MAX_TEXT} caracteres)`)
+      if (typeof value !== "string") fail(at, expected("text", value))
+      if (value.length > (schema.max ?? MAX_TEXT)) overBudget(at, message("gridfinity.project.decode.textTooLong", { max: String(schema.max ?? MAX_TEXT) }))
       return value
     case "enum":
-      if (!schema.values.includes(value as string | number)) fail(path, `valor ${JSON.stringify(value)} não é um de ${schema.values.map((v) => JSON.stringify(v)).join(", ")}`)
+      if (!schema.values.includes(value as string | number))
+        fail(at, message("gridfinity.project.decode.notOneOf", { value: String(JSON.stringify(value)), values: schema.values.map((v) => JSON.stringify(v)).join(", ") }))
       return value
     case "array":
-      if (!Array.isArray(value)) fail(path, `esperava uma lista, veio ${typeName(value)}`)
-      if (value.length > (schema.max ?? MAX_LIST)) overBudget(path, `lista longa demais (${value.length}; máximo ${schema.max ?? MAX_LIST})`)
-      return value.map((x, i) => decodeWith(schema.of, x, `${path}[${i}]`))
+      if (!Array.isArray(value)) fail(at, expected("list", value))
+      if (value.length > (schema.max ?? MAX_LIST)) overBudget(at, message("gridfinity.project.decode.listTooLong", { count: String(value.length), max: String(schema.max ?? MAX_LIST) }))
+      return value.map((x, i) => decodeWith(schema.of, x, subPath(at, `[${i}]`)))
     case "record": {
-      if (!isPlainObject(value)) fail(path, `esperava um objeto, veio ${typeName(value)}`)
+      if (!isPlainObject(value)) fail(at, expected("object", value))
       const keys = Object.keys(value)
-      if (keys.length > (schema.max ?? MAX_LIST)) overBudget(path, `entradas demais (${keys.length}; máximo ${schema.max ?? MAX_LIST})`)
+      if (keys.length > (schema.max ?? MAX_LIST)) overBudget(at, message("gridfinity.project.decode.tooManyEntries", { count: String(keys.length), max: String(schema.max ?? MAX_LIST) }))
       const out: Record<string, unknown> = {}
-      for (const k of keys) out[k] = decodeWith(schema.of, value[k], `${path}.${k}`)
+      for (const k of keys) out[k] = decodeWith(schema.of, value[k], subPath(at, `.${k}`))
       return out
     }
     case "object": {
-      if (!isPlainObject(value)) fail(path, `esperava um objeto, veio ${typeName(value)}`)
+      if (!isPlainObject(value)) fail(at, expected("object", value))
       const out: Record<string, unknown> = {}
       for (const [k, s] of Object.entries(schema.fields)) {
         const v = value[k]
         if (v === undefined) {
           // No default is filled in for a missing required field.
-          if (!schema.optional.includes(k)) fail(`${path}.${k}`, "campo ausente")
-        } else out[k] = decodeWith(s, v, `${path}.${k}`)
+          if (!schema.optional.includes(k)) fail(subPath(at, `.${k}`), message("gridfinity.project.decode.missing"))
+        } else out[k] = decodeWith(s, v, subPath(at, `.${k}`))
       }
       return out
     }
     case "layout":
-      return decodeLayout(value, path, 0, { nodes: 0 })
+      return decodeLayout(value, at, 0, { nodes: 0 })
   }
 }
 
-const TOO_MANY_PARTS = `divisórias demais: o layout passa de ${MAX_LAYOUT_NODES} partes, acima da capacidade de cálculo. Abra o arquivo numa versão com menos divisórias`
+const tooManyParts = () => message("gridfinity.project.decode.layoutTooBig", { max: String(MAX_LAYOUT_NODES) })
 
-function decodeLayout(value: unknown, path: string, depth: number, count: { nodes: number }): unknown {
-  if (depth > MAX_LAYOUT_DEPTH) overBudget(path, `divisórias aninhadas demais (máximo ${MAX_LAYOUT_DEPTH} níveis)`)
-  if (++count.nodes > MAX_LAYOUT_NODES) overBudget(path, TOO_MANY_PARTS)
-  if (!isPlainObject(value)) fail(path, `esperava um objeto, veio ${typeName(value)}`)
+function decodeLayout(value: unknown, path: DecodePath, depth: number, count: { nodes: number }): unknown {
+  if (depth > MAX_LAYOUT_DEPTH) overBudget(path, message("gridfinity.project.decode.layoutTooDeep", { max: String(MAX_LAYOUT_DEPTH) }))
+  if (++count.nodes > MAX_LAYOUT_NODES) overBudget(path, tooManyParts())
+  if (!isPlainObject(value)) fail(path, expected("object", value))
   const out: Record<string, unknown> = {}
-  if (value.id !== undefined) out.id = decodeWith({ t: "string" }, value.id, `${path}.id`)
-  if (value.nextId !== undefined) out.nextId = decodeWith(N, value.nextId, `${path}.nextId`)
+  if (value.id !== undefined) out.id = decodeWith({ t: "string" }, value.id, subPath(path, ".id"))
+  if (value.nextId !== undefined) out.nextId = decodeWith(N, value.nextId, subPath(path, ".nextId"))
   if (value.kind === "leaf") return { kind: "leaf", ...out }
-  if (value.kind !== "split") fail(`${path}.kind`, `valor ${JSON.stringify(value.kind)} não é "leaf" nem "split"`)
-  const axis = decodeWith(enumOf(["x", "y"]), value.axis, `${path}.axis`)
-  if (!Array.isArray(value.children)) fail(`${path}.children`, `esperava uma lista, veio ${typeName(value.children)}`)
-  if (count.nodes + value.children.length > MAX_LAYOUT_NODES) overBudget(path, TOO_MANY_PARTS)
-  const weights = decodeWith({ t: "array", of: N, max: MAX_LAYOUT_NODES }, value.weights, `${path}.weights`) as number[]
-  const children = value.children.map((c, i) => decodeLayout(c, `${path}.children[${i}]`, depth + 1, count))
-  if (children.length < 2 || weights.length !== children.length) fail(path, `uma divisão precisa de 2 ou mais partes e um peso por parte`)
-  if (weights.some((w) => !(w > 0))) fail(`${path}.weights`, "pesos precisam ser positivos")
+  if (value.kind !== "split") fail(subPath(path, ".kind"), message("gridfinity.project.decode.layoutKind", { value: String(JSON.stringify(value.kind)) }))
+  const axis = decodeWith(enumOf(["x", "y"]), value.axis, subPath(path, ".axis"))
+  if (!Array.isArray(value.children)) fail(subPath(path, ".children"), expected("list", value.children))
+  if (count.nodes + value.children.length > MAX_LAYOUT_NODES) overBudget(path, tooManyParts())
+  const weights = decodeWith({ t: "array", of: N, max: MAX_LAYOUT_NODES }, value.weights, subPath(path, ".weights")) as number[]
+  const children = value.children.map((c, i) => decodeLayout(c, subPath(path, `.children[${i}]`), depth + 1, count))
+  if (children.length < 2 || weights.length !== children.length) fail(path, message("gridfinity.project.decode.layoutSplit"))
+  if (weights.some((w) => !(w > 0))) fail(subPath(path, ".weights"), message("gridfinity.project.decode.layoutWeights"))
   const split: Record<string, unknown> = { kind: "split", ...out, axis, weights, children }
   if (value.wallIds !== undefined) {
-    const ids = decodeWith({ t: "array", of: { t: "string" }, max: MAX_LAYOUT_NODES }, value.wallIds, `${path}.wallIds`) as string[]
-    if (ids.length !== children.length - 1) fail(`${path}.wallIds`, `esperava ${children.length - 1} ids de parede`)
+    const ids = decodeWith({ t: "array", of: { t: "string" }, max: MAX_LAYOUT_NODES }, value.wallIds, subPath(path, ".wallIds")) as string[]
+    if (ids.length !== children.length - 1) fail(subPath(path, ".wallIds"), message("gridfinity.project.decode.layoutWallIds", { count: String(children.length - 1) }))
     split.wallIds = ids
   }
   return split
 }
 
-export const decodeBinParams = (v: unknown, path = "params"): BinParams => decodeWith(BIN_SCHEMA, v, path) as BinParams
-export const decodeBaseplateParams = (v: unknown, path = "params"): BaseplateParams => decodeWith(BASEPLATE_SCHEMA, v, path) as BaseplateParams
-export const decodeLidParams = (v: unknown, path = "params"): LidParams => decodeWith(LID_SCHEMA, v, path) as LidParams
-export const decodeDrawersParams = (v: unknown, path = "params"): DrawersParams => decodeWith(DRAWERS_SCHEMA, v, path) as DrawersParams
+export const decodeBinParams = (v: unknown, path: DecodePath | string = "params"): BinParams => decodeWith(BIN_SCHEMA, v, path) as BinParams
+export const decodeBaseplateParams = (v: unknown, path: DecodePath | string = "params"): BaseplateParams => decodeWith(BASEPLATE_SCHEMA, v, path) as BaseplateParams
+export const decodeLidParams = (v: unknown, path: DecodePath | string = "params"): LidParams => decodeWith(LID_SCHEMA, v, path) as LidParams
+export const decodeDrawersParams = (v: unknown, path: DecodePath | string = "params"): DrawersParams => decodeWith(DRAWERS_SCHEMA, v, path) as DrawersParams

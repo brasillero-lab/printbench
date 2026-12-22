@@ -1,12 +1,13 @@
+import type { MessageList } from "@/tools/gridfinity/core/errors"
 import { loadSet, readSet, reopenRefusal, saveSet, type PartSet, type SetStorage } from "@/tools/gridfinity/core/project/set"
 
 /** Opening never writes the saved set (only its backup), so neither StrictMode replays nor another tab can erase a save. */
 export interface SetSession {
-  initial: { set: PartSet; warning?: string }
-  edit(f: (s: PartSet) => PartSet): { set: PartSet; notice: string | null }
+  initial: { set: PartSet; warning?: MessageList }
+  edit(f: (s: PartSet) => PartSet): { set: PartSet; notice: MessageList | null }
   adopt(): PartSet | null
   current(): PartSet
-  withoutLoadWarning(notice: string | null): string | null
+  withoutLoadWarning(notice: MessageList | null): MessageList | null
 }
 
 export function openSetSession(storage: () => SetStorage | null): SetSession {

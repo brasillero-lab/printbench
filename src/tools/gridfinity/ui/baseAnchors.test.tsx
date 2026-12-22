@@ -1,5 +1,8 @@
 import { DOMParser } from "@xmldom/xmldom"
-import { renderToString } from "react-dom/server"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
+import { renderToString as renderToStringRaw } from "react-dom/server"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
 
 import { BaseplatePanel } from "./BaseplatePanel"
@@ -11,8 +14,9 @@ import { DEFAULT_BASEPLATE, withBedArea, type BaseplateParams } from "@/tools/gr
 import { DEFAULT_LID, type LidParams } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { fieldKey, type Analysis } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
+
+const renderToString = (el: ReactNode) => renderToStringRaw(<IntlProvider>{el}</IntlProvider>)
 
 const ui = (analysis: Analysis) => ({ analysis, focus: null, requestFocus: () => {}, claim: () => false, applyRepair: () => {}, leaveVase: () => {}, dragging: false }) as unknown as DiagnosticsUI
 const noop = () => {}
@@ -122,7 +126,7 @@ describe("baseplate: every target reachable", () => {
     const describedIds = (target?.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean)
     expect(describedIds.length).toBeGreaterThan(0)
     const description = describedIds.map((id) => doc.getElementById(id)?.textContent?.trim() ?? "").join(" ")
-    expect(description).toContain(formatMessage(joinDiag.message))
+    expect(description).toContain(shownText(joinDiag.message))
     const repair = "Aplicar configurações compatíveis (Frame alta, perfil a 7,1 mm)"
     expect(html).not.toContain(repair)
     expect(doc.getElementById(describedIds[0])?.getAttribute("class")).toContain("sr-only")
@@ -183,7 +187,7 @@ describe("lid: every target reachable, magnet states", () => {
   it("magnets without a whole cell: the switch stays, the reason replaces the depth", () => {
     const p = { ...DEFAULT_LID, footDivision: 2, cellsX: 0.5, cellsY: 1 }
     const a = analyze({ kind: "lid", params: p }, DEFAULT_BED_AREA)
-    expect(formatMessage(a.availability["lid.magnets"].state === "available" ? { key: "" } : a.availability["lid.magnets"].reason)).toBe("Furos de ímã exigem pelo menos uma célula inteira.")
+    expect(shownText(a.availability["lid.magnets"].state === "available" ? "" : a.availability["lid.magnets"].reason)).toBe("Furos de ímã exigem pelo menos uma célula inteira.")
     const html = lidMarkup(p, a)
     expect(html).toContain(`id="${anchorId("lid.magnets")}"`)
     expect(html).toContain("Furos de ímã exigem pelo menos uma célula inteira.")

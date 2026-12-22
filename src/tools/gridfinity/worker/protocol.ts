@@ -5,6 +5,7 @@ import type { PartSpec } from "@/tools/gridfinity/core/project/part"
 import type { ExportFormat } from "./encode"
 import type { SetEncodeInput } from "./sets"
 import type { JobTiming, WorkerClock } from "@/shared/timing/trace"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
 
 export type Quality = "preview" | "export"
 
@@ -48,7 +49,8 @@ export interface Failure {
   role?: ObjectRole
   object?: string
   entry?: string
-  message: string
+  /** Sentences shown joined by a space. */
+  messages: MessageList
   retryable: boolean
 }
 
@@ -100,8 +102,8 @@ export interface BuildSuccess {
   revision?: Revision
   ok: true
   parts: NamedMeshData[]
-  /** pt-BR; cleanup could only produce degenerate triangles. */
-  warning?: string
+  /** Cleanup could only produce degenerate triangles. */
+  warning?: MessageList
   stats: BuildStats
   timing?: WorkerClock
   /** Set by the client: every worker job of the build (a split plate is built in shares). */
@@ -136,8 +138,8 @@ export type WorkerRequest =
 export type WorkerMessage =
   | ({ type: "built" } & BuildSuccess)
   | { id: number; type: "progress"; done: number; total: number }
-  /** pt-BR; multi-object exports with objects larger than the bed. */
-  | { id: number; type: "file"; file: EncodedFile; warning?: string }
+  /** Multi-object exports with objects larger than the bed. */
+  | { id: number; type: "file"; file: EncodedFile; warning?: MessageList }
   | { id: number; type: "ready" }
   | { id: number; type: "error"; failure: Failure }
 

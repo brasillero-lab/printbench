@@ -6,7 +6,6 @@ import { WALL_SIDES } from "@/tools/gridfinity/core/cutouts"
 import { splitLeaf, type Layout } from "@/tools/gridfinity/core/layout"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { applyPatch } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { buildPart } from "./build"
 import { planJobs } from "./jobs"
@@ -114,7 +113,7 @@ export function runVaseSweep(wasm: ManifoldToplevel, seed: number, from: number,
       if (analyze({ kind: "bin", params: q }, DEFAULT_BED_AREA).diagnostics.some((d) => d.severity === "error")) continue
       const failure = builds(q)
       out.repairsBuilt++
-      if (failure) out.failures.push({ case: i, what: `repair “${formatMessage(r.label)}”`, params: q, failure })
+      if (failure) out.failures.push({ case: i, what: `repair ${JSON.stringify(r.label)}`, params: q, failure })
     }
   }
   return out

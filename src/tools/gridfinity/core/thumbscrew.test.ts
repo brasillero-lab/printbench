@@ -1,6 +1,7 @@
-import { baseplateErrors } from "./assembly"
+import { baseplateErrors as baseplateErrorsMessages } from "./assembly"
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { loadKernel } from "@/shared/geometry/kernel"
@@ -11,14 +12,14 @@ import { partObjects } from "@/tools/gridfinity/core/project/objects"
 import {
   DEFAULT_BASEPLATE,
   DEFAULT_BASEPLATE_BUILD,
-  baseplateParamErrors,
+  baseplateParamErrors as baseplateParamErrorsMessages,
   buildBaseplate,
   seatedFootZOnBaseplate,
   type BaseplateBuild,
 } from "./baseplate"
 import {
   DEFAULT_BIN,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   buildBin,
   footCentres,
   litePocketSections,
@@ -37,6 +38,12 @@ import {
 } from "./thread"
 import { THUMBSCREW, thumbscrewSolid } from "./thumbscrew"
 import { buildBinParts } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+
+const baseplateParamErrors = (...args: Parameters<typeof baseplateParamErrorsMessages>) => baseplateParamErrorsMessages(...args).map((m) => messageText(m))
+
+const baseplateErrors = (...args: Parameters<typeof baseplateErrorsMessages>) => baseplateErrorsMessages(...args).map((m) => messageText(m))
 
 // ISO 68-1, M15 × 1.5 (ISO 724): D1 = D − 1.082532 P = 13.376, D2 = D − 0.649519 P = 14.026. 6H, flank
 // offset 0.125 (radial 0.25). Hole through the foot, 4.75; Weighted floor 6.4, pocket 21.4 × 4.

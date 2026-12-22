@@ -1,3 +1,5 @@
+import { messageText } from "@/i18n/testing"
+import { errorMessages } from "./errors"
 import { describe, expect, it } from "vitest"
 
 import { loadKernel } from "@/shared/geometry/kernel"
@@ -33,7 +35,16 @@ describe("text fonts: the first load", () => {
       expect(a.readiness).toBe("ready")
       expect(a.diagnostics.filter((d) => d.severity === "error").map((d) => d.rule)).toEqual([rule])
       expect(certified(a, "export")).toBe(false)
-      expect(() => buildBin(wasm, p, PREVIEW_RESOLUTION)).toThrow(/✓/)
+      expect(thrown(() => buildBin(wasm, p, PREVIEW_RESOLUTION))).toMatch(/✓/)
     }
   })
 })
+
+const thrown = (f: () => unknown): string => {
+  try {
+    f()
+  } catch (e) {
+    return (errorMessages(e) ?? []).map((m) => messageText(m)).join(" ")
+  }
+  return ""
+}

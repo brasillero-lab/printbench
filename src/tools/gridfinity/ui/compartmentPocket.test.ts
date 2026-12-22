@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 
 import { createViewportModeActions } from "./App"
 import { historyReducer, type State as HistoryState } from "@/shared/ui/useHistory"
@@ -37,6 +38,7 @@ function harness(stored: BinParams, mode: ViewportMode = "select") {
       setSelection: (next) => (state.selection = typeof next === "function" ? next(state.selection as never) : next),
       setRemoveArmed: () => {},
       setPocketSelection: (next) => (state.pocketSelection = next),
+      text: shownText,
     })
   return { actions, state, get history() { return h }, undo: () => (h = historyReducer(h, { type: "undo" })) }
 }
@@ -58,12 +60,12 @@ describe("compartment candidates", () => {
 describe("planCompartmentPocket", () => {
   it("finds room for two valid pockets in the same compartment", () => {
     const [comp] = compsOf(roomy)
-    const first = planCompartmentPocket(roomy, comp.rect, shape)
+    const first = planCompartmentPocket(roomy, comp.rect, shape, shownText)
     expect(first.ok).toBe(true)
     if (!first.ok) return
     const p1: PocketItem = { ...shape, id: "p1", x: first.spot[0], y: first.spot[1], rotation: 0 }
     const withOne = { ...roomy, pocketItems: [p1] }
-    const second = planCompartmentPocket(withOne, comp.rect, shape)
+    const second = planCompartmentPocket(withOne, comp.rect, shape, shownText)
     expect(second.ok).toBe(true)
     if (!second.ok) return
     const p2: PocketItem = { ...shape, id: "p2", x: second.spot[0], y: second.spot[1], rotation: 0 }
@@ -78,8 +80,8 @@ describe("planCompartmentPocket", () => {
     const [left, right] = compartments(layout, cavityContext(base))
     const bin: BinParams = { ...base, layout, pocketFills: { [left.id]: { ...DEFAULT_POCKET_FILL, shape: "circle", width: 12, depth: 5 } } }
     expect(binParamErrors(bin)).toEqual([])
-    expect(planCompartmentPocket(bin, left.rect, shape)).toEqual({ ok: false, reason: NO_ROOM_REASON })
-    const r = addCompartmentPocket(bin, right, DEFAULT_BED_AREA)
+    expect(planCompartmentPocket(bin, left.rect, shape, shownText)).toEqual({ ok: false, reason: NO_ROOM_REASON })
+    const r = addCompartmentPocket(bin, right, DEFAULT_BED_AREA, shownText)
     expect(r.ok).toBe(true)
     if (r.ok) expect(insideByMinWall(r.item, right)).toBe(true)
   })
@@ -90,7 +92,7 @@ describe("planCompartmentPocket", () => {
     const [left] = compartments(layout, cavityContext(base))
     const bin: BinParams = { ...base, layout, pocketFills: { [left.id]: { ...DEFAULT_POCKET_FILL, shape: "circle", width: 12, depth: 5, countX: 1, countY: 1, alignX: "center", alignY: "center" } } }
     expect(binParamErrors(bin)).toEqual([])
-    const r = planCompartmentPocket(bin, left.rect, { ...shape, width: 14 })
+    const r = planCompartmentPocket(bin, left.rect, { ...shape, width: 14 }, shownText)
     if (r.ok) expect(insideByMinWall({ ...shape, width: 14, id: "n", x: r.spot[0], y: r.spot[1], rotation: 0 }, left)).toBe(true)
     else expect(r.reason).toBe(NO_ROOM_REASON)
   })
@@ -100,30 +102,30 @@ describe("planCompartmentPocket", () => {
     const ctx = cavityContext(base)
     const strips: BinParams = { ...base, layout: splitEqual(withIds(base.layout), [], "x", 4, ctx) }
     const [strip] = compsOf(strips)
-    expect(planCompartmentPocket(strips, strip.rect, shape)).toEqual({ ok: false, reason: NO_ROOM_REASON })
+    expect(planCompartmentPocket(strips, strip.rect, shape, shownText)).toEqual({ ok: false, reason: NO_ROOM_REASON })
 
     const quarters: BinParams = { ...base, layout: splitEqual(splitEqual(withIds(base.layout), [], "x", 2, ctx), [0], "y", 2, ctx) }
     for (const comp of compsOf(quarters)) {
-      const r = addCompartmentPocket(quarters, comp, DEFAULT_BED_AREA)
+      const r = addCompartmentPocket(quarters, comp, DEFAULT_BED_AREA, shownText)
       if (r.ok) expect(insideByMinWall(r.item, comp)).toBe(true)
       else expect(r.reason).toBe(NO_ROOM_REASON)
     }
-    expect(planCompartmentPocket(quarters, compsOf(quarters)[0].rect, { ...shape, width: 18 }).ok).toBe(false)
+    expect(planCompartmentPocket(quarters, compsOf(quarters)[0].rect, { ...shape, width: 18 }, shownText).ok).toBe(false)
   })
 
   it("names the rule that holds wherever the pocket goes (the floor), lite and vase, and the pocket limit", () => {
     const [comp] = compsOf(DEFAULT_BIN)
-    const low = planCompartmentPocket(DEFAULT_BIN, comp.rect, shape)
+    const low = planCompartmentPocket(DEFAULT_BIN, comp.rect, shape, shownText)
     expect(low.ok).toBe(false)
     if (!low.ok) expect(low.reason).toBe("O bolsão tem 5 mm de profundidade e o fundo precisa ficar em z ≥ 5,65 mm: o piso precisa estar em pelo menos 10,65 mm (está em 7 mm).")
 
-    const lite = planCompartmentPocket({ ...roomy, floorStyle: "lite" }, comp.rect, shape)
+    const lite = planCompartmentPocket({ ...roomy, floorStyle: "lite" }, comp.rect, shape, shownText)
     expect(lite.ok || lite.reason).toMatch(/piso leve/)
-    const vase = planCompartmentPocket({ ...roomy, vaseMode: true }, comp.rect, shape)
+    const vase = planCompartmentPocket({ ...roomy, vaseMode: true }, comp.rect, shape, shownText)
     expect(vase.ok || vase.reason).toMatch(/modo vaso/)
 
     const full: BinParams = { ...roomy, pocketItems: Array.from({ length: MAX_POCKETS }, (_, i) => ({ ...DEFAULT_POCKET_ITEM, id: `p${i + 1}` })) }
-    const limit = planCompartmentPocket(full, comp.rect, shape)
+    const limit = planCompartmentPocket(full, comp.rect, shape, shownText)
     expect(limit.ok || limit.reason).toContain("4.096")
   })
 
@@ -134,7 +136,7 @@ describe("planCompartmentPocket", () => {
     const fill = { ...DEFAULT_POCKET_FILL, shape: "polygon" as const, sides: 12, width: 12, clearance: 0, chamfer: 0, depth: 5, countX: 43, countY: 45, spacing: 1, alignX: "start" as const, alignY: "center" as const }
     const bin: BinParams = { ...base, layout, pocketFills: { [comp.id]: fill } }
     expect(binPockets(bin).length).toBe(1935)
-    const r = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA)
+    const r = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA, shownText)
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.item.rotation).toBe(fill.rotation)
@@ -148,7 +150,7 @@ describe("addCompartmentPocket: verified by the full analysis", () => {
     const [comp] = compsOf(roomy)
     const grid = { ...DEFAULT_POCKET_FILL, shape: "rect" as const, width: 8, length: 20, depth: 5, countX: 1, countY: 1, rotation: 30, alignX: "start" as const, alignY: "start" as const }
     const bin: BinParams = { ...roomy, pocketFills: { [comp.id]: grid } }
-    const r = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA)
+    const r = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA, shownText)
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.item).toMatchObject({ shape: "rect", width: 8, length: 20, rotation: 30 })
@@ -160,11 +162,11 @@ describe("addCompartmentPocket: verified by the full analysis", () => {
     expect(fontLoaded("atkinson")).toBe(false)
     const bin: BinParams = { ...roomy, cellsX: 1, cellsY: 1, textFree: "TESTE", textFont: "atkinson", textDepth: 14 }
     const [comp] = compsOf(bin)
-    const before = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA)
+    const before = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA, shownText)
     expect(before.ok).toBe(false)
     if (!before.ok) expect(before.reason).not.toBe("")
     await loadFont("atkinson")
-    const after = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA)
+    const after = addCompartmentPocket(bin, comp, DEFAULT_BED_AREA, shownText)
     expect(after.ok).toBe(true)
     if (after.ok) expect(binParamErrors(after.params)).toEqual([])
   })
@@ -174,7 +176,7 @@ describe("a fresh default bin: the floor is too low for the default pocket", () 
   const [comp] = compsOf(DEFAULT_BIN)
 
   it("the reason speaks of the pocket being added, never of a pocket that does not exist (it used to say 'bolsão livre 2')", () => {
-    const r = addCompartmentPocket(DEFAULT_BIN, comp, DEFAULT_BED_AREA)
+    const r = addCompartmentPocket(DEFAULT_BIN, comp, DEFAULT_BED_AREA, shownText)
     expect(r.ok).toBe(false)
     if (r.ok) return
     expect(DEFAULT_BIN.pocketItems ?? []).toEqual([])
@@ -183,7 +185,7 @@ describe("a fresh default bin: the floor is too low for the default pocket", () 
   })
 
   it("offers the P2 pocket repairs as fixes, each verified: raise the floor, or a shallower pocket, the pocket added in one edit", () => {
-    const r = addCompartmentPocket(DEFAULT_BIN, comp, DEFAULT_BED_AREA)
+    const r = addCompartmentPocket(DEFAULT_BIN, comp, DEFAULT_BED_AREA, shownText)
     if (r.ok) throw new Error("expected a refusal")
     // Smallest change first.
     expect(r.fixes.map((f) => f.label)).toEqual(["Reduzir a profundidade do bolsão para 1,35 mm e adicionar", "Usar topo do piso de 10,65 mm e adicionar"])
@@ -210,7 +212,7 @@ describe("a fresh default bin: the floor is too low for the default pocket", () 
   it("no fixes when it is about room, not the floor", () => {
     const base: BinParams = { ...roomy, cellsX: 1, cellsY: 1 }
     const strips: BinParams = { ...base, layout: splitEqual(withIds(base.layout), [], "x", 4, cavityContext(base)) }
-    const r = addCompartmentPocket(strips, compsOf(strips)[0], DEFAULT_BED_AREA)
+    const r = addCompartmentPocket(strips, compsOf(strips)[0], DEFAULT_BED_AREA, shownText)
     expect(r).toEqual({ ok: false, reason: NO_ROOM_REASON, fixes: [] })
   })
 })

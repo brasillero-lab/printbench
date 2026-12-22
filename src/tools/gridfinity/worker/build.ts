@@ -1,6 +1,7 @@
 import type { ManifoldToplevel } from "manifold-3d"
 
-import { ValidationError } from "@/shared/errors"
+import { message } from "@/shared/message"
+import { PartValidationError, type MessageList } from "@/tools/gridfinity/core/errors"
 import { checkSolid, exportMesh } from "@/shared/geometry/mesh"
 import type { Affine } from "@/shared/geometry/stl"
 import { GRIDFINITY_MESH_POLICY } from "@/tools/gridfinity/core/meshPolicy"
@@ -15,9 +16,9 @@ import { buildBinParts, checkVaseContour } from "@/tools/gridfinity/core/vase"
 import { checkWeightedSeats } from "@/tools/gridfinity/core/weightedChecks"
 import { loadFont } from "@/shared/text/fonts"
 import { partName } from "@/tools/gridfinity/core/project/naming"
-import { BuildError, toFailure, type ObjectRef } from "./failure"
+import { BuildError, causeError, rawMessage, toFailure, type ObjectRef } from "./failure"
 import { checkJobStructure } from "./gate"
-import { checkObjects, objectManifest } from "./jobs"
+import { checkObjects, manifestWhere, objectManifest } from "./jobs"
 import type { BuildJob, BuildSuccess, FailureStage, NamedMeshData, ObjectRole } from "./protocol"
 
 /** Exports never reuse it: a fine mesh would stay in WASM memory, and one cold build costs the same. */
@@ -50,7 +51,7 @@ export async function prepareBuild(job: Pick<BuildJob, "part" | "variant">): Pro
         stage: "resource",
         rule: "worker.font",
         instance: font,
-        message: `Não foi possível carregar a fonte do texto (${e instanceof Error ? e.message : String(e)}).`,
+        messages: [message("gridfinity.worker.font", { cause: e instanceof Error ? e.message : String(e) })],
         retryable: true,
       })
     }
@@ -86,7 +87,7 @@ export function buildPart(
       ? part.kind === "baseplate"
         ? buildClipCoupon(wasm, part.params, res)
         : (() => {
-            throw new ValidationError(["O kit de calibração do clipe vem de uma base."])
+            throw new PartValidationError([message("gridfinity.worker.couponNeedsBaseplate")])
           })()
       : part.kind === "bin"
       ? buildBinParts(wasm, part.params, res)
@@ -109,7 +110,7 @@ export function buildPart(
     checkObjects(
       pieces.map((piece, i) => ({ key: piece.key, role: roles[i], name: piece.name ? `${base} — ${piece.name}` : base })),
       expect,
-      `A geração de “${base}”`
+      manifestWhere.build(base)
     )
     onProgress?.(0, pieces.length)
     parts = []
@@ -120,7 +121,7 @@ export function buildPart(
       const transform = "transform" in piece ? piece.transform : undefined
       const bed = "bed" in piece ? piece.bed : undefined
       if (!finite(transform) || !finite(bed?.transform)) {
-        throw new BuildError(toFailure(new Error("a posição na mesa não é finita"), { operation: 0, stage: "solid", object }))
+        throw new BuildError(toFailure(causeError("bedPlacement"), { operation: 0, stage: "solid", object }))
       }
       // Reuse the mesh of an identical earlier part, so the 3MF writes it once.
       const sameAs = "sameAs" in piece ? piece.sameAs : undefined
@@ -128,7 +129,7 @@ export function buildPart(
       let v: number
       if (sameAs !== undefined) {
         const same = sameAs < i ? parts[sameAs] : undefined
-        if (!same) throw new BuildError(toFailure(new Error("a cópia não tem objeto de origem"), { operation: 0, stage: "manifest", object }))
+        if (!same) throw new BuildError(toFailure(causeError("copySource"), { operation: 0, stage: "manifest", object }))
         mesh = same.mesh
         v = volumes[sameAs]
       } else {
@@ -154,7 +155,7 @@ export function buildPart(
       if (warning) warnings.push(warning)
       const box = withBox ? piece.solid.boundingBox() : undefined
       if (box && ![...box.min, ...box.max].every(Number.isFinite)) {
-        throw new BuildError(toFailure(new Error("as medidas do objeto não são finitas"), { operation: 0, stage: "solid", object }))
+        throw new BuildError(toFailure(causeError("objectSize"), { operation: 0, stage: "solid", object }))
       }
       parts.push({
         key: piece.key,
@@ -173,11 +174,12 @@ export function buildPart(
     // Free every WASM solid even if a check throws.
     for (const piece of pieces) piece.solid.delete()
   }
-  const warning = [...new Set(warnings)].join(" ")
+  // Raw text from the mesh cleanup, each sentence once.
+  const warning: MessageList = [...new Set(warnings)].map(rawMessage)
   return {
     ok: true,
     parts,
-    ...(warning ? { warning } : {}),
+    ...(warning.length ? { warning } : {}),
     stats: {
       triangles: parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0),
       volume,

@@ -440,7 +440,7 @@ describe("diagnosticHighlight lifecycle (activation, resolution auto-clear, kind
       severity: "warning",
       fields: [{ part: "bin", field: "wallThickness" }],
       entities: [],
-      message: { key: "text", values: { text: "Parede fina" } },
+      message: { key: "gridfinity.fields.raw", values: { field: "Parede fina" } },
     }
     const withWarn = makeAnalysis([warnDiag])
     const withoutWarn = makeAnalysis([])

@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import { describe, expect, it } from "vitest"
 
 import { mapCutoutDrag, pointerGeoRay, projectGeoToClient, type CutoutView, type GeoRay } from "./CutoutOverlay"
@@ -43,7 +44,6 @@ import { compartments, splitEqual, walls, withIds } from "@/tools/gridfinity/cor
 import { DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { binEditKey } from "@/tools/gridfinity/core/project/binRules"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 
 /** Outer 83,5 × 83,5 mm; rim at 21 + 3,8 = 24,8 mm (4,4 lip, flat top). */
@@ -517,7 +517,7 @@ describe("what a resize changes", () => {
     // 2 u is 83,5 mm wide: the pocket at 45 mm is outside.
     const errors = analyze({ kind: "bin", params: after }, DEFAULT_BED_AREA).diagnostics.filter((d) => d.severity === "error")
     const pocket = errors.find((d) => d.entities.some((e) => e.kind === "pocket" && e.id === "p1"))
-    expect(pocket && formatMessage(pocket.message)).toMatch(/bolsão livre 1/i)
+    expect(pocket && shownText(pocket.message)).toMatch(/bolsão livre 1/i)
     ed.undo()
     expect(ed.h.present).toBe(params)
   })
@@ -902,8 +902,8 @@ describe("the height handle (Z): history and what it changes", () => {
     shrink.end()
     expect(ed.h.present.floorTop).toBe(25)
     expect(limitFloorToHeight(ed.h.present)).toMatchObject({ floorLimited: true, params: { floorTop: 21 } })
-    const info = analyze({ kind: "bin", params: ed.h.present }, DEFAULT_BED_AREA).diagnostics.find((d) => /Piso limitado/.test(formatMessage(d.message)))
-    expect(info && formatMessage(info.message)).toBe("Piso limitado a 21 mm pela altura (pedido: 25 mm).")
+    const info = analyze({ kind: "bin", params: ed.h.present }, DEFAULT_BED_AREA).diagnostics.find((d) => /Piso limitado/.test(shownText(d.message)))
+    expect(info && shownText(info.message)).toBe("Piso limitado a 21 mm pela altura (pedido: 25 mm).")
     const grow = gesture(ed, units("heightUnits", 3, 2), () => 2)
     grow.to(5)
     grow.end()
@@ -923,7 +923,7 @@ describe("the height handle (Z): history and what it changes", () => {
     // 3 u: the dividers' room is 20,65 − 7 = 13,65 mm.
     expect(ed.h.present).toMatchObject({ heightUnits: 3, dividerHeight: 20 })
     const [err] = errors(ed.h.present)
-    expect(formatMessage(err.message)).toBe("Divisórias de 20 mm passam do máximo (13,65 mm acima do piso), onde encostariam no pé de um bin empilhado.")
+    expect(shownText(err.message)).toBe("Divisórias de 20 mm passam do máximo (13,65 mm acima do piso), onde encostariam no pé de um bin empilhado.")
     expect(err.repairs).toContain("bin.dividerHeight=13.65")
   })
 

@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
 
@@ -6,10 +7,12 @@ import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { loadAllFonts } from "@/shared/text/fonts"
 import { DEFAULT_BASEPLATE_BUILD, buildBaseplate, seatedFootZOnBaseplate } from "./baseplate"
-import { DEFAULT_BIN, binParamErrors, buildBin, seatedFootZOnBin, type BinParams } from "./bin"
+import { DEFAULT_BIN, binParamErrors as binParamMessages, buildBin, seatedFootZOnBin, type BinParams } from "./bin"
 import { DEFAULT_POCKET_ITEM } from "./pockets"
 import { decodePartSnapshot, snapshotPart } from "./project/snapshot"
 import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "./resolution"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {

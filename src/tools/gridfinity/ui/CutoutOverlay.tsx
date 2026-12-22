@@ -25,7 +25,6 @@ import {
 import {
   DEFAULT_WALL_CUTOUT,
   WALL_SIDES,
-  WALL_SIDE_LABELS,
   cutoutShape,
   notchOutline,
   type CutoutFrame,
@@ -150,12 +149,15 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v))
 }
 
+// The overlay's own aria wording; the panel shows side names from the catalog.
+const SIDE_WORDS: Record<WallSide, string> = { front: "frente", back: "trás", left: "esquerda", right: "direita" }
+
 export function outerWallPlane(params: BinParams, side: WallSide): CutoutWallPlane {
   const effective = params.vaseMode ? vaseBodyParams(params) : params
   const env = binEnvelope(params)
   const frame = cutoutFrame(effective, side)
   const cutout = params.wallCutouts?.[side] ?? DEFAULT_WALL_CUTOUT
-  const label = `Parede ${WALL_SIDE_LABELS[side]}`
+  const label = `Parede ${SIDE_WORDS[side]}`
   const thickness = Math.max(effective.wallThickness, 0.8)
   if (side === "front") {
     return {

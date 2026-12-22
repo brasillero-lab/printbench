@@ -3,6 +3,7 @@
 // slots 8.5 / 4.25 / 2 at 10. Minimum wall 0.9 (two perimeters).
 import type { CrossSection, Manifold, ManifoldToplevel, Vec3 } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { type Resolution } from "@/shared/geometry/shapes"
@@ -10,7 +11,7 @@ import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/r
 import {
   DEFAULT_BASEPLATE_BUILD,
   baseplateMountHoles,
-  baseplateParamErrors,
+  baseplateParamErrors as baseplateParamErrorsMessages,
   buildBaseplate,
   cellCentre,
   lightSaving,
@@ -18,6 +19,8 @@ import {
   type BaseplateBuild,
 } from "./baseplate"
 import { DEFAULT_BIN, buildBin } from "./bin"
+
+const baseplateParamErrors = (...args: Parameters<typeof baseplateParamErrorsMessages>) => baseplateParamErrorsMessages(...args).map((m) => messageText(m))
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {

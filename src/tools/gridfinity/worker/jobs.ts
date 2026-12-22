@@ -7,8 +7,9 @@ import { couponClips, couponPlate } from "@/tools/gridfinity/core/clipCoupon"
 import { planJoints } from "@/tools/gridfinity/core/joints"
 import { vaseInsertFeet } from "@/tools/gridfinity/core/vase"
 import { drawersErrors } from "@/tools/gridfinity/core/drawers"
-import { ValidationError } from "@/shared/errors"
-import { BuildError, ROLE_LABELS } from "./failure"
+import { message, type Message, type MessageKey } from "@/shared/message"
+import { PartValidationError } from "@/tools/gridfinity/core/errors"
+import { BuildError } from "./failure"
 import { checkPartStructure } from "./gate"
 import type { BuildJob, NamedMeshData, ObjectEntry, ObjectRole, PartSpec, Quality } from "./protocol"
 
@@ -31,7 +32,7 @@ function plannedObjects(job: Pick<BuildJob, "part" | "quality" | "select" | "var
   if (part.kind === "drawers") {
     const p = part.params
     const errors = drawersErrors(p)
-    if (errors.length) throw new ValidationError(errors)
+    if (errors.length) throw new PartValidationError(errors)
     const drawers = p.rows.flatMap((_, r) => Array.from({ length: p.columns }, (_, c) => `drawer:${c + 1}-${r + 1}`))
     return [{ role: "body", key: "chest" }, ...entries("drawer", drawers)]
   }
@@ -55,26 +56,40 @@ function plannedObjects(job: Pick<BuildJob, "part" | "quality" | "select" | "var
   return [...entries("piece", pieces), ...entries(printed ? "connector" : "hardware", connectors)]
 }
 
+const ROLES: readonly ObjectRole[] = ["body", "foot", "plate", "screw", "lid", "piece", "connector", "hardware", "drawer"]
+
+/** Where a manifest check ran, e.g. "A geração de “Caixa…”:" or "O arquivo:". */
+export const manifestWhere = {
+  build: (name: string): Message => message("gridfinity.worker.manifest.where.build", { name }),
+  share: (k: number, shares: number): Message => message("gridfinity.worker.manifest.where.share", { k: String(k), shares: String(shares) }),
+  file: (): Message => message("gridfinity.worker.manifest.where.file"),
+}
+
 /** Identity is the key, never the mesh (copies share meshes). */
 export function checkObjects(
   objects: readonly { key?: string; role?: ObjectRole; name: string }[],
   expected: readonly (ObjectEntry | string)[],
-  where: string,
+  where: Message,
   retryable = false
 ): void {
-  const fail = (message: string): never => {
-    throw new BuildError({ operation: 0, stage: "manifest", rule: "worker.manifest", message: `${where}: ${message}`, retryable })
+  const fail = (...problem: Message[]): never => {
+    throw new BuildError({ operation: 0, stage: "manifest", rule: "worker.manifest", messages: [where, ...problem], retryable })
   }
   const plan = expected.map((e) => (typeof e === "string" ? { key: e } : e))
-  if (new Set(plan.map((e) => e.key)).size !== plan.length) fail("o plano repete um objeto.")
-  if (objects.length !== plan.length) fail(`${objects.length} objeto(s) em vez de ${plan.length}.`)
+  if (new Set(plan.map((e) => e.key)).size !== plan.length) fail(message("gridfinity.worker.manifest.repeats"))
+  if (objects.length !== plan.length) fail(message("gridfinity.worker.manifest.count", { count: String(objects.length), expected: String(plan.length) }))
   objects.forEach((o, i) => {
     const e = plan[i]
     if (o.key !== e.key) {
       const again = objects.findIndex((x, j) => j !== i && x.key === o.key) >= 0
-      fail(`“${o.name}” (${o.key ?? "sem identidade"}) ${again ? "aparece duas vezes" : "está fora do lugar"}; o plano prevê ${e.key} na posição ${i + 1}.`)
+      const values = { name: o.name, key: o.key ?? "", expected: e.key, position: String(i + 1) }
+      fail(message(`gridfinity.worker.manifest.${again ? "twice" : "misplaced"}.${o.key === undefined ? "noKey" : "key"}`, values))
     }
-    if ("role" in e && e.role && (o.role ?? "body") !== e.role) fail(`“${o.name}” é ${ROLE_LABELS[o.role ?? "body"] ?? o.role}; o plano prevê ${ROLE_LABELS[e.role]}.`)
+    const role = o.role ?? "body"
+    if ("role" in e && e.role && role !== e.role) {
+      const is = ROLES.includes(role) ? message(`gridfinity.worker.manifest.role.is.${role}`, { name: o.name }) : message("gridfinity.worker.manifest.role.is.raw", { name: o.name, role })
+      fail(is, message(`gridfinity.worker.manifest.role.expected.${e.role}`))
+    }
   })
 }
 
@@ -153,40 +168,40 @@ export function previewBands(part: PartSpec, on: readonly boolean[], cellsX: num
 
 /** Also checks the manifest: every share present with exactly its planned objects and roles, and the slots a partition of the output. */
 export function gatherParts(part: PartSpec, quality: Quality, slots: number[][], results: NamedMeshData[][], jobs?: readonly BuildJob[]): NamedMeshData[] {
-  const fail = (message: string): never => {
-    throw new BuildError({ operation: 0, stage: "manifest", rule: "worker.manifest", message, retryable: true })
+  const fail = (key: MessageKey, values?: Record<string, string>): never => {
+    throw new BuildError({ operation: 0, stage: "manifest", rule: "worker.manifest", messages: [message(key, values)], retryable: true })
   }
   const shares = slots.length || 1
-  if (results.length !== shares) fail(`A geração voltou com ${results.length} de ${shares} partes do trabalho.`)
+  if (results.length !== shares) fail("gridfinity.worker.manifest.shares", { got: String(results.length), shares: String(shares) })
   for (let k = 0; k < shares; k++) {
     const got = results[k]
-    if (!Array.isArray(got)) fail(`A parte ${k + 1} de ${shares} do trabalho não voltou.`)
+    if (!Array.isArray(got)) fail("gridfinity.worker.manifest.shareMissing", { k: String(k + 1), shares: String(shares) })
     // A replayed or swapped share has other keys.
     const expect = jobs?.[k]?.expect
-    if (expect) checkObjects(got, expect, `A parte ${k + 1} de ${shares} do trabalho`, true)
+    if (expect) checkObjects(got, expect, manifestWhere.share(k + 1, shares), true)
   }
   if (!slots.length) return results[0]
   const out: NamedMeshData[] = []
   let total = 0
   slots.forEach((slot, k) => {
-    if (results[k].length !== slot.length) fail(`A parte ${k + 1} de ${shares} do trabalho voltou com ${results[k].length} objeto(s); o plano prevê ${slot.length}.`)
+    if (results[k].length !== slot.length) fail("gridfinity.worker.manifest.shareCount", { k: String(k + 1), shares: String(shares), got: String(results[k].length), expected: String(slot.length) })
     total += slot.length
     slot.forEach((at, i) => {
-      if (out[at] !== undefined) fail(`Dois trabalhos devolveram o objeto ${at + 1}.`)
+      if (out[at] !== undefined) fail("gridfinity.worker.manifest.sameObject", { n: String(at + 1) })
       out[at] = results[k][i]
     })
   })
-  for (let i = 0; i < total; i++) if (out[i] === undefined) fail(`Falta o objeto ${i + 1} de ${total} na saída.`)
-  if (out.length !== total) fail(`A saída tem ${out.length} objetos; o plano prevê ${total}.`)
+  for (let i = 0; i < total; i++) if (out[i] === undefined) fail("gridfinity.worker.manifest.objectMissing", { n: String(i + 1), total: String(total) })
+  if (out.length !== total) fail("gridfinity.worker.manifest.outputCount", { count: String(out.length), total: String(total) })
   // Shares planned with overlapping keys would repeat one.
   if (jobs?.every((j) => j.expect)) {
     const keys = out.map((o) => o.key)
-    if (new Set(keys).size !== keys.length) fail("Um objeto saiu duas vezes na saída.")
+    if (new Set(keys).size !== keys.length) fail("gridfinity.worker.manifest.outputTwice")
   }
   if (quality === "export" && part.kind === "baseplate") {
     layoutBoxesForBeds(
       out.map((p) => {
-        if (!p.box) fail("Faltam as medidas de uma peça para arrumar as mesas.")
+        if (!p.box) fail("gridfinity.worker.manifest.noBox")
         return { part: p, box: p.box! }
       }),
       ...bedSize(part.params)

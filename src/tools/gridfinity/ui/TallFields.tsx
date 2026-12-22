@@ -1,4 +1,5 @@
 import { NumberField } from "./NumberField"
+import { useMessageText } from "./messageText"
 import { FieldAnchor } from "./Diagnostics"
 import { num } from "./controls"
 import { Button } from "@/components/ui/button"
@@ -12,6 +13,7 @@ import { HEIGHT_UNIT } from "@/tools/gridfinity/core/spec"
 type Change = (f: (p: BinParams) => BinParams, mergeKey?: string) => void
 
 export function TallFields({ params, onChange }: { params: BinParams; onChange: Change }) {
+  const tm = useMessageText()
   const o = tallOf(params)
   const od = tallOf(DEFAULT_BIN)
   const layoutWalls = walls(withIds(params.layout), cavityContext(params))
@@ -36,7 +38,7 @@ export function TallFields({ params, onChange }: { params: BinParams; onChange: 
         >
           Organizador de pastas
         </Button>
-        {issue && <p className="text-xs text-muted-foreground">Organizador de pastas indisponível: {issue}</p>}
+        {issue && <p className="text-xs text-muted-foreground">Organizador de pastas indisponível: {tm(issue)}</p>}
       </div>
     )
   }
@@ -69,7 +71,7 @@ export function TallFields({ params, onChange }: { params: BinParams; onChange: 
             }
             onClick={() => toggleSide(side)}
           >
-            {WALL_SIDE_LABELS[side]}
+            {tm({ key: WALL_SIDE_LABELS[side] })}
           </button>
         ))}
       </div>

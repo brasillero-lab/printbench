@@ -1,7 +1,8 @@
 import { DOMParser, type Document as XmlDocument, type Element as XmlElement } from "@xmldom/xmldom"
 import { isValidElement, type ReactElement, type ReactNode } from "react"
 import * as THREE from "three"
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
+import { IntlProvider } from "@/i18n/testing"
 import { describe, expect, it, vi } from "vitest"
 
 import { BinPanel } from "./BinPanel"
@@ -31,6 +32,8 @@ import { DEFAULT_LID } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_BED_AREA, bedLabel } from "@/shared/bed/bedArea"
 import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
+
+const renderToStaticMarkup = (el: ReactNode) => renderToStaticMarkupRaw(<IntlProvider>{el}</IntlProvider>)
 
 type AnyElement = ReactElement<Record<string, unknown>>
 

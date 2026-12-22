@@ -1,1 +1,2341 @@
-{}
+{
+  "fields": {
+    "bin": {
+      "footDivision": "Subdivisão do pé",
+      "heightUnits": "Altura",
+      "heightMode": "Como medir a altura",
+      "heightMm": "Altura em mm",
+      "wallThickness": "Espessura da parede",
+      "floorTop": "Topo do piso",
+      "lipStyle": "Estilo do lip",
+      "lipTop": "Topo do lip",
+      "lipTipTruncation": "Truncamento do topo",
+      "lipFilletRadius": "Raio do topo",
+      "lipNotches": "Entalhes por célula",
+      "holes": "Furos no pé",
+      "holeLayout": "Onde ficam os furos",
+      "magnetRelease": "Alívio do ímã",
+      "magnetReleaseWidth": "Largura do alívio",
+      "magnetReleaseLength": "Comprimento do alívio",
+      "magnetStyle": "Tipo de furo do ímã",
+      "magnetChamfer": "Chanfro de entrada",
+      "magnetRibDiameter": "Diâmetro nas nervuras",
+      "magnetRibCount": "Número de nervuras",
+      "thumbscrewCells": "Células do thumbscrew",
+      "thumbscrewDepth": "Profundidade do furo do thumbscrew",
+      "thumbscrewClearance": "Folga do thumbscrew",
+      "thumbscrewLength": "Comprimento roscado",
+      "thumbscrewHeadDiameter": "Diâmetro da cabeça",
+      "thumbscrewHeadHeight": "Altura da cabeça",
+      "thumbscrewSlotWidth": "Largura da fenda da cabeça",
+      "holeBridgeLayer": "Camada das pontes",
+      "liteBottom": "Fundo dentro do pé",
+      "liteWall": "Espessura da casca",
+      "wallCutoutAngle": "Ângulo dos recortes",
+      "plateWidthClearance": "Folga na largura das placas",
+      "plateLengthClearance": "Folga no comprimento das placas",
+      "railDepth": "Encaixe nos trilhos",
+      "plateHeadroom": "Folga do topo das placas",
+      "railFilletMode": "Filete na raiz dos trilhos",
+      "railFilletRadius": "Raio do filete dos trilhos",
+      "dividerFilletMode": "Filete nos cantos das divisórias",
+      "dividerFilletRadius": "Raio do filete nos cantos",
+      "plateNubInterference": "Interferência da trava",
+      "plateNubHeight": "Altura da trava",
+      "dividerThickness": "Espessura das divisórias",
+      "dividerHeight": "Altura das divisórias",
+      "tabStyle": "Etiqueta",
+      "tabOverrides": "Etiqueta do compartimento",
+      "tabSide": "Lado da etiqueta",
+      "tabSideOverrides": "Lado da etiqueta do compartimento",
+      "tabWidth": "Largura máx. da etiqueta",
+      "tabDepth": "Profundidade da etiqueta",
+      "tabAngle": "Ângulo do apoio",
+      "tabEdge": "Borda frontal",
+      "tabText": "Texto padrão da etiqueta",
+      "tabTextOverrides": "Texto da etiqueta do compartimento",
+      "tabTextFont": "Fonte da etiqueta",
+      "tabTextSize": "Altura das letras da etiqueta",
+      "tabTextDepth": "Profundidade da gravação da etiqueta",
+      "tabTextMode": "Estilo do texto da etiqueta",
+      "tabTextRelief": "Altura do relevo da etiqueta",
+      "tabTextReliefGap": "Folga em volta das letras da etiqueta",
+      "scoopStyle": "Concha",
+      "scoopOverrides": "Concha do compartimento",
+      "scoopSide": "Lado da concha",
+      "scoopSideOverrides": "Lado da concha do compartimento",
+      "scoopRadius": "Raio da concha",
+      "textFree": "Texto",
+      "textFont": "Fonte",
+      "textSize": "Tamanho do texto",
+      "textDepth": "Profundidade do texto",
+      "textAlign": "Alinhamento do texto",
+      "textOffsetX": "Deslocamento do texto",
+      "slidingLidThickness": "Espessura da tampa",
+      "slidingLidClearance": "Folga na ranhura",
+      "slidingLidDetent": "Trava da tampa",
+      "slidingLidHeadroom": "Folga acima da tampa",
+      "slidingLidPull": "Puxador",
+      "magnetDepth": "Prof. do ímã",
+      "screwDepth": "Prof. do parafuso",
+      "floorFillet": "Fundo arredondado",
+      "wallPattern": "Furos nas paredes",
+      "floorPattern": "Fundo furado",
+      "vaseExtrusionWidth": "Largura de extrusão",
+      "vaseLayerHeight": "Altura de camada",
+      "vaseBottomLayers": "Camadas de fundo",
+      "vaseSliceWidth": "Largura da fenda fina",
+      "vaseVisibleSlitWidth": "Largura da fenda visível",
+      "vaseSlicerGapClosing": "Fechamento de lacunas do fatiador",
+      "vaseDividerGap": "Folga das divisórias",
+      "cellsX": "Largura",
+      "cellsY": "Profundidade",
+      "vaseMode": "Modo vaso",
+      "vaseSlit": "Fenda",
+      "vaseInserts": "Pés",
+      "vasePinch": "Lip reforçado",
+      "solid": "Sólido",
+      "floorStyle": "Piso",
+      "wallModes": "Modo das divisórias",
+      "tall": "Divisórias altas",
+      "dividerCutouts": "Recortes nas divisórias",
+      "wallCutouts": "Recortes",
+      "thumbscrew": "Thumbscrew",
+      "slidingLid": "Tampa deslizante",
+      "pocketFills": "Bolsões",
+      "pocketItems": "Bolsões",
+      "layout": "Divisórias"
+    },
+    "baseplate": {
+      "offCells": "Contorno",
+      "alignX": "Alinhamento em X",
+      "alignY": "Alinhamento em Y",
+      "sizing": "Dimensionar por",
+      "drawerClearance": "Folga por lado",
+      "drawerFill": "Preenchimento",
+      "profileStart": "Folga abaixo do perfil",
+      "style": "Tipo de base",
+      "weightedFloor": "Espessura do piso",
+      "magnetHoles": "Furos de ímã",
+      "magnetDepth": "Prof. do ímã",
+      "magnetStyle": "Tipo de furo do ímã",
+      "magnetChamfer": "Chanfro do ímã",
+      "magnetRibDiameter": "Ø nas pontas das nervuras",
+      "magnetRibCount": "Nervuras",
+      "thumbscrewHoles": "Furo para thumbscrew",
+      "thumbscrewClearance": "Folga do thumbscrew",
+      "screwHoles": "Furos de parafuso",
+      "weightPocketSize": "Lado do bolso do peso",
+      "weightPocketDepth": "Prof. do bolso do peso",
+      "weightSlotWidth": "Largura das fendas do peso",
+      "weightSlotLength": "Comprimento das fendas do peso",
+      "weightSlotDepth": "Prof. das fendas do peso",
+      "weightSlotOffset": "Posição das fendas do peso",
+      "lightweight": "Base leve",
+      "lightWall": "Parede da base leve",
+      "lightRadius": "Raio dos cantos da base leve",
+      "lightMinFloor": "Mínimo sob o ímã",
+      "splitMode": "Dividir automaticamente",
+      "splitPrefer": "Preferência de divisão",
+      "cutsX": "Cortes em X",
+      "cutsY": "Cortes em Y",
+      "joinMethod": "Método de conexão",
+      "joinMax": "Máx. por emenda",
+      "butterflyLength": "Comprimento da borboleta",
+      "butterflyWidth": "Largura das cabeças",
+      "butterflyNeck": "Pescoço da borboleta",
+      "butterflyThickness": "Espessura da borboleta",
+      "butterflyAngle": "Ângulo do ombro",
+      "butterflyTolerance": "Tolerância da borboleta",
+      "clipSize": "Lado do clipe",
+      "clipClearance": "Folga do clipe",
+      "clipAperto": "Aperto do clipe",
+      "pinDepth": "Profundidade do pino",
+      "pinHole": "Furo do pino",
+      "screwHole": "Furo do parafuso",
+      "screwsPerCell": "Parafusos por célula",
+      "minWall": "Parede mínima",
+      "mountStyle": "Furo de fixação",
+      "mountCells": "Furos nas células",
+      "mountPadding": "Fixação nas margens impressas"
+    },
+    "plateSize": {
+      "grid": {
+        "cellsX": "Largura",
+        "cellsY": "Profundidade",
+        "fitWidth": "Largura externa",
+        "fitDepth": "Profundidade externa"
+      },
+      "drawer": {
+        "cellsX": "Colunas",
+        "cellsY": "Linhas",
+        "fitWidth": "Largura interna",
+        "fitDepth": "Profundidade interna"
+      }
+    },
+    "lid": {
+      "cellsX": "Largura",
+      "cellsY": "Profundidade",
+      "footDivision": "Subdivisão do pé",
+      "top": "Topo da tampa",
+      "floorTop": "Piso do receptor",
+      "profileStart": "Folga abaixo do perfil",
+      "topTruncation": "Corte do topo",
+      "magnets": "Furos de ímã",
+      "magnetDepth": "Prof. do ímã"
+    },
+    "drawers": {
+      "cellsX": "Largura",
+      "cellsY": "Profundidade",
+      "columns": "Colunas",
+      "rows": "Gavetas",
+      "floor": "Piso da gaveta",
+      "drawerWall": "Parede da gaveta",
+      "binClearance": "Folga das caixas",
+      "chestWall": "Parede do móvel",
+      "chestClearance": "Folga da gaveta",
+      "railWidth": "Trilho",
+      "handleWidth": "Largura do puxador",
+      "handleDepth": "Saliência do puxador",
+      "stop": "Trava",
+      "stopHeight": "Altura da trava",
+      "maxOpen": "Abertura"
+    },
+    "grid": {
+      "cellsX": "Largura",
+      "cellsY": "Profundidade",
+      "layout": "Divisórias",
+      "offCells": "Contorno",
+      "cutsX": "Cortes",
+      "cutsY": "Cortes"
+    },
+    "raw": "{field}"
+  },
+  "repairs": {
+    "set": {
+      "bin": {
+        "footDivision": "Usar subdivisão do pé de {value}",
+        "heightUnits": "Usar altura de {value}",
+        "heightMode": "Usar como medir a altura de {value}",
+        "heightMm": "Usar altura em mm de {value}",
+        "wallThickness": "Usar espessura da parede de {value}",
+        "floorTop": "Usar topo do piso de {value}",
+        "lipStyle": "Usar estilo do lip de {value}",
+        "lipTop": "Usar topo do lip de {value}",
+        "lipTipTruncation": "Usar truncamento do topo de {value}",
+        "lipFilletRadius": "Usar raio do topo de {value}",
+        "lipNotches": "Usar entalhes por célula de {value}",
+        "holes": "Usar furos no pé de {value}",
+        "holeLayout": "Usar onde ficam os furos de {value}",
+        "magnetRelease": "Usar alívio do ímã de {value}",
+        "magnetReleaseWidth": "Usar largura do alívio de {value}",
+        "magnetReleaseLength": "Usar comprimento do alívio de {value}",
+        "magnetStyle": "Usar tipo de furo do ímã de {value}",
+        "magnetChamfer": "Usar chanfro de entrada de {value}",
+        "magnetRibDiameter": "Usar diâmetro nas nervuras de {value}",
+        "magnetRibCount": "Usar número de nervuras de {value}",
+        "thumbscrewCells": "Usar células do thumbscrew de {value}",
+        "thumbscrewDepth": "Usar profundidade do furo do thumbscrew de {value}",
+        "thumbscrewClearance": "Usar folga do thumbscrew de {value}",
+        "thumbscrewLength": "Usar comprimento roscado de {value}",
+        "thumbscrewHeadDiameter": "Usar diâmetro da cabeça de {value}",
+        "thumbscrewHeadHeight": "Usar altura da cabeça de {value}",
+        "thumbscrewSlotWidth": "Usar largura da fenda da cabeça de {value}",
+        "holeBridgeLayer": "Usar camada das pontes de {value}",
+        "liteBottom": "Usar fundo dentro do pé de {value}",
+        "liteWall": "Usar espessura da casca de {value}",
+        "wallCutoutAngle": "Usar ângulo dos recortes de {value}",
+        "plateWidthClearance": "Usar folga na largura das placas de {value}",
+        "plateLengthClearance": "Usar folga no comprimento das placas de {value}",
+        "railDepth": "Usar encaixe nos trilhos de {value}",
+        "plateHeadroom": "Usar folga do topo das placas de {value}",
+        "railFilletMode": "Usar filete na raiz dos trilhos de {value}",
+        "railFilletRadius": "Usar raio do filete dos trilhos de {value}",
+        "dividerFilletMode": "Usar filete nos cantos das divisórias de {value}",
+        "dividerFilletRadius": "Usar raio do filete nos cantos de {value}",
+        "plateNubInterference": "Usar interferência da trava de {value}",
+        "plateNubHeight": "Usar altura da trava de {value}",
+        "dividerThickness": "Usar espessura das divisórias de {value}",
+        "dividerHeight": "Usar altura das divisórias de {value}",
+        "tabStyle": "Usar etiqueta de {value}",
+        "tabOverrides": "Usar etiqueta do compartimento de {value}",
+        "tabSide": "Usar lado da etiqueta de {value}",
+        "tabSideOverrides": "Usar lado da etiqueta do compartimento de {value}",
+        "tabWidth": "Usar largura máx. da etiqueta de {value}",
+        "tabDepth": "Usar profundidade da etiqueta de {value}",
+        "tabAngle": "Usar ângulo do apoio de {value}",
+        "tabEdge": "Usar borda frontal de {value}",
+        "tabText": "Usar texto padrão da etiqueta de {value}",
+        "tabTextOverrides": "Usar texto da etiqueta do compartimento de {value}",
+        "tabTextFont": "Usar fonte da etiqueta de {value}",
+        "tabTextSize": "Usar altura das letras da etiqueta de {value}",
+        "tabTextDepth": "Usar profundidade da gravação da etiqueta de {value}",
+        "tabTextMode": "Usar estilo do texto da etiqueta de {value}",
+        "tabTextRelief": "Usar altura do relevo da etiqueta de {value}",
+        "tabTextReliefGap": "Usar folga em volta das letras da etiqueta de {value}",
+        "scoopStyle": "Usar concha de {value}",
+        "scoopOverrides": "Usar concha do compartimento de {value}",
+        "scoopSide": "Usar lado da concha de {value}",
+        "scoopSideOverrides": "Usar lado da concha do compartimento de {value}",
+        "scoopRadius": "Usar raio da concha de {value}",
+        "textFree": "Usar texto de {value}",
+        "textFont": "Usar fonte de {value}",
+        "textSize": "Usar tamanho do texto de {value}",
+        "textDepth": "Usar profundidade do texto de {value}",
+        "textAlign": "Usar alinhamento do texto de {value}",
+        "textOffsetX": "Usar deslocamento do texto de {value}",
+        "slidingLidThickness": "Usar espessura da tampa de {value}",
+        "slidingLidClearance": "Usar folga na ranhura de {value}",
+        "slidingLidDetent": "Usar trava da tampa de {value}",
+        "slidingLidHeadroom": "Usar folga acima da tampa de {value}",
+        "slidingLidPull": "Usar puxador de {value}",
+        "magnetDepth": "Usar prof. do ímã de {value}",
+        "screwDepth": "Usar prof. do parafuso de {value}",
+        "floorFillet": "Usar raio do fundo arredondado de {value}",
+        "wallPattern": "Usar furos nas paredes de {value}",
+        "floorPattern": "Usar fundo furado de {value}",
+        "vaseExtrusionWidth": "Usar largura de extrusão de {value}",
+        "vaseLayerHeight": "Usar altura de camada de {value}",
+        "vaseBottomLayers": "Usar camadas de fundo de {value}",
+        "vaseSliceWidth": "Usar largura da fenda fina de {value}",
+        "vaseVisibleSlitWidth": "Usar largura da fenda visível de {value}",
+        "vaseSlicerGapClosing": "Usar fechamento de lacunas do fatiador de {value}",
+        "vaseDividerGap": "Usar folga das divisórias de {value}"
+      },
+      "baseplate": {
+        "cellsX": "Usar largura de {value}",
+        "cellsY": "Usar profundidade de {value}",
+        "fitWidth": "Usar largura externa de {value}",
+        "fitDepth": "Usar profundidade externa de {value}",
+        "offCells": "Usar contorno de {value}",
+        "alignX": "Usar alinhamento em x de {value}",
+        "alignY": "Usar alinhamento em y de {value}",
+        "sizing": "Usar dimensionar por de {value}",
+        "drawerClearance": "Usar folga por lado de {value}",
+        "drawerFill": "Usar preenchimento de {value}",
+        "profileStart": "Usar folga abaixo do perfil de {value}",
+        "style": "Usar tipo de base de {value}",
+        "weightedFloor": "Usar espessura do piso de {value}",
+        "magnetHoles": "Usar furos de ímã de {value}",
+        "magnetDepth": "Usar prof. do ímã de {value}",
+        "magnetStyle": "Usar tipo de furo do ímã de {value}",
+        "magnetChamfer": "Usar chanfro do ímã de {value}",
+        "magnetRibDiameter": "Usar ø nas pontas das nervuras de {value}",
+        "magnetRibCount": "Usar nervuras de {value}",
+        "thumbscrewHoles": "Usar furo para thumbscrew de {value}",
+        "thumbscrewClearance": "Usar folga do thumbscrew de {value}",
+        "screwHoles": "Usar furos de parafuso de {value}",
+        "weightPocketSize": "Usar lado do bolso do peso de {value}",
+        "weightPocketDepth": "Usar prof. do bolso do peso de {value}",
+        "weightSlotWidth": "Usar largura das fendas do peso de {value}",
+        "weightSlotLength": "Usar comprimento das fendas do peso de {value}",
+        "weightSlotDepth": "Usar prof. das fendas do peso de {value}",
+        "weightSlotOffset": "Usar posição das fendas do peso de {value}",
+        "lightweight": "Usar base leve de {value}",
+        "lightWall": "Usar parede da base leve de {value}",
+        "lightRadius": "Usar raio dos cantos da base leve de {value}",
+        "lightMinFloor": "Usar mínimo sob o ímã de {value}",
+        "splitMode": "Usar dividir automaticamente de {value}",
+        "splitPrefer": "Usar preferência de divisão de {value}",
+        "cutsX": "Usar cortes em x de {value}",
+        "cutsY": "Usar cortes em y de {value}",
+        "joinMethod": "Usar método de conexão de {value}",
+        "joinMax": "Usar máx. por emenda de {value}",
+        "butterflyLength": "Usar comprimento da borboleta de {value}",
+        "butterflyWidth": "Usar largura das cabeças de {value}",
+        "butterflyNeck": "Usar pescoço da borboleta de {value}",
+        "butterflyThickness": "Usar espessura da borboleta de {value}",
+        "butterflyAngle": "Usar ângulo do ombro de {value}",
+        "butterflyTolerance": "Usar tolerância da borboleta de {value}",
+        "clipSize": "Usar lado do clipe de {value}",
+        "clipClearance": "Usar folga do clipe de {value}",
+        "clipAperto": "Usar aperto do clipe de {value}",
+        "pinDepth": "Usar profundidade do pino de {value}",
+        "pinHole": "Usar furo do pino de {value}",
+        "screwHole": "Usar furo do parafuso de {value}",
+        "screwsPerCell": "Usar parafusos por célula de {value}",
+        "minWall": "Usar parede mínima de {value}",
+        "mountStyle": "Usar furo de fixação de {value}",
+        "mountCells": "Usar furos nas células de {value}",
+        "mountPadding": "Usar fixação nas margens impressas de {value}"
+      },
+      "lid": {
+        "cellsX": "Usar largura de {value}",
+        "cellsY": "Usar profundidade de {value}",
+        "footDivision": "Usar subdivisão do pé de {value}",
+        "top": "Usar topo da tampa de {value}",
+        "floorTop": "Usar piso do receptor de {value}",
+        "profileStart": "Usar folga abaixo do perfil de {value}",
+        "topTruncation": "Usar corte do topo de {value}",
+        "magnets": "Usar furos de ímã de {value}",
+        "magnetDepth": "Usar prof. do ímã de {value}"
+      },
+      "drawers": {
+        "cellsX": "Usar largura de {value}",
+        "cellsY": "Usar profundidade de {value}",
+        "columns": "Usar colunas de {value}",
+        "rows": "Usar gavetas de {value}",
+        "floor": "Usar piso da gaveta de {value}",
+        "drawerWall": "Usar parede da gaveta de {value}",
+        "binClearance": "Usar folga das caixas de {value}",
+        "chestWall": "Usar parede do móvel de {value}",
+        "chestClearance": "Usar folga da gaveta de {value}",
+        "railWidth": "Usar trilho de {value}",
+        "handleWidth": "Usar largura do puxador de {value}",
+        "handleDepth": "Usar saliência do puxador de {value}",
+        "stop": "Usar trava de {value}",
+        "stopHeight": "Usar altura da trava de {value}",
+        "maxOpen": "Usar abertura de {value}"
+      }
+    },
+    "vase": {
+      "off": "Desativar modo vaso",
+      "slitFine": "Usar a fenda fina",
+      "allFeet": "Usar todos os pés",
+      "keepCutout": {
+        "front": "Deixar só o recorte da parede frente",
+        "back": "Deixar só o recorte da parede trás",
+        "left": "Deixar só o recorte da parede esquerda",
+        "right": "Deixar só o recorte da parede direita"
+      }
+    },
+    "defaults": "Voltar aos valores padrão",
+    "wholeFeet": "Usar pés inteiros",
+    "baseplate": {
+      "noJoin": "Desligar a conexão entre as peças",
+      "autoSplit": "Dividir automaticamente",
+      "cells": "Usar {x} × {y} células",
+      "dropOutside": "Tirar as células fora da grade",
+      "restoreOutline": "Restaurar o contorno",
+      "joinCell": "Ligar a célula [{x}, {y}]",
+      "noFit": {
+        "width": "Desligar o ajuste da largura",
+        "depth": "Desligar o ajuste da profundidade"
+      },
+      "drawerAuto": "Usar o preenchimento automático",
+      "drawerRefill": "Recalcular a grade automática ({x} × {y} células)",
+      "drawerKeep": "Manter {x} × {y} células (quantidade manual)",
+      "drawerCount": {
+        "columns": "Usar {count, plural, =1 {# coluna} other {# colunas}}",
+        "rows": "Usar {count, plural, =1 {# linha} other {# linhas}}"
+      },
+      "noSplit": "Não dividir a base",
+      "dropCuts": "Tirar os cortes inválidos",
+      "mountPadding": "Usar furos só nas margens impressas",
+      "off": {
+        "magnetChamfer": "Desligar o chanfro do ímã",
+        "thumbscrew": "Desligar o thumbscrew",
+        "lightweight": "Desligar a base leve",
+        "mount": "Desligar a fixação da base",
+        "mountPadding": "Desligar os furos nas margens impressas"
+      },
+      "method": {
+        "clip": "Usar clipe",
+        "butterfly": "Usar borboleta",
+        "pins": "Usar pino de filamento",
+        "screws": "Usar parafuso"
+      },
+      "screws": {
+        "profileStart": "Aplicar configurações compatíveis (Frame alta, perfil a {value})",
+        "weightPocketDepth": "Aplicar configurações compatíveis (bolso do peso de {value})",
+        "weightedFloor": "Aplicar configurações compatíveis (piso de {value})",
+        "screwsPerCell": "Aplicar configurações compatíveis ({value} por lado de célula)",
+        "plain": "Aplicar configurações compatíveis"
+      }
+    },
+    "setRaw": "Usar {field} de {value}",
+    "choice": {
+      "baseplate": {
+        "magnetStyle": {
+          "round": "Usar tipo de furo do ímã: redondo"
+        },
+        "mountCells": {
+          "none": "Usar furos nas células: nenhum",
+          "corners": "Usar furos nas células: corners"
+        },
+        "mountPadding": {
+          "true": "Usar fixação nas margens impressas: ligado"
+        },
+        "alignX": {
+          "center": "Usar alinhamento em x: center"
+        },
+        "alignY": {
+          "center": "Usar alinhamento em y: center"
+        },
+        "style": {
+          "frame": "Usar tipo de base: Frame"
+        },
+        "sizing": {
+          "undefined": "Usar dimensionar por: undefined"
+        }
+      },
+      "lid": {
+        "top": {
+          "receiver": "Usar topo da tampa: receptor"
+        }
+      }
+    },
+    "choiceRaw": "Usar {field}: {value}",
+    "bin": {
+      "off": {
+        "solid": "Desligar o modo sólido",
+        "recessed": "Desligar o piso econômico",
+        "lite": "Desligar o piso leve",
+        "thumbscrew": "Desligar o thumbscrew",
+        "slidingLid": "Desligar a tampa deslizante",
+        "floorFillet": "Desligar o fundo arredondado",
+        "tall": "Desligar as divisórias altas",
+        "dividerCutouts": "Desligar os recortes nas divisórias",
+        "nubs": "Desligar as travas das placas",
+        "magnetRelease": "Desligar o alívio do ímã",
+        "floorPattern": "Desligar o fundo furado",
+        "notches": "Desligar os entalhes",
+        "dividerFillet": "Desligar o filete nos cantos",
+        "railFillet": "Desligar o filete dos trilhos"
+      },
+      "fixed": "Tornar as divisórias fixas",
+      "solidOff": "Desativar o modo sólido",
+      "holesCorners": "Usar furos só nos 4 cantos",
+      "roundMagnet": "Usar o furo redondo",
+      "reducedLip": "Usar o lip reduzido",
+      "solidOn": "Usar o modo sólido",
+      "solidFloor": "Usar o piso maciço",
+      "flatTop": "Usar o topo plano",
+      "noPull": "Usar sem puxador",
+      "magnetOnly": "Usar só furo de ímã",
+      "engraved": "Usar texto gravado",
+      "taller": "Aumentar a altura para {units} u",
+      "fixedOne": "Tornar fixa",
+      "cutoutOff": {
+        "front": "Desligar o recorte da parede frente",
+        "back": "Desligar o recorte da parede trás",
+        "left": "Desligar o recorte da parede esquerda",
+        "right": "Desligar o recorte da parede direita"
+      },
+      "cutoutsOff": "Desligar os recortes",
+      "filletRadius": "Usar raio de {radius} (o que cabe em toda a caixa)",
+      "fillet": {
+        "full": "Usar filete igual ao canto da caixa",
+        "half": "Usar filete metade do canto da caixa",
+        "quarter": "Usar filete um quarto do canto da caixa"
+      },
+      "cellsSnap": "Usar {x} × {y} u",
+      "tabNone": "Tirar a etiqueta deste compartimento",
+      "scoopNone": "Tirar a concha deste compartimento",
+      "dividerCutoutOff": "Desligar o recorte desta divisória",
+      "railDepth": "Encurtar o encaixe nos trilhos para {depth}",
+      "lengthClearance": "Reduzir a folga no comprimento para {clearance}",
+      "pocketDepth": "Reduzir a profundidade do bolsão para {depth}",
+      "pocketMove": "Mover o bolsão para um lugar livre",
+      "pocketCount": "Usar {x} × {y} bolsões",
+      "autoSize": "Usar tamanho automático",
+      "centerText": "Centralizar o texto",
+      "letterSize": "Usar letras de {size}",
+      "tabDefault": "Usar a etiqueta padrão (largura e profundidade)",
+      "liteShell": "Usar casca de {shell} (2 perímetros nos chanfros)",
+      "autoRadius": "Usar raio automático"
+    }
+  },
+  "project": {
+    "preflight": {
+      "grid": {
+        "x": "A grade {x} × {y} excede a capacidade de cálculo (até {limit} pés, {axis} por eixo). Reduza a largura.",
+        "y": "A grade {x} × {y} excede a capacidade de cálculo (até {limit} pés, {axis} por eixo). Reduza a profundidade.",
+        "xy": "A grade {x} × {y} excede a capacidade de cálculo (até {limit} pés, {axis} por eixo). Reduza a largura e a profundidade."
+      },
+      "value": {
+        "cellsX": "Valor inválido: largura.",
+        "cellsY": "Valor inválido: profundidade."
+      },
+      "layout": "As divisórias excedem a capacidade de cálculo (até {limit} partes, {depth} níveis).",
+      "pockets": "Os bolsões excedem a capacidade de cálculo (até {limit} por grade).",
+      "outline": "O contorno lista mais células do que a grade tem.",
+      "cuts": "Há mais cortes do que linhas entre as células.",
+      "drawers": "O gaveteiro excede a capacidade de cálculo (até {limit} gavetas por coluna e colunas)."
+    },
+    "internal": "Não foi possível verificar esta peça (regra {rule}). A exportação fica bloqueada até a verificação passar.",
+    "decode": {
+      "at": {
+        "raw": "{path}:",
+        "part": "peça{path}:",
+        "job": "trabalho{path}:",
+        "entry": "Item {item}{path}:",
+        "entryPart": "Item {item}, peça{path}:"
+      },
+      "expected": {
+        "number": {
+          "null": "esperava um número, veio nulo",
+          "list": "esperava um número, veio lista",
+          "nonFinite": "esperava um número, veio número não finito",
+          "other": "esperava um número, veio {type}"
+        },
+        "boolean": {
+          "null": "esperava verdadeiro/falso, veio nulo",
+          "list": "esperava verdadeiro/falso, veio lista",
+          "nonFinite": "esperava verdadeiro/falso, veio número não finito",
+          "other": "esperava verdadeiro/falso, veio {type}"
+        },
+        "text": {
+          "null": "esperava um texto, veio nulo",
+          "list": "esperava um texto, veio lista",
+          "nonFinite": "esperava um texto, veio número não finito",
+          "other": "esperava um texto, veio {type}"
+        },
+        "list": {
+          "null": "esperava uma lista, veio nulo",
+          "list": "esperava uma lista, veio lista",
+          "nonFinite": "esperava uma lista, veio número não finito",
+          "other": "esperava uma lista, veio {type}"
+        },
+        "object": {
+          "null": "esperava um objeto, veio nulo",
+          "list": "esperava um objeto, veio lista",
+          "nonFinite": "esperava um objeto, veio número não finito",
+          "other": "esperava um objeto, veio {type}"
+        }
+      },
+      "textTooLong": "texto longo demais (máximo {max} caracteres)",
+      "notOneOf": "valor {value} não é um de {values}",
+      "listTooLong": "lista longa demais ({count}; máximo {max})",
+      "tooManyEntries": "entradas demais ({count}; máximo {max})",
+      "missing": "campo ausente",
+      "layoutTooBig": "divisórias demais: o layout passa de {max} partes, acima da capacidade de cálculo. Abra o arquivo numa versão com menos divisórias",
+      "layoutTooDeep": "divisórias aninhadas demais (máximo {max} níveis)",
+      "layoutKind": "valor {value} não é \"leaf\" nem \"split\"",
+      "layoutSplit": "uma divisão precisa de 2 ou mais partes e um peso por parte",
+      "layoutWeights": "pesos precisam ser positivos",
+      "layoutWallIds": "esperava {count} ids de parede",
+      "notSnapshot": "não é uma peça salva (esperava um objeto).",
+      "unknownKind": "tipo de peça desconhecido ({value}).",
+      "noParams": "parâmetros ausentes.",
+      "nameText": "esperava um texto.",
+      "date": "data inválida ({value}).",
+      "objectExpected": "esperava um objeto."
+    },
+    "version": {
+      "part": {
+        "other": "Esta peça foi salva por outra versão do printbench (v{version}). Por enquanto só abrimos a versão atual (v{current}).",
+        "missing": "Esta peça não diz com qual versão do printbench foi salva (campo \"version\" ausente). Por enquanto só abrimos a versão atual (v{current}).",
+        "invalid": "Esta peça não diz com qual versão do printbench foi salva (campo \"version\" inválido: {value}). Por enquanto só abrimos a versão atual (v{current})."
+      },
+      "set": {
+        "other": "Este conjunto foi salvo por outra versão do printbench (v{version}). Por enquanto só abrimos a versão atual (v{current}).",
+        "missing": "Este conjunto não diz com qual versão do printbench foi salvo (campo \"version\" ausente). Por enquanto só abrimos a versão atual (v{current}).",
+        "invalid": "Este conjunto não diz com qual versão do printbench foi salvo (campo \"version\" inválido: {value}). Por enquanto só abrimos a versão atual (v{current})."
+      }
+    },
+    "snapshot": {
+      "unstable": "Esta peça está no formato v{version}, que ainda está mudando, e não pôde ser aberta (provavelmente foi salva por uma versão anterior do printbench em desenvolvimento). Detalhe:",
+      "overBudget": "Esta peça passa da capacidade de cálculo do printbench e não foi aberta. Detalhe:"
+    },
+    "set": {
+      "full": "O conjunto já tem {max} peças, o máximo que o printbench abre de volta. Remova uma antes de acrescentar outra.",
+      "unreopenable": "Essa mudança deixaria o conjunto impossível de abrir de novo, e não foi feita. Detalhe:",
+      "notSet": "Não é um arquivo de conjunto do printbench.",
+      "unstable": "Este conjunto está no formato v{version}, que ainda está mudando, e não pôde ser aberto (provavelmente foi salvo por uma versão anterior do printbench em desenvolvimento). Detalhe:",
+      "noEntries": "conjunto sem a lista de peças.",
+      "overBudget": "Este conjunto passa da capacidade de cálculo do printbench ({count} peças; máximo {max}) e não foi aberto.",
+      "entryId": "id ausente ou inválido ({value}).",
+      "noQuantity": "quantidade ausente.",
+      "quantity": "quantidade inválida ({value}; inteiro de 1 a {max}).",
+      "noPart": "peça ausente.",
+      "partNotObject": "peça inválida (esperava um objeto).",
+      "badJson": "JSON ilegível.",
+      "unreadableNoBackup": "O conjunto salvo não pôde ser lido, e não foi possível guardar uma cópia à parte (armazenamento cheio ou bloqueado): o conjunto antigo continua salvo neste navegador e não foi aberto. Mudar o conjunto agora o substitui.",
+      "unreadable": "O conjunto salvo não pôde ser lido e foi guardado à parte; começando vazio.",
+      "knownUnreadable": "O conjunto salvo não pôde ser lido (já guardado à parte); começando vazio.",
+      "notSaved": "Não foi possível salvar o conjunto neste navegador (armazenamento cheio ou bloqueado). Salve o .json para não perder."
+    },
+    "raw": "{text}",
+    "bed": {
+      "plain": {
+        "bin": {
+          "none": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "lid": {
+          "none": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "chest": {
+          "none": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "drawer": {
+          "none": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "plate": {
+          "none": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "piece": {
+          "none": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "kitHalf": {
+          "none": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "part": {
+          "none": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        },
+        "partPiece": {
+          "none": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
+          "one": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
+          "many": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
+        }
+      },
+      "hint": {
+        "chest": {
+          "none": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Use menos gavetas, menos colunas ou gavetas menores.",
+          "one": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe. Use menos gavetas, menos colunas ou gavetas menores.",
+          "many": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem. Use menos gavetas, menos colunas ou gavetas menores."
+        },
+        "drawer": {
+          "none": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Use menos gavetas, menos colunas ou gavetas menores.",
+          "one": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe. Use menos gavetas, menos colunas ou gavetas menores.",
+          "many": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem. Use menos gavetas, menos colunas ou gavetas menores."
+        },
+        "part": {
+          "none": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Use menos gavetas, menos colunas ou gavetas menores.",
+          "one": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe. Use menos gavetas, menos colunas ou gavetas menores.",
+          "many": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem. Use menos gavetas, menos colunas ou gavetas menores."
+        }
+      }
+    }
+  },
+  "pending": {
+    "font": "Carregando a fonte…"
+  },
+  "availability": {
+    "baseplate": {
+      "lightPocket": "Inativo na base leve: o vão sob cada célula substitui o bolso do peso (valor guardado).",
+      "noSlack": {
+        "width": "Sem sobra na largura: o alinhamento não muda nada.",
+        "depth": "Sem sobra na profundidade: o alinhamento não muda nada."
+      },
+      "lightFrame": "Sem sobra, nada muda: a Frame já é vazada.",
+      "noSeam": "Só vale quando a base é dividida.",
+      "frame": {
+        "magnets": "Inativo na Frame: furos de ímã (valores guardados; voltam na Weighted).",
+        "thumbscrew": "Inativo na Frame: thumbscrew (valores guardados; voltam na Weighted).",
+        "screws": "Inativo na Frame: furos de parafuso (valores guardados; voltam na Weighted).",
+        "magnets_thumbscrew": "Inativo na Frame: furos de ímã, thumbscrew (valores guardados; voltam na Weighted).",
+        "magnets_screws": "Inativo na Frame: furos de ímã, furos de parafuso (valores guardados; voltam na Weighted).",
+        "thumbscrew_screws": "Inativo na Frame: thumbscrew, furos de parafuso (valores guardados; voltam na Weighted).",
+        "magnets_thumbscrew_screws": "Inativo na Frame: furos de ímã, thumbscrew, furos de parafuso (valores guardados; voltam na Weighted)."
+      }
+    },
+    "lid": {
+      "flat": "Inativo com topo plano (a preferência fica guardada).",
+      "noWholeCell": "Furos de ímã exigem pelo menos uma célula inteira."
+    },
+    "bin": {
+      "vase": {
+        "tab": "Inativo no modo vaso: o corpo em vaso não leva etiqueta; os valores ficam guardados",
+        "scoop": "Inativo no modo vaso: o corpo em vaso não leva concha; os valores ficam guardados",
+        "fillet": "Inativo no modo vaso: cada divisória do vaso fica presa numa ponta por camada",
+        "walls": "Inativo no modo vaso: paredes e divisórias de 2 × {extrusion} = {wall}",
+        "wallsLines": "Inativo no modo vaso: paredes de duas linhas de extrusão",
+        "floor": "Inativo no modo vaso: fundo de {layers} camadas ({height})",
+        "floorSlicer": "Inativo no modo vaso: fundo pelas camadas do fatiador"
+      },
+      "vaseUnavailable": {
+        "solid": "Indisponível no modo vaso: o vaso é oco",
+        "floor": "Indisponível no modo vaso: o corpo em vaso não tem piso maciço",
+        "slidingLid": "Indisponível no modo vaso: a parede de duas linhas não segura as guias",
+        "thumbscrew": "Indisponível no modo vaso: o pé-inserto colado teria de segurar o aperto",
+        "bottom": "Indisponível no modo vaso: o fundo do vaso tem só as camadas de fundo"
+      },
+      "solid": {
+        "dividers": {
+          "one": "Inativo no modo sólido: a divisória não é construída; o layout continua dividindo os bolsões",
+          "many": "Inativo no modo sólido: as {count} divisórias não são construídas; o layout continua dividindo os bolsões"
+        },
+        "cutouts": "Inativo no modo sólido: sem paredes, os recortes ficam guardados",
+        "wallPattern": "Inativo no modo sólido: sem paredes, os furos ficam guardados",
+        "floorPattern": "Inativo no modo sólido: sem cavidade, o fundo furado fica guardado",
+        "tab": "Inativo no modo sólido: a caixa sólida não leva etiqueta; os valores ficam guardados",
+        "scoop": "Inativo no modo sólido: a caixa sólida não leva concha; os valores ficam guardados"
+      }
+    }
+  },
+  "rules": {
+    "bin": {
+      "slidingLid": {
+        "values": "Valores inválidos na tampa deslizante.",
+        "pull": "Puxador da tampa deslizante inválido.",
+        "thickness": "A espessura da tampa deslizante deve ser maior que 0.",
+        "clearance": "As folgas da tampa deslizante não podem ser negativas.",
+        "detent": "A trava da tampa deslizante precisa de interferência maior que 0 (é ela que segura a tampa fechada).",
+        "bearing": "Com folga de {clearance} a tampa não apoia nas guias; reduza a folga ou engrosse a tampa.",
+        "headroom": "A folga acima da tampa ({headroom}) precisa ser pelo menos a folga da ranhura ({clearance}): senão a ranhura passa do topo do corpo.",
+        "stack": "O pé de uma caixa empilhada desce até z = {seat} e a tampa deslizante chega a {top}: use folga acima da tampa de pelo menos {need}.",
+        "floor": "Sem altura para a tampa deslizante: as guias começam em z = {rails}, abaixo do piso (z = {floor}). Aumente a altura, baixe o piso ou afine a tampa.",
+        "short": "A caixa é curta demais para a trava da tampa deslizante (ela fica atrás da frente que a tampa leva).",
+        "stackRails": "As guias da tampa deslizante chegariam a {face} da face externa e o pé de uma caixa empilhada passa ali (desce até z = {seat}): afine a tampa ou a parede, ou aumente a folga acima da tampa.",
+        "narrow": "A caixa é estreita demais para a tampa deslizante: sobram {left} de tampa entre as guias (mínimo {min}). Afine a parede ou a tampa.",
+        "notch": "O entalhe para o dedo ({size} × {size}) não cabe nesta tampa.",
+        "cutout": {
+          "front": "O recorte da parede frente corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).",
+          "back": "O recorte da parede trás corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).",
+          "left": "O recorte da parede esquerda corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).",
+          "right": "O recorte da parede direita corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva)."
+        }
+      },
+      "tab": {
+        "onRemovable": {
+          "front": "Compartimento {n}: etiqueta omitida (a parede da frente é removível).",
+          "back": "Compartimento {n}: etiqueta omitida (a parede de trás é removível).",
+          "left": "Compartimento {n}: etiqueta omitida (a parede da esquerda é removível).",
+          "right": "Compartimento {n}: etiqueta omitida (a parede da direita é removível)."
+        },
+        "noRoom": "Compartimento {n}: sem espaço para a etiqueta (omitida).",
+        "width": "Etiqueta do compartimento {n}: largura de {width}, a do compartimento (pedida: {asked}).",
+        "style": "Estilo de etiqueta inválido.",
+        "side": "Lado da etiqueta inválido.",
+        "size": "Largura e profundidade da etiqueta devem ser maiores que 0.",
+        "angle": "O ângulo do apoio da etiqueta deve ficar entre 0° e 90°.",
+        "edge": "A borda da etiqueta não pode ser negativa."
+      },
+      "cutout": {
+        "lip": "O recorte tira o lip naquele trecho; o empilhamento continua guiado pelo resto do lip.",
+        "values": {
+          "front": "Recorte da parede frente: valores inválidos.",
+          "back": "Recorte da parede trás: valores inválidos.",
+          "left": "Recorte da parede esquerda: valores inválidos.",
+          "right": "Recorte da parede direita: valores inválidos.",
+          "divider": "Recorte da divisória em {axis} = {pos}: valores inválidos."
+        },
+        "width": {
+          "front": "Recorte da parede frente: a largura deve ser maior que 0 (fração até 1).",
+          "back": "Recorte da parede trás: a largura deve ser maior que 0 (fração até 1).",
+          "left": "Recorte da parede esquerda: a largura deve ser maior que 0 (fração até 1).",
+          "right": "Recorte da parede direita: a largura deve ser maior que 0 (fração até 1).",
+          "divider": "Recorte da divisória em {axis} = {pos}: a largura deve ser maior que 0 (fração até 1)."
+        },
+        "depth": {
+          "front": "Recorte da parede frente: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
+          "back": "Recorte da parede trás: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
+          "left": "Recorte da parede esquerda: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
+          "right": "Recorte da parede direita: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
+          "divider": "Recorte da divisória em {axis} = {pos}: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso)."
+        },
+        "radius": {
+          "front": "Recorte da parede frente: o raio não pode ser negativo.",
+          "back": "Recorte da parede trás: o raio não pode ser negativo.",
+          "left": "Recorte da parede esquerda: o raio não pode ser negativo.",
+          "right": "Recorte da parede direita: o raio não pode ser negativo.",
+          "divider": "Recorte da divisória em {axis} = {pos}: o raio não pode ser negativo."
+        },
+        "plateStrip": {
+          "front": "Recorte da parede frente: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
+          "back": "Recorte da parede trás: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
+          "left": "Recorte da parede esquerda: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
+          "right": "Recorte da parede direita: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
+          "divider": "Recorte da divisória em {axis} = {pos}: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor})."
+        },
+        "floor": {
+          "front": "Recorte da parede frente: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
+          "back": "Recorte da parede trás: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
+          "left": "Recorte da parede esquerda: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
+          "right": "Recorte da parede direita: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
+          "divider": "Recorte da divisória em {axis} = {pos}: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor})."
+        },
+        "bottomWidth": {
+          "front": "Recorte da parede frente: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
+          "back": "Recorte da parede trás: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
+          "left": "Recorte da parede esquerda: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
+          "right": "Recorte da parede direita: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
+          "divider": "Recorte da divisória em {axis} = {pos}: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice})."
+        },
+        "corners": {
+          "front": "Recorte da parede frente: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
+          "back": "Recorte da parede trás: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
+          "left": "Recorte da parede esquerda: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
+          "right": "Recorte da parede direita: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo."
+        },
+        "rails": {
+          "front": "Recorte da parede frente: cortaria os trilhos de uma divisória removível; mova o recorte.",
+          "back": "Recorte da parede trás: cortaria os trilhos de uma divisória removível; mova o recorte.",
+          "left": "Recorte da parede esquerda: cortaria os trilhos de uma divisória removível; mova o recorte.",
+          "right": "Recorte da parede direita: cortaria os trilhos de uma divisória removível; mova o recorte."
+        },
+        "structure": "Recortes das paredes inválidos.",
+        "angle": "O ângulo dos recortes deve ficar entre 0° (exclusivo) e 90°.",
+        "occupied": {
+          "tab": {
+            "front": "Recorte da parede frente: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+            "back": "Recorte da parede trás: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+            "left": "Recorte da parede esquerda: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+            "right": "Recorte da parede direita: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali."
+          },
+          "scoop": {
+            "front": "Recorte da parede frente: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+            "back": "Recorte da parede trás: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+            "left": "Recorte da parede esquerda: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+            "right": "Recorte da parede direita: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali."
+          }
+        },
+        "dividers": "Recortes das divisórias inválidos.",
+        "dividerNotch": {
+          "plateLow": "Recorte da divisória em {axis} = {pos}: a placa tem só {height} de altura; não sobra nada acima dos {min} que precisam ficar embaixo do recorte. Desligue o recorte ou aumente a altura das divisórias.",
+          "endsPlate": "Recorte da divisória em {axis} = {pos}: a abertura no topo ({top} + raios) chegaria a uma ponta ou junção da divisória; ela precisa de pelo menos {min} inteiros em cada ponta e em volta de cada junção (na placa, as pontas encaixadas nos trilhos também). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
+          "ends": "Recorte da divisória em {axis} = {pos}: a abertura no topo ({top} + raios) chegaria a uma ponta ou junção da divisória; ela precisa de pelo menos {min} inteiros em cada ponta e em volta de cada junção, e não pode cortar os filetes dos cantos. Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
+          "tab": "Recorte da divisória em {axis} = {pos}: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+          "scoop": "Recorte da divisória em {axis} = {pos}: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali."
+        }
+      },
+      "scoop": {
+        "reduced": "Concha do compartimento {n} reduzida para {radius} para caber.",
+        "reducedAsked": "Concha do compartimento {n} reduzida para {radius} para caber (pedido: {asked}).",
+        "noRoom": "Compartimento {n}: sem espaço para a concha (omitida).",
+        "style": "Estilo de concha inválido.",
+        "side": "Lado da concha inválido.",
+        "radius": "O raio da concha não pode ser negativo."
+      },
+      "lip": {
+        "notches": {
+          "single": "Entalhes por célula: numa caixa 1 × 1 não há junção entre células; o lip fica igual.",
+          "minimum": "Os entalhes por célula não combinam com o lip mínimo (não há chanfro onde fazer os ressaltos).",
+          "cells": "Os entalhes por célula pedem largura e profundidade em células inteiras."
+        },
+        "summary": {
+          "none": "Sem lip: empilhamento não suportado. Uma caixa em cima afunda na cavidade e apoia no conteúdo e nas divisórias.",
+          "normal": {
+            "sink": "Perfil completo da especificação: caixas de qualquer gerador empilham travadas de lado; o pé de cima desce {sink} abaixo do topo do corpo.",
+            "flush": "Perfil completo da especificação: caixas de qualquer gerador empilham travadas de lado; o pé de cima apoia no topo do corpo."
+          },
+          "reduced": {
+            "sink": "Sem o chanfro de baixo: a borda interna fica a {inner} da face externa (normal: {normal}), abrindo o topo. Empilha como o normal, travada de lado; o pé de cima desce {sink} abaixo do topo do corpo.",
+            "flush": "Sem o chanfro de baixo: a borda interna fica a {inner} da face externa (normal: {normal}), abrindo o topo. Empilha como o normal, travada de lado; o pé de cima apoia no topo do corpo."
+          },
+          "minimum": {
+            "sink": "Só a parede sobe, cortada pelo chanfro de cima: a caixa de cima fica centrada e presa de lado; o pé de cima desce {sink} abaixo do topo do corpo.",
+            "flush": "Só a parede sobe, cortada pelo chanfro de cima: a caixa de cima fica centrada e presa de lado; o pé de cima apoia no topo do corpo."
+          },
+          "minimumBand": {
+            "sink": "Só a parede sobe, cortada pelo chanfro de cima: a caixa de cima fica centrada e presa de lado, mas apoiada numa faixa de {band} do chanfro (segura menos que o normal); o pé de cima desce {sink} abaixo do topo do corpo.",
+            "flush": "Só a parede sobe, cortada pelo chanfro de cima: a caixa de cima fica centrada e presa de lado, mas apoiada numa faixa de {band} do chanfro (segura menos que o normal); o pé de cima apoia no topo do corpo."
+          },
+          "flat": "Topo plano {truncation} abaixo da ponta ideal: lip de {height}.",
+          "rounded": "Topo arredondado R{radius}, tangente às duas faces: lip de {height}.",
+          "notches": "Entalhes: ressaltos entre as células, como numa base; caixas menores empilhadas ficam na sua célula. Caixas de fundo plano ou contínuo, sem um pé por célula, não assentam num lip com entalhes."
+        },
+        "style": "Estilo de lip inválido.",
+        "top": "Topo do lip inválido.",
+        "truncation": "Truncamento do lip deve ficar entre 0 (exclusivo) e {max}, para não cortar o trecho vertical do perfil.",
+        "radius": "O raio do topo arredondado deve ficar entre 0 (exclusivo) e {max}, para o arco encontrar o chanfro de cima do perfil.",
+        "minimumSolid": "O lip mínimo é a parede subindo; a caixa sólida não tem parede. Use o lip normal ou o reduzido.",
+        "minimumRounded": "Lip mínimo com topo arredondado: com parede de {wall} a parede corta o arco e não sobra chanfro reto; a caixa de cima tocaria só a quina. Use parede maior que {edge}, o topo plano ou outro estilo.",
+        "minimum": "Lip mínimo: com parede de {wall} não sobra chanfro para a caixa de cima apoiar (o topo começa a {edge} da face externa). Use parede maior ou outro estilo."
+      },
+      "floor": {
+        "cap": "Piso limitado a {floor} pela altura (pedido: {asked}).",
+        "foot": "O piso deve ficar acima do pé (z > {foot}).",
+        "topPast": "O piso (z = {floor}) passa do topo do corpo (7·N = {body}). Aumente a altura, baixe o piso ou use o modo sólido.",
+        "topReach": "O piso (z = {floor}) chega do topo do corpo (7·N = {body}). Aumente a altura, baixe o piso ou use o modo sólido."
+      },
+      "thin": {
+        "wall": "A parede mede {size}, abaixo de 2 perímetros com bico de 0,4 mm ({min}).",
+        "divider": "A divisória mede {size}, abaixo de 2 perímetros com bico de 0,4 mm ({min}).",
+        "liteShell": "A casca útil do piso leve (na perpendicular dos chanfros) mede {size}, abaixo de 2 perímetros com bico de 0,4 mm ({min}).",
+        "liteBottom": "O fundo dentro do pé mede {size}, abaixo de 2 perímetros com bico de 0,4 mm ({min})."
+      },
+      "grid": {
+        "footDivision": "Subdivisão do pé inválida (use 1, ½, ⅓ ou ¼).",
+        "cells": "Largura e profundidade devem ser inteiros ≥ 1.",
+        "cellsDivided": "Com pés de 1/{k}, largura e profundidade devem ser múltiplos de 1/{k} de célula.",
+        "heightMode": "Modo de altura inválido.",
+        "heightUnits": "A altura em unidades deve ser um inteiro ≥ 1.",
+        "heightMm": "A altura em mm deve ser maior que 0.",
+        "heightInternal": "A altura interna não pode ser negativa.",
+        "value": "Valor inválido: {field}.",
+        "finite": "A altura é grande demais: o corpo não tem uma medida finita em mm. Use uma altura menor.",
+        "body": "A altura do corpo ({body}) precisa passar da altura do pé ({foot})."
+      },
+      "walls": {
+        "positive": "A parede deve ser maior que 0.",
+        "cavity": "Parede de {wall} é grossa demais para um lado de {side}: não sobra cavidade."
+      },
+      "layout": {
+        "thickness": "A espessura das divisórias deve ser maior que 0.",
+        "fit": "As divisórias não cabem na cavidade: remova algumas ou reduza a espessura.",
+        "height": "A altura das divisórias deve ser maior que 0.",
+        "tallLid": "Divisórias de {height} passam do máximo ({max} acima do piso), onde encostariam na tampa deslizante.",
+        "tallStack": "Divisórias de {height} passam do máximo ({max} acima do piso), onde encostariam no pé de um bin empilhado.",
+        "room": "Não há altura para divisórias acima do piso."
+      },
+      "lite": {
+        "boss": "No piso leve o reforço do furo vai até z = {top} e passa do limite ({cap}); reduza a profundidade do furo ou aumente a altura.",
+        "thumbscrewBoss": "No piso leve o reforço do thumbscrew vai até z = {top} e passa do limite ({cap}).",
+        "plate": "Divisória removível {n}: passa sobre o reforço de um furo, que é cortado no piso (z = {floor}) para a placa apoiar; sobrariam {roof} sobre o furo de {depth}, menos que a parede do piso leve ({wall}). Suba o piso, reduza o furo ou mova a divisória.",
+        "style": "Tipo de piso inválido.",
+        "bottom": "O fundo do piso leve deve ficar entre 0 e a altura do pé ({foot}).",
+        "wall": "A parede do piso leve deve ser maior que 0.",
+        "hollow": "Paredes de {wall} não deixam espaço oco dentro do pé; reduza a parede do piso leve."
+      },
+      "holes": {
+        "floor": "Furo de {depth} atravessaria o piso (z = {floor}). Reduza a profundidade ou suba o piso.",
+        "mode": "Modo de furo inválido: {mode}.",
+        "layout": "Disposição dos furos inválida.",
+        "depth": "A profundidade dos furos deve ser maior que 0.",
+        "bridgeLayer": "A altura de camada das pontes do furo deve ser maior que 0.",
+        "bridgeDepth": "Para o furo sem suporte, o parafuso ({screw}) precisa passar das duas camadas de ponte acima do ímã ({min}).",
+        "fit": {
+          "pocketWall": "O bolso do ímã ficaria a menos de {wall} da face do pé; reduza o diâmetro do bolso.",
+          "releaseOut": "O alívio do ímã sairia pela face de baixo do pé ({face}, cantos R{radius}); reduza a largura ou o comprimento.",
+          "subdivided": "Furos não cabem em pés de 1/{k} (face de baixo de {face}); use pés de ½ ou maiores, ou sem furos.",
+          "out": "Os furos sairiam pela face de baixo do pé ({face}).",
+          "pocketClose": "O bolso ou a fenda de inserção do ímã fica a menos de {wall} de outro furo; aumente a caixa ou use \"Só nos 4 cantos\".",
+          "overlap": "Neste tamanho os furos se sobrepõem (centros a {distance}, menos que Ø{hole}); aumente a caixa ou desligue os furos.",
+          "releaseClose": "O alívio do ímã encosta em outro furo ou alívio; reduza o comprimento ou a largura, ou mude a direção."
+        }
+      },
+      "solid": {
+        "lite": "O piso leve não combina com o modo sólido.",
+        "slidingLid": "A tampa deslizante precisa de uma cavidade; a caixa sólida não tem.",
+        "tray": "O fundo arredondado precisa de uma cavidade; a caixa sólida não tem."
+      },
+      "thumbscrew": {
+        "cells": "Células do thumbscrew inválidas.",
+        "feet": "O thumbscrew pede pés inteiros: com pés subdivididos o centro da célula fica entre os pés.",
+        "values": "Medidas do thumbscrew devem ser maiores que 0 (folga ≥ 0).",
+        "headBearing": "A cabeça do thumbscrew (Ø{head}) precisa cobrir o furo da base (Ø{hole}) com {wall} de apoio de cada lado: no mínimo Ø{min}.",
+        "headPocket": "A cabeça do thumbscrew (Ø{head}) precisa caber no bolso do peso da base ({pocket}).",
+        "headHeight": "A cabeça do thumbscrew ({head}) sairia por baixo da base: o bolso do peso tem {depth} de fundo.",
+        "slot": "A fenda da cabeça precisa ser mais estreita que a cabeça.",
+        "shallow": "Furo de {depth} raso demais para o thumbscrew: precisa de duas voltas ({min}) para engatar uma e deixar uma livre no fundo.",
+        "length": "O comprimento roscado do thumbscrew deve ficar entre {min} (pelo menos uma volta de {pitch} dentro do furo) e {max} (a ponta uma volta antes do fundo do furo), com a caixa assentada na base Weighted.",
+        "face": "O furo do thumbscrew (Ø{hole}) deixaria menos de {wall} até a face de baixo do pé.",
+        "holes": "O furo do thumbscrew fica a menos de {wall} de um furo do pé; reduza a folga ou os furos.",
+        "roof": "Sobrariam {left} sobre o furo do thumbscrew (piso em {floor}); o mínimo é {min}. Reduza a profundidade ou suba o piso."
+      },
+      "magnet": {
+        "release": {
+          "type": "Tipo de alívio do ímã inválido.",
+          "size": "Largura e comprimento do alívio do ímã devem ser maiores que 0."
+        },
+        "style": {
+          "type": "Tipo de furo do ímã inválido.",
+          "chamfer": "O chanfro de entrada não pode ser negativo.",
+          "ribDiameter": "O diâmetro nas pontas das nervuras deve ficar entre 0 e o furo (Ø{hole}).",
+          "ribCount": "O número de nervuras deve ser um inteiro de 3 a 30."
+        },
+        "side": {
+          "refined": {
+            "screw": "O ímã lateral entra pelo lado: só com furo de ímã, sem parafuso (o parafuso coaxial atravessaria o ímã).",
+            "release": "O ímã lateral já tem o furo de empurrar por baixo; desligue o alívio do ímã.",
+            "size": "Diâmetro, altura e fundo do bolso do ímã lateral devem ser maiores que 0.",
+            "vertical": "O bolso do ímã lateral vai até {top} e passaria do trecho vertical do pé ({vertical}): a fenda abriria o chanfro de cima, onde o pé apoia na base. Reduza o fundo ou a altura.",
+            "stuck": {
+              "one": "{count} furo não tem saída para a borda da caixa: o ímã lateral entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade.",
+              "many": "{count} furos não têm saída para a borda da caixa: o ímã lateral entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade."
+            }
+          },
+          "captive": {
+            "screw": "O ímã cativo entra pelo lado: só com furo de ímã, sem parafuso (o parafuso coaxial atravessaria o ímã).",
+            "release": "O ímã cativo já tem o furo de empurrar por baixo; desligue o alívio do ímã.",
+            "size": "Diâmetro, altura e fundo do bolso do ímã cativo devem ser maiores que 0.",
+            "vertical": "O bolso do ímã cativo vai até {top} e passaria do trecho vertical do pé ({vertical}): a fenda abriria o chanfro de cima, onde o pé apoia na base. Reduza o fundo ou a altura.",
+            "stuck": {
+              "one": "{count} furo não tem saída para a borda da caixa: o ímã cativo entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade.",
+              "many": "{count} furos não têm saída para a borda da caixa: o ímã cativo entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade."
+            }
+          }
+        }
+      },
+      "vase": {
+        "mode": {
+          "solid": "O modo vaso não combina com o modo sólido.",
+          "recessed": "O modo vaso usa pés separados para colar e não aceita o piso econômico.",
+          "lite": "O modo vaso não combina com o piso leve (o corpo em vaso já não tem piso maciço).",
+          "removable": "O modo vaso não suporta divisórias removíveis.",
+          "tall": "O modo vaso não suporta divisórias altas.",
+          "dividerCutouts": "Recortes nas divisórias não combinam com o modo vaso: a divisória do vaso fica presa numa ponta por camada, e acima do fundo do recorte o pedaço do lado solto ficaria uma ilha na camada (o vaso precisa de um contorno só).",
+          "thumbscrew": "O modo vaso não suporta o thumbscrew: o pé-inserto colado teria de segurar o aperto do parafuso.",
+          "slidingLid": "O modo vaso não suporta a tampa deslizante: a parede de duas linhas não segura as guias.",
+          "pockets": "O modo vaso não suporta bolsões: o fundo do vaso tem só as camadas de fundo, sem piso maciço onde cortá-los.",
+          "floorFillet": "O modo vaso não suporta o fundo arredondado (bandeja).",
+          "wallPattern": "O modo vaso não aceita furos nas paredes: cada furo abre a parede e a camada deixa de ter um contorno só.",
+          "floorPattern": "O modo vaso não aceita fundo furado: o fundo do vaso fica sobre pés-inserto colados."
+        },
+        "enums": {
+          "vaseInserts": "Seleção de pés inválida.",
+          "vaseSlit": "Tipo de fenda inválido."
+        },
+        "domain": {
+          "invalid": {
+            "vaseExtrusionWidth": "Valor inválido: largura de extrusão do modo vaso.",
+            "vaseLayerHeight": "Valor inválido: altura de camada do modo vaso.",
+            "vaseVisibleSlitWidth": "Valor inválido: largura da fenda visível do modo vaso.",
+            "vaseSliceWidth": "Valor inválido: largura da fenda fina do modo vaso.",
+            "vaseDividerGap": "Valor inválido: folga das divisórias do modo vaso."
+          },
+          "min": {
+            "vaseVisibleSlitWidth": "Largura da fenda visível ({value}) precisa ser de pelo menos {min}: mais estreita, o motor de geometria e o arquivo a fecham.",
+            "vaseSliceWidth": "Largura da fenda fina ({value}) precisa ser de pelo menos {min}: mais estreita, o motor de geometria e o arquivo a fecham."
+          },
+          "positive": {
+            "vaseExtrusionWidth": "Largura de extrusão do modo vaso precisa ser maior que 0 (está em {value}).",
+            "vaseLayerHeight": "Altura de camada do modo vaso precisa ser maior que 0 (está em {value})."
+          },
+          "gapZero": "A folga das divisórias ({gap}) precisa ser maior que 0: sem folga a ponta livre encosta na parede e fecha o compartimento (o vaso precisa de um contorno só).",
+          "gapMin": "A folga das divisórias ({gap}) precisa ser de pelo menos {min}: mais estreita, o motor de geometria e o arquivo a fecham.",
+          "bottomLayers": "As camadas de fundo do modo vaso devem ser um inteiro ≥ 1.",
+          "gapClosing": "O fechamento de lacunas do fatiador não pode ser negativo.",
+          "steps": "Divisórias demais para a altura de camada: {blocks} blocos alternados (limite {limit} com {layers} camadas). Aumente a altura da camada ou use menos divisórias."
+        },
+        "slicer": {
+          "slit": "A fenda visível ({slit}) precisa passar de 2 × {closing} = {closes}, senão o fatiador a fecha.",
+          "gap": "A folga das divisórias ({gap}) precisa passar de {closes}, senão o fatiador a fecha."
+        },
+        "cutouts": {
+          "count": "No modo vaso só uma parede pode ter recorte (há {count}): com dois, as camadas acima deles se partem em duas e o fatiador não faz um caminho só. Deixe o recorte em uma parede.",
+          "parallel": {
+            "front": "Recorte da parede frente: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.",
+            "back": "Recorte da parede trás: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.",
+            "left": "Recorte da parede esquerda: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.",
+            "right": "Recorte da parede direita: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte."
+          }
+        },
+        "slit": {
+          "notch": {
+            "front": "Recorte da parede frente: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
+            "back": "Recorte da parede trás: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
+            "left": "Recorte da parede esquerda: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
+            "right": "Recorte da parede direita: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias."
+          },
+          "band": {
+            "cutout": {
+              "front": "A fenda de {width} sai da faixa autorizada da parede frente: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
+              "back": "A fenda de {width} sai da faixa autorizada da parede trás: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
+              "left": "A fenda de {width} sai da faixa autorizada da parede esquerda: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
+              "right": "A fenda de {width} sai da faixa autorizada da parede direita: o fundo do recorte tem {room} livres. Use uma fenda mais estreita."
+            },
+            "straight": {
+              "front": "A fenda de {width} sai da faixa autorizada da parede frente: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita.",
+              "back": "A fenda de {width} sai da faixa autorizada da parede trás: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita.",
+              "left": "A fenda de {width} sai da faixa autorizada da parede esquerda: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita.",
+              "right": "A fenda de {width} sai da faixa autorizada da parede direita: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita."
+            }
+          },
+          "depth": {
+            "front": {
+              "divider": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
+              "front": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "back": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "left": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "right": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
+            },
+            "back": {
+              "divider": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
+              "front": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "back": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "left": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "right": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
+            },
+            "left": {
+              "divider": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
+              "front": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "back": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "left": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "right": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
+            },
+            "right": {
+              "divider": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
+              "front": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "back": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "left": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+              "right": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
+            }
+          }
+        },
+        "bar": {
+          "none": "A divisória {n} não tem trecho útil no modo vaso (fica no canto da caixa ou presa numa divisória sem material ali). Mova a divisória ou desative o modo vaso.",
+          "unbonded": "A divisória {n} se apoia perto da ponta da divisória {host}, onde a folga alterna a cada camada, e fica sem ligação em metade delas. Reduza a folga para menos de {limit} ou mova a divisória.",
+          "both": "A folga de {gap} nas duas pontas deixa a divisória {n} sem trecho comum entre as camadas (as pontas se alternam a cada camada). Reduza para menos de {limit} ou desative o modo vaso.",
+          "gap": "A folga de {gap} deixa a divisória {n} sem trecho útil. Reduza para menos de {limit} ou desative o modo vaso."
+        },
+        "inserts": {
+          "depth": "No modo vaso os furos ficam nos pés ({foot} de altura): {depth} atravessaria o pé."
+        },
+        "build": {
+          "slit": "Modo vaso: sem lugar para a fenda.",
+          "bar": "Modo vaso: divisória sem trecho útil.",
+          "steps": "Modo vaso: divisórias demais para a altura de camada.",
+          "contourEmpty": "a seção do corpo a {at} mm do fundo ficou vazia; o modo vaso precisa de um contorno por camada.",
+          "contours": "a seção do corpo a {at} mm do fundo tem {count} contornos; o modo vaso precisa de um só por camada (a fenda não atravessa a parede)."
+        }
+      },
+      "text": {
+        "font": "Fonte do texto inválida.",
+        "align": "Alinhamento do texto inválido.",
+        "size": "O tamanho do texto não pode ser negativo (0 = automático).",
+        "depth": "A profundidade do texto deve ser maior que 0.",
+        "offset": "Deslocamento do texto inválido.",
+        "missing": {
+          "one": "A fonte {font} não tem o caractere {chars}; tire-os do texto.",
+          "many": "A fonte {font} não tem os caracteres {chars}; tire-os do texto."
+        },
+        "room": {
+          "footTop": "Texto de {depth} de profundidade deixaria menos de {wall} até o topo do pé ({room} acima da face de baixo); reduza a profundidade.",
+          "top": "Texto de {depth} de profundidade deixaria menos de {wall} até o topo ({room} acima da face de baixo); reduza a profundidade.",
+          "liteFloor": "Texto de {depth} de profundidade deixaria menos de {wall} até o piso (pela base maciça sobre o texto) ({room} acima da face de baixo); reduza a profundidade.",
+          "floor": "Texto de {depth} de profundidade deixaria menos de {wall} até o piso ({room} acima da face de baixo); reduza a profundidade."
+        },
+        "noFoot": "O texto não cabe em nenhum pé: o ponto escolhido fica perto demais da borda, de um furo ou de um alívio (a {margin} da borda do pé, dos furos e dos alívios). Ajuste o deslocamento, use pés maiores ou mude os furos.",
+        "tooBig": "Texto de {size} não cabe em nenhum pé (a {margin} da borda do pé, dos furos e dos alívios); o máximo com este texto é {max}. Use 0 (automático), um tamanho menor ou menos texto.",
+        "stroke": "Texto no fundo: traço das letras ≈ {stroke}, menos que um perímetro ({min} com bico de 0,4); pode não aparecer na impressão. Aumente o tamanho ou encurte o texto.",
+        "foot": "col {col}, lin {row}",
+        "pending": "A fonte do texto ({font}) ainda não foi carregada."
+      },
+      "tabText": {
+        "pending": "A fonte da etiqueta ({font}) ainda não foi carregada.",
+        "omitted": {
+          "noRoom": "Compartimento {n}: etiqueta omitida (sem espaço); o texto “{text}” não aparece.",
+          "onRemovable": "Compartimento {n}: etiqueta omitida (a parede onde ela encosta é removível); o texto “{text}” não aparece."
+        },
+        "font": "Fonte da etiqueta inválida.",
+        "size": "A altura das letras da etiqueta não pode ser negativa (0 = automático).",
+        "mode": "Estilo do texto da etiqueta inválido.",
+        "depthValue": "A profundidade da gravação da etiqueta deve ser maior que 0.",
+        "reliefValue": "A altura do relevo da etiqueta deve ser maior que 0.",
+        "gap": "A folga em volta das letras da etiqueta deve ser um número ≥ 0.",
+        "missing": {
+          "one": "Compartimento {n}: a fonte {font} não tem o caractere {chars}; tire-o do texto da etiqueta.",
+          "many": "Compartimento {n}: a fonte {font} não tem os caracteres {chars}; tire-os do texto da etiqueta."
+        },
+        "area": "Compartimento {n}: a etiqueta não tem área livre para o texto (a {wall} da borda, do lip e das placas). Tire o texto ou aumente a etiqueta.",
+        "fit": "Compartimento {n}: o texto não cabe na etiqueta. Encurte o texto ou use até {max}.",
+        "fitMin": "Compartimento {n}: o texto não cabe na etiqueta nem com letras de {min}. Encurte o texto ou use o tamanho automático.",
+        "stroke": "Compartimento {n}: traço das letras da etiqueta ≈ {stroke}, menos que um perímetro ({min} com bico de 0,4); pode não aparecer na impressão. Encurte o texto ou aumente a etiqueta.",
+        "depth": {
+          "tab": {
+            "max": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} de material entre as letras e a borda frontal ou o apoio inclinado da etiqueta; use até {max}.",
+            "fix": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} de material entre as letras e a borda frontal ou o apoio inclinado da etiqueta; aumente a borda frontal da etiqueta, use letras menores ou tire o texto."
+          },
+          "liteFloor": {
+            "max": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre o piso leve, oco embaixo (piso em z = {floor}); use até {max}.",
+            "fix": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre o piso leve, oco embaixo (piso em z = {floor}); tire o texto."
+          },
+          "floor": {
+            "max": "Compartimento {n}: gravação de {depth} na etiqueta desceria abaixo do piso (z = {floor}); use até {max}.",
+            "fix": "Compartimento {n}: gravação de {depth} na etiqueta desceria abaixo do piso (z = {floor}); tire o texto."
+          },
+          "footHole": {
+            "max": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre um furo do pé (topo em z = {top}); use até {max}.",
+            "fix": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre um furo do pé (topo em z = {top}); tire o texto."
+          },
+          "thumbscrewHole": {
+            "max": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre o furo do thumbscrew (topo em z = {top}); use até {max}.",
+            "fix": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre o furo do thumbscrew (topo em z = {top}); tire o texto."
+          },
+          "bottomText": {
+            "max": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre o texto gravado no fundo (topo em z = {top}); use até {max}.",
+            "fix": "Compartimento {n}: gravação de {depth} na etiqueta deixaria menos de {wall} sobre o texto gravado no fundo (topo em z = {top}); tire o texto."
+          }
+        },
+        "relief": {
+          "tab": {
+            "max": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} de material entre o rebaixo em volta das letras e a borda frontal ou o apoio inclinado da etiqueta. Use até {max}.",
+            "fix": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} de material entre o rebaixo em volta das letras e a borda frontal ou o apoio inclinado da etiqueta. Aumente a borda frontal da etiqueta, use letras menores ou o texto “Gravado”."
+          },
+          "liteFloor": {
+            "max": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre o piso leve, oco embaixo (piso em z = {floor}). Use até {max}.",
+            "fix": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre o piso leve, oco embaixo (piso em z = {floor}). Encurte o texto ou use o texto “Gravado”."
+          },
+          "floor": {
+            "max": "Compartimento {n}: o relevo de {relief} na etiqueta desceria abaixo do piso (z = {floor}). Use até {max}.",
+            "fix": "Compartimento {n}: o relevo de {relief} na etiqueta desceria abaixo do piso (z = {floor}). Encurte o texto ou use o texto “Gravado”."
+          },
+          "footHole": {
+            "max": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre um furo do pé (topo em z = {top}). Use até {max}.",
+            "fix": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre um furo do pé (topo em z = {top}). Encurte o texto ou use o texto “Gravado”."
+          },
+          "thumbscrewHole": {
+            "max": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre o furo do thumbscrew (topo em z = {top}). Use até {max}.",
+            "fix": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre o furo do thumbscrew (topo em z = {top}). Encurte o texto ou use o texto “Gravado”."
+          },
+          "bottomText": {
+            "max": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre o texto gravado no fundo (topo em z = {top}). Use até {max}.",
+            "fix": "Compartimento {n}: o relevo de {relief} na etiqueta deixaria menos de {wall} sobre o texto gravado no fundo (topo em z = {top}). Encurte o texto ou use o texto “Gravado”."
+          }
+        },
+        "reliefFit": {
+          "area": {
+            "max": "Compartimento {n}: com o relevo de {relief} a etiqueta não tem área livre para o texto (a {wall} da borda, do lip e das placas). Use um relevo de até {max}, tire o texto ou aumente a etiqueta.",
+            "engraved": "Compartimento {n}: com o relevo de {relief} a etiqueta não tem área livre para o texto (a {wall} da borda, do lip e das placas). Use o texto “Gravado”, tire o texto ou aumente a etiqueta."
+          },
+          "fit": {
+            "max": "Compartimento {n}: com o relevo de {relief} o texto não cabe na etiqueta. Encurte o texto, use letras de até {size} ou um relevo de até {max}.",
+            "engraved": "Compartimento {n}: com o relevo de {relief} o texto não cabe na etiqueta. Encurte o texto, use letras de até {size} ou o texto “Gravado”."
+          },
+          "fitMin": {
+            "max": "Compartimento {n}: com o relevo de {relief} o texto não cabe na etiqueta nem com letras de {min}. Use um relevo de até {max}, o tamanho automático ou encurte o texto.",
+            "engraved": "Compartimento {n}: com o relevo de {relief} o texto não cabe na etiqueta nem com letras de {min}. Use o texto “Gravado”, o tamanho automático ou encurte o texto."
+          }
+        }
+      },
+      "tall": {
+        "solid": "Caixa sólida não tem divisórias altas.",
+        "tray": "Divisórias altas ainda não combinam com o fundo arredondado.",
+        "slidingLid": "A tampa deslizante passa por cima da caixa; as divisórias altas a bloqueiam.",
+        "values": "Altura, inclinação, recuo, ângulo e raio das divisórias altas devem ser números (recuo e raio ≥ 0).",
+        "topAngle": "O ângulo do topo das divisórias altas deve ficar entre 0° e 90° (exclusivos).",
+        "tilt": "Inclinação acima de {max}° imprime com balanço demais.",
+        "thickness": "Divisórias altas precisam de pelo menos {min} de espessura.",
+        "top": "As divisórias altas precisam passar da borda da caixa ({rim}).",
+        "ramp": "O topo das divisórias altas desce abaixo da borda nas pontas: reduza o recuo ou o ângulo, ou aumente a altura.",
+        "short": "Divisória alta em {axis} = {pos}: o recuo do topo não cabe no comprimento dela ({length}).",
+        "shortRaised": "O recuo do topo não cabe no comprimento das paredes externas altas.",
+        "radius": "Raio do topo grande demais para a parte acima da borda (máx. {max}).",
+        "junctionTall": "Uma divisória alta não pode terminar em outra divisória alta.",
+        "junctionRemovable": "Uma divisória alta não pode terminar numa divisória removível.",
+        "raised": {
+          "front": "Divisória alta em {axis} = {pos} encosta na parede alta frente.",
+          "back": "Divisória alta em {axis} = {pos} encosta na parede alta trás.",
+          "left": "Divisória alta em {axis} = {pos} encosta na parede alta esquerda.",
+          "right": "Divisória alta em {axis} = {pos} encosta na parede alta direita."
+        },
+        "raisedLean": {
+          "front": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta frente.",
+          "back": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta trás.",
+          "left": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta esquerda.",
+          "right": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta direita."
+        },
+        "cutoutEnd": {
+          "front": "O recorte da parede frente passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
+          "back": "O recorte da parede trás passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
+          "left": "O recorte da parede esquerda passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
+          "right": "O recorte da parede direita passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio)."
+        },
+        "cutout": {
+          "front": "O recorte da parede frente corta a parede alta.",
+          "back": "O recorte da parede trás corta a parede alta.",
+          "left": "O recorte da parede esquerda corta a parede alta.",
+          "right": "O recorte da parede direita corta a parede alta."
+        },
+        "removableRaised": {
+          "front": "Uma divisória removível não pode terminar na parede alta frente.",
+          "back": "Uma divisória removível não pode terminar na parede alta trás.",
+          "left": "Uma divisória removível não pode terminar na parede alta esquerda.",
+          "right": "Uma divisória removível não pode terminar na parede alta direita."
+        },
+        "edgeLean": "Divisória alta em {axis} = {pos} inclinada sai da caixa no topo ({past} além).",
+        "edgeCorner": "Divisória alta em {axis} = {pos} perto demais da parede: cai no canto arredondado.",
+        "dividerCutout": "Recorte em divisória alta ainda não é suportado.",
+        "cross": "Divisória alta em {axis} = {pos} inclinada cruza a divisória alta em {axisOther} = {posOther} acima da borda.",
+        "removableTilt": "Com divisórias altas inclinadas as placas removíveis não entram por cima.",
+        "stack": "Nada empilha sobre esta caixa e ela não recebe tampa: as divisórias altas passam da borda.",
+        "stiffness": "Placas de {thickness} subindo {free} acima da borda dobram com facilidade (3 mm aguentam 50 mm)."
+      },
+      "removable": {
+        "end": "Divisória removível {index}: não encontrei onde ela termina; deixe-a fixa.",
+        "parallel": "Divisória removível {index}: perto demais da parede paralela; não passa pela abertura do topo (lip) para encaixar. Afaste-a da parede ou deixe-a fixa.",
+        "short": "Divisória removível {index}: curta demais ({length}) para os trilhos das duas pontas ({need}: o encaixe mais o quanto a placa anda no comprimento).",
+        "teeOrphan": "Divisória removível {index}: termina na divisória removível {other}, que não pôde virar placa (veja o erro dela).",
+        "teeSides": "Divisória removível {index}: tem junções em T dos dois lados; com trilhos nas duas faces a placa não imprime deitada. Alinhe as divisórias dos dois lados (vira cruzamento) ou deixe as de um lado fixas.",
+        "teeEnd": "Divisória removível {index}: a junção em T fica perto demais da ponta da divisória {bar}; os trilhos ({width} de largura) não cabem nela. Afaste a junção da ponta ou deixe uma delas fixa.",
+        "rails": "Divisória removível {index}: os trilhos ({width} de cada lado) batem em outra parede; afaste as paredes ou deixe a divisória fixa.",
+        "teeTravel": "Divisória removível {index}: os trilhos da junção em T batem numa guia fixa ou num batente durante o curso da placa. Reduza a folga na largura ou no comprimento, ou afaste a junção desse apoio.",
+        "teeLip": "Divisória removível {index}: os trilhos da junção em T com a divisória {stem} não passam pela abertura do topo (lip) perto do canto; afaste a junção da parede ou deixe uma delas fixa.",
+        "values": "Folgas, encaixe e folga do topo das divisórias removíveis devem ser números ≥ 0 (encaixe > 0).",
+        "height": "Não há altura para as placas removíveis acima do piso (topo em {top}, piso em {floor}).",
+        "nub": {
+          "values": "Trava das placas: a interferência deve ser maior que 0 e a altura um número.",
+          "wall": "Trava das placas: com {interference} de interferência por face sobram {left} de placa no sulco, menos que a parede mínima ({min}). Reduza a interferência ou engrosse as divisórias.",
+          "height": "Trava das placas: a nervura (de {from} a {to}) precisa caber na altura da placa (de {floor} a {top}); mude a altura da trava."
+        }
+      },
+      "pockets": {
+        "shape": {
+          "values": {
+            "pocket": "Valores inválidos no bolsão.",
+            "fill": "Valores inválidos no bolsão do compartimento {compartment}.",
+            "item": "Valores inválidos no bolsão livre {number}."
+          },
+          "shape": {
+            "pocket": "Forma inválida no bolsão.",
+            "fill": "Forma inválida no bolsão do compartimento {compartment}.",
+            "item": "Forma inválida no bolsão livre {number}."
+          },
+          "width": {
+            "pocket": "A largura do bolsão deve ser maior que 0.",
+            "fill": "A largura do bolsão do compartimento {compartment} deve ser maior que 0.",
+            "item": "A largura do bolsão livre {number} deve ser maior que 0."
+          },
+          "length": {
+            "pocket": "O comprimento do bolsão deve ser maior que 0.",
+            "fill": "O comprimento do bolsão do compartimento {compartment} deve ser maior que 0.",
+            "item": "O comprimento do bolsão livre {number} deve ser maior que 0."
+          },
+          "slot": {
+            "pocket": "No bolsão (oblongo) o comprimento precisa ser pelo menos a largura.",
+            "fill": "No bolsão do compartimento {compartment} (oblongo) o comprimento precisa ser pelo menos a largura.",
+            "item": "No bolsão livre {number} (oblongo) o comprimento precisa ser pelo menos a largura."
+          },
+          "corner": {
+            "pocket": "O raio do canto do bolsão deve ficar entre 0 e metade do menor lado ({max}).",
+            "fill": "O raio do canto do bolsão do compartimento {compartment} deve ficar entre 0 e metade do menor lado ({max}).",
+            "item": "O raio do canto do bolsão livre {number} deve ficar entre 0 e metade do menor lado ({max})."
+          },
+          "polygon": {
+            "pocket": "O polígono do bolsão precisa de 3 a 12 lados.",
+            "fill": "O polígono do bolsão do compartimento {compartment} precisa de 3 a 12 lados.",
+            "item": "O polígono do bolsão livre {number} precisa de 3 a 12 lados."
+          },
+          "depth": {
+            "pocket": "A profundidade do bolsão deve ser maior que 0.",
+            "fill": "A profundidade do bolsão do compartimento {compartment} deve ser maior que 0.",
+            "item": "A profundidade do bolsão livre {number} deve ser maior que 0."
+          },
+          "clearance": {
+            "pocket": "A folga do bolsão não pode ser negativa.",
+            "fill": "A folga do bolsão do compartimento {compartment} não pode ser negativa.",
+            "item": "A folga do bolsão livre {number} não pode ser negativa."
+          },
+          "chamfer": {
+            "pocket": "O chanfro do bolsão não pode ser negativo.",
+            "fill": "O chanfro do bolsão do compartimento {compartment} não pode ser negativo.",
+            "item": "O chanfro do bolsão livre {number} não pode ser negativo."
+          },
+          "chamferDepth": {
+            "pocket": "O chanfro do bolsão ({chamfer}) precisa ser menor que a profundidade ({depth}).",
+            "fill": "O chanfro do bolsão do compartimento {compartment} ({chamfer}) precisa ser menor que a profundidade ({depth}).",
+            "item": "O chanfro do bolsão livre {number} ({chamfer}) precisa ser menor que a profundidade ({depth})."
+          },
+          "finger": {
+            "pocket": "A largura do acesso para o dedo no bolsão deve ser maior que 0.",
+            "fill": "A largura do acesso para o dedo no bolsão do compartimento {compartment} deve ser maior que 0.",
+            "item": "A largura do acesso para o dedo no bolsão livre {number} deve ser maior que 0."
+          },
+          "itemHeight": {
+            "pocket": "A altura do item no bolsão não pode ser negativa.",
+            "fill": "A altura do item no bolsão do compartimento {compartment} não pode ser negativa.",
+            "item": "A altura do item no bolsão livre {number} não pode ser negativa."
+          },
+          "align": {
+            "pocket": "Alinhamento inválido no bolsão.",
+            "fill": "Alinhamento inválido no bolsão do compartimento {compartment}.",
+            "item": "Alinhamento inválido no bolsão livre {number}."
+          },
+          "counts": {
+            "pocket": "As quantidades do bolsão devem ser inteiros ≥ 0 (0 = quantos couberem).",
+            "fill": "As quantidades do bolsão do compartimento {compartment} devem ser inteiros ≥ 0 (0 = quantos couberem).",
+            "item": "As quantidades do bolsão livre {number} devem ser inteiros ≥ 0 (0 = quantos couberem)."
+          },
+          "spacing": {
+            "pocket": "O espaço entre os bolsões (bolsão) deve ser pelo menos a parede mínima ({min}).",
+            "fill": "O espaço entre os bolsões (bolsão do compartimento {compartment}) deve ser pelo menos a parede mínima ({min}).",
+            "item": "O espaço entre os bolsões (bolsão livre {number}) deve ser pelo menos a parede mínima ({min})."
+          }
+        },
+        "placed": {
+          "area": {
+            "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} da parede da caixa (ou fora da cavidade).",
+            "item": "O bolsão livre {n} fica a menos de {min} da parede da caixa (ou fora da cavidade)."
+          },
+          "bottom": {
+            "fill": "O fundo do bolsão {n} do compartimento {c} (z = {bottom}) fica abaixo de z = {min}: suba o piso para pelo menos {floor} ou diminua a profundidade.",
+            "item": "O fundo do bolsão livre {n} (z = {bottom}) fica abaixo de z = {min}: suba o piso para pelo menos {floor} ou diminua a profundidade."
+          },
+          "cover": {
+            "footHole": {
+              "fill": "O bolsão {n} do compartimento {c} passa sobre um furo do pé (até z = {top}): o fundo precisa ficar em z ≥ {need}.",
+              "item": "O bolsão livre {n} passa sobre um furo do pé (até z = {top}): o fundo precisa ficar em z ≥ {need}."
+            },
+            "thumbscrew": {
+              "fill": "O bolsão {n} do compartimento {c} passa sobre o furo do thumbscrew (até z = {top}): o fundo precisa ficar em z ≥ {need}.",
+              "item": "O bolsão livre {n} passa sobre o furo do thumbscrew (até z = {top}): o fundo precisa ficar em z ≥ {need}."
+            },
+            "text": {
+              "fill": "O bolsão {n} do compartimento {c} passa sobre o texto gravado no fundo (até z = {top}): o fundo precisa ficar em z ≥ {need}.",
+              "item": "O bolsão livre {n} passa sobre o texto gravado no fundo (até z = {top}): o fundo precisa ficar em z ≥ {need}."
+            }
+          },
+          "keepOut": {
+            "divider": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de uma divisória.",
+              "item": "O bolsão livre {n} fica a menos de {min} de uma divisória."
+            },
+            "removable": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de uma divisória removível.",
+              "item": "O bolsão livre {n} fica a menos de {min} de uma divisória removível."
+            },
+            "rail": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de um trilho de divisória removível.",
+              "item": "O bolsão livre {n} fica a menos de {min} de um trilho de divisória removível."
+            },
+            "railFillet": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de o filete de um trilho de divisória removível.",
+              "item": "O bolsão livre {n} fica a menos de {min} de o filete de um trilho de divisória removível."
+            },
+            "stop": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de um batente de divisória removível.",
+              "item": "O bolsão livre {n} fica a menos de {min} de um batente de divisória removível."
+            },
+            "cornerFillet": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de o filete de um canto de divisória.",
+              "item": "O bolsão livre {n} fica a menos de {min} de o filete de um canto de divisória."
+            },
+            "tab": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de a etiqueta do compartimento {owner}.",
+              "item": "O bolsão livre {n} fica a menos de {min} de a etiqueta do compartimento {owner}."
+            },
+            "scoop": {
+              "fill": "O bolsão {n} do compartimento {c} fica a menos de {min} de a concha do compartimento {owner}.",
+              "item": "O bolsão livre {n} fica a menos de {min} de a concha do compartimento {owner}."
+            }
+          },
+          "itemPass": {
+            "fill": "O item do bolsão {n} do compartimento {c} sobe {rise} acima do piso e bate no chanfro de apoio, no lip ou nas guias da tampa deslizante junto à parede: afaste-o da parede.",
+            "item": "O item do bolsão livre {n} sobe {rise} acima do piso e bate no chanfro de apoio, no lip ou nas guias da tampa deslizante junto à parede: afaste-o da parede."
+          },
+          "itemLid": {
+            "fill": "O item do bolsão {n} do compartimento {c} chega a z = {top} e a tampa deslizante passa em z = {lid}: aprofunde o bolsão ou aumente a altura da caixa.",
+            "item": "O item do bolsão livre {n} chega a z = {top} e a tampa deslizante passa em z = {lid}: aprofunde o bolsão ou aumente a altura da caixa."
+          },
+          "pair": {
+            "fill": {
+              "fill": "O bolsão {n} do compartimento {c} e o bolsão {n2} do compartimento {c2} ficam a {gap} um do outro (mínimo {min}).",
+              "item": "O bolsão livre {n} e o bolsão {n2} do compartimento {c2} ficam a {gap} um do outro (mínimo {min})."
+            },
+            "item": {
+              "fill": "O bolsão {n} do compartimento {c} e o bolsão livre {n2} ficam a {gap} um do outro (mínimo {min}).",
+              "item": "O bolsão livre {n} e o bolsão livre {n2} ficam a {gap} um do outro (mínimo {min})."
+            }
+          }
+        },
+        "more": "… e mais {count} problema(s) nos bolsões.",
+        "check": {
+          "structure": "Bolsões inválidos.",
+          "lite": "Os bolsões não combinam com o piso leve: embaixo do piso os pés são ocos. Use o piso maciço.",
+          "position": "Posição inválida no bolsão livre {n}.",
+          "ids": "Bolsões livres com ids repetidos.",
+          "count": "O compartimento {n} comporta no máximo {capX} × {capY} desses bolsões (pedidos {x} × {y}).",
+          "max": "O compartimento {n} teria {count} bolsões; o máximo por compartimento é {max}.",
+          "none": "Nenhum bolsão cabe no compartimento {n}: diminua o bolsão, o espaço entre eles ou a parede.",
+          "stack": {
+            "one": "O item de um bolsão passa até {worst} acima de onde desce o pé de uma caixa ou tampa empilhada: aprofunde os bolsões ou aumente a altura para empilhar.",
+            "many": "Os itens de {count} bolsões passam até {worst} acima de onde desce o pé de uma caixa ou tampa empilhada: aprofunde os bolsões ou aumente a altura para empilhar."
+          }
+        }
+      },
+      "layoutTree": {
+        "tooDeep": "Layout de divisórias profundo demais.",
+        "invalid": "Layout de divisórias inválido.",
+        "duplicateIds": "Layout de divisórias inválido (ids repetidos)."
+      },
+      "pattern": {
+        "style": {
+          "walls": "Estilo de furo inválido nas paredes.",
+          "floor": "Estilo de furo inválido no fundo."
+        },
+        "size": {
+          "walls": "O furo nas paredes ({size}) é menor que o mínimo de {min} (quatro linhas de extrusão): com bico de 0,4 um furo assim não sai limpo.",
+          "floor": "O furo no fundo ({size}) é menor que o mínimo de {min} (quatro linhas de extrusão): com bico de 0,4 um furo assim não sai limpo."
+        },
+        "strength": {
+          "walls": "A parede entre os furos nas paredes ({strength}) é mais fina que a parede mínima ({min}, duas linhas de extrusão).",
+          "floor": "A parede entre os furos no fundo ({strength}) é mais fina que a parede mínima ({min}, duas linhas de extrusão)."
+        },
+        "border": {
+          "walls": "A margem dos furos nas paredes ({border}) é mais fina que a parede mínima ({min}).",
+          "floor": "A margem dos furos no fundo ({border}) é mais fina que a parede mínima ({min})."
+        },
+        "fill": "Preenchimento do fundo inválido.",
+        "rotation": "Rotação do padrão do fundo inválida.",
+        "count": "Muitos furos: {holes} (o limite é {max}, para a prévia continuar rápida). Aumente o tamanho ou o espaçamento dos furos.",
+        "note": {
+          "wallsNone": "Nenhuma parede escolhida para os furos.",
+          "wallsEmpty": "Nenhum furo cabe nas paredes: a faixa livre tem {band} de altura e cada furo precisa de {need}. Diminua o furo ou a margem.",
+          "noDividers": "Sem divisórias fixas, o padrão fica só nas paredes externas.",
+          "floorEmpty": "Nenhum furo cabe no fundo: a face de baixo de cada pé tem {face} e cada furo fica a {border} da borda e dos furos de fixação. Diminua o furo ou a margem."
+        }
+      },
+      "scoopNotes": {
+        "reduced": "Concha do compartimento {index} reduzida para {radius} para caber.",
+        "omitted": "Compartimento {index}: sem espaço para a concha (omitida)."
+      },
+      "tabNotes": {
+        "low": "Em caixas de 2 unidades de altura, a etiqueta invade o interior.",
+        "noRoom": "Compartimento {index}: sem espaço para a etiqueta (omitida)."
+      },
+      "modeChange": {
+        "wall": "Divisória {n}",
+        "dividerCutout": "Recorte na divisória {n}",
+        "tallWalls": "Paredes altas",
+        "wallCutout": {
+          "front": "Recorte da parede frente",
+          "back": "Recorte da parede trás",
+          "left": "Recorte da parede esquerda",
+          "right": "Recorte da parede direita"
+        }
+      },
+      "fillet": {
+        "underMin": {
+          "divider": {
+            "custom": "Filete nos cantos das divisórias: um raio abaixo de {min} (o menor segmento de curva do export) não faz filete.",
+            "full": "Filete nos cantos das divisórias: igual ao canto da caixa daria {asked}, abaixo de {min} (o menor segmento de curva do export); sem filete.",
+            "half": "Filete nos cantos das divisórias: metade do canto da caixa daria {asked}, abaixo de {min} (o menor segmento de curva do export); sem filete.",
+            "quarter": "Filete nos cantos das divisórias: um quarto do canto da caixa daria {asked}, abaixo de {min} (o menor segmento de curva do export); sem filete."
+          },
+          "rail": {
+            "custom": "Filete na raiz dos trilhos: um raio abaixo de {min} (o menor segmento de curva do export) não faz filete.",
+            "full": "Filete na raiz dos trilhos: igual ao canto da caixa daria {asked}, abaixo de {min} (o menor segmento de curva do export); sem filete.",
+            "half": "Filete na raiz dos trilhos: metade do canto da caixa daria {asked}, abaixo de {min} (o menor segmento de curva do export); sem filete.",
+            "quarter": "Filete na raiz dos trilhos: um quarto do canto da caixa daria {asked}, abaixo de {min} (o menor segmento de curva do export); sem filete."
+          }
+        },
+        "vase": "Modo vaso: sem filete nos cantos das divisórias (cada divisória do vaso fica presa numa ponta por camada).",
+        "mode": {
+          "divider": "Filete nos cantos das divisórias: opção inválida.",
+          "rail": "Filete na raiz dos trilhos: opção inválida."
+        },
+        "radius": {
+          "divider": "Filete nos cantos das divisórias: o raio personalizado deve ser um número ≥ 0 (0 desliga).",
+          "rail": "Filete na raiz dos trilhos: o raio personalizado deve ser um número ≥ 0 (0 desliga)."
+        },
+        "reduced": {
+          "divider": {
+            "built": {
+              "one": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em um canto (falta espaço para {radius}).",
+              "many": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em {built} cantos (falta espaço para {radius})."
+            },
+            "none": {
+              "one": "Compartimento {n}: filete nos cantos das divisórias omitido em um canto (falta espaço para {radius}).",
+              "many": "Compartimento {n}: filete nos cantos das divisórias omitido em {none} cantos (falta espaço para {radius})."
+            },
+            "both": {
+              "one": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em um canto e omitido em {none} (falta espaço para {radius}).",
+              "many": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em {built} cantos e omitido em {none} (falta espaço para {radius})."
+            }
+          },
+          "rail": {
+            "built": {
+              "one": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em um canto (falta espaço ao lado do trilho para {radius}).",
+              "many": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em {built} cantos (falta espaço ao lado do trilho para {radius})."
+            },
+            "none": {
+              "one": "Divisória removível {n}: filete na raiz dos trilhos omitido em um canto (falta espaço ao lado do trilho para {radius}).",
+              "many": "Divisória removível {n}: filete na raiz dos trilhos omitido em {none} cantos (falta espaço ao lado do trilho para {radius})."
+            },
+            "both": {
+              "one": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em um canto e omitido em {none} (falta espaço ao lado do trilho para {radius}).",
+              "many": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em {built} cantos e omitido em {none} (falta espaço ao lado do trilho para {radius})."
+            }
+          }
+        },
+        "refusal": {
+          "divider": {
+            "custom": {
+              "one": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              }
+            },
+            "full": {
+              "one": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              }
+            },
+            "half": {
+              "one": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              }
+            },
+            "quarter": {
+              "one": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
+              }
+            }
+          },
+          "rail": {
+            "custom": {
+              "one": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              }
+            },
+            "full": {
+              "one": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              }
+            },
+            "half": {
+              "one": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              }
+            },
+            "quarter": {
+              "one": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              },
+              "many": {
+                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
+              }
+            }
+          }
+        },
+        "advice": {
+          "full": "Escolha \"igual ao canto da caixa\" ({offer}), um raio personalizado até {least} (o que cabe em toda a caixa) ou desligue o filete.",
+          "half": "Escolha \"metade do canto da caixa\" ({offer}), um raio personalizado até {least} (o que cabe em toda a caixa) ou desligue o filete.",
+          "quarter": "Escolha \"um quarto do canto da caixa\" ({offer}), um raio personalizado até {least} (o que cabe em toda a caixa) ou desligue o filete.",
+          "custom": "Escolha um raio personalizado até {least} (o que cabe em toda a caixa) ou desligue o filete.",
+          "none": "Desligue o filete ou mude o layout (em algum canto não há espaço para filete)."
+        }
+      },
+      "recess": {
+        "foot": "A faixa fixa de {rim} não cabe neste pé. Use pés inteiros, meios pés ou outro piso.",
+        "roofSolid": "Deixe pelo menos {min} de material acima do rebaixo. Aumente a altura da peça ou use o piso maciço.",
+        "roof": "Deixe pelo menos {min} de material acima do rebaixo. Suba o piso para pelo menos {floor} ou use o piso maciço.",
+        "pattern": "Os furos no fundo interrompem a ponte sobre o rebaixo do pé. Desligue o fundo furado ou troque o piso.",
+        "pad": "Os reforços dos furos ou da gravação ocupam todo o rebaixo de um pé. Altere a fixação, a gravação ou o piso."
+      },
+      "tray": {
+        "radius": "O raio do fundo arredondado não pode ser negativo.",
+        "lite": "O fundo arredondado não combina com o piso leve: embaixo do piso os pés são ocos.",
+        "fit": "O fundo arredondado de raio {radius} não cabe no compartimento {n} (lado de {side}).",
+        "top": "O fundo arredondado (até z = {top}) passa do topo das divisórias ({dividers})."
+      }
+    },
+    "baseplate": {
+      "magnet": {
+        "style": "Tipo de furo do ímã da base inválido.",
+        "chamferNegative": "O chanfro de entrada não pode ser negativo.",
+        "chamferDepth": "O chanfro de entrada ({chamfer}) precisa ser menor que a profundidade do ímã ({depth}).",
+        "ribDiameter": "O diâmetro nas pontas das nervuras deve ficar entre 0 e o furo (Ø{hole}).",
+        "ribCount": "O número de nervuras deve ser um inteiro de 3 a 30."
+      },
+      "thumbscrew": {
+        "clearance": "A folga do thumbscrew não pode ser negativa.",
+        "light": "O thumbscrew não combina com a base leve: a célula vazada não tem onde apoiar a cabeça.",
+        "pocket": "O furo do thumbscrew (Ø{hole}) precisa caber no bolso do peso ({pocket}), onde fica a cabeça.",
+        "holes": "O furo do thumbscrew fica a menos de {wall} dos furos dos cantos.",
+        "mount": "O thumbscrew e a fixação da base não combinam: os dois usam o centro da célula."
+      },
+      "light": {
+        "option": "Opção de base leve inválida.",
+        "values": "As medidas da base leve devem ser maiores que 0.",
+        "wall": "A parede da base leve ({wall}) é mais fina que a parede mínima ({min}).",
+        "window": "Com parede de {wall} e raio de {radius} a base leve não abre vão na célula: diminua a parede ou o raio.",
+        "magnetFloor": "Na base leve sobrariam {left} sob o ímã, menos que o mínimo de {min}: aumente o piso ou diminua a profundidade do ímã."
+      },
+      "outline": {
+        "list": "Lista de células desligadas inválida.",
+        "outside": "Células desligadas fora da grade {x} × {y}: {cells}.",
+        "empty": "Ligue pelo menos uma célula da base.",
+        "islands": "As células ligadas precisam formar uma peça só, vizinhas pelos lados (célula só encostando no canto não liga)."
+      },
+      "grid": {
+        "cells": "Largura e profundidade devem ser inteiros ≥ 1."
+      },
+      "values": {
+        "invalid": {
+          "fitWidth": {
+            "grid": "Valor inválido: largura externa.",
+            "drawer": "Valor inválido: largura interna."
+          },
+          "fitDepth": {
+            "grid": "Valor inválido: profundidade externa.",
+            "drawer": "Valor inválido: profundidade interna."
+          },
+          "profileStart": "Valor inválido: folga abaixo do perfil."
+        },
+        "align": "Alinhamento inválido.",
+        "style": "Estilo de base inválido.",
+        "sizing": "Modo de dimensionamento inválido."
+      },
+      "drawer": {
+        "profileStart": "O início do perfil não pode ser negativo.",
+        "fit": {
+          "width": "A largura externa ({fit}) é menor que {cells} × 42 = {grid}. Cabem no máximo {max} células.",
+          "depth": "A profundidade externa ({fit}) é menor que {cells} × 42 = {grid}. Cabem no máximo {max} células."
+        },
+        "clearance": "A folga por lado deve ser um número maior ou igual a 0 mm.",
+        "fill": "Preenchimento inválido.",
+        "small": {
+          "width": {
+            "plain": "A largura interna da gaveta ({inner}) não comporta uma célula de 42 mm. Aumente a largura.",
+            "clearance": "A largura interna da gaveta ({inner}) não comporta uma célula de 42 mm. Com {clearance} de folga por lado, sobram {fit}. Aumente a largura ou diminua a folga."
+          },
+          "depth": {
+            "plain": "A profundidade interna da gaveta ({inner}) não comporta uma célula de 42 mm. Aumente a profundidade.",
+            "clearance": "A profundidade interna da gaveta ({inner}) não comporta uma célula de 42 mm. Com {clearance} de folga por lado, sobram {fit}. Aumente a profundidade ou diminua a folga."
+          }
+        },
+        "auto": {
+          "width": "O preenchimento automático da largura está desatualizado: a gaveta comporta {want} células e a base tem {cells}. Recalcule ou passe para quantidade manual.",
+          "depth": "O preenchimento automático da profundidade está desatualizado: a gaveta comporta {want} células e a base tem {cells}. Recalcule ou passe para quantidade manual."
+        },
+        "over": {
+          "width": {
+            "plain": "{cells} células ({grid}) não cabem na largura interna da gaveta ({inner}). Cabem no máximo {max}: reduza a quantidade ou use o preenchimento automático.",
+            "clearance": "{cells} células ({grid}) não cabem na largura interna da gaveta ({inner}). Com {clearance} de folga por lado, sobram {fit}. Cabem no máximo {max}: reduza a quantidade ou use o preenchimento automático."
+          },
+          "depth": {
+            "plain": "{cells} células ({grid}) não cabem na profundidade interna da gaveta ({inner}). Cabem no máximo {max}: reduza a quantidade ou use o preenchimento automático.",
+            "clearance": "{cells} células ({grid}) não cabem na profundidade interna da gaveta ({inner}). Com {clearance} de folga por lado, sobram {fit}. Cabem no máximo {max}: reduza a quantidade ou use o preenchimento automático."
+          }
+        }
+      },
+      "weighted": {
+        "values": "As medidas da base com piso devem ser maiores que 0.",
+        "pocketDepth": "O bolso do peso ({depth}) atravessaria o piso ({floor}).",
+        "magnetDepth": "O furo de ímã ({depth}) atravessaria o piso ({floor}).",
+        "pocketSize": "O bolso do peso não cabe na célula de 42 mm."
+      },
+      "mount": {
+        "choice": "Fixação inválida."
+      },
+      "build": {
+        "noCells": "Parte da base sem células ligadas."
+      }
+    },
+    "joints": {
+      "fit": {
+        "butterfly": {
+          "value": "{side} mm por lado, {top} acima; a emenda abre até {opens} mm",
+          "source": "padrão {tolerance}"
+        },
+        "clip": {
+          "source": "padrões {clearance} e {aperto}, calibrados em PLA",
+          "value": "{clearance} mm por flanco no ombro, aperto {aperto} mm por perna; trilho da base fixo ({ends} nas pontas)"
+        },
+        "pins": {
+          "value": "furo Ø{hole} para filamento Ø{filament} ({side} mm por lado)",
+          "source": "padrão Ø{hole}"
+        },
+        "screws": {
+          "value": "furo Ø{hole} para M3 ({side} mm por lado), cabeça Ø{head}",
+          "source": "padrão Ø{hole}"
+        }
+      },
+      "screws": {
+        "lightFloor": "Parafusos na base leve: o piso precisa de {need} (cabeça Ø{head} e {wall} de parede sobre o furo); está com {floor}.",
+        "lightFit": {
+          "one": "Na base leve cabe {count} parafuso por lado de célula entre os cantos (vão de {gap}).",
+          "many": "Na base leve cabem {count} parafusos por lado de célula entre os cantos (vão de {gap})."
+        },
+        "weightedPocket": "Parafusos na base com piso: o bolso do peso precisa de {need} de profundidade (cabeça Ø{head} e {wall} de parede sob o furo); está com {depth}.",
+        "weightedFloor": "O piso acima do bolso do peso ({floor}) fica mais fino que a parede mínima ({wall}).",
+        "weightedRoom": "Não cabe parafuso entre a fenda e o furo de ímã com a parede mínima.",
+        "frame": "Parafusos na base vazada exigem a Frame alta (para parafusos): o perfil começa a {start} do fundo, e a cabeça fica abaixo do pé da caixa."
+      },
+      "failure": {
+        "butterfly": "O plano atual não encontrou posição para borboleta na emenda {a}–{b}:",
+        "clip": "O plano atual não encontrou posição para clipe na emenda {a}–{b}:",
+        "pins": "O plano atual não encontrou posição para pino de filamento na emenda {a}–{b}:",
+        "screws": "O plano atual não encontrou posição para parafuso na emenda {a}–{b}:"
+      },
+      "reason": {
+        "none": "nenhuma posição candidata na emenda.",
+        "cut": {
+          "more": "cruza outro corte;",
+          "last": "cruza outro corte."
+        },
+        "solidCell": {
+          "more": "a célula não tem bolso (furo de fixação);",
+          "last": "a célula não tem bolso (furo de fixação)."
+        },
+        "wall": {
+          "more": "deixa menos de {wall} de parede;",
+          "last": "deixa menos de {wall} de parede."
+        },
+        "touches": {
+          "more": "encosta em outro conector;",
+          "last": "encosta em outro conector."
+        },
+        "edge": {
+          "more": "fica perto demais da borda;",
+          "last": "fica perto demais da borda."
+        },
+        "top": {
+          "more": "passa do topo;",
+          "last": "passa do topo."
+        },
+        "receivers": {
+          "more": "deixa parede fina demais junto ao encaixe das caixas;",
+          "last": "deixa parede fina demais junto ao encaixe das caixas."
+        },
+        "weighted": {
+          "more": "fica perto demais do bolso do peso ou dos furos;",
+          "last": "fica perto demais do bolso do peso ou dos furos."
+        },
+        "light": {
+          "more": "cai no vão da base leve;",
+          "last": "cai no vão da base leve."
+        },
+        "mount": {
+          "more": "fica perto demais de um furo de fixação;",
+          "last": "fica perto demais de um furo de fixação."
+        }
+      },
+      "params": {
+        "method": "Método de conexão inválido.",
+        "max": "O máximo de conectores por emenda deve ser um inteiro ≥ 0.",
+        "minWall": "A parede mínima deve ser maior que 0.",
+        "butterflySize": "As medidas da borboleta devem ser maiores que 0.",
+        "butterflyTolerance": "A folga da borboleta não pode ser negativa.",
+        "butterflyNeck": "O pescoço da borboleta deve ser mais estreito que as cabeças.",
+        "butterflyAngle": "O ângulo do ombro da borboleta deve ficar entre 0° e 90°.",
+        "butterflyShort": "A borboleta é curta demais para o ombro com esse ângulo.",
+        "pinDepth": "A profundidade do pino deve ser maior que 0.",
+        "pinHole": "O furo do pino precisa ser maior que o filamento (Ø{filament}).",
+        "screwHole": "O furo do parafuso precisa ser maior que o M3 (Ø3).",
+        "screwsPerCell": "Parafusos por célula: 1 a 3.",
+        "screwsThumbscrew": "O thumbscrew e a base parafusada não combinam: as cabeças dos parafusos entre peças ficam no bolso do peso, onde vai a cabeça do thumbscrew."
+      },
+      "hardware": {
+        "pins": "{count} pedaços de filamento {filament} × até {length} mm",
+        "screws": "{count} parafusos M3 com porca (atravessam {reach} entre as cavidades)"
+      }
+    },
+    "clip": {
+      "clearance": "A folga do clipe não pode ser negativa.",
+      "apertoNegative": "O aperto do clipe não pode ser negativo.",
+      "apertoMax": "O aperto do clipe precisa ficar abaixo de {max}: acima disso o lábio encosta no pescoço do trilho da base e trava.",
+      "size": "O clipe precisa de pelo menos {min} de lado.",
+      "tenon": "O trilho do clipe deixa {tenon} de encaixe em cada peça da base (fixo), menos que a parede mínima de {wall}. Baixe a parede mínima para {tenon} ou escolha outro método de conexão.",
+      "walls": {
+        "toe": "O clipe deixaria parede de {wall} no apoio de cada perna, menos que o mínimo de {min}: reduza a folga do clipe.",
+        "leg": "O clipe deixaria parede de {wall} na perna flexível, menos que o mínimo de {min}: reduza a folga do clipe.",
+        "roof": "O clipe deixaria parede de {wall} no teto do clipe, menos que o mínimo de {min}: reduza a folga do clipe."
+      },
+      "roof": "Com essa folga o teto do clipe desce até o ombro do trilho ({top}): reduza a folga do clipe."
+    },
+    "mount": {
+      "frameCells": "A célula aberta da base vazada (Frame) não segura a cabeça do parafuso. Use furos nas margens impressas ou a base com piso.",
+      "head": "A cabeça do parafuso ({depth}) atravessaria o piso ({floor}).",
+      "padding": "O furo precisa de uma margem impressa maior que {min}.",
+      "where": "Escolha onde ficam os furos de fixação."
+    },
+    "split": {
+      "mode": "Modo de divisão inválido.",
+      "bed": "Informe a área útil da mesa (X e Y maiores que 0).",
+      "cutsRange": "Os cortes em {axis} devem ficar entre as células (1 a {max}).",
+      "cutsRepeated": "Cortes repetidos em {axis}.",
+      "auto": {
+        "cell": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: uma célula de 42 mm já passa do tamanho da mesa.",
+        "onlyColumn": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: a única coluna, com {pad} de margem impressa, mede {size} e a menor peça possível já passa da mesa.",
+        "leftColumn": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: a coluna da esquerda, com {pad} de margem impressa, mede {size} e a menor peça possível já passa da mesa.",
+        "rightColumn": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: a coluna da direita, com {pad} de margem impressa, mede {size} e a menor peça possível já passa da mesa.",
+        "onlyRow": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: a única linha, com {pad} de margem impressa, mede {size} e a menor peça possível já passa da mesa.",
+        "frontRow": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: a linha da frente, com {pad} de margem impressa, mede {size} e a menor peça possível já passa da mesa.",
+        "backRow": "Nenhuma divisão cabe na mesa de {bedWidth} × {bedDepth}: a linha de trás, com {pad} de margem impressa, mede {size} e a menor peça possível já passa da mesa."
+      }
+    },
+    "coupon": {
+      "noClip": "O kit de calibração precisa de um clipe no meio da borda de uma célula."
+    },
+    "lid": {
+      "footDivision": "Subdivisão do pé inválida (use 1, ½, ⅓ ou ¼).",
+      "cells": {
+        "whole": "Largura e profundidade devem ser inteiros ≥ 1.",
+        "fraction": "Com pés de 1/{k}, largura e profundidade devem ser múltiplos de 1/{k} de célula."
+      },
+      "top": "Topo da tampa inválido.",
+      "value": {
+        "floorTop": "Valor inválido: altura do piso ou do topo.",
+        "profileStart": "Valor inválido: folga abaixo do perfil.",
+        "topTruncation": "Valor inválido: corte do topo.",
+        "magnetDepth": "Valor inválido: profundidade do ímã."
+      },
+      "flatTop": "O topo plano precisa ficar pelo menos {wall} acima dos pés (z ≥ {z}), para unir os pés numa peça só.",
+      "profileStart": "A folga abaixo do perfil não pode ser negativa.",
+      "topTruncation": "O corte do topo deve ficar entre 0 (exclusivo) e {max}, para não cortar o trecho vertical do receptor.",
+      "floor": "O piso do receptor deve ficar acima do fundo da tampa.",
+      "subFloor": "Com pés subdivididos o piso do receptor precisa ficar pelo menos {wall} acima dos pés (z ≥ {z}): o receptor de uma célula passa por cima dos vãos entre os pés.",
+      "footWall": "Com o piso do receptor em z = {floor} sobra só {wall} de parede entre o receptor e o pé da tampa (mínimo {min}, duas linhas de um bico 0,4). Suba o piso.",
+      "magnet": {
+        "depth": "A profundidade do ímã deve ser maior que 0.",
+        "gap": "O furo do ímã fica sobre o vão entre os pés subdivididos: o fundo do furo (z = {bottom}) precisa de {wall} de material acima dos pés (z ≥ {min}). Suba o piso ou reduza a profundidade.",
+        "floor": "O furo do ímã deixaria só {bottom} de fundo embaixo dele (mínimo {min}). Suba o piso ou reduza a profundidade."
+      },
+      "summary": {
+        "feet": "Embaixo, os pés da spec: assenta no lip de uma caixa como uma caixa empilhada, em qualquer estilo de lip (normal, reduzido, mínimo, com entalhes, topo arredondado). Numa caixa sem lip ela afunda na cavidade.",
+        "flat": "Topo plano a {top} do fundo: {above} acima do topo do corpo da caixa de baixo. Nada trava uma caixa em cima.",
+        "receiver": "Em cima, um receptor de base por célula (perfil da especificação): uma caixa empilhada na tampa apoia o pé a {seat} do fundo da tampa, {above} acima do topo do corpo da caixa de baixo. Tampa com {top} de altura.",
+        "fraction": "A fração de célula (à direita / atrás) tem um receptor do tamanho da fração.",
+        "fractionNoMagnets": "A fração de célula (à direita / atrás) tem um receptor do tamanho da fração, sem ímãs."
+      }
+    },
+    "drawers": {
+      "cells": "As gavetas usam células inteiras (mínimo 1 × 1).",
+      "columns": "O gaveteiro tem de 1 a {max} colunas.",
+      "rows": "O gaveteiro tem de 1 a {max} gavetas por coluna, cada uma com pelo menos 1 unidade (7 mm) de altura.",
+      "floor": "Piso da gaveta inválido.",
+      "value": "Valor inválido no gaveteiro.",
+      "walls": "Paredes do gaveteiro e das gavetas precisam de pelo menos {min}.",
+      "clearance": "As folgas do gaveteiro ficam entre 0 e {max}.",
+      "stopRange": "A trava fica entre {stopMin} e {stopMax}, e a abertura entre {openMin} % e {openMax} % da gaveta.",
+      "handleDepth": "A saliência do puxador fica entre {min} e {max}.",
+      "handleWidthNegative": "A largura do puxador não pode ser negativa (0 = automática).",
+      "railNegative": "O trilho não pode ser negativo (0 = prateleira cheia).",
+      "railRange": "Trilho de {rail}: use 0 (prateleira cheia) ou de {min} a {max}.",
+      "stopCorner": "A trava de {stop} corta demais a quina da gaveta: aumente a parede ou reduza a trava (máx. {max}).",
+      "stopShoulder": "Numa gaveta de {depth} de fundo a abertura de {open} % não deixa ombro para a trava: no máximo {max} %.",
+      "handleWidth": "O puxador ({width}) não cabe na frente da gaveta (máx. {max}).",
+      "handleHeight": "A aba do puxador ({height} de altura) é mais alta que a gaveta de {units} u ({drawer}): reduza a saliência."
+    },
+    "weighted": {
+      "seat": {
+        "opens": {
+          "slot": {
+            "under": {
+              "one": "As fendas do bolso do peso abrem o fundo de {count} furo de ímã.",
+              "many": "As fendas do bolso do peso abrem o fundo de {count} furos de ímã."
+            },
+            "wall": {
+              "one": "As fendas do bolso do peso abrem a parede de {count} furo de ímã.",
+              "many": "As fendas do bolso do peso abrem a parede de {count} furos de ímã."
+            }
+          },
+          "pocket": {
+            "under": {
+              "one": "O bolso do peso abre o fundo de {count} furo de ímã.",
+              "many": "O bolso do peso abre o fundo de {count} furos de ímã."
+            },
+            "wall": {
+              "one": "O bolso do peso abre a parede de {count} furo de ímã.",
+              "many": "O bolso do peso abre a parede de {count} furos de ímã."
+            }
+          }
+        },
+        "thin": {
+          "slot": {
+            "under": {
+              "one": "O fundo de {count} furo de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
+              "many": "O fundo de {count} furos de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
+            },
+            "wall": {
+              "one": "A parede de {count} furo de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
+              "many": "A parede de {count} furos de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
+            }
+          },
+          "pocket": {
+            "under": {
+              "one": "O fundo de {count} furo de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
+              "many": "O fundo de {count} furos de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
+            },
+            "wall": {
+              "one": "A parede de {count} furo de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
+              "many": "A parede de {count} furos de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
+            }
+          }
+        }
+      },
+      "chamfer": {
+        "side": {
+          "one": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}].",
+          "two": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}] e em mais {more} célula.",
+          "many": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}] e em mais {more} células."
+        },
+        "receiver": "O chanfro do ímã ({chamfer}) passa da abertura do receptor e corta a base da parede do encaixe: precisa ser menor que {limit}.",
+        "thin": "Entre o chanfro do ímã e o vão da base leve sobra {wall}, abaixo de 2 perímetros com bico de 0,4 mm."
+      },
+      "oracle": {
+        "opened": "o furo do ímã se abriu para outro corte ou para a lateral na célula {x}, {y} (a {z} do fundo).",
+        "bottomless": "o furo do ímã ficou sem fundo na célula {x}, {y} (a {z} do fundo).",
+        "receiver": "o chanfro do ímã cortou a base da parede do receptor na célula {x}, {y} (a {z} do fundo)."
+      }
+    }
+  },
+  "naming": {
+    "bin": "Caixa {x}×{y}×{height}",
+    "drawers": "Gaveteiro {x}×{y}, {count} gavetas",
+    "lid": "Tampa {x}×{y}",
+    "lidFlat": "Tampa {x}×{y} plana",
+    "baseplate": "Base {x}×{y}",
+    "baseplateWeighted": "Base {x}×{y} com piso",
+    "platePiece": "Base {number}/{total} (col {col}, lin {row})"
+  },
+  "options": {
+    "join": {
+      "none": "sem conexão",
+      "butterfly": "borboleta",
+      "clip": "clipe",
+      "pins": "pino de filamento",
+      "screws": "parafuso"
+    },
+    "wallSide": {
+      "front": "frente",
+      "back": "trás",
+      "left": "esquerda",
+      "right": "direita"
+    },
+    "pattern": {
+      "wall": {
+        "hex": "Hexágonos",
+        "square": "Losangos",
+        "slot": "Fendas"
+      },
+      "floor": {
+        "hex": "Hexágonos",
+        "square": "Quadrados",
+        "slot": "Fendas"
+      }
+    },
+    "pose": {
+      "upright": "Em pé",
+      "flat": "Deitado"
+    },
+    "catalog": {
+      "groups": {
+        "batteries": "Pilhas e baterias",
+        "coinCells": "Baterias de moeda",
+        "cards": "Cartões",
+        "usb": "USB",
+        "bits": "Bits",
+        "sockets14Metric": "Soquetes 1/4\" (ISO, métricos)",
+        "sockets38Metric": "Soquetes 3/8\" (ISO, métricos)",
+        "sockets38Inch": "Soquetes 3/8\" (polegadas, longos)",
+        "sticks": "Bastões e marcadores"
+      },
+      "items": {
+        "battery-aa": "AA (LR6)",
+        "battery-aaa": "AAA (LR03)",
+        "battery-c": "C (LR14)",
+        "battery-d": "D (LR20)",
+        "battery-9v": "9 V (6LR61)",
+        "cell-18650": "18650 (Li-ion)",
+        "cell-21700": "21700 (Li-ion)",
+        "coin-cr1220": "CR1220",
+        "coin-cr2016": "CR2016",
+        "coin-cr2032": "CR2032",
+        "coin-cr2025": "CR2025",
+        "coin-cr2450": "CR2450",
+        "card-sd": "SD / SDHC / SDXC",
+        "card-microsd": "microSD",
+        "card-sim-2ff": "Mini-SIM (2FF)",
+        "card-sim-3ff": "Micro-SIM (3FF)",
+        "card-sim-4ff": "Nano-SIM (4FF)",
+        "card-id1": "Cartão ID-1 (crédito, novo)",
+        "card-id1-personalized": "Cartão ID-1 personalizado (embossado)",
+        "usb-a-plug": "Plugue USB-A (pendrive)",
+        "usb-c-plug": "Plugue USB-C (pendrive)",
+        "bit-hex-c63": "Bit 1/4\" sextavado, 25 mm (ISO 1173 C6.3)",
+        "bit-hex-e63": "Bit 1/4\" sextavado, 50 mm (ISO 1173 E6.3)",
+        "socket-6_3-4": "Soquete 4 mm, encaixe 1/4\"",
+        "socket-6_3-5": "Soquete 5 mm, encaixe 1/4\"",
+        "socket-6_3-5_5": "Soquete 5,5 mm, encaixe 1/4\"",
+        "socket-6_3-7": "Soquete 7 mm, encaixe 1/4\"",
+        "socket-6_3-8": "Soquete 8 mm, encaixe 1/4\"",
+        "socket-6_3-10": "Soquete 10 mm, encaixe 1/4\"",
+        "socket-6_3-11": "Soquete 11 mm, encaixe 1/4\"",
+        "socket-6_3-13": "Soquete 13 mm, encaixe 1/4\"",
+        "socket-10-7": "Soquete 7 mm, encaixe 3/8\"",
+        "socket-10-8": "Soquete 8 mm, encaixe 3/8\"",
+        "socket-10-10": "Soquete 10 mm, encaixe 3/8\"",
+        "socket-10-11": "Soquete 11 mm, encaixe 3/8\"",
+        "socket-10-13": "Soquete 13 mm, encaixe 3/8\"",
+        "socket-10-15": "Soquete 15 mm, encaixe 3/8\"",
+        "socket-10-16": "Soquete 16 mm, encaixe 3/8\"",
+        "socket-10-18": "Soquete 18 mm, encaixe 3/8\"",
+        "socket-10-21": "Soquete 21 mm, encaixe 3/8\"",
+        "socket-10-24": "Soquete 24 mm, encaixe 3/8\"",
+        "socket-in-516": "Soquete 5/16\" longo, encaixe 3/8\"",
+        "socket-in-38": "Soquete 3/8\" longo, encaixe 3/8\"",
+        "socket-in-716": "Soquete 7/16\" longo, encaixe 3/8\"",
+        "socket-in-12": "Soquete 1/2\" longo, encaixe 3/8\"",
+        "socket-in-916": "Soquete 9/16\" longo, encaixe 3/8\"",
+        "socket-in-58": "Soquete 5/8\" longo, encaixe 3/8\"",
+        "socket-in-34": "Soquete 3/4\" longo, encaixe 3/8\"",
+        "glue-pritt-22": "Cola bastão Pritt 22 g",
+        "marker-sharpie-fine": "Marcador Sharpie Fine Point"
+      }
+    },
+    "state": {
+      "on": "ligado",
+      "off": "desligado"
+    },
+    "value": "{value}",
+    "floor": {
+      "solid": "maciço",
+      "lite": "leve",
+      "recessed": "econômico"
+    },
+    "wallMode": {
+      "fixed": "fixa",
+      "removable": "removível",
+      "tall": "alta"
+    },
+    "slit": {
+      "visible": "visível",
+      "fine": "fina"
+    },
+    "wallSides": {
+      "none": "nenhuma",
+      "front": "frente",
+      "back": "trás",
+      "left": "esquerda",
+      "right": "direita",
+      "front_back": "frente, trás",
+      "front_left": "frente, esquerda",
+      "front_right": "frente, direita",
+      "back_left": "trás, esquerda",
+      "back_right": "trás, direita",
+      "left_right": "esquerda, direita",
+      "front_back_left": "frente, trás, esquerda",
+      "front_back_right": "frente, trás, direita",
+      "front_left_right": "frente, esquerda, direita",
+      "back_left_right": "trás, esquerda, direita",
+      "front_back_left_right": "frente, trás, esquerda, direita"
+    },
+    "fillet": {
+      "full": "igual ao canto da caixa",
+      "half": "metade do canto da caixa",
+      "quarter": "um quarto do canto da caixa",
+      "custom": "personalizado",
+      "off": "sem filete"
+    }
+  },
+  "worker": {
+    "failed": "O motor de geometria parou de responder. Tente de novo; se continuar, recarregue a página.",
+    "raw": "{text}",
+    "cancelled": "Exportação cancelada.",
+    "disposed": "Cliente de geometria encerrado.",
+    "unreadableRequest": "Pedido ilegível.",
+    "font": "Não foi possível carregar a fonte do texto ({cause}).",
+    "couponNeedsBaseplate": "O kit de calibração do clipe vem de uma base.",
+    "cause": {
+      "bedPlacement": "a posição na mesa não é finita",
+      "copySource": "a cópia não tem objeto de origem",
+      "objectSize": "as medidas do objeto não são finitas",
+      "filePlacement": "a posição no arquivo não é finita",
+      "fileDeforms": "a posição no arquivo deforma o objeto",
+      "fileMirrors": "a posição no arquivo espelha o objeto",
+      "meshOpen": "a malha gravada não é fechada",
+      "meshVolume": "a malha gravada está sem volume ou do avesso",
+      "noObjects": "Não há objetos para gravar no arquivo."
+    },
+    "object": {
+      "bedPlacement": "Não foi possível gerar “{name}”: a posição na mesa não é finita.",
+      "copySource": "Não foi possível gerar “{name}”: a cópia não tem objeto de origem.",
+      "objectSize": "Não foi possível gerar “{name}”: as medidas do objeto não são finitas.",
+      "filePlacement": "Não foi possível gerar “{name}”: a posição no arquivo não é finita.",
+      "fileDeforms": "Não foi possível gerar “{name}”: a posição no arquivo deforma o objeto.",
+      "fileMirrors": "Não foi possível gerar “{name}”: a posição no arquivo espelha o objeto.",
+      "meshOpen": "Não foi possível gerar “{name}”: a malha gravada não é fechada.",
+      "meshVolume": "Não foi possível gerar “{name}”: a malha gravada está sem volume ou do avesso.",
+      "noObjects": "Não foi possível gerar “{name}”: não há objetos para gravar no arquivo.",
+      "raw": "Não foi possível gerar “{name}”: {cause}."
+    },
+    "objectPrefix": "Não foi possível gerar “{name}”:",
+    "entry": "“{name}”:",
+    "gate": {
+      "number": "esperava um número.",
+      "value": "valor {value} desconhecido.",
+      "indices": "esperava índices.",
+      "band": "faixa inválida."
+    },
+    "manifest": {
+      "where": {
+        "build": "A geração de “{name}”:",
+        "share": "A parte {k} de {shares} do trabalho:",
+        "file": "O arquivo:"
+      },
+      "repeats": "o plano repete um objeto.",
+      "count": "{count} objeto(s) em vez de {expected}.",
+      "twice": {
+        "key": "“{name}” ({key}) aparece duas vezes; o plano prevê {expected} na posição {position}.",
+        "noKey": "“{name}” (sem identidade) aparece duas vezes; o plano prevê {expected} na posição {position}."
+      },
+      "misplaced": {
+        "key": "“{name}” ({key}) está fora do lugar; o plano prevê {expected} na posição {position}.",
+        "noKey": "“{name}” (sem identidade) está fora do lugar; o plano prevê {expected} na posição {position}."
+      },
+      "role": {
+        "is": {
+          "body": "“{name}” é corpo;",
+          "foot": "“{name}” é pé;",
+          "plate": "“{name}” é divisória removível;",
+          "screw": "“{name}” é thumbscrew;",
+          "lid": "“{name}” é tampa deslizante;",
+          "piece": "“{name}” é peça;",
+          "connector": "“{name}” é conector;",
+          "hardware": "“{name}” é ferragem;",
+          "drawer": "“{name}” é gaveta;",
+          "raw": "“{name}” é {role};"
+        },
+        "expected": {
+          "body": "o plano prevê corpo.",
+          "foot": "o plano prevê pé.",
+          "plate": "o plano prevê divisória removível.",
+          "screw": "o plano prevê thumbscrew.",
+          "lid": "o plano prevê tampa deslizante.",
+          "piece": "o plano prevê peça.",
+          "connector": "o plano prevê conector.",
+          "hardware": "o plano prevê ferragem.",
+          "drawer": "o plano prevê gaveta."
+        }
+      },
+      "shares": "A geração voltou com {got} de {shares} partes do trabalho.",
+      "shareMissing": "A parte {k} de {shares} do trabalho não voltou.",
+      "shareCount": "A parte {k} de {shares} do trabalho voltou com {got} objeto(s); o plano prevê {expected}.",
+      "sameObject": "Dois trabalhos devolveram o objeto {n}.",
+      "objectMissing": "Falta o objeto {n} de {total} na saída.",
+      "outputCount": "A saída tem {count} objetos; o plano prevê {total}.",
+      "outputTwice": "Um objeto saiu duas vezes na saída.",
+      "noBox": "Faltam as medidas de uma peça para arrumar as mesas."
+    },
+    "bedsExportSingle": "Exporte sem separar por mesa (3MF único).",
+    "set": {
+      "uncheckable": "Não foi possível verificar a peça ({cause}).",
+      "empty": "O conjunto está vazio.",
+      "noSource": "a peça de origem não foi gerada.",
+      "noObjects": "a peça não tem objetos para gravar.",
+      "ownBed": "No 3MF único ela fica numa mesa só dela."
+    },
+    "coupon": {
+      "perBed": "O kit não coube numa mesa: {count} arquivos, um por mesa.",
+      "tooBig": "O kit não cabe na mesa de {w} × {d} mm: saiu num 3MF único."
+    }
+  }
+}

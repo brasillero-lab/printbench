@@ -3,6 +3,7 @@
 import type { Manifold, ManifoldToplevel, Vec2, Vec3 } from "manifold-3d"
 
 import { formatMm } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import { segmentDistance } from "@/shared/geometry/planar"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { arcSteps, loftOutlines, type Resolution } from "@/shared/geometry/shapes"
@@ -273,10 +274,16 @@ export interface PlacedPocket {
   source: { kind: "fill"; compartmentId: string; compartment: number; index: number } | { kind: "item"; id: string; index: number }
 }
 
-export function pocketLabel(p: PlacedPocket): string {
+/** How a placed pocket is named in a message: its key variant and the values that name it (`suffix` for a second pocket). */
+function placedName(p: PlacedPocket, suffix = ""): { variant: "fill" | "item"; values: Record<string, string> } {
   return p.source.kind === "fill"
-    ? `bolsão ${p.source.index + 1} do compartimento ${p.source.compartment}`
-    : `bolsão livre ${p.source.index + 1}`
+    ? { variant: "fill", values: { [`n${suffix}`]: String(p.source.index + 1), [`c${suffix}`]: String(p.source.compartment) } }
+    : { variant: "item", values: { [`n${suffix}`]: String(p.source.index + 1) } }
+}
+
+function placedMessage(check: string, p: PlacedPocket, values: Record<string, string> = {}): Message {
+  const name = placedName(p)
+  return message(`gridfinity.rules.bin.pockets.placed.${check}.${name.variant}` as MessageKey, { ...name.values, ...values })
 }
 
 export function placedFootprint(p: PlacedPocket): Part[] {
@@ -285,7 +292,7 @@ export function placedFootprint(p: PlacedPocket): Part[] {
 
 /** Null for invalid inputs (e.g. a polygon with 2³² sides), so nothing is allocated from them. */
 export function drawableFootprint(p: PlacedPocket): Part[] | null {
-  if (![p.x, p.y, p.rotation].every(Number.isFinite) || shapeErrors(p.shape, "bolsão").length) return null
+  if (![p.x, p.y, p.rotation].every(Number.isFinite) || shapeErrors(p.shape).length) return null
   return placedFootprint(p)
 }
 
@@ -391,42 +398,56 @@ export interface PocketContext {
   surface: number
   area: PocketArea
   minBottom: number
-  keepOut: { part: Part; name: string }[]
+  keepOut: { part: Part; kind: KeepOutKind; compartment?: number }[]
   /** Deepest first: a pocket over one must stop the minimum wall above its top. */
-  holes: { part: Part; top: number; name: string }[]
+  holes: { part: Part; top: number; kind: HoleKind }[]
   lidBottom: number | null
   itemArea: (rise: number) => PocketArea
 }
 
 const fmt = (v: number) => formatMm(v)
 
-export function shapeErrors(s: PocketShape, what: string): string[] {
+/** Which pocket a shape message names: the one being edited, a compartment's fill, or free pocket `number` (1-based). */
+export type PocketSubject = { kind: "pocket" } | { kind: "fill"; compartment: string } | { kind: "item"; number: number }
+/** A cut under the floor that a pocket must stay above. */
+export type HoleKind = "footHole" | "thumbscrew" | "text"
+/** What a pocket must keep the minimum wall from; "tab" and "scoop" name their compartment. */
+export type KeepOutKind = "divider" | "removable" | "rail" | "railFillet" | "stop" | "cornerFillet" | "tab" | "scoop"
+
+const POCKET: PocketSubject = { kind: "pocket" }
+
+function shapeMessage(check: string, what: PocketSubject, values: Record<string, string> = {}): Message {
+  const named: Record<string, string> = what.kind === "fill" ? { compartment: what.compartment } : what.kind === "item" ? { number: String(what.number) } : {}
+  return message(`gridfinity.rules.bin.pockets.shape.${check}.${what.kind}` as MessageKey, { ...named, ...values })
+}
+
+export function shapeErrors(s: PocketShape, what: PocketSubject = POCKET): Message[] {
   const nums = ["width", "length", "radius", "sides", "depth", "clearance", "chamfer", "fingerWidth", "itemHeight"] as const
-  if (!nums.every((k) => Number.isFinite(s[k]))) return [`Valores inválidos no ${what}.`]
-  if (!POCKET_SHAPES.includes(s.shape) || !FINGER_ACCESSES.includes(s.finger) || !FINGER_SIDES.includes(s.fingerSide)) return [`Forma inválida no ${what}.`]
-  const e: string[] = []
-  if (!(s.width > 0)) e.push(`A largura do ${what} deve ser maior que 0.`)
-  if ((s.shape === "rect" || s.shape === "rounded" || s.shape === "slot") && !(s.length > 0)) e.push(`O comprimento do ${what} deve ser maior que 0.`)
-  if (s.shape === "slot" && s.length < s.width) e.push(`No ${what} (oblongo) o comprimento precisa ser pelo menos a largura.`)
+  if (!nums.every((k) => Number.isFinite(s[k]))) return [shapeMessage("values", what)]
+  if (!POCKET_SHAPES.includes(s.shape) || !FINGER_ACCESSES.includes(s.finger) || !FINGER_SIDES.includes(s.fingerSide)) return [shapeMessage("shape", what)]
+  const e: Message[] = []
+  if (!(s.width > 0)) e.push(shapeMessage("width", what))
+  if ((s.shape === "rect" || s.shape === "rounded" || s.shape === "slot") && !(s.length > 0)) e.push(shapeMessage("length", what))
+  if (s.shape === "slot" && s.length < s.width) e.push(shapeMessage("slot", what))
   if (s.shape === "rounded" && !(s.radius >= 0 && s.radius <= Math.min(s.width, s.length) / 2 + 1e-9)) {
-    e.push(`O raio do canto do ${what} deve ficar entre 0 e metade do menor lado (${fmt(Math.min(s.width, s.length) / 2)}).`)
+    e.push(shapeMessage("corner", what, { max: fmt(Math.min(s.width, s.length) / 2) }))
   }
-  if (s.shape === "polygon" && !(Number.isInteger(s.sides) && s.sides >= 3 && s.sides <= 12)) e.push(`O polígono do ${what} precisa de 3 a 12 lados.`)
-  if (!(s.depth > 0)) e.push(`A profundidade do ${what} deve ser maior que 0.`)
-  if (!(s.clearance >= 0)) e.push(`A folga do ${what} não pode ser negativa.`)
-  if (!(s.chamfer >= 0)) e.push(`O chanfro do ${what} não pode ser negativo.`)
-  else if (!(s.chamfer < s.depth)) e.push(`O chanfro do ${what} (${fmt(s.chamfer)}) precisa ser menor que a profundidade (${fmt(s.depth)}).`)
-  if (s.finger !== "none" && !(s.fingerWidth > 0)) e.push(`A largura do acesso para o dedo no ${what} deve ser maior que 0.`)
-  if (!(s.itemHeight >= 0)) e.push(`A altura do item no ${what} não pode ser negativa.`)
+  if (s.shape === "polygon" && !(Number.isInteger(s.sides) && s.sides >= 3 && s.sides <= 12)) e.push(shapeMessage("polygon", what))
+  if (!(s.depth > 0)) e.push(shapeMessage("depth", what))
+  if (!(s.clearance >= 0)) e.push(shapeMessage("clearance", what))
+  if (!(s.chamfer >= 0)) e.push(shapeMessage("chamfer", what))
+  else if (!(s.chamfer < s.depth)) e.push(shapeMessage("chamferDepth", what, { chamfer: fmt(s.chamfer), depth: fmt(s.depth) }))
+  if (s.finger !== "none" && !(s.fingerWidth > 0)) e.push(shapeMessage("finger", what))
+  if (!(s.itemHeight >= 0)) e.push(shapeMessage("itemHeight", what))
   return e
 }
 
-export function fillErrors(f: PocketFill, what: string): string[] {
+export function fillErrors(f: PocketFill, what: PocketSubject = POCKET): Message[] {
   const e = shapeErrors(f, what)
-  if (![f.countX, f.countY, f.spacing, f.rotation].every(Number.isFinite)) return [...e, `Valores inválidos no ${what}.`]
-  if (!POCKET_ALIGNS.includes(f.alignX) || !POCKET_ALIGNS.includes(f.alignY)) e.push(`Alinhamento inválido no ${what}.`)
-  if (!(f.countX >= 0 && f.countY >= 0 && Number.isInteger(f.countX) && Number.isInteger(f.countY))) e.push(`As quantidades do ${what} devem ser inteiros ≥ 0 (0 = quantos couberem).`)
-  if (!(f.spacing >= DEFAULT_MIN_WALL - 1e-9)) e.push(`O espaço entre os bolsões (${what}) deve ser pelo menos a parede mínima (${fmt(DEFAULT_MIN_WALL)}).`)
+  if (![f.countX, f.countY, f.spacing, f.rotation].every(Number.isFinite)) return [...e, shapeMessage("values", what)]
+  if (!POCKET_ALIGNS.includes(f.alignX) || !POCKET_ALIGNS.includes(f.alignY)) e.push(shapeMessage("align", what))
+  if (!(f.countX >= 0 && f.countY >= 0 && Number.isInteger(f.countX) && Number.isInteger(f.countY))) e.push(shapeMessage("counts", what))
+  if (!(f.spacing >= DEFAULT_MIN_WALL - 1e-9)) e.push(shapeMessage("spacing", what, { min: fmt(DEFAULT_MIN_WALL) }))
   return e
 }
 
@@ -481,30 +502,29 @@ export interface PocketIssue {
   pocket: PlacedPocket | null
   other?: PlacedPocket
   kind: "area" | "bottom" | "cover" | "keepOut" | "itemPass" | "itemLid" | "pair" | "more"
-  text: string
+  message: Message
   /** "bottom" and "cover": the lowest bottom allowed (z). "itemLid": the item's top and the lid's underside. */
   measured?: { key: string; value: number }[]
 }
 
-export function placedErrors(placed: readonly PlacedPocket[], ctx: PocketContext): string[] {
-  return placedIssues(placed, ctx).map((x) => x.text)
+export function placedErrors(placed: readonly PlacedPocket[], ctx: PocketContext): Message[] {
+  return placedIssues(placed, ctx).map((x) => x.message)
 }
 
-/** Same texts, same order as placedErrors. */
+/** Same messages, same order as placedErrors. */
 export function placedIssues(placed: readonly PlacedPocket[], ctx: PocketContext): PocketIssue[] {
   const out: PocketIssue[] = []
   const m = DEFAULT_MIN_WALL
   const parts = placed.map((p) => placedFootprint(p).map(checked))
   const boxes = parts.map(partsBox)
   placed.forEach((p, i) => {
-    const name = pocketLabel(p)
     const bottom = ctx.surface - p.shape.depth
-    if (!parts[i].every((part) => partInside(part, ctx.area, m))) out.push({ pocket: p, kind: "area", text: `O ${name} fica a menos de ${fmt(m)} da parede da caixa (ou fora da cavidade).` })
+    if (!parts[i].every((part) => partInside(part, ctx.area, m))) out.push({ pocket: p, kind: "area", message: placedMessage("area", p, { min: fmt(m) }) })
     if (bottom < ctx.minBottom - 1e-9) {
       out.push({
         pocket: p,
         kind: "bottom",
-        text: `O fundo do ${name} (z = ${fmt(bottom)}) fica abaixo de z = ${fmt(ctx.minBottom)}: suba o piso para pelo menos ${fmt(ctx.minBottom + p.shape.depth)} ou diminua a profundidade.`,
+        message: placedMessage("bottom", p, { bottom: fmt(bottom), min: fmt(ctx.minBottom), floor: fmt(ctx.minBottom + p.shape.depth) }),
         measured: [{ key: "bottom", value: ctx.minBottom }],
       })
     } else {
@@ -512,14 +532,14 @@ export function placedIssues(placed: readonly PlacedPocket[], ctx: PocketContext
       for (const h of ctx.holes) {
         if (!(bottom < h.top + m - 1e-9)) break
         if (parts[i].some((part) => partGap(part, h.part) < m - 1e-9)) {
-          out.push({ pocket: p, kind: "cover", text: `O ${name} passa sobre ${h.name} (até z = ${fmt(h.top)}): o fundo precisa ficar em z ≥ ${fmt(h.top + m)}.`, measured: [{ key: "bottom", value: h.top + m }] })
+          out.push({ pocket: p, kind: "cover", message: placedMessage(`cover.${h.kind}`, p, { top: fmt(h.top), need: fmt(h.top + m) }), measured: [{ key: "bottom", value: h.top + m }] })
           break
         }
       }
     }
     for (const k of ctx.keepOut) {
       if (parts[i].some((part) => partGap(part, k.part) < m - 1e-9)) {
-        out.push({ pocket: p, kind: "keepOut", text: `O ${name} fica a menos de ${fmt(m)} de ${k.name}.` })
+        out.push({ pocket: p, kind: "keepOut", message: placedMessage(`keepOut.${k.kind}`, p, { min: fmt(m), ...(k.compartment !== undefined ? { owner: String(k.compartment) } : {}) }) })
         break
       }
     }
@@ -527,14 +547,14 @@ export function placedIssues(placed: readonly PlacedPocket[], ctx: PocketContext
       out.push({
         pocket: p,
         kind: "itemPass",
-        text: `O item do ${name} sobe ${fmt(p.shape.itemHeight - p.shape.depth)} acima do piso e bate no chanfro de apoio, no lip ou nas guias da tampa deslizante junto à parede: afaste-o da parede.`,
+        message: placedMessage("itemPass", p, { rise: fmt(p.shape.itemHeight - p.shape.depth) }),
       })
     }
     if (ctx.lidBottom !== null && p.shape.itemHeight > 0 && bottom + p.shape.itemHeight > ctx.lidBottom + 1e-9) {
       out.push({
         pocket: p,
         kind: "itemLid",
-        text: `O item do ${name} chega a z = ${fmt(bottom + p.shape.itemHeight)} e a tampa deslizante passa em z = ${fmt(ctx.lidBottom)}: aprofunde o bolsão ou aumente a altura da caixa.`,
+        message: placedMessage("itemLid", p, { top: fmt(bottom + p.shape.itemHeight), lid: fmt(ctx.lidBottom) }),
         measured: [
           { key: "itemTop", value: bottom + p.shape.itemHeight },
           { key: "lid", value: ctx.lidBottom },
@@ -547,10 +567,13 @@ export function placedIssues(placed: readonly PlacedPocket[], ctx: PocketContext
       if (a.x0 > b.x1 + m || b.x0 > a.x1 + m || a.y0 > b.y1 + m || b.y0 > a.y1 + m) continue
       let gap = Infinity
       for (const pa of parts[i]) for (const pb of parts[j]) gap = Math.min(gap, partGap(pa, pb))
-      if (gap < m - 1e-9) out.push({ pocket: p, other: placed[j], kind: "pair", text: `O ${name} e o ${pocketLabel(placed[j])} ficam a ${fmt(gap)} um do outro (mínimo ${fmt(m)}).` })
+      if (gap < m - 1e-9) {
+        const other = placedName(placed[j], "2")
+        out.push({ pocket: p, other: placed[j], kind: "pair", message: placedMessage(`pair.${other.variant}`, p, { ...other.values, gap: fmt(gap), min: fmt(m) }) })
+      }
     }
   })
-  if (out.length > MAX_MESSAGES) return [...out.slice(0, MAX_MESSAGES), { pocket: null, kind: "more", text: `… e mais ${out.length - MAX_MESSAGES} problema(s) nos bolsões.` }]
+  if (out.length > MAX_MESSAGES) return [...out.slice(0, MAX_MESSAGES), { pocket: null, kind: "more", message: message("gridfinity.rules.bin.pockets.more", { count: String(out.length - MAX_MESSAGES) }) }]
   return out
 }
 

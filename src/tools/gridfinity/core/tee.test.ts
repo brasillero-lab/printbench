@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -5,9 +6,11 @@ import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import { transformMesh } from "@/shared/geometry/stl"
-import { DEFAULT_BIN, binParamErrors, binRemovable, cavityContext, withWallMode, type BinParams } from "./bin"
+import { DEFAULT_BIN, binParamErrors as binParamMessages, binRemovable, cavityContext, withWallMode, type BinParams } from "./bin"
 import { walls, withIds, type Layout } from "./layout"
 import { buildBinParts, type BinPart } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // The crossing plate moves 0.15 in its slot (0.3 width clearance), so the stem ends 0.15 + 0.1 = 0.25 off its
 // face, between two rails: width 1.2, channel 1.2 + 0.3. Rails reach 2 (support thickness) + 0.15 + 0.1 =

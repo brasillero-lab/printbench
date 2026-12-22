@@ -1,6 +1,7 @@
 /** The fake worker answers with the parts buildPart really builds: a mocked footprint once agreed with a wrong analytic one. */
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { listText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { DEFAULT_BASEPLATE_BUILD } from "@/tools/gridfinity/core/baseplate"
@@ -36,7 +37,7 @@ const settle = async (w: FakeWorker, type: string) => {
   return w.requests.find((r) => r.type === type)!
 }
 
-async function kit(bedWidth: number, bedDepth: number): Promise<{ format: string; warning?: string }> {
+async function kit(bedWidth: number, bedDepth: number): Promise<{ format: string; warning: string }> {
   const workers: FakeWorker[] = []
   const client = new GeometryClient({ workers: 2, createWorker: () => (workers.push(new FakeWorker()), workers[workers.length - 1]) })
   const part: PartSpec = { kind: "baseplate", params: { ...DEFAULT_BASEPLATE_BUILD, bedWidth, bedDepth } }
@@ -51,7 +52,7 @@ async function kit(bedWidth: number, bedDepth: number): Promise<{ format: string
   exporter.reply({ id: encode.id, type: "file", file: { data: new Uint8Array(1), filename: "kit", mime: "x" } } as WorkerMessage)
   const r = await out
   client.dispose()
-  return { format: encode.format, warning: r.warning }
+  return { format: encode.format, warning: listText(r.warning ?? []) }
 }
 
 describe("clip kit on the bed", () => {

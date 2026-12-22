@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { DEFAULT_BASEPLATE, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
@@ -6,7 +7,6 @@ import { repairUpdate } from "@/tools/gridfinity/ui/repairs"
 import { revisionOf } from "@/tools/gridfinity/ui/revision"
 import { historyReducer, type Action, type State } from "@/shared/ui/useHistory"
 import { applyPatch, diagnosticKey, fieldKey, type Analysis, type Diagnostic } from "./diagnostics"
-import { formatMessage } from "./messages"
 import type { StoredPart } from "./part"
 import { analyze } from "./rules"
 
@@ -40,7 +40,7 @@ describe("baseplate.weighted.seat (ímã × bolso/aberturas)", () => {
       const part = plate(p)
       const [d] = of(part, "baseplate.weighted.seat")
       expect(d.severity).toBe("error")
-      expect(formatMessage(d.message)).toMatch(/^O bolso do peso abre (o fundo|a parede) de 4 furos de ímã\.$/)
+      expect(messageText(d.message)).toMatch(/^O bolso do peso abre (o fundo|a parede) de 4 furos de ímã\.$/)
       expect(d.fields.map(fieldKey)[0]).toBe("baseplate.weightPocketDepth")
       expect(d.entities).toEqual([{ kind: "cell", x: 0, y: 0 }])
       const ids = checkRepairs(part, d)
@@ -52,10 +52,10 @@ describe("baseplate.weighted.seat (ímã × bolso/aberturas)", () => {
 
   it("counts every pocket cell's four seats, and none in a cell holding a mounting screw", () => {
     const part = plate({ ...W1, cellsX: 3, cellsY: 2, weightPocketSize: 30, weightPocketDepth: 4.5 })
-    expect(formatMessage(of(part, "baseplate.weighted.seat")[0].message)).toBe("O bolso do peso abre o fundo de 24 furos de ímã.")
+    expect(messageText(of(part, "baseplate.weighted.seat")[0].message)).toBe("O bolso do peso abre o fundo de 24 furos de ímã.")
     const mounted = plate({ ...W1, cellsX: 3, cellsY: 2, weightPocketSize: 30, weightPocketDepth: 4.5, mountStyle: "countersink", mountCells: "corners", mountPadding: false })
     const [d] = of(mounted, "baseplate.weighted.seat")
-    expect(formatMessage(d.message)).toBe("O bolso do peso abre o fundo de 8 furos de ímã.")
+    expect(messageText(d.message)).toBe("O bolso do peso abre o fundo de 8 furos de ímã.")
     expect(d.entities).toHaveLength(2)
   })
 
@@ -63,7 +63,7 @@ describe("baseplate.weighted.seat (ímã × bolso/aberturas)", () => {
     const at = (depth: number) => of(plate({ ...W1, weightPocketSize: 30, weightPocketDepth: depth }), "baseplate.weighted.seat")
     expect(at(3.991)[0].severity).toBe("error")
     expect(at(3.99)[0]).toMatchObject({ severity: "warning", instance: "pocket.thin" })
-    expect(formatMessage(at(3.99)[0].message)).toBe("O fundo de 4 furos de ímã sobre o bolso do peso mede 0,01 mm, abaixo de 2 perímetros com bico de 0,4 mm.")
+    expect(messageText(at(3.99)[0].message)).toBe("O fundo de 4 furos de ímã sobre o bolso do peso mede 0,01 mm, abaixo de 2 perímetros com bico de 0,4 mm.")
     expect(at(3.1)).toEqual([])
     expect(errors(analyze(plate({ ...W1, weightPocketSize: 30, weightPocketDepth: 3.5 }), DEFAULT_BED_AREA))).toEqual([])
   })
@@ -94,7 +94,7 @@ describe("baseplate.weighted.chamfer (chanfro de ímã × hospedeiro)", () => {
   it("repro: depth 6.3, chamfer 6.2 on 1×1 cuts through the side at cell [1, 1]", () => {
     const part = plate({ ...W1, magnetDepth: 6.3, magnetChamfer: 6.2 })
     const [d] = of(part, "baseplate.weighted.chamfer")
-    expect(formatMessage(d.message)).toBe("O chanfro do ímã atravessa a lateral da base na célula [1, 1].")
+    expect(messageText(d.message)).toBe("O chanfro do ímã atravessa a lateral da base na célula [1, 1].")
     expect(d.fields.map(fieldKey)).toEqual(["baseplate.magnetChamfer"])
     expect(d.entities).toEqual([{ kind: "cell", x: 0, y: 0 }])
     expect(checkRepairs(part, d)).toEqual(expect.arrayContaining(["baseplate.magnetChamfer=1.85", "baseplate.magnetChamfer=0"]))
@@ -102,14 +102,15 @@ describe("baseplate.weighted.chamfer (chanfro de ímã × hospedeiro)", () => {
 
   it("several cells: the first and how many more", () => {
     const part = plate({ ...W1, cellsX: 3, cellsY: 2, magnetDepth: 6.3, magnetChamfer: 6.2 })
-    expect(formatMessage(of(part, "baseplate.weighted.chamfer")[0].message)).toBe("O chanfro do ímã atravessa a lateral da base na célula [1, 1] e em mais 5 células.")
+    expect(messageText(of(part, "baseplate.weighted.chamfer")[0].message)).toBe("O chanfro do ímã atravessa a lateral da base na célula [1, 1] e em mais 5 células.")
+    expect(messageText(of(part, "baseplate.weighted.chamfer")[0].message, "en")).toBe("The magnet chamfer breaks through the side of the baseplate at cell [1, 1] and 5 more cells.")
   })
 
   it("boundary at the receiver opening (1.9) and on the lightweight pad", () => {
     const at = (c: number, extra: Partial<BaseplateParams> = {}) => of(plate({ ...W1, magnetDepth: 3, magnetChamfer: c, ...extra }), "baseplate.weighted.chamfer")
     expect(at(1.85)).toEqual([])
     expect(at(1.9)[0]).toMatchObject({ severity: "error", instance: "receiver" })
-    expect(formatMessage(at(1.9)[0].message)).toBe("O chanfro do ímã (1,9 mm) passa da abertura do receptor e corta a base da parede do encaixe: precisa ser menor que 1,9 mm.")
+    expect(messageText(at(1.9)[0].message)).toBe("O chanfro do ímã (1,9 mm) passa da abertura do receptor e corta a base da parede do encaixe: precisa ser menor que 1,9 mm.")
     expect(at(1.1, { lightweight: true })).toEqual([])
     const thin = at(1.5, { lightweight: true })[0]
     expect(thin).toMatchObject({ severity: "warning", instance: "thin" })
@@ -158,11 +159,12 @@ describe("connections (parâmetros de conexão, posição dos conectores)", () =
   it("screws on a low Frame: the kept cause, and 'Aplicar configurações compatíveis' (tall Frame) as a verified patch", () => {
     const part = plate({ ...SPLIT, joinMethod: "screws" })
     const [d] = of(part, "baseplate.join")
-    expect(formatMessage(d.message)).toMatch(/^Parafusos na base vazada exigem a Frame alta/)
+    expect(messageText(d.message)).toMatch(/^Parafusos na base vazada exigem a Frame alta/)
     expect(d.fields.map(fieldKey)).toEqual(["baseplate.joinMethod", "baseplate.profileStart"])
     const a = analyze(part, DEFAULT_BED_AREA)
     const offer = a.repairs.find((r) => r.id === "baseplate.screws.compatible")!
-    expect(formatMessage(offer.label)).toBe("Aplicar configurações compatíveis (Frame alta, perfil a 7,1 mm)")
+    expect(messageText(offer.label)).toBe("Aplicar configurações compatíveis (Frame alta, perfil a 7,1 mm)")
+    expect(messageText(offer.label, "en")).toBe("Apply compatible settings (tall Frame, profile at 7,1 mm)")
     expect(offer.patch).toEqual({ part: "baseplate", set: { profileStart: 7.1 } })
     expect(checkRepairs(part, d)).toContain("baseplate.screws.compatible")
     expect(errors(analyze(applyPatch(part, offer.patch), DEFAULT_BED_AREA))).toEqual([])
@@ -172,7 +174,7 @@ describe("connections (parâmetros de conexão, posição dos conectores)", () =
     const weighted = plate({ ...SPLIT, joinMethod: "screws", style: "weighted" })
     const r = analyze(weighted, DEFAULT_BED_AREA).repairs.find((x) => x.id === "baseplate.screws.compatible")!
     expect(r.patch).toEqual({ part: "baseplate", set: { weightPocketDepth: 5.1 } })
-    expect(formatMessage(r.label)).toBe("Aplicar configurações compatíveis (bolso do peso de 5,1 mm)")
+    expect(messageText(r.label)).toBe("Aplicar configurações compatíveis (bolso do peso de 5,1 mm)")
     const tall = plate({ ...SPLIT, joinMethod: "screws", profileStart: 7.1 })
     expect(errors(analyze(tall, DEFAULT_BED_AREA))).toEqual([])
     expect(analyze(applyPatch(tall, { part: "baseplate", set: { style: "weighted" } }), DEFAULT_BED_AREA).repairs.map((x) => x.id)).toContain("baseplate.screws.compatible")
@@ -188,7 +190,9 @@ describe("connections (parâmetros de conexão, posição dos conectores)", () =
     // A Frame's 4.3 mm walls can't hold a butterfly.
     const part = plate({ ...SPLIT, joinMethod: "butterfly" })
     const [d] = of(part, "baseplate.joints")
-    expect(formatMessage(d.message)).toMatch(/^O plano atual não encontrou posição para borboleta na emenda 1–2: .+\.$/)
+    // The head, then the reasons as details: one sentence once joined.
+    expect([d.message, ...(d.details ?? [])].map((m) => messageText(m)).join(" ")).toMatch(/^O plano atual não encontrou posição para borboleta na emenda 1–2: .+\.$/)
+    expect(messageText(d.details!.at(-1)!, "en")).toMatch(/\.$/)
     expect(d.entities).toEqual([
       { kind: "seam", id: "1-2" },
       { kind: "piece", id: "1" },

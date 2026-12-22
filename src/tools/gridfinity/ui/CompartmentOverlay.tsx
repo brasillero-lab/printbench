@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import type { BinParams } from "@/tools/gridfinity/core/bin"
 import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, useMessageText, type Translate } from "./messageText"
 import { WALL_SIDES, type WallSide } from "@/tools/gridfinity/core/cutouts"
 import {
   compartments as listCompartments,
@@ -454,7 +454,8 @@ export function compartmentPopoverProps(
   >,
   refusal: PocketRefusal | null = null,
   onApplyPocketFix: (fix: PocketFix) => void = () => {},
-  analysis: Analysis | null = null
+  analysis: Analysis | null = null,
+  text: Translate = (m) => (typeof m === "string" ? m : "")
 ): CompartmentPopoverViewProps {
   return {
     index,
@@ -472,7 +473,7 @@ export function compartmentPopoverProps(
     tabText: params.tabTextOverrides?.[comp.id],
     tabTextFallback: params.tabText,
     tabTextAvailable: !params.solid,
-    tabTextIssues: tabTextIssuesOf(analysis, comp.id),
+    tabTextIssues: tabTextIssuesOf(analysis, comp.id, text),
     scoopStyle: params.scoopOverrides?.[comp.id],
     scoopFallback: params.scoopStyle,
     scoopSide: params.scoopSideOverrides?.[comp.id],
@@ -484,11 +485,11 @@ export function compartmentPopoverProps(
   }
 }
 
-export function tabTextIssuesOf(analysis: Analysis | null, compartmentId: string): { key: string; text: string; severity: "error" | "warning" }[] {
+export function tabTextIssuesOf(analysis: Analysis | null, compartmentId: string, text: Translate): { key: string; text: string; severity: "error" | "warning" }[] {
   if (!analysis) return []
   return analysis.diagnostics
     .filter((d) => d.rule === "bin.tabText" && d.severity !== "info" && d.entities.some((e) => e.kind === "compartment" && e.id === compartmentId))
-    .map((d) => ({ key: `${d.rule}#${d.instance}`, text: formatMessage(d.message), severity: d.severity === "error" ? "error" : "warning" }))
+    .map((d) => ({ key: `${d.rule}#${d.instance}`, text: text(diagnosticText(d)), severity: d.severity === "error" ? "error" : "warning" }))
 }
 
 export function compartmentAtHit(comps: readonly Compartment[], x: number, y: number, z: number, section: SectionPlane | null): Compartment | undefined {
@@ -539,6 +540,7 @@ export function CompartmentOverlay({
 }: Props) {
   // React Three Fiber bridges context into the canvas, but the popover's own root does not, so diagnostics go down as props.
   const diagnostics = useDiagnostics()
+  const text = useMessageText()
   const get = useThree((s) => s.get)
   const size = useThree((s) => s.size)
   const group = useRef<THREE.Group>(null)
@@ -748,7 +750,8 @@ export function CompartmentOverlay({
                 },
                 shownRefusal,
                 onApplyPocketFix,
-                diagnostics.analysis
+                diagnostics.analysis,
+                text
               )}
               tabTextFocus={diagnostics.focus?.key === "bin.tabTextOverrides" && (!diagnostics.focus.entity || (diagnostics.focus.entity.kind === "compartment" && diagnostics.focus.entity.id === selectedComp.id)) ? diagnostics.focus.n : null}
               onClaimFocus={diagnostics.claim}

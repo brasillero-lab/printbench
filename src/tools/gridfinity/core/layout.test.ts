@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import {
   LEAF,
@@ -330,5 +331,14 @@ describe("persistent wall ids", () => {
     expect(layoutErrors({ ...base, wallIds: ["w"] })).toEqual([])
     expect(layoutErrors({ ...base, wallIds: [] })).toHaveLength(1)
     expect(layoutErrors({ ...base, id: "w", wallIds: ["w"] })).toHaveLength(1)
+  })
+})
+
+describe("layout messages", () => {
+  it("explain an invalid layout in both languages", () => {
+    const [m] = layoutErrors({ kind: "split", axis: "x", weights: [1, -1], children: [LEAF, LEAF] })
+    expect(messageText(m)).toBe("Layout de divisórias inválido.")
+    expect(messageText(m, "en")).toBe("Invalid divider layout.")
+    expect(messageText(layoutErrors({ kind: "split", axis: "x", weights: [1, 1], children: [{ kind: "leaf", id: "a" }, { kind: "leaf", id: "a" }] })[0])).toBe("Layout de divisórias inválido (ids repetidos).")
   })
 })

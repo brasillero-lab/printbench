@@ -1,4 +1,5 @@
 import { useId, useState } from "react"
+import { useMessageText } from "./messageText"
 
 import type { DividerSelection } from "./DividerOverlay"
 import { Group, Segmented, SwitchField, mm, num } from "./controls"
@@ -174,6 +175,7 @@ function FilletField({
   radiusField: string
 }) {
   const selectId = useId()
+  const tm = useMessageText()
   return (
     <>
       <FieldAnchor field={modeField} className="gap-1">
@@ -182,7 +184,7 @@ function FilletField({
         <span className="flex items-center gap-1">
         <NativeSelect id={selectId} size="sm" className="w-full" aria-label={label} value={mode} onChange={(e) => onMode(e.currentTarget.value as FilletMode)}>
           {FILLET_MODES.map((m) => {
-            const name = FILLET_LABELS[m]
+            const name = tm({ key: FILLET_LABELS[m] })
             const text = name.charAt(0).toUpperCase() + name.slice(1)
             return (
               <NativeSelectOption key={m} value={m}>
@@ -191,7 +193,7 @@ function FilletField({
             )
           })}
         </NativeSelect>
-        <FieldReset label={label} to={`“${FILLET_LABELS[defaultMode]}”`} modified={mode !== defaultMode} focusId={selectId} onReset={() => onMode(defaultMode)} />
+        <FieldReset label={label} to={`“${tm({ key: FILLET_LABELS[defaultMode] })}”`} modified={mode !== defaultMode} focusId={selectId} onReset={() => onMode(defaultMode)} />
         </span>
       </label>
       <FieldNotes field={modeField} />

@@ -14,7 +14,7 @@ import {
 } from "@/tools/gridfinity/core/pockets"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { certified, type Analysis } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, type Translate } from "./messageText"
 import { MAX_POCKETS, preflight } from "@/tools/gridfinity/core/project/preflight"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import type { PartKind } from "@/tools/gridfinity/worker/protocol"
@@ -265,11 +265,11 @@ export function* compartmentCandidates(rect: Rect, cap = COMPARTMENT_POCKET_PROB
 }
 
 /** Worded about the pocket being added: it does not exist, so it never gets a pocket's name or number. */
-export function planCompartmentPocket(built: BinParams, rect: Rect, shape: PocketShape, rotation = 0): CompartmentPocketPlan {
+export function planCompartmentPocket(built: BinParams, rect: Rect, shape: PocketShape, text: Translate, rotation = 0): CompartmentPocketPlan {
   if (built.vaseMode) return { ok: false, reason: "Os bolsões não estão disponíveis no modo vaso." }
   if (built.floorStyle === "lite") return { ok: false, reason: "Os bolsões não combinam com o piso leve: embaixo do piso os pés são ocos. Use o piso maciço." }
-  const shapeError = shapeErrors(shape, "bolsão")[0]
-  if (shapeError) return { ok: false, reason: shapeError }
+  const shapeError = shapeErrors(shape)[0]
+  if (shapeError) return { ok: false, reason: text(shapeError) }
   const items = built.pocketItems ?? []
   const budget = preflight({ kind: "bin", params: { ...built, pocketItems: [...items, { ...shape, id: nextFreePocketId(items), x: 0, y: 0, rotation }] } })
   if (budget.some((i) => i.instance === "pockets")) return { ok: false, reason: `Limite de ${MAX_POCKETS.toLocaleString("pt-BR")} bolsões livres atingido.` }
@@ -304,17 +304,17 @@ export type CompartmentPocketResult = { ok: true; params: BinParams; item: Pocke
 type PocketTemplate = PocketShape & { rotation: number }
 
 /** No check may still be waiting: a loading font's engraving may be under the spot. */
-export function addCompartmentPocket(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea): CompartmentPocketResult {
+export function addCompartmentPocket(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea, text: Translate): CompartmentPocketResult {
   const built = limitFloorToHeight(stored).params
   const template: PocketTemplate = { ...shapeOf({ ...DEFAULT_POCKET_ITEM, ...(built.pocketFills?.[comp.id] ?? {}) }), rotation: built.pocketFills?.[comp.id]?.rotation ?? DEFAULT_POCKET_ITEM.rotation }
-  const res = tryAdd(stored, comp, bedArea, template)
+  const res = tryAdd(stored, comp, bedArea, template, text)
   if ("item" in res) return { ok: true, ...res }
-  return { ok: false, reason: res.reason, fixes: res.everywhere ? pocketFixes(stored, comp, bedArea, template) : [] }
+  return { ok: false, reason: res.reason, fixes: res.everywhere ? pocketFixes(stored, comp, bedArea, template, text) : [] }
 }
 
-function tryAdd(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea, template: PocketTemplate): { params: BinParams; item: PocketItem } | { reason: string; everywhere?: true } {
+function tryAdd(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea, template: PocketTemplate, text: Translate): { params: BinParams; item: PocketItem } | { reason: string; everywhere?: true } {
   const { rotation, ...shape } = template
-  const plan = planCompartmentPocket(limitFloorToHeight(stored).params, comp.rect, shape, rotation)
+  const plan = planCompartmentPocket(limitFloorToHeight(stored).params, comp.rect, shape, text, rotation)
   if (!plan.ok) return plan
   const items = stored.pocketItems ?? []
   const item: PocketItem = { ...shape, id: nextFreePocketId(items), x: plan.spot[0], y: plan.spot[1], rotation }
@@ -323,12 +323,12 @@ function tryAdd(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedAr
   if (certified(analysis, "preview") && analysis.readiness === "ready") return { params, item }
   const error = analysis.diagnostics.find((d) => d.severity === "error")
   // Suppress diagnostics that would name a pocket the planner did not add.
-  if (error && !error.entities.some((e) => e.kind === "pocket" && e.id === item.id)) return { reason: formatMessage(error.message) }
-  if (!error && analysis.pending[0]) return { reason: formatMessage(analysis.pending[0].reason) }
+  if (error && !error.entities.some((e) => e.kind === "pocket" && e.id === item.id)) return { reason: text(diagnosticText(error)) }
+  if (!error && analysis.pending[0]) return { reason: text(analysis.pending[0].reason) }
   return { reason: NO_ROOM_REASON }
 }
 
-function pocketFixes(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea, template: PocketTemplate): PocketFix[] {
+function pocketFixes(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea, template: PocketTemplate, text: Translate): PocketFix[] {
   const items = stored.pocketItems ?? []
   const id = nextFreePocketId(items)
   const x = Math.round(((comp.rect.x0 + comp.rect.x1) / 2) * 100) / 100 || 0
@@ -343,12 +343,12 @@ function pocketFixes(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, 
     const edits = r.patch.edits ?? []
     let res: ReturnType<typeof tryAdd> | null = null
     if (Object.keys(set).length === 1 && typeof set.floorTop === "number" && !edits.length) {
-      res = tryAdd({ ...stored, floorTop: set.floorTop }, comp, bedArea, template)
+      res = tryAdd({ ...stored, floorTop: set.floorTop }, comp, bedArea, template, text)
     } else if (!Object.keys(set).length && edits.length === 1) {
       const e = edits[0]
-      if (e.kind === "pocket" && e.pocketId === id && typeof e.patch.depth === "number" && Object.keys(e.patch).length === 1) res = tryAdd(stored, comp, bedArea, { ...template, depth: e.patch.depth })
+      if (e.kind === "pocket" && e.pocketId === id && typeof e.patch.depth === "number" && Object.keys(e.patch).length === 1) res = tryAdd(stored, comp, bedArea, { ...template, depth: e.patch.depth }, text)
     }
-    if (res && "item" in res) fixes.push({ label: `${formatMessage(r.label)} e adicionar`, ...res })
+    if (res && "item" in res) fixes.push({ label: `${text(r.label)} e adicionar`, ...res })
   }
   return fixes
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { DEFAULT_BASEPLATE_BUILD, baseplateParamErrors, baseplateSplit, splitInput, type BaseplateBuild } from "./baseplate"
-import { autoCuts, fitsBed, partitionAxis, pieceLabel } from "./split"
+import { autoCuts, fitsBed, partitionAxis, pieceLabel, pieceLabelMessage } from "./split"
 
 const plate = (patch: Partial<BaseplateBuild>): BaseplateBuild => ({ ...DEFAULT_BASEPLATE_BUILD, splitMode: "auto", ...patch })
 
@@ -94,6 +95,8 @@ describe("baseplate split plan", () => {
       expect(piece.fits).toBe(true)
     }
     expect(pieceLabel(plan.pieces[1], 4)).toBe("Base 2/4 (col 2, lin 1)")
+    expect(messageText(pieceLabelMessage(plan.pieces[1], 4))).toBe("Base 2/4 (col 2, lin 1)")
+    expect(messageText(pieceLabelMessage(plan.pieces[1], 4), "en")).toBe("Baseplate 2/4 (col 2, row 1)")
   })
 
   it("cuts on the global grid lines, padding on the outer pieces", () => {
@@ -133,12 +136,13 @@ describe("baseplate split plan", () => {
   })
 
   it("validation", () => {
-    const errs = (patch: Partial<BaseplateBuild>) => baseplateParamErrors(plate(patch))
+    const errs = (patch: Partial<BaseplateBuild>) => baseplateParamErrors(plate(patch)).map((m) => messageText(m))
     expect(errs({ cellsX: 10, splitMode: "manual", cutsX: [10] })[0]).toMatch(/entre as células/)
     expect(errs({ cellsX: 10, splitMode: "manual", cutsX: [0.5] })[0]).toMatch(/entre as células/)
     expect(errs({ cellsX: 10, splitMode: "manual", cutsX: [3, 3] })[0]).toMatch(/repetidos/)
     expect(errs({ bedWidth: 0 })[0]).toMatch(/mesa/)
     expect(errs({ bedWidth: 0, splitMode: "off" })).toEqual([])
-    expect(errs({ bedWidth: 40, bedDepth: 40 })[0]).toMatch(/Nenhuma divisão/)
+    expect(errs({ bedWidth: 40, bedDepth: 40 })[0]).toBe("Nenhuma divisão cabe na mesa de 40 mm × 40 mm: uma célula de 42 mm já passa do tamanho da mesa.")
+    expect(messageText(baseplateParamErrors(plate({ bedWidth: 40, bedDepth: 40 }))[0], "en")).toBe("No split fits the 40 mm × 40 mm bed: a single 42 mm cell already exceeds the bed size.")
   })
 })

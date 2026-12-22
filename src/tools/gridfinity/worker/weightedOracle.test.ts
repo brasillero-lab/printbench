@@ -1,6 +1,7 @@
 /** With the generator's validation mocked away, the oracle on the built solid still refuses the repros on export. */
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { listText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { DEFAULT_BASEPLATE_BUILD, type BaseplateBuild } from "@/tools/gridfinity/core/baseplate"
@@ -44,16 +45,17 @@ describe("Weighted seat oracle in the worker", () => {
   it("the generator refuses the repros first, with the analysis' text (input, not retryable)", () => {
     bypass.on = false
     const [f] = failures(plate({ weightPocketSize: 30, weightPocketDepth: 4.5 }), "preview")
-    expect(f?.failure).toMatchObject({ stage: "input", retryable: false, message: "O bolso do peso abre o fundo de 4 furos de ímã." })
+    expect(f?.failure).toMatchObject({ stage: "input", retryable: false })
+    expect(listText(f!.failure.messages)).toBe("O bolso do peso abre o fundo de 4 furos de ímã.")
     const [g] = failures(plate({ magnetDepth: 6.3, magnetChamfer: 6.2 }), "export")
-    expect(g?.failure.message).toMatch(/atravessa a lateral da base na célula \[1, 1\]/)
+    expect(listText(g!.failure.messages)).toMatch(/atravessa a lateral da base na célula \[1, 1\]/)
   })
 
   it("export: the repros fail at the oracle stage, naming the piece and the cell; the controls build", () => {
     for (const p of [{ magnetChamfer: 0.4, weightPocketDepth: 6.2 }, { weightPocketSize: 30, weightPocketDepth: 4.5 }, { magnetDepth: 6.3, magnetChamfer: 6.2 }]) {
       const [f] = failures(plate(p), "export")
       expect(f?.failure).toMatchObject({ stage: "oracle", rule: "baseplate.weighted.seat", retryable: false })
-      expect(f?.failure.message).toMatch(/célula 1, 1/)
+      expect(listText(f!.failure.messages)).toMatch(/célula 1, 1/)
     }
     expect(failures(plate({}), "export")).toEqual([null])
     expect(failures(plate({ magnetChamfer: 0.8, screwHoles: true }), "export")).toEqual([null])

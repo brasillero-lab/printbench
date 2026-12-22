@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { applyPatch, fieldKey } from "@/tools/gridfinity/core/project/diagnostics"
-import { fieldLabel, formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { fieldLabel } from "@/tools/gridfinity/core/project/messages"
+import { sameMessage, useMessageText } from "./messageText"
 import { vaseActivation, type VaseActivation } from "@/tools/gridfinity/core/project/modes"
 import { noteTexts } from "@/tools/gridfinity/core/project/rules"
 
@@ -104,13 +105,14 @@ function slidingLidLines(p: BinParams): string[] {
 
 function SolidDormant() {
   const ui = useDiagnostics()
+  const tm = useMessageText()
   const keys = ["bin.dividers", "bin.wallCutouts", "bin.tabStyle", "bin.scoopStyle"].filter((k) => ui.analysis?.availability[k]?.state === "dormant")
   if (!keys.length) return null
   return (
     <div className="flex flex-col gap-1 text-xs text-muted-foreground" id={`${anchorId("bin.solid")}-estado`}>
       {keys.map((k) => {
         const av = ui.analysis!.availability[k]
-        return <p key={k}>{av.state === "available" ? "" : formatMessage(av.reason)}</p>
+        return <p key={k}>{av.state === "available" ? "" : tm(av.reason)}</p>
       })}
       {/* The button goes with solid mode: focus returns to the solid switch. */}
       <Button
@@ -152,6 +154,7 @@ export function BinPanel({
   onAddedFreePocket?: () => void
 }) {
   const ui = useDiagnostics()
+  const tm = useMessageText()
   const d = DEFAULT_BIN
   // The confirmation recomputes its list when a field is edited inside it, and from the very parameters it applies to.
   const [confirming, setConfirming] = useState(false)
@@ -238,7 +241,7 @@ export function BinPanel({
     )
   }
   const text = withFonts(fonts, () => binBottomText(built))
-  const notes = (ui.analysis ? noteTexts(ui.analysis) : []).filter((n) => !text.notes.includes(n))
+  const notes = (ui.analysis ? noteTexts(ui.analysis) : []).filter((n) => !text.notes.some((t) => sameMessage(t, n)))
   const hasText = params.textSizeLine || params.textFree.trim() !== ""
   const tabTextOverrides = Object.values(params.tabTextOverrides ?? {}).filter((v) => typeof v === "string")
   const tabTextOwn = tabTextOverrides.filter((v) => v.trim() !== "").length
@@ -398,15 +401,15 @@ export function BinPanel({
             {!!confirm?.activation.changes.length && (
               <ul className="flex flex-col gap-1 text-sm" aria-label="Mudanças">
                 {confirm.activation.changes.map((c) => (
-                  <li key={`${c.label}`} className="tabular-nums">
-                    <span className="font-medium">{c.label}:</span> {c.from} → {c.to}
+                  <li key={tm(c.label)} className="tabular-nums">
+                    <span className="font-medium">{tm(c.label)}:</span> {tm(c.from)} → {tm(c.to)}
                   </li>
                 ))}
               </ul>
             )}
             {confirm?.activation.blockers.map((b) => (
-              <p key={b.text} className="text-sm text-destructive">
-                {b.text}
+              <p key={tm(b.message)} className="text-sm text-destructive">
+                {tm(b.message)}
               </p>
             ))}
             {inline.map((f) => {
@@ -414,7 +417,7 @@ export function BinPanel({
               return (
                 <NumberField
                   key={String(key)}
-                  label={VASE_FIELD_LABELS[key] ?? String(key)}
+                  label={VASE_FIELD_LABELS[key] ? tm({ key: VASE_FIELD_LABELS[key] }) : String(key)}
                   unit={key === "vaseBottomLayers" ? undefined : "mm"}
                   field={fieldKey(f)}
                   value={params[key] as number}
@@ -441,7 +444,7 @@ export function BinPanel({
                       ui.requestFocus(fieldKey(pointer))
                     }}
                   >
-                    Ir para {fieldLabel(pointer).toLowerCase()}
+                    Ir para {tm(fieldLabel(pointer)).toLowerCase()}
                   </Button>
                 )
               ) : (
@@ -509,7 +512,7 @@ export function BinPanel({
             {params.vaseSlit === "visible" && (
               <p className="text-xs text-muted-foreground">
                 A fenda vira uma abertura fina visível na parede{" "}
-                {WALL_SIDE_LABELS[vaseSlit(params)?.side ?? "front"]} (
+                {tm({ key: WALL_SIDE_LABELS[vaseSlit(params)?.side ?? "front"] })} (
                 {num(vaseSlitWidth(params), 3)} mm), mas funciona com o fatiador
                 nas configurações padrão.
               </p>
@@ -1063,8 +1066,8 @@ export function BinPanel({
             <FieldNotes field="bin.scoopRadius" />
             {params.vaseMode &&
               notes.map((n) => (
-                <p key={n} className="text-xs text-warning">
-                  {n}
+                <p key={tm(n)} className="text-xs text-warning">
+                  {tm(n)}
                 </p>
               ))}
           </Group>
@@ -1140,8 +1143,8 @@ export function BinPanel({
           </>
         )}
         {lipSummary(params).map((line) => (
-          <p key={line} className="text-xs text-muted-foreground">
-            {line}
+          <p key={tm(line)} className="text-xs text-muted-foreground">
+            {tm(line)}
           </p>
         ))}
       </Group>
@@ -1557,14 +1560,14 @@ export function BinPanel({
             {text.pending && <p className="text-xs text-muted-foreground">Carregando a fonte…</p>}
             {text.plan && (
               <p className="text-xs text-muted-foreground">
-                Gravado no pé {text.plan.footLabel}, espelhado: lê-se com a caixa virada de frente para trás.
+                Gravado no pé {tm(text.plan.footLabel)}, espelhado: lê-se com a caixa virada de frente para trás.
               </p>
             )}
             <FieldNotes field="bin.textSize" />
             {params.vaseMode &&
               text.notes.map((n) => (
-                <p key={n} className="text-xs text-warning">
-                  {n}
+                <p key={tm(n)} className="text-xs text-warning">
+                  {tm(n)}
                 </p>
               ))}
           </>

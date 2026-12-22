@@ -1,7 +1,10 @@
 import { loadedFonts } from "@/shared/text/fonts"
 import { isValidElement, type ReactElement, type ReactNode } from "react"
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
+import { IntlProvider } from "@/i18n/testing"
 import { describe, expect, it, vi } from "vitest"
+import { messageText } from "@/i18n/testing"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 
 import { PlateSizingFields } from "./PlateSizingFields"
 import { BaseplatePanelView } from "./BaseplatePanel"
@@ -31,6 +34,11 @@ import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { MAX_QUANTITY, addEntry, duplicateEntry, emptySet, removeEntry, setQuantity, type PartSet, type SetEntry } from "@/tools/gridfinity/core/project/set"
 import { snapshotPart } from "@/tools/gridfinity/core/project/snapshot"
+
+// Some views here are called as plain functions, outside a render: their translator can't read the provider.
+vi.mock("@/shared/ui/useMessage", () => ({ useMessage: () => (m: Parameters<typeof messageText>[0]) => messageText(m) }))
+
+const renderToStaticMarkup = (el: ReactNode) => renderToStaticMarkupRaw(<IntlProvider>{el}</IntlProvider>)
 
 type AnyElement = ReactElement<Record<string, unknown>>
 
@@ -81,10 +89,10 @@ describe("SetSheet: invalid row cause and Abrir no editor (diagnostics.md:114)",
     }
 
     const binCause = entryErrorCause(invalidBin, DEFAULT_BED_AREA)
-    expect(binCause).not.toContain("parâmetros inválidos: abra no editor")
-    expect(binCause).toMatch(/parede/i)
-    expect(entryErrorCause(invalidPlate, DEFAULT_BED_AREA)).toMatch(/bolso do peso/i)
-    expect(entryErrorCause(invalidLid, DEFAULT_BED_AREA)).toMatch(/topo plano/i)
+    expect(shownText(binCause!)).not.toContain("parâmetros inválidos: abra no editor")
+    expect(shownText(binCause!)).toMatch(/parede/i)
+    expect(shownText(entryErrorCause(invalidPlate, DEFAULT_BED_AREA)!)).toMatch(/bolso do peso/i)
+    expect(shownText(entryErrorCause(invalidLid, DEFAULT_BED_AREA)!)).toMatch(/topo plano/i)
 
     const onOpen = vi.fn()
     const props = {
@@ -102,7 +110,7 @@ describe("SetSheet: invalid row cause and Abrir no editor (diagnostics.md:114)",
     }
     const html = renderToStaticMarkup(<EntryRowView {...props} />)
     expect(html).toContain(`role="alert"`)
-    expect(html).toContain(binCause)
+    expect(html).toContain(shownText(binCause!))
 
     const findOpenControls = (tree: ReactNode) =>
       collect(

@@ -1,5 +1,6 @@
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { loadKernel } from "@/shared/geometry/kernel"
@@ -26,7 +27,7 @@ import {
   setDrawerFill,
   setDrawerInterior,
 } from "./plateSizing"
-import { fieldLabel, formatMessage } from "./project/messages"
+import { fieldLabel } from "./project/messages"
 import { analyze } from "./project/rules"
 import { applyPatch, diagnosticKey } from "./project/diagnostics"
 import { decodeBaseplateParams } from "./project/schema"
@@ -35,7 +36,7 @@ import { addEntry, decodeSet, emptySet, encodeSet } from "./project/set"
 import type { StoredPart } from "./project/part"
 
 // Literal expected values; 42 mm pitch from spec.
-const errs = (p: BaseplateParams) => baseplateParamErrors(withBedArea(p))
+const errs = (p: BaseplateParams) => baseplateParamErrors(withBedArea(p)).map((m) => messageText(m))
 
 /** A drawer of `w × d` mm interior, entered from the default plate. */
 function drawer(w: number, d: number, clearance = 0, patch: Partial<BaseplateParams> = {}): BaseplateParams {
@@ -218,15 +219,16 @@ describe("drawer sizing: diagnostics repairs keep the drawer", () => {
 
   it("uses the visible dimension and count names in repair actions", () => {
     const grid = repairsOf({ ...DEFAULT_BASEPLATE, fitWidth: 100 })
-    expect(fieldLabel(grid.d.fields[0], "grid")).toBe("Largura externa")
-    expect(grid.repairs.map((r) => formatMessage(r.label))).toContain("Usar largura externa de 126 mm")
+    expect(messageText(fieldLabel(grid.d.fields[0], "grid"))).toBe("Largura externa")
+    expect(grid.repairs.map((r) => messageText(r.label))).toContain("Usar largura externa de 126 mm")
     const manual = repairsOf(setDrawerCells(drawer(126, 84), { x: 4 }))
-    expect(fieldLabel(manual.d.fields[0], "drawer")).toBe("Colunas")
-    expect(manual.repairs.map((r) => formatMessage(r.label))).toContain("Usar 3 colunas")
+    expect(messageText(fieldLabel(manual.d.fields[0], "drawer"))).toBe("Colunas")
+    expect(manual.repairs.map((r) => messageText(r.label))).toContain("Usar 3 colunas")
     const depth = repairsOf(setDrawerCells(drawer(126, 42), { y: 2 }))
-    expect(fieldLabel(depth.d.fields[0], "drawer")).toBe("Linhas")
-    expect(depth.repairs.map((r) => formatMessage(r.label))).toContain("Usar 1 linha")
-    expect(fieldLabel({ part: "baseplate", field: "fitDepth" }, "drawer")).toBe("Profundidade interna")
+    expect(messageText(fieldLabel(depth.d.fields[0], "drawer"))).toBe("Linhas")
+    expect(depth.repairs.map((r) => messageText(r.label))).toContain("Usar 1 linha")
+    expect(depth.repairs.map((r) => messageText(r.label, "en"))).toContain("Use 1 row")
+    expect(messageText(fieldLabel({ part: "baseplate", field: "fitDepth" }, "drawer"))).toBe("Profundidade interna")
   })
 
   it("a manual count that doesn't fit offers fewer cells, the automatic fill and less clearance, never a smaller drawer", () => {

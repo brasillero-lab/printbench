@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -10,8 +11,8 @@ import { layoutText, blockContours } from "@/shared/text/layout"
 import {
   DEFAULT_BIN,
   binBottomText,
-  binNotes,
-  binParamErrors,
+  binNotes as binNoteMessages,
+  binParamErrors as binParamMessages,
   binSizeLabel,
   bottomTextLines,
   textFoot,
@@ -25,6 +26,9 @@ import { planBox } from "./bottomText"
 import { DEFAULT_WALL_CUTOUT, DEFAULT_WALL_CUTOUTS } from "./cutouts"
 import { walls, withIds, type Layout } from "./layout"
 import { buildBinParts, vaseInsertFeet } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+const binNotes = (...args: Parameters<typeof binNoteMessages>) => binNoteMessages(...args).map((m) => messageText(m))
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -317,7 +321,8 @@ describe("bottom text: combinations", () => {
     expect(binParamErrors(p)).toEqual([])
     const plan = binBottomText(p).plan!
     expect(plan.centre).toEqual([-10.5, -10.5])
-    expect(plan.footLabel).toBe("col 2, lin 1")
+    expect(messageText(plan.footLabel)).toBe("col 2, lin 1")
+    expect(messageText(plan.footLabel, "en")).toBe("col 2, row 1")
     expect(binBottomText({ ...p, holes: "none" }).plan!.centre).toEqual([-31.5, -10.5])
     const text = own(engraved(p).slice(0.15))
     const material = own(build(noText(p)).slice(0.15))

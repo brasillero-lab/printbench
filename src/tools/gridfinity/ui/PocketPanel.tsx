@@ -1,4 +1,5 @@
 import { Group, Segmented, SwitchField, num } from "./controls"
+import { useMessageText } from "./messageText"
 import { NumberField } from "./NumberField"
 import { nextFreePocketId } from "./viewportModes"
 import { Button } from "@/components/ui/button"
@@ -127,6 +128,7 @@ function Pick<T extends string>({ label, value, options, onChange }: { label: st
 function ShapeFields({ shape, set }: { shape: PocketShape; set: (patch: Partial<PocketShape>, key: string) => void }) {
   const item = shape.catalogId ? catalogItem(shape.catalogId) : undefined
   const s = shape.shape
+  const tm = useMessageText()
   return (
     <>
       <NativeSelect
@@ -156,7 +158,7 @@ function ShapeFields({ shape, set }: { shape: PocketShape; set: (patch: Partial<
           {item.poses.length > 1 &&
             item.poses.map((pose) => (
               <Button key={pose} size="xs" variant="outline" onClick={() => set(pocketFromCatalog(item, pose, shape), "catalog")}>
-                {POSE_LABELS[pose]}
+                {tm({ key: POSE_LABELS[pose] })}
               </Button>
             ))}
           <a className="truncate underline" href={item.source.url} target="_blank" rel="noreferrer" title={item.source.ref}>

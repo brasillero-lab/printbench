@@ -1,5 +1,6 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { type Resolution } from "@/shared/geometry/shapes"
@@ -7,6 +8,18 @@ import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/r
 import { buildBaseplate, buildPlateSolid, DEFAULT_BASEPLATE_BUILD, type BaseplateBuild } from "./baseplate"
 import { entryChamfer } from "./magnets"
 import { CHAMFER_RECEIVER_LIMIT, chamferIssue, checkWeightedSeats, cutDistance, seatIssue } from "./weightedChecks"
+import { errorMessages } from "./errors"
+
+/** The text the check throws, pt-BR unless told otherwise; "" when it passes. */
+function thrownText(f: () => void, locale: "pt-BR" | "en" = "pt-BR"): string {
+  try {
+    f()
+  } catch (e) {
+    const list = errorMessages(e)
+    return list ? list.map((m) => messageText(m, locale)).join(" ") : String(e)
+  }
+  return ""
+}
 
 // Spec: magnet Ø6.5 at (±13, ±13), receiver opening inset 0.7 + 2.15 = 2.85. Weighted defaults: floor 6.4,
 // magnet 2.4 deep, pocket 21.4 × 4.
@@ -86,7 +99,7 @@ describe("magnet seats against the weight pocket and slots", () => {
     it(`oracle (${name}): every repro is refused in sections, the defaults pass`, () => {
       // Skin 0 (only the support check sees it) and a 1.95 chamfer (only the receiver check sees it).
       for (const p of [POCKET_CHAMFER, POCKET_WIDE, POCKET_34, CHAMFER_SIDE, { ...W1, weightPocketSize: 30, weightPocketDepth: 4 }, { ...W1, magnetDepth: 3, magnetChamfer: 1.95 }]) {
-        built(p, res, (m) => expect(() => checkWeightedSeats(wasm, m, p, [0])).toThrow(/célula 1, 1/))
+        built(p, res, (m) => expect(thrownText(() => checkWeightedSeats(wasm, m, p, [0]))).toMatch(/célula 1, 1/))
       }
       for (const p of [W1, { ...W1, magnetChamfer: 0.8 }, { ...POCKET_CHAMFER, magnetChamfer: 0 }, { ...W1, screwHoles: true }, { ...W1, magnetStyle: "ribs" as const }]) {
         built(p, res, (m) => expect(() => checkWeightedSeats(wasm, m, p, [0])).not.toThrow())
@@ -202,7 +215,8 @@ describe("the oracle on injected solids", () => {
       const m = buildPlateSolid(wasm, p, res, [], [])
       try {
         expect(m.genus()).toBe(4)
-        expect(() => checkWeightedSeats(wasm, m, p, [0])).toThrow(/ficou sem fundo na célula 1, 1/)
+        expect(thrownText(() => checkWeightedSeats(wasm, m, p, [0]))).toMatch(/ficou sem fundo na célula 1, 1/)
+        expect(thrownText(() => checkWeightedSeats(wasm, m, p, [0]), "en")).toMatch(/^the magnet hole lost its bottom at cell 1, 1 \(.* from the bottom\)\.$/)
       } finally {
         m.delete()
       }
@@ -215,7 +229,7 @@ describe("the oracle on injected solids", () => {
       try {
         // 1.27–1.45 mm³ of the wall gone.
         expect(today.volume() - m.volume()).toBeGreaterThan(1)
-        expect(() => checkWeightedSeats(wasm, m, p, [0])).toThrow(/cortou a base da parede do receptor/)
+        expect(thrownText(() => checkWeightedSeats(wasm, m, p, [0]))).toMatch(/cortou a base da parede do receptor/)
         expect(() => checkWeightedSeats(wasm, today, p, [0])).not.toThrow()
       } finally {
         m.delete()
@@ -307,7 +321,7 @@ describe("ribbed seats", () => {
     const bad = buildPlateSolid(wasm, open, EXPORT_RESOLUTION, [], [])
     try {
       expect(bad.genus()).toBe(4)
-      expect(() => checkWeightedSeats(wasm, bad, open, [0])).toThrow(/sem fundo/)
+      expect(thrownText(() => checkWeightedSeats(wasm, bad, open, [0]))).toMatch(/sem fundo/)
     } finally {
       bad.delete()
     }
