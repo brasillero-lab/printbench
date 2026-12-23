@@ -1,11 +1,13 @@
 {
   "close": "Close",
+  "loading": "Loading",
   "toast": {
     "region": "Notifications",
     "close": "Close notification"
   },
   "breadcrumb": {
-    "label": "Breadcrumb"
+    "label": "Breadcrumb",
+    "more": "More"
   },
   "pagination": {
     "label": "Pagination",
