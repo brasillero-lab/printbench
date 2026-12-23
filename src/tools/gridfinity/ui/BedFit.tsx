@@ -6,6 +6,7 @@ import { diagnosticText, useMessageText } from "./messageText"
 /** `zip`: the export menu offers one 3MF per bed for this part. */
 export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; onExportPlain: () => void; exporting: boolean }) {
   const t = useTranslations("gridfinity.ui.bedFit")
+  const common = useTranslations("shared.editor")
   const ui = useDiagnostics()
   const text = useMessageText()
   const a = ui.analysis
@@ -15,7 +16,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
     <div
       className="flex max-h-36 flex-col gap-1.5 overflow-y-auto rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning"
       role="note"
-      aria-label={t("label")}
+      aria-label={common("bedFit")}
     >
       {ds.map((d) => {
         const repairs = (d.repairs ?? []).map((id) => a!.repairs.find((r) => r.id === id)).filter((r) => !!r)

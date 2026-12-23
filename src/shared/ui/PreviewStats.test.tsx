@@ -95,11 +95,11 @@ describe("PreviewStats", () => {
     expect(text(cached)).toContain("Fila do worker— ms")
     expect(text(cached)).toContain("Workers em paralelo—")
     expect(text(cached)).toContain("Soma dos workers— ms")
-    expect(text(cached)).toContain("4 medidas")
+    expect(text(cached)).toContain("Medidas: 4")
     // On screen at 154, 254, 284, 314 ms from the first input at 100: 214 ms, ~19 per second, worst gap 100 ms.
     expect(text(cached)).toContain("Mediana54 ms")
     expect(text(cached)).toContain("Pior54 ms")
-    expect(text(cached)).toContain("0 edições puladas")
+    expect(text(cached)).toContain("Edições puladas: 0")
     expect(text(cached)).toContain("Quadros4")
     expect(text(cached)).toContain("Por segundo19")
     expect(text(cached)).toContain("Pior intervalo100 ms")

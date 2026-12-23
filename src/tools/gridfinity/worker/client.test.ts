@@ -7,7 +7,7 @@ import { snapshotPart } from "@/tools/gridfinity/core/project/snapshot"
 import { acceptPreview } from "@/shared/ui/previewSequence"
 import { DEFAULT_BASEPLATE_BUILD } from "@/tools/gridfinity/core/baseplate"
 import { errorText } from "@/tools/gridfinity/core/textTesting"
-import { CLIENT_DISPOSED, GeometryClient, type WorkerLike } from "./client"
+import { GeometryClient, type WorkerLike } from "./client"
 import { BuildError, rawMessage } from "./failure"
 import type { Failure, NamedMeshData, PartSpec, WorkerMessage, WorkerRequest } from "./protocol"
 
@@ -89,13 +89,13 @@ describe("geometry client lifecycle", () => {
     expect(preview().open()).toHaveLength(1)
     const created = workers.length
     client.dispose()
-    await expect(queued).rejects.toThrow(CLIENT_DISPOSED)
+    await expect(queued).rejects.toThrow("Cliente de geometria encerrado.")
     await expect(running).rejects.toThrow()
     await tick()
     expect(workers.length).toBe(created)
     expect(workers.every((w) => w.terminated)).toBe(true)
-    await expect(client.build(bin, "preview")).rejects.toThrow(CLIENT_DISPOSED)
-    await expect(client.exportFile(bin, "3mf", DEFAULT_BED_AREA)).rejects.toThrow(CLIENT_DISPOSED)
+    await expect(client.build(bin, "preview")).rejects.toThrow("Cliente de geometria encerrado.")
+    await expect(client.exportFile(bin, "3mf", DEFAULT_BED_AREA)).rejects.toThrow("Cliente de geometria encerrado.")
     expect(workers.length).toBe(created)
   })
 

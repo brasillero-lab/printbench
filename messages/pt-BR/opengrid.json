@@ -35,11 +35,6 @@
     "kitEmpty": "Ligue pelo menos um item para montar o kit de teste."
   },
   "errors": {
-    "workerFailed": "O motor de geometria foi interrompido. Tente novamente.",
-    "disposed": "Cliente de geometria encerrado.",
-    "unreadable": "Pedido ilegível.",
-    "unexpected": "Falha inesperada ao gerar a geometria.",
-    "preview": "Não foi possível gerar a prévia.",
     "detail": "{detail}",
     "bedsOverflow": "Nem todas as sub-placas cabem na mesa configurada para separar em um 3MF por mesa."
   },
@@ -185,7 +180,6 @@
     "bothVariants": "Full e Lite",
     "emptyBoard": "Placa vazia",
     "emptyKit": "Kit vazio",
-    "rotated": "A peça cabe na mesa girada 90°.",
     "beds": "{count, plural, =1 {# mesa} other {# mesas}}"
   },
   "actions": {
@@ -196,18 +190,13 @@
     "undo": "Desfazer"
   },
   "export": {
-    "running": "Gerando…",
-    "button": "Exportar 3MF",
-    "otherFormats": "Outros formatos",
     "single": "3MF único (todas as peças juntas)",
     "perBed": "Um 3MF por mesa (.zip) · {beds}",
     "overflow": "Excede a mesa"
   },
   "status": {
     "emptyBoard": "Nenhuma célula ativa na placa.",
-    "emptyKit": "Nenhum item ativo no kit.",
-    "loading": "Carregando motor de geometria…",
-    "invalid": "Corrija os parâmetros para gerar a prévia."
+    "emptyKit": "Nenhum item ativo no kit."
   },
   "hints": {
     "cells": "Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha",
@@ -217,8 +206,7 @@
     "noneOnGrid": "Nenhuma célula ligada — clique na grade para ligar.",
     "noneInPanel": "Nenhuma célula ligada — ligue células na grade ao lado ou em Células.",
     "disconnected": "Placa dividida em {count} partes. Ligue as partes pelos lados ou mantenha só a maior.",
-    "pinch": "Contato só pelo canto. Ligue uma célula vizinha ou desligue uma das duas.",
-    "stale": "Parâmetros inválidos: mostrando a última peça válida."
+    "pinch": "Contato só pelo canto. Ligue uma célula vizinha ou desligue uma das duas."
   },
   "tools": {
     "cells": {

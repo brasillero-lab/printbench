@@ -35,11 +35,6 @@
     "kitEmpty": "Turn on at least one item to build the fit test."
   },
   "errors": {
-    "workerFailed": "The geometry kernel stopped. Try again.",
-    "disposed": "Geometry client closed.",
-    "unreadable": "Unreadable request.",
-    "unexpected": "Unexpected failure while building the geometry.",
-    "preview": "Couldn’t build the preview.",
     "detail": "{detail}",
     "bedsOverflow": "Not every sub-board fits the configured bed, so they can’t be split into one 3MF per bed."
   },
@@ -185,7 +180,6 @@
     "bothVariants": "Full and Lite",
     "emptyBoard": "Empty board",
     "emptyKit": "Empty kit",
-    "rotated": "The part fits the bed turned 90°.",
     "beds": "{count, plural, =1 {# bed} other {# beds}}"
   },
   "actions": {
@@ -196,18 +190,13 @@
     "undo": "Undo"
   },
   "export": {
-    "running": "Generating…",
-    "button": "Export 3MF",
-    "otherFormats": "Other formats",
     "single": "Single 3MF (all parts together)",
     "perBed": "One 3MF per bed (.zip) · {beds}",
     "overflow": "Larger than the bed"
   },
   "status": {
     "emptyBoard": "No cells on in the board.",
-    "emptyKit": "No items on in the kit.",
-    "loading": "Loading geometry kernel…",
-    "invalid": "Fix the parameters to build the preview."
+    "emptyKit": "No items on in the kit."
   },
   "hints": {
     "cells": "Click or drag to turn cells off (−) or on (+) · Esc closes",
@@ -217,8 +206,7 @@
     "noneOnGrid": "No cells on — click the grid to turn them on.",
     "noneInPanel": "No cells on — turn cells on in the grid beside or under Cells.",
     "disconnected": "Board split into {count} parts. Join the parts along their sides or keep only the largest.",
-    "pinch": "Corner-only contact. Turn on a neighboring cell or turn one of the two off.",
-    "stale": "Invalid parameters: showing the last valid part."
+    "pinch": "Corner-only contact. Turn on a neighboring cell or turn one of the two off."
   },
   "tools": {
     "cells": {

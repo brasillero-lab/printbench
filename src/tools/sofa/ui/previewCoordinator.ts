@@ -66,7 +66,7 @@ export class PreviewCoordinator {
       })
       .catch((err: unknown) => {
         if (!this.activeValid || token !== this.generation) return
-        this.callbacks.onError(errorMessage(err, message("sofa.editor.previewFailed")), target)
+        this.callbacks.onError(errorMessage(err, message("shared.kernel.previewFailed")), target)
       })
   }
 }

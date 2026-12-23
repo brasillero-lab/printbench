@@ -9,9 +9,9 @@ import type { ExportTarget, PreviewTarget, WorkerMessage, WorkerRequest } from "
 
 const skadisWorker: WorkerFactory = () => new Worker(new URL("./skadis.worker.ts", import.meta.url), { type: "module" })
 
-const WORKER_FAILED = message("skadis.errors.workerFailed")
+const WORKER_FAILED = message("shared.kernel.stopped")
 const workerFailed = () => new WorkerFailure([WORKER_FAILED])
-const disposed = () => new WorkerFailure([message("skadis.errors.disposed")])
+const disposed = () => new WorkerFailure([message("shared.kernel.closed")])
 
 export interface PreviewResult {
   /** The part, or each test piece of a series at its spot on the bed. */

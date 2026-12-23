@@ -10,7 +10,7 @@ import { previewRegions } from "../core/holder"
 import type { Examples, Format } from "./build"
 import type { Request, Response } from "./protocol"
 
-const failed = () => new MessageError(message("chargers.errors.interrupted"))
+const failed = () => new MessageError(message("shared.kernel.stopped"))
 export class ChargerClient {
   private pool = new WorkerPool<Request, Response, ExportProgress>({
     createWorker: () =>

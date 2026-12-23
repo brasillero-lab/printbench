@@ -62,6 +62,7 @@ interface Shown {
 
 export function App() {
   const t = useTranslations("furniture.editor")
+  const common = useTranslations("shared.editor")
   const msg = useMessage()
   const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
   const history = useHistory(defaults, session)
@@ -224,7 +225,7 @@ export function App() {
             <ExportBlocker messages={messages} />
           ) : (
             <ActionTooltip
-              label={t("export")}
+              label={common("export3mf")}
               description={hint}
               disabled={disabled}
               side="top"
@@ -235,7 +236,7 @@ export function App() {
                 disabled={disabled}
                 onClick={exportFile}
               >
-                {runner.exporting ? t("exporting") : t("export")}
+                {runner.exporting ? common("exporting") : common("export3mf")}
               </ExportButton>
             </ActionTooltip>
           )}
@@ -256,7 +257,7 @@ export function App() {
           >
             {!shown &&
               (valid
-                ? t("loading")
+                ? common("loading")
                 : t("fixToPreview"))}
           </PreviewStatus>
         </ExportDock>

@@ -65,22 +65,12 @@
     "series": "4 pieces side by side",
     "onSide": "on its side",
     "upright": "upright",
-    "turned": "turned on the bed",
-    "fitsTurned": "The part fits the bed turned 90°."
+    "turned": "turned on the bed"
   },
   "export": {
-    "bedFit": "Bed fit",
-    "busy": "Generating…",
-    "part": "Export 3MF",
-    "series": "Export series (3MF)",
-    "more": "Other formats",
-    "threeMf": "3MF (recommended)"
+    "series": "Export series (3MF)"
   },
-  "status": {
-    "loading": "Loading geometry kernel…",
-    "invalid": "Fix the parameters to generate the preview.",
-    "stale": "Invalid parameters: showing the last valid part."
-  },
+  "status": {},
   "board": {
     "label": "Pegboard",
     "description": "Shows a patch of pegboard behind the part (preview only, not exported)",
@@ -155,11 +145,6 @@
     "series": "The {count} test pieces side by side take {size} and don’t fit the {bed} bed. Export only this variant."
   },
   "errors": {
-    "preview": "Couldn’t generate the preview.",
-    "workerFailed": "The geometry kernel stopped. Try again.",
-    "disposed": "Geometry client closed.",
-    "unreadable": "Unreadable request.",
-    "unexpected": "Unexpected failure while generating the geometry.",
     "detail": "{detail}"
   }
 }

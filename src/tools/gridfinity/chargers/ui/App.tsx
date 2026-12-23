@@ -145,6 +145,7 @@ const exportFailure = (e: unknown) => errorMessage(e, message("chargers.errors.w
 
 export function App() {
   const t = useTranslations("chargers.app")
+  const common = useTranslations("shared.editor")
   const msg = useMessage()
   const history = useHistory<Draft>(DEFAULT_GRID, session)
   const { value: grid, undo, redo } = history
@@ -246,7 +247,7 @@ export function App() {
         overflows,
         reason:
           bedWarning ??
-          (requested.turn ? t("bedTurned") : undefined),
+          (requested.turn ? common("bedTurned") : undefined),
       }}
       summary={{
         dimensions:
@@ -302,7 +303,7 @@ export function App() {
           ) : (
             <ButtonGroup className="w-full">
               <ActionTooltip
-                label={t("export3mf")}
+                label={common("export3mf")}
                 description={exportHint}
                 disabled={!ready}
                 side="top"
@@ -313,19 +314,19 @@ export function App() {
                   className="w-full rounded-r-none"
                   onClick={() => download("3mf")}
                 >
-                  {runner.exporting ? t("exporting") : t("export3mf")}
+                  {runner.exporting ? common("exporting") : common("export3mf")}
                 </ExportButton>
               </ActionTooltip>
               <DropdownMenu>
                 <ActionTooltip
-                  label={t("otherFormats")}
+                  label={common("otherFormats")}
                   description={ready ? t("chooseFormat") : exportHint}
                   disabled={!ready}
                   side="top"
                 >
                   <DropdownMenuTrigger asChild>
                     <Button
-                      aria-label={t("otherFormats")}
+                      aria-label={common("otherFormats")}
                       size="lg"
                       className="rounded-l-none px-2"
                       disabled={!ready}
@@ -336,7 +337,7 @@ export function App() {
                 </ActionTooltip>
                 <DropdownMenuContent side="top" align="end">
                   <DropdownMenuItem onSelect={() => download("3mf")}>
-                    {t("recommended")}
+                    {common("recommended")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => download("stl")}>
                     STL
@@ -362,7 +363,7 @@ export function App() {
                 ? grid.invalid
                   ? t("fixSize")
                   : t("fixClearance")
-                : t("loading"))}
+                : common("loading"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>

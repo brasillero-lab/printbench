@@ -14,5 +14,5 @@ export class WorkerFailure extends Error {
 export function failureMessages(err: unknown): Message[] {
   if (err instanceof WorkerFailure) return [...err.messages]
   if (err instanceof Error && err.message) return [message("opengrid.errors.detail", { detail: err.message })]
-  return [message("opengrid.errors.unexpected")]
+  return [message("shared.kernel.unexpected")]
 }

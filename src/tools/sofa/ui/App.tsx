@@ -131,6 +131,7 @@ interface ShownPreview {
 
 export function App() {
   const t = useTranslations("sofa.editor")
+  const common = useTranslations("shared.editor")
   const msg = useMessage()
   const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
@@ -541,7 +542,7 @@ export function App() {
   }
   const bedStatus: WorkbenchBedStatus = {
     overflows: !bedFit.fits,
-    reason: bedFit.message ? msg(bedFit.message) : bedFit.rotated ? t("bedRotated") : undefined,
+    reason: bedFit.message ? msg(bedFit.message) : bedFit.rotated ? common("bedTurned") : undefined,
   }
 
   return (
@@ -801,7 +802,7 @@ export function App() {
             <p
               className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning"
               role="note"
-              aria-label={t("bedFitLabel")}
+              aria-label={common("bedFit")}
             >
               {msg(bedFit.message)}
             </p>
@@ -815,13 +816,13 @@ export function App() {
               onClick={() => exportCurrent("3mf")}
               disabled={exportsRunner.exporting || !currentValid}
             >
-              {exportsRunner.exporting ? t("exporting") : t("export")}
+              {exportsRunner.exporting ? common("exporting") : common("export3mf")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   size="lg"
-                  aria-label={t("otherFormats")}
+                  aria-label={common("otherFormats")}
                   disabled={exportsRunner.exporting || !currentValid}
                   className="px-2"
                 >
@@ -830,7 +831,7 @@ export function App() {
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-64">
                 <DropdownMenuItem onSelect={() => exportCurrent("3mf")}>
-                  {t("format3mf")}
+                  {common("recommended")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => exportCurrent("stl")}>STL</DropdownMenuItem>
                 <DropdownMenuItem disabled={!!setBlockingReason} onSelect={exportSet}>
@@ -876,7 +877,7 @@ export function App() {
           )}
 
           <PreviewStatus previewError={previewError} exportError={exportError && show(exportError)} onRetry={retryPreview}>
-            {!shown && (currentValid ? t("loading") : t("fixToPreview"))}
+            {!shown && (currentValid ? common("loading") : common("fixParameters"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -908,7 +909,7 @@ export function App() {
                 className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm"
                 role="status"
               >
-                {t("lastValid")}
+                {common("lastValid")}
               </p>
             )}
           </PreviewNotice>

@@ -311,6 +311,7 @@ export function App() {
   const [meshWarning, setMeshWarning] = useState<MessageList | null>(null)
   const text = useMessageText()
   const t = useTranslations("gridfinity.ui.app")
+  const common = useTranslations("shared.editor")
   const exports = useExportRunner({ mapFailure: failureOf })
   const exporting = exports.exporting
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
@@ -1228,17 +1229,17 @@ export function App() {
           <DiagnosticSummary sizing={plateParams.sizing} />
           <ButtonGroup className="w-full">
             <ExportButton className="flex-1" onClick={() => exportFile("3mf")} disabled={exporting || !exportable}>
-              {exporting ? t("exporting") : t("export3mf")}
+              {exporting ? common("exporting") : common("export3mf")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="lg" aria-label={t("otherFormats")} disabled={exporting || !exportable} className="px-2">
+                <Button size="lg" aria-label={common("otherFormats")} disabled={exporting || !exportable} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-72">
                 <DropdownMenuItem onSelect={() => exportFile("3mf")}>
-                  {batched ? t("single") : t("recommended")}
+                  {batched ? t("single") : common("recommended")}
                 </DropdownMenuItem>
                 {batched && (
                   <DropdownMenuItem disabled={!certified(analysis, "beds")} onSelect={() => exportFile("beds")}>
@@ -1293,7 +1294,7 @@ export function App() {
                 </span>
               )
             ) : (
-              valid ? t("loading") : t("fixParams")
+              valid ? common("loading") : common("fixParameters")
             )}
           </PreviewStatus>
         </ExportDock>
@@ -1496,7 +1497,7 @@ export function App() {
                 </p>
               ) : (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                  <span>{shownParts.length > 0 ? t("invalidLast") : t("invalidNone")}</span>
+                  <span>{shownParts.length > 0 ? common("lastValid") : t("invalidNone")}</span>
                   {firstErrorDiagnostic && firstErrorField && (
                     <Button
                       size="xs"

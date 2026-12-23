@@ -414,6 +414,7 @@ export function SetSheetView(props: SetSheetViewProps) {
   const drafts = reconcileSetDrafts(rawDrafts, set.entries, props.open)
   const text = useMessageText()
   const t = useTranslations("gridfinity.ui.set")
+  const common = useTranslations("shared.editor")
   const fullSet = t("full", { max: String(MAX_SET_ENTRIES) })
   // The decoder would refuse a set past the entry limit.
   const full = set.entries.length >= MAX_SET_ENTRIES
@@ -550,7 +551,7 @@ export function SetSheetView(props: SetSheetViewProps) {
           )}
           <ButtonGroup className="w-full">
             <Button className="flex-1" disabled={!canExport} onClick={() => props.onExport("3mf")}>
-              {props.exporting ? t("exporting") : t("export")}
+              {props.exporting ? common("exporting") : t("export")}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

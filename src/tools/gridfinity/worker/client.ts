@@ -34,9 +34,8 @@ export const CLIP_COUPON_NAMING: ExportNaming = { base: "kit-calibracao-clipe", 
 const aborted = () => new DOMException("gridfinity.worker.cancelled", "AbortError")
 
 export { WORKER_FAILED }
-/** The message of the error a disposed client rejects with. */
-export const CLIENT_DISPOSED = "gridfinity.worker.disposed"
-const disposed = () => new MessageError(message(CLIENT_DISPOSED))
+const CLIENT_DISPOSED = message("shared.kernel.closed")
+const disposed = () => new MessageError(CLIENT_DISPOSED)
 
 /** One list; `distinct` drops a list equal to an earlier one (shares of a split plate repeat their warnings). */
 function joinWarnings(lists: (MessageList | undefined)[], distinct = false): MessageList {
@@ -373,7 +372,7 @@ export class GeometryClient {
 }
 
 function tagged(e: unknown, id: number, tag: { kind: OperationKind; revision?: Revision }): unknown {
-  if ((e as Error)?.name === "AbortError" || (e as Error)?.message === CLIENT_DISPOSED) return e
+  if ((e as Error)?.name === "AbortError" || (e instanceof MessageError && e.detail.key === CLIENT_DISPOSED.key)) return e
   // A refusal raised on this side (gate or budget) stays an "input" failure; anything else is a retryable build failure.
   const f: Failure = toFailure(e, { operation: id, stage: "build" })
   return new BuildError({ ...f, operation: id, kind: f.kind ?? tag.kind, ...(tag.revision !== undefined ? { revision: tag.revision } : {}) })

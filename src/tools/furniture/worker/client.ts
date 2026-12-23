@@ -7,7 +7,7 @@ import { MessageError } from "@/shared/errors"
 import type { Pull } from "../core/params"
 import type { Request, Reply } from "./protocol"
 
-const failed = () => new MessageError(message("furniture.errors.engineStopped"))
+const failed = () => new MessageError(message("shared.kernel.stopped"))
 
 export class PullClient {
   private pool = new WorkerPool<Request, Reply, ExportProgress>({

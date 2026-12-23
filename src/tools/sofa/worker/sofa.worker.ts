@@ -18,7 +18,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const clock = workerClock()
   const post = (m: WorkerMessage, transfer: Transferable[] = []) => self.postMessage(m, transfer)
   try {
-    if (!req || typeof req !== "object") throw new MessageError(message("sofa.errors.badRequest"))
+    if (!req || typeof req !== "object") throw new MessageError(message("shared.kernel.badRequest"))
     const wasm = await loadKernel(wasmUrl)
     if (req.type === "warm") {
       post({ id: req.id, type: "ready" })
@@ -49,6 +49,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       [file.data.buffer]
     )
   } catch (err) {
-    post({ id: req.id, type: "error", message: errorMessage(err, message("sofa.errors.unexpected")) })
+    post({ id: req.id, type: "error", message: errorMessage(err, message("shared.kernel.unexpected")) })
   }
 }

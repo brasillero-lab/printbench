@@ -27,7 +27,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   let stage: "encode" | "resource" | "build" = req.type === "encode" || req.type === "encodeSet" ? "encode" : "build"
   try {
     // Structure first: before any resource is loaded or memory allocated.
-    if (!req || typeof req !== "object") throw new MessageError(message("gridfinity.worker.unreadableRequest"))
+    if (!req || typeof req !== "object") throw new MessageError(message("shared.kernel.badRequest"))
     checkRequestStructure(req)
     if (req.type === "encode") {
       const { file, warning } = encodePartExport(req.part, req.parts, req.format, req.bed, req.naming, req.expected)

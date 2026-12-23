@@ -18,7 +18,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const clock = workerClock()
   const post = (m: WorkerMessage, transfer: Transferable[] = []) => self.postMessage(m, transfer)
   try {
-    if (!req || typeof req !== "object") throw new WorkerFailure([message("skadis.errors.unreadable")])
+    if (!req || typeof req !== "object") throw new WorkerFailure([message("shared.kernel.badRequest")])
     const wasm = await loadKernel(wasmUrl)
     if (needsFont(req)) await loadLabelFont()
     if (req.type === "warm") {
