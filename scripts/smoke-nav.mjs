@@ -696,6 +696,47 @@ const prefixed = await request("/en/gridfinity/caixa/")
 check(prefixed.status === 307 && prefixed.to?.endsWith("/gridfinity/caixa/") && !prefixed.to.includes("/en/") && prefixed.cookie.includes("NEXT_LOCALE=en"), "an address with a language sets it and drops the prefix", JSON.stringify(prefixed))
 check((await request("/gridfinity/caixa/extra/")).status === 404, "an address past a part is a 404")
 
+// What crawlers and agents read: every page in the sitemap has its own head tags and a Markdown version.
+const site = "https://printbench.dev"
+const read = async (path, headers = {}) => {
+  const r = await fetch(base + path, { headers })
+  return { status: r.status, type: r.headers.get("content-type") ?? "", link: r.headers.get("link") ?? "", cache: r.headers.get("cache-control"), text: await r.text() }
+}
+const robots = await read("/robots.txt")
+check(robots.status === 200 && robots.text.includes(`Sitemap: ${site}/sitemap.xml`) && robots.text.includes("Content-Signal: search=yes, ai-input=yes, ai-train=no"), "robots.txt points to the sitemap and states how the content may be used")
+const addresses = [...(await read("/sitemap.xml")).text.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
+check(addresses.length === 25 && addresses.every((url) => url.startsWith(`${site}/`)), "the sitemap lists the home, the systems, the parts and the site pages", String(addresses.length))
+const broken = (await Promise.all(addresses.map(async (url) => {
+  const path = url.slice(site.length)
+  const [html, markdown] = await Promise.all([read(path), read(path, { accept: "text/markdown", "accept-language": "en" })])
+  const ok = html.status === 200 && html.type.startsWith("text/html") && /<meta name="description" content="[^"]{20,}"/.test(html.text)
+    && html.text.includes(`<link rel="canonical" href="${url}"/>`) && html.text.includes(`<link rel="alternate" type="text/markdown" href="${site}/md${path}"/>`)
+    && markdown.status === 200 && markdown.type.startsWith("text/markdown") && markdown.cache === "private, no-store" && markdown.text.startsWith("# ") && !/[ãõç]|\bpeça\b/i.test(markdown.text)
+  return ok ? null : path
+}))).filter(Boolean)
+check(broken.length === 0, "every page in the sitemap has a description, a canonical address and uncached Markdown in the language asked for", broken.join(" "))
+check((await read("/favoritos/", { accept: "text/markdown" })).type.startsWith("text/html"), "a page without a Markdown version still answers with HTML")
+const llms = await read("/llms.txt")
+check(llms.status === 200 && llms.text.startsWith("# printbench\n") && addresses.slice(1).every((url) => llms.text.includes(`](${url.replace(site, `${site}/md`)})`)), "llms.txt links the Markdown of every page in the sitemap")
+check(llms.text.split("\n## ")[0].includes("Accept: text/markdown"), "llms.txt explains the Markdown versions before its lists of links")
+const front = await read("/")
+check(front.link.includes('</llms.txt>; rel="describedby"') && front.link.includes('</md/>; rel="alternate"'), "the home's Link header points to llms.txt and its Markdown", front.link)
+const graph = JSON.parse(front.text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "{}")["@graph"] ?? []
+check(graph.map((node) => node["@type"]).join() === "Organization,WebSite,WebApplication,ItemList", "the home carries its structured data", graph.map((node) => node["@type"]).join())
+
+// An agent in the browser finds and opens a part. The page gets a stand-in for the browser's API, which needs a flag or a token.
+const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(document, "modelContext", { value: { tools: {}, registerTool(tool, { signal }) {
+  this.tools[tool.name] = tool
+  signal.addEventListener("abort", () => delete this.tools[tool.name])
+} } })` }, page)
+await send("Page.navigate", { url: `${base}/` }, page)
+await waitFor(`Object.keys(document.modelContext?.tools ?? {}).length === 2`)
+const agentFound = await evaluate(`document.modelContext.tools.list_generators.execute({ query: "tomada 20A" }).generators.map((g) => g.path + " " + g.beta).join()`)
+await evaluate(`document.modelContext.tools.open_generator.execute({ path: "/gridfinity/tampa/" })`)
+await waitFor(editorOpen("Tampa"), 30000)
+check(agentFound === "/gridfinity/porta-carregadores/ true", "the page's agent tools search the library and open a part", agentFound)
+await send("Page.removeScriptToEvaluateOnNewDocument", { identifier }, page)
+
 // The language: an unknown address and the switch, which must also reach pages visited before it.
 await send("Emulation.clearDeviceMetricsOverride", {}, page)
 const heading = (lang, text) => `document.documentElement?.lang === "${lang}" && document.querySelector("h1")?.textContent.trim() === ${JSON.stringify(text)}`
@@ -724,11 +765,11 @@ check(true, "the choice survives a reload, on the 404 too")
 // Every page in English shows no Portuguese: a literal left in the code would.
 const portuguese = String.raw`/[ãõçáéíóúâêôà]|\b(de|da|do|para|com|sem|uma|peça|largura|altura|profundidade|parede|mesa|caixa|tampa|gaveta|placa|encaixe|folga|furo|parafuso|bandeja|gancho|exportar|restaurar|configurações|mostrar|ocultar)\b/i`
 // A page that lacks a namespace shows the message key instead.
-const rawKey = String.raw`/^(app|catalog|shared|ui|gridfinity|chargers|opengrid|skadis|furniture|sofa)(\.\w+)+$/`
-const paths = "gridfinity/caixa gridfinity/base gridfinity/tampa gridfinity/gaveteiro gridfinity/porta-carregadores opengrid/placa opengrid/snap opengrid/pino-de-borda opengrid/teste-de-encaixe painel/gancho painel/pote painel/prateleira painel/corpo-de-prova sofa/bandeja sofa/aba-articulada moveis/puxador-de-alca favoritos recentes gridfinity opengrid painel sofa moveis"
+const rawKey = String.raw`/^(app|catalog|shared|site|ui|gridfinity|chargers|opengrid|skadis|furniture|sofa)(\.\w+)+$/`
+const paths = "gridfinity/caixa gridfinity/base gridfinity/tampa gridfinity/gaveteiro gridfinity/porta-carregadores opengrid/placa opengrid/snap opengrid/pino-de-borda opengrid/teste-de-encaixe painel/gancho painel/pote painel/prateleira painel/corpo-de-prova sofa/bandeja sofa/aba-articulada moveis/puxador-de-alca favoritos recentes gridfinity opengrid painel sofa moveis sobre contato aviso-legal"
 for (const path of paths.split(" ")) {
   await send("Page.navigate", { url: `${base}/${path}/` }, page)
-  await waitFor(`location.pathname === "/${path}/" && document.documentElement?.lang === "en" && Boolean(document.querySelector('[data-slot="workbench"] canvas, .pb-title h1'))`)
+  await waitFor(`location.pathname === "/${path}/" && document.documentElement?.lang === "en" && Boolean(document.querySelector('[data-slot="workbench"] canvas, .pb-title h1, .pb-info h1'))`)
   await sleep(300)
   const found = await evaluate(`(() => {
     const texts = new Set([document.title])

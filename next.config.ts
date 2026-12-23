@@ -25,7 +25,13 @@ const nextConfig: NextConfig = {
   },
   // One address serves every language, and Next drops our `Vary`: no cache, shared or in the browser, may keep a page.
   async headers() {
-    return [{ source: "/((?!_next/|.*\\..*).*)", headers: [{ key: "Cache-Control", value: "private, no-store" }] }]
+    return [
+      { source: "/((?!_next/|.*\\..*).*)", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      {
+        source: "/",
+        headers: [{ key: "Link", value: '</llms.txt>; rel="describedby"; type="text/plain", </md/>; rel="alternate"; type="text/markdown"' }],
+      },
+    ]
   },
   webpack(config, { isServer, webpack }) {
     if (!isServer) {

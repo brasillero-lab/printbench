@@ -22,10 +22,11 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ToolIcon } from "@/shared/ui/ToolIcon"
 import { formatCount } from "@/shared/format"
-import { catalogText, groups, isSystem, pathOf, pieces, search, systems, type Section, type Piece } from "./library"
+import { catalogText, groups, isBetaSystem, isSystem, pathOf, pieces, search, systems, type Section, type Piece } from "./library"
 import { toggleStar, useSaved } from "./saved"
 import { SystemIntro } from "./SystemIntro"
 import { useForward } from "./Forward"
+import { infoPages, infoPath, REPOSITORY, SUPPORT } from "../_site/site"
 
 type Context = { section: Section; stars: Piece[] }
 const OPENGRID_AUTHOR = process.env.NEXT_PUBLIC_OPENGRID_AUTHOR
@@ -35,14 +36,14 @@ function useText() {
   return { t, ...catalogText(useTranslations("catalog")) }
 }
 
-function Header({ section }: { section: Section }) {
+export function Header({ section }: { section?: Section }) {
   const { t, collection } = useText()
   return (
     <header className="pb-header">
       <div className="pb-wrap">
         <Brand href={pathOf()} />
         <nav className="pb-links" aria-label={t("nav")}>
-          <Link href={pathOf()} aria-current={!section ? "page" : isSystem(section) ? "location" : undefined}>
+          <Link href={pathOf()} aria-current={section === "" ? "page" : section && isSystem(section) ? "location" : undefined}>
             <Icon icon={Home01Icon} />
             {t("home")}
           </Link>
@@ -60,7 +61,7 @@ function Header({ section }: { section: Section }) {
           <ThemeSwitch />
           <Button asChild variant="ghost" className="px-0 md:px-2.5">
             <a
-              href="https://github.com/brasillero-lab/printbench"
+              href={REPOSITORY}
               target="_blank"
               rel="noopener noreferrer"
               title={t("github.title")}
@@ -75,7 +76,7 @@ function Header({ section }: { section: Section }) {
             className="border-black/10 bg-[#ffdd00] font-semibold text-black hover:bg-[#ffc400] max-md:gap-1 max-md:px-2 max-[23.4375rem]:px-1.5"
           >
             <a
-              href="https://buymeacoffee.com/brasillero"
+              href={SUPPORT}
               target="_blank"
               rel="noopener noreferrer"
               title={t("support.title")}
@@ -88,6 +89,21 @@ function Header({ section }: { section: Section }) {
         </div>
       </div>
     </header>
+  )
+}
+
+export function Footer() {
+  const t = useTranslations("app.footer")
+  return (
+    <footer className="pb-footer">
+      <nav className="pb-wrap" aria-label={t("nav")}>
+        {infoPages.map((id) => (
+          <Link key={id} href={infoPath(id)}>
+            {t(id)}
+          </Link>
+        ))}
+      </nav>
+    </footer>
   )
 }
 
@@ -157,7 +173,7 @@ function SystemsHome({ ctx, recent }: { ctx: Context; recent: Piece[] | null }) 
               <div className="pb-eyeline">
                 <ToolIcon tool={id} />
                 {t("count", { count: pieces.filter((p) => p.tool === id).length, formatted: formatCount(pieces.filter((p) => p.tool === id).length) })}
-                {id === "skadis" && <Badge variant="outline">beta</Badge>}
+                {isBetaSystem(id) && <Badge variant="outline">beta</Badge>}
               </div>
               <h2>{systemName(id)}</h2>
               <p>{t(`subtitle.${id}`)}</p>
@@ -305,7 +321,7 @@ export function Library({ section }: { section: Section }) {
           <div>
             <h1>
               {title}
-              {tool === "skadis" && <Badge variant="secondary">beta</Badge>}
+              {tool && isBetaSystem(tool) && <Badge variant="secondary">beta</Badge>}
             </h1>
             <p>
               {section === "opengrid" && OPENGRID_AUTHOR
@@ -339,6 +355,7 @@ export function Library({ section }: { section: Section }) {
           )}
         </div>
       </main>
+      <Footer />
     </div>
   )
 }

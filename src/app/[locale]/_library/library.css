@@ -6,6 +6,8 @@ html:has(.pb-demo) {scrollbar-gutter:stable; background:var(--card)}
   --line: 1px solid var(--border);
   --hint: var(--muted-foreground);
   --lift: 0 8px 16px color-mix(in srgb,var(--foreground) 10%,transparent);
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   font-size: .875rem;
   line-height: 1.45;
@@ -19,7 +21,7 @@ html:has(.pb-demo) {scrollbar-gutter:stable; background:var(--card)}
 .pb-demo :is(button,a) {transition:color .15s,border-color .15s,background-color .15s,box-shadow .15s}
 .pb-demo :is(a,button):focus-visible {outline-offset:2px}
 .pb-title [data-slot=badge] {margin-inline-start:.5rem;vertical-align:middle;letter-spacing:0}
-.pb-wrap {width:100%;max-width:calc(74rem + 2 * var(--gut));margin:auto;padding-inline:var(--gut)}
+.pb-wrap {width:100%;max-width:calc(74rem + 2 * var(--gut));margin-inline:auto;padding-inline:var(--gut)}
 .pb-header {border-bottom:var(--line)}
 .pb-header .pb-wrap,.pb-links,.pb-links a,.pb-title,.pb-search,.pb-solo,.pb-eyeline {display:flex;align-items:center}
 .pb-header .pb-wrap {min-height:4rem;gap:3rem}
@@ -31,7 +33,15 @@ html:has(.pb-demo) {scrollbar-gutter:stable; background:var(--card)}
 .pb-links svg,.pb-search>svg,.pb-eyeline svg {width:1.125rem;height:1.125rem;flex:none}
 .pb-links a:is([aria-current],:hover) {color:var(--primary)}
 .pb-header .pb-links a[aria-current] {box-shadow:inset 0 -2px var(--primary)}
-.pb-demo main.pb-wrap {padding-block:2.5rem 4rem}
+.pb-demo main.pb-wrap {flex:1;padding-block:2.5rem 4rem}
+.pb-footer {border-top:var(--line)}
+.pb-footer nav {display:flex;flex-wrap:wrap;gap:0 1.5rem;padding-block:.5rem}
+.pb-footer a {display:flex;align-items:center;min-height:2.75rem;color:var(--hint)}
+.pb-footer a:hover {color:var(--primary)}
+.pb-info {display:grid;gap:var(--section-gap);max-width:42rem}
+.pb-info p {margin-top:.5rem;font-size:1rem;line-height:1.5rem}
+.pb-info section a {display:inline-block;margin-top:.5rem;color:var(--primary);text-underline-offset:.2em}
+.pb-info section a:hover {text-decoration:underline}
 .pb-title {justify-content:space-between;gap:1.5rem;margin-bottom:var(--section-gap)}
 .pb-title p {margin-top:.5rem;line-height:1.25rem}
 .pb-content {display:grid;gap:var(--section-gap);grid-template-columns:minmax(0,1fr)}

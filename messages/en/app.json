@@ -23,6 +23,12 @@
     "reload": "Reload page",
     "back": "Back to the tools"
   },
+  "footer": {
+    "nav": "Site pages",
+    "sobre": "About",
+    "contato": "Contact",
+    "aviso-legal": "Legal notice"
+  },
   "library": {
     "nav": "Library",
     "home": "Home",

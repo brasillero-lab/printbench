@@ -23,6 +23,12 @@
     "reload": "Recarregar página",
     "back": "Voltar às ferramentas"
   },
+  "footer": {
+    "nav": "Páginas do site",
+    "sobre": "Sobre",
+    "contato": "Contato",
+    "aviso-legal": "Aviso legal"
+  },
   "library": {
     "nav": "Biblioteca",
     "home": "Início",

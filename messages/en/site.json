@@ -1,0 +1,92 @@
+{
+  "description": {
+    "home": "3D-printable part generators that run in your browser, with no account. Set the dimensions, check the part in 3D and export it as 3MF or STL.",
+    "generator": "{description}. Set the dimensions in your browser, check the part in 3D and export it as 3MF or STL."
+  },
+  "markdown": {
+    "agents": "Pages are served as Markdown under `/md/…`, as in the links below, or at their own address when the request sends `Accept: text/markdown`. To open a page in a browser, drop `/md` from its address. The language, pt-BR or en, follows `Accept-Language`. The generators need a browser: there is no API that builds parts.",
+    "open": "Open {url} in a browser to set the dimensions, check the part in 3D and export it as 3MF or STL.",
+    "beta": "Beta: the fit is still being tested."
+  },
+  "pages": {
+    "sobre": {
+      "title": "About printbench",
+      "lead": "printbench is a workbench of 3D-printable part generators. You set the dimensions, check the part in 3D and export the file for your slicer."
+    },
+    "contato": {
+      "title": "Contact",
+      "lead": "Contact happens on GitHub, where the project is maintained. You need an account there."
+    },
+    "aviso-legal": {
+      "title": "Legal notice",
+      "lead": "A summary of the license, the trademark and your data. The full texts are on GitHub."
+    }
+  },
+  "sections": {
+    "generators": {
+      "heading": "What you can make",
+      "body": "Parts for Gridfinity, openGrid and pegboards, drawer pulls and a tray for the sofa arm. Files are exported as 3MF or STL.",
+      "link": "See all generators"
+    },
+    "local": {
+      "heading": "Everything in your browser",
+      "body": "The geometry is computed on your computer or phone. There is no account, and the part’s dimensions are not sent to a server.",
+      "link": "See what is saved"
+    },
+    "beta": {
+      "heading": "Beta parts",
+      "body": "Some fits haven’t been confirmed with test prints yet. They carry a beta badge. If you print one, tell us how it went.",
+      "link": "Report a print"
+    },
+    "source": {
+      "heading": "Open source",
+      "body": "The code is under the MIT license and maintained by brasillero-lab on GitHub.",
+      "link": "See the code"
+    },
+    "bugs": {
+      "heading": "Bugs",
+      "body": "Did a part come out wrong, or did something not work? Describe the dimensions you used so the bug can be reproduced.",
+      "link": "Report a bug"
+    },
+    "ideas": {
+      "heading": "Ideas",
+      "body": "Suggestions for new parts and tools go to the discussions. Real measurements and photos of the object help a lot.",
+      "link": "Suggest an idea"
+    },
+    "security": {
+      "heading": "Security",
+      "body": "Report security flaws privately, without opening a public report.",
+      "link": "Report a flaw privately"
+    },
+    "brand": {
+      "heading": "Trademark use",
+      "body": "To ask for permission to use the trademark or to report misuse, reach the maintainer through the repository.",
+      "link": "Go to the repository"
+    },
+    "license": {
+      "heading": "License",
+      "body": "The source code is distributed under the MIT license, without warranty.",
+      "link": "Read the MIT license"
+    },
+    "trademark": {
+      "heading": "Trademark",
+      "body": "The MIT license does not cover the printbench™ name, icon or domain. The trademark application was filed with INPI, the Brazilian trademark office, under number 946371660, class 42. Public versions made by others need their own branding and must say they are unofficial.",
+      "link": "Read the trademark policy"
+    },
+    "compatibility": {
+      "heading": "Third-party marks",
+      "body": "Gridfinity, openGrid and SKÅDIS belong to their owners. The names only describe compatibility. printbench is not affiliated with or endorsed by them.",
+      "link": "Read about compatibility"
+    },
+    "notices": {
+      "heading": "Third-party components",
+      "body": "The site includes libraries and fonts under their own licenses.",
+      "link": "See the third-party licenses"
+    },
+    "data": {
+      "heading": "Your data",
+      "body": "The site has no accounts and no tracking code. Drafts, sets, favorites and preferences stay in your browser, and a cookie stores the language. As with any site, the host receives access data such as your IP address.",
+      "link": "Read the security model"
+    }
+  }
+}

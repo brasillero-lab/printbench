@@ -210,8 +210,8 @@ const illustrations = {
   skadis: PanelExample,
   sofa: SofaExample,
 }
-function Description({ tool }: { tool: ToolId }) {
-  const t = useTranslations("app.intro")
+/** The system's introduction with its measures, from an `app.intro` translator (hook or server). */
+export function introText(t: ReturnType<typeof useTranslations<"app.intro">>, tool: ToolId) {
   if (tool === "gridfinity") return t("gridfinity", { pitch: measure(BIN_PITCH) })
   if (tool === "opengrid") return t("opengrid", { pitch: measure(BOARD_PITCH) })
   if (tool === "skadis") return t("skadis", { width: formatNumber(SLOT_WIDTH), height: measure(SLOT_HEIGHT), pitch: measure(SLOT_PITCH) })
@@ -219,6 +219,7 @@ function Description({ tool }: { tool: ToolId }) {
 }
 
 export function SystemIntro({ tool }: { tool: ToolId }) {
+  const t = useTranslations("app.intro")
   const Illustration = illustrations[tool]
   return (
     <div className="pb-explainer">
@@ -226,9 +227,7 @@ export function SystemIntro({ tool }: { tool: ToolId }) {
         <Illustration />
       </div>
       <div>
-        <p>
-          <Description tool={tool} />
-        </p>
+        <p>{introText(t, tool)}</p>
         <div className="pb-reference-badges">
           <References tool={tool} />
         </div>
