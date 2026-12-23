@@ -51,6 +51,7 @@ import {
   activeMask,
   clearanceError,
   diagnose,
+  footprint,
   keepLargest,
   maskError,
   setOffCells,
@@ -184,6 +185,8 @@ export function App() {
   const unbuildable = fieldIssues.length > 0 || !diag.active
   // The only cell of a block can't go, but one left removed by a resize must be able to come back.
   const canPaint = grid.cells.length > 1 || !diag.active
+  // Cleared for good, so growing the grid again does not bring the mode back.
+  if (paintMode && !canPaint) setPaintMode(false)
   const painting = paintMode && canPaint
   const plugged = hasPlugs(grid)
   const examples = show && plugged
@@ -197,6 +200,7 @@ export function App() {
   const [warning, setWarning] = useState<string | null>(null)
   const displayed = shown?.grid ?? grid
   const { width, depth, turn } = layout(displayed, bedArea)
+  const block = footprint(displayed)
   const requested = layout(grid, bedArea)
   const paintGrid = useMemo(
     () => uniformCellGrid(grid.columns, grid.rows, PITCH, PAINT_Z),
@@ -223,14 +227,14 @@ export function App() {
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setPaintMode(false)
       if (
-        !(e.ctrlKey || e.metaKey) ||
         e.defaultPrevented ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       )
         return
+      if (e.key === "Escape") setPaintMode(false)
+      if (!(e.ctrlKey || e.metaKey)) return
       const key = e.key.toLowerCase()
       if (key !== "z" && key !== "y") return
       e.preventDefault()
@@ -248,27 +252,27 @@ export function App() {
     ? shown.result.meshes.reduce((n, m) => n + m.indices.length / 3, 0)
     : 0
   const extra = shown?.result.examples
-  const tallest =
-    extra && shown
-      ? Math.max(
-          ...shown.grid.cells.map(({ type, off }) =>
-            off || type === "none"
-              ? HEIGHT
-              : seat(type) + collarHeight(type) + CHARGER_HEIGHT
-          )
+  // The whole grid with removed cells and their plugs, so painting never moves the camera.
+  const tallest = show
+    ? Math.max(
+        ...displayed.cells.map(({ type }) =>
+          type === "none"
+            ? HEIGHT
+            : seat(type) + collarHeight(type) + CHARGER_HEIGHT
         )
-      : HEIGHT
-  // The whole grid, so painting cells never moves the camera.
+      )
+    : HEIGHT
   const [frameX, frameY] = [displayed.columns, displayed.rows].map(
     (n) => binOuterSize(n) / 2
   )
-  const total = extra ? tallest + MAX_LIFT : HEIGHT
+  const total = tallest > HEIGHT ? tallest + MAX_LIFT : HEIGHT
   const stale = !!shown && (unbuildable || error)
-  const canPick =
+  const sameSize =
     shown?.grid.columns === grid.columns && shown.grid.rows === grid.rows
+  const canPick = sameSize && diag.active > 0
   const shownMask = useMemo(
-    () => (shown && canPick ? activeMask(shown.grid) : null),
-    [shown, canPick]
+    () => (shown && sameSize ? activeMask(shown.grid) : null),
+    [shown, sameSize]
   )
   const maskActions = maskIssue && !fieldIssues.length && (
     <div className="flex flex-wrap gap-1.5">
@@ -316,7 +320,7 @@ export function App() {
           [width, depth, HEIGHT].map((n) => formatNumber(n)).join(" × ") +
           " mm",
         details: [
-          `${formatNumber(displayed.columns)} × ${formatNumber(displayed.rows)} · ${formatNumber(UNITS)} U`,
+          `${formatNumber(block.columns)} × ${formatNumber(block.rows)} · ${formatNumber(UNITS)} U`,
           ...(turn ? ["Girada na mesa"] : []),
         ],
       }}
@@ -445,19 +449,11 @@ export function App() {
             view={view.mode}
             viewRequest={view.n}
             showDimensions={dimensions}
-            fitKey={
-              shown
-                ? `${shown.grid.columns}x${shown.grid.rows}-${total}`
-                : undefined
-            }
-            frame={
-              shown && extra
-                ? {
-                    min: [-frameX, -frameY, 0],
-                    max: [frameX, frameY, total],
-                  }
-                : undefined
-            }
+            fitKey={`${displayed.columns}x${displayed.rows}-${total}`}
+            frame={{
+              min: [-frameX, -frameY, 0],
+              max: [frameX, frameY, total],
+            }}
             gridSectionSize={PITCH}
             gridCellSize={HEIGHT_UNIT}
           >
@@ -472,7 +468,7 @@ export function App() {
                 }}
                 examples={painting ? undefined : extra}
                 lift={lift}
-                interactive={!painting}
+                interactive={!painting && diag.active > 0}
               />
             )}
             {(painting || maskIssue) && (
@@ -559,18 +555,20 @@ export function App() {
             <ActionTooltip
               label="Carregadores"
               description={
-                plugged
-                  ? "Mostrar fontes de exemplo apenas na prévia"
-                  : "Escolha um encaixe para exibir a fonte"
+                painting
+                  ? "Feche o modo Células para ver as fontes"
+                  : plugged
+                    ? "Mostrar fontes de exemplo apenas na prévia"
+                    : "Escolha um encaixe para exibir a fonte"
               }
-              disabled={!plugged}
+              disabled={!plugged || painting}
             >
               <Button
                 size="sm"
                 aria-label="Carregadores"
                 variant={examples ? "default" : "ghost"}
                 aria-pressed={examples}
-                disabled={!plugged}
+                disabled={!plugged || painting}
                 onClick={() => setShow(!show)}
               >
                 <HugeiconsIcon icon={PlugSocketIcon} /> Carregadores
@@ -578,7 +576,8 @@ export function App() {
             </ActionTooltip>
           }
           viewAdjustment={
-            examples && (
+            examples &&
+            !painting && (
               <>
                 <span className="text-xs">Levantar</span>
                 <Slider

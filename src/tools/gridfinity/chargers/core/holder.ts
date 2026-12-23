@@ -457,18 +457,10 @@ export function buildHolderRegion(
     const cutter = cellCutters(wasm, grid, res, s)
 
     // Single-cell grids need no seam stitching.
-    if (c1 - c0 === 1 && r1 - r0 === 1) {
-      const i = r0 * cols + c0
-      const { type, turn } = grid.cells[i]
+    if (grid.cells.length === 1) {
+      const { type, turn } = grid.cells[0]
       const st = getStock(cellShape(grid, c0, r0, area))
-      const cut =
-        type === "none"
-          ? st
-          : s.own(st.subtract(cutter(type, turn)))
-      const at = center(grid, i)
-      return at[0] === 0 && at[1] === 0
-        ? s.keep(cut)
-        : cut.translate([at[0], at[1], 0])
+      return type === "none" ? s.keep(st) : st.subtract(cutter(type, turn))
     }
 
     const solidCache = new Map<string, ReturnType<Manifold["getMesh"]>>()

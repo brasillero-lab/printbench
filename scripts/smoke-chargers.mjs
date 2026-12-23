@@ -784,6 +784,54 @@ export async function smokeChargers({
   }
   await settled(() => press("Desfazer"))
   await settled(() => press("Desfazer"))
+  const inMode = `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==="Células").getAttribute("aria-pressed")`
+  await press("Células")
+  await evaluate(`document.querySelector('${field(columns)}').focus()`)
+  await key("Escape", "Escape", 27)
+  await frames()
+  check(await evaluate(`${inMode}==="true"`), "Esc in a size field stays in the mode")
+  await evaluate("document.activeElement.blur()")
+  await size(columns, 1)
+  await size(columns, 2)
+  await frames()
+  check(await evaluate(`${inMode}==="false"`), "a grid of one cell ends the mode for good")
+  const load = async (draft) => {
+    await evaluate(
+      `sessionStorage.setItem('printbench:gridfinity:chargers:1',${JSON.stringify(JSON.stringify(draft))})`
+    )
+    await send("Page.reload", {}, page)
+    await waitFor(`!!document.querySelector('[data-slot="draft-notice"]')`)
+    await press("Retomar rascunho")
+  }
+  const blank = { type: "none", turn: 0 }
+  const row = (cells) => ({ columns: cells.length, rows: 1, cells, clearance: 0.35, footStyle: "solid", grooves: false })
+  await load(row([blank, { ...blank, off: true }, blank, blank, { type: "br10", turn: 0 }]))
+  await waitFor(`${stats}?.dataset.traceId`)
+  await settled(() => press("Carregadores"))
+  await press("Vista de cima")
+  await press("Células")
+  await frames()
+  const loose = `(() => { const b=document.querySelector('[data-paint-alert]').getBoundingClientRect(); return b.x+","+b.y })()`
+  await waitFor(`!!document.querySelector('[data-paint-alert]')`)
+  await new Promise((r) => setTimeout(r, 500))
+  const looseBefore = await evaluate(loose)
+  check(
+    await evaluate(`!document.querySelector('[aria-label="Levantar carregadores"]')`),
+    "the mode hides the lift slider with the chargers"
+  )
+  await click('[data-slot="cell-mask-toggle"]')
+  await waitFor(`!!document.querySelector('${square("E1")}')`)
+  await settled(() => click(square("E1")))
+  await new Promise((r) => setTimeout(r, 500))
+  check((await evaluate(loose)) === looseBefore, "removing the last charger keeps the camera still")
+  await load(row(Array.from({ length: 6 }, () => ({ ...blank, off: true }))))
+  await frames()
+  const picture = async () =>
+    (await send("Page.captureScreenshot", { format: "png" }, page)).data
+  const orbit = await picture()
+  await press("Vista de cima")
+  await new Promise((r) => setTimeout(r, 500))
+  check(orbit !== (await picture()), "the view buttons frame an empty grid")
   if (!process.env.CHARGER_BENCH) return
   const { chargerGrid } =
     await import("../src/tools/gridfinity/bench/chargerGrid.ts")
