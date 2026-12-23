@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
@@ -91,6 +92,7 @@ function CodeBlockCopyButton({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button> & { value: string }) {
+  const t = useTranslations("ui.codeBlock")
   const [copied, setCopied] = React.useState(false)
 
   React.useEffect(() => {
@@ -109,7 +111,7 @@ function CodeBlockCopyButton({
         data-copied={copied || undefined}
         variant={variant}
         size={size}
-        aria-label={copied ? "Copied" : "Copy"}
+        aria-label={copied ? t("copied") : t("copy")}
         className={cn(className)}
         onClick={(event) => {
           onClick?.(event)

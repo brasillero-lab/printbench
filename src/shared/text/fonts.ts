@@ -1,5 +1,8 @@
 import type { Font } from "opentype.js"
 
+import { MessageError } from "@/shared/errors"
+import { message } from "@/shared/message"
+
 // Parser and font files load on first use via dynamic imports, so sessions without text never fetch them.
 // Before a font loads, `getFont` throws and the bin code reports the text as pending.
 export type FontId = "atkinson" | "barlow-condensed"
@@ -19,7 +22,7 @@ const FILES: Readonly<Record<FontId, () => Promise<{ default: string }>>> = {
 // atob exists in browsers, workers and Node.
 function dataUrlBytes(url: string): ArrayBuffer {
   const comma = url.indexOf(",")
-  if (comma < 0 || !url.slice(0, comma).endsWith(";base64")) throw new Error("Fonte embutida ilegível.")
+  if (comma < 0 || !url.slice(0, comma).endsWith(";base64")) throw new MessageError(message("shared.fonts.unreadable"))
   const bin = atob(url.slice(comma + 1))
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
@@ -91,7 +94,7 @@ export function withFonts<T>(fonts: LoadedFonts, read: () => T): T {
 
 export function getFont(id: FontId): Font {
   const font = parsed.get(id)
-  if (!font) throw new Error(`A fonte ${FONT_LABELS[id] ?? id} ainda não foi carregada.`)
+  if (!font) throw new MessageError(message("shared.fonts.notLoaded", { font: FONT_LABELS[id] ?? id }))
   return font
 }
 

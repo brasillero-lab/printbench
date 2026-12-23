@@ -9,6 +9,7 @@ import { DEFAULT_BIN, binJunctions, binParamErrors, binRemovable, buildBin, cavi
 import { DEFAULT_WALL_CUTOUT } from "./cutouts"
 import { walls, withIds, type Layout } from "./layout"
 import { buildBinParts } from "./vase"
+import type { Message } from "@/shared/message"
 
 // Every part exports at export resolution and must weld into a closed manifold on the fast path (no rebuild through
 // manifold) with no degenerate-triangle warning. The full matrix is tagged deep; the gate keeps the repros and one of each kind.
@@ -35,7 +36,7 @@ function make(layout: Layout, only: number[] | "all", patch: Partial<BinParams> 
   return p
 }
 
-function weld(p: BinParams, res: Resolution = EXPORT_RESOLUTION): { part: string; fast: boolean; closed: boolean; degenerate: number; warning?: string }[] {
+function weld(p: BinParams, res: Resolution = EXPORT_RESOLUTION): { part: string; fast: boolean; closed: boolean; degenerate: number; warning?: Message }[] {
   return buildBinParts(wasm, p, res).map((part) => {
     owned.push(part.solid)
     const fast = cleanPath(toMeshData(part.solid), part.solid.volume(), manifoldRebuilder(wasm)) !== "rebuild"

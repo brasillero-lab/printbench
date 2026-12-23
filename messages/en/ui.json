@@ -1,0 +1,47 @@
+{
+  "close": "Close",
+  "loading": "Loading",
+  "toast": {
+    "region": "Notifications",
+    "close": "Close notification"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "more": "More"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "previousLabel": "Go to previous page",
+    "nextLabel": "Go to next page",
+    "more": "More pages"
+  },
+  "carousel": {
+    "previous": "Previous slide",
+    "next": "Next slide"
+  },
+  "sidebar": {
+    "title": "Sidebar",
+    "description": "Displays the mobile sidebar.",
+    "toggle": "Toggle sidebar"
+  },
+  "command": {
+    "title": "Command palette",
+    "description": "Search for a command to run…"
+  },
+  "codeBlock": {
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "scroller": {
+    "toEnd": "Scroll to end",
+    "toStart": "Scroll to start"
+  },
+  "questionnaire": {
+    "previous": "Previous",
+    "skip": "Skip",
+    "next": "Next",
+    "submit": "Submit"
+  }
+}

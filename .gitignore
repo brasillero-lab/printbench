@@ -13,3 +13,4 @@ out/
 out-*/
 next-env.d.ts
 .env*.local
+messages/**/*.d.json.ts

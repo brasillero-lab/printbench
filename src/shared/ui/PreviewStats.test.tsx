@@ -1,9 +1,14 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { recordInput, resetInputClock } from "@/shared/timing/inputClock"
 import { PreviewTimer } from "@/shared/timing/previewTimer"
 import { PreviewStats } from "./PreviewStats"
+import type { Locale } from "next-intl"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
+
+const renderToStaticMarkup = (node: ReactNode, locale?: Locale) => renderPlain(<IntlProvider locale={locale}>{node}</IntlProvider>)
 
 afterEach(() => resetInputClock())
 
@@ -46,6 +51,7 @@ describe("PreviewStats", () => {
     const { timer, show, at } = clocked()
     const first = renderToStaticMarkup(<PreviewStats timer={timer} triangles={18316} />)
     expect(text(first)).toContain("18.316 triângulos · — ms")
+    expect(text(renderToStaticMarkup(<PreviewStats timer={timer} triangles={18316} />, "en"))).toContain("18.316 triangles · — ms")
     expect(first).not.toContain("data-total-ms")
     expect(first).not.toContain("data-trace-id")
     show(100, 1)

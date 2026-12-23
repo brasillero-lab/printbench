@@ -1,8 +1,11 @@
+import { hasLocale, useTranslations } from "next-intl"
 import { useRef } from "react"
 
+import { LOCALE_NAMES, useLocaleSwitch } from "@/components/LocaleSwitch"
 import { useTheme, type Theme } from "@/components/theme-provider"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { routing } from "@/i18n/routing"
 import { BedAreaControl } from "@/shared/bed/BedAreaControl"
 import { type BedArea } from "@/shared/bed/bedArea"
 import type { DimensionStyle } from "@/shared/preferences/preferences"
@@ -16,16 +19,12 @@ export const BED_PRESETS: readonly { label: string; area: BedArea }[] = [
   { label: "300 × 300", area: { bedWidth: 300, bedDepth: 300 } },
 ]
 
-const DIMENSION_STYLE_OPTIONS: readonly { value: DimensionStyle; label: string; hint: string }[] = [
-  { value: "line", label: "Na linha (3D)", hint: "Valores assentados no meio das linhas de cota em 3D" },
-  { value: "floating", label: "Flutuante", hint: "Cartões voltados para a tela ao lado da linha" },
-]
+const DIMENSION_STYLES: readonly DimensionStyle[] = ["line", "floating"]
 
-const THEME_OPTIONS: readonly { value: Theme; label: string }[] = [
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Escuro" },
-  { value: "system", label: "Sistema" },
-]
+const THEMES: readonly Theme[] = ["light", "dark", "system"]
+
+const SEGMENT_CLASS =
+  "h-control rounded-sm text-(length:--text-control)/4.5 font-medium text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-xs"
 
 export interface SettingsDialogProps {
   open: boolean
@@ -36,6 +35,7 @@ export interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, onBedChange }: SettingsDialogProps) {
+  const t = useTranslations("shared.settings")
   const { preferences, setDimensionStyle } = useWorkbenchPreferences()
   const { theme, setTheme } = useTheme()
   const bedSectionRef = useRef<HTMLDivElement>(null)
@@ -46,7 +46,7 @@ export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, 
         className="gap-5 p-5 sm:max-w-md"
         onOpenAutoFocus={(event) => {
           if (!focusBed) return
-          const input = bedSectionRef.current?.querySelector<HTMLInputElement>('input[aria-label="Mesa X (mm)"]')
+          const input = bedSectionRef.current?.querySelector<HTMLInputElement>('input[data-bed-axis="x"]')
           if (!input) return
           event.preventDefault()
           input.focus()
@@ -54,22 +54,20 @@ export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, 
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold">Configurações da bancada</DialogTitle>
-          <DialogDescription>Preferências globais válidas em todas as ferramentas.</DialogDescription>
+          <DialogTitle className="text-base font-semibold">{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
           <section ref={bedSectionRef} aria-labelledby="settings-bed-title" className="flex flex-col gap-2.5">
             <div>
               <h3 id="settings-bed-title" className="text-sm font-semibold text-foreground">
-                Área da mesa
+                {t("bed.title")}
               </h3>
-              <p className="text-xs text-muted-foreground">
-                Área útil usada para avisos de encaixe, divisão automática e empacotamento por mesa.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("bed.description")}</p>
             </div>
             <BedAreaControl bedArea={bedArea} onChange={onBedChange} />
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tamanhos comuns de mesa">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("bed.presets")}>
               {BED_PRESETS.map((preset) => {
                 const active = preset.area.bedWidth === bedArea.bedWidth && preset.area.bedDepth === bedArea.bedDepth
                 return (
@@ -94,11 +92,9 @@ export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, 
           <section aria-labelledby="settings-3d-title" className="flex flex-col gap-2.5 border-t pt-4">
             <div>
               <h3 id="settings-3d-title" className="text-sm font-semibold text-foreground">
-                Medidas no 3D
+                {t("dimensions.title")}
               </h3>
-              <p className="text-xs text-muted-foreground">
-                Como os valores numéricos aparecem quando “Medidas” está ligado.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("dimensions.description")}</p>
             </div>
             <ToggleGroup
               type="single"
@@ -109,14 +105,14 @@ export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, 
               aria-labelledby="settings-3d-title"
               className="grid w-full grid-cols-2 gap-2"
             >
-              {DIMENSION_STYLE_OPTIONS.map((opt) => (
+              {DIMENSION_STYLES.map((style) => (
                 <ToggleGroupItem
-                  key={opt.value}
-                  value={opt.value}
+                  key={style}
+                  value={style}
                   className="flex h-auto flex-col items-start justify-start gap-0.5 rounded-md border border-border bg-muted/35 p-2.5 text-left whitespace-normal transition-colors hover:border-primary/40 hover:bg-muted/70 data-[state=on]:border-primary data-[state=on]:bg-selection/70 data-[state=on]:text-selection-foreground"
                 >
-                  <span className="text-(length:--text-control)/4.5 font-semibold">{opt.label}</span>
-                  <span className="text-(length:--text-caption)/4 font-normal text-muted-foreground">{opt.hint}</span>
+                  <span className="text-(length:--text-control)/4.5 font-semibold">{t(`dimensions.${style}`)}</span>
+                  <span className="text-(length:--text-caption)/4 font-normal text-muted-foreground">{t(`dimensions.${style}Hint`)}</span>
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -125,9 +121,9 @@ export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, 
           <section aria-labelledby="settings-theme-title" className="flex flex-col gap-2.5 border-t pt-4">
             <div className="flex items-baseline justify-between gap-2">
               <h3 id="settings-theme-title" className="text-sm font-semibold text-foreground">
-                Tema
+                {t("theme.title")}
               </h3>
-              <span className="text-(length:--text-caption)/4 text-muted-foreground">Atalho: D</span>
+              <span className="text-(length:--text-caption)/4 text-muted-foreground">{t("theme.shortcut")}</span>
             </div>
             <ToggleGroup
               type="single"
@@ -138,19 +134,46 @@ export function SettingsDialog({ open, onOpenChange, focusBed = false, bedArea, 
               aria-labelledby="settings-theme-title"
               className="grid w-full grid-cols-3 gap-1 rounded-md bg-muted p-1"
             >
-              {THEME_OPTIONS.map((opt) => (
-                <ToggleGroupItem
-                  key={opt.value}
-                  value={opt.value}
-                  className="h-control rounded-sm text-(length:--text-control)/4.5 font-medium text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-xs"
-                >
-                  {opt.label}
+              {THEMES.map((value) => (
+                <ToggleGroupItem key={value} value={value} className={SEGMENT_CLASS}>
+                  {t(`theme.${value}`)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
           </section>
+
+          <LanguageSettings />
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Inside the dialog's content, so the router is read only while the dialog is open.
+export function LanguageSettings() {
+  const t = useTranslations("shared.settings.language")
+  const { locale, setLocale, pending } = useLocaleSwitch()
+  return (
+    <section aria-labelledby="settings-language-title" className="flex flex-col gap-2.5 border-t pt-4">
+      <h3 id="settings-language-title" className="text-sm font-semibold text-foreground">
+        {t("title")}
+      </h3>
+      <ToggleGroup
+        type="single"
+        value={locale}
+        onValueChange={(value) => {
+          if (hasLocale(routing.locales, value)) setLocale(value)
+        }}
+        aria-labelledby="settings-language-title"
+        aria-busy={pending}
+        className="grid w-full grid-cols-2 gap-1 rounded-md bg-muted p-1"
+      >
+        {routing.locales.map((id) => (
+          <ToggleGroupItem key={id} value={id} lang={id} className={SEGMENT_CLASS}>
+            {LOCALE_NAMES[id]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </section>
   )
 }

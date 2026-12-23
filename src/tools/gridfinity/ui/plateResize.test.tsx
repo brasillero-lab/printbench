@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import * as THREE from "three"
 import { describe, expect, it } from "vitest"
 
@@ -49,6 +49,10 @@ import { DEFAULT_BASEPLATE, baseplateSplit, withBedArea, type BaseplateParams } 
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
+import { IntlProvider } from "@/i18n/testing"
+import type { ReactNode } from "react"
+
+const renderToStaticMarkup = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
 
 // 42 mm per cell (spec, no clearance on the plate); Frame 0,35 + 4,65 = 5 mm tall (spec).
 

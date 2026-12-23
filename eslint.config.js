@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['.next', 'out', 'out-*', 'next-env.d.ts', 'references', 'src/components/ui/carousel.tsx']),
+  globalIgnores(['.next', 'out', 'out-*', 'next-env.d.ts', 'messages/**/*.d.json.ts', 'references', 'src/components/ui/carousel.tsx']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

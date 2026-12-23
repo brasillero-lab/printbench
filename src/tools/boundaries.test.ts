@@ -133,6 +133,20 @@ function collectSourceFiles(rootDir: string, dir: string, out: string[] = []): s
 }
 
 describe("module boundaries", () => {
+  it("cores and workers build Messages and never translate them", () => {
+    const root = resolve(import.meta.dirname, "../..")
+    const files = collectSourceFiles(root, join(root, "src/tools")).filter(
+      (f) => /\/(core|worker)\//.test(f) && !/\.test\.|\/(testText|textTesting)\.ts$/.test(f)
+    )
+    expect(files.length).toBeGreaterThan(50)
+    const translating = files.flatMap((file) =>
+      extractSpecifiers(file, readFileSync(join(root, file), "utf8"))
+        .filter(({ specifier }) => /^(next-intl|use-intl)(\/|$)|(^|\/)messages\/|^@\/i18n\//.test(specifier))
+        .map(({ specifier, line }) => `${file}:${line} ${specifier}`)
+    )
+    expect(translating).toEqual([])
+  })
+
   it("enforces isolation between tools, shared/shell, and Next routes", () => {
     const repoRoot = resolve(import.meta.dirname, "../..")
     const files = collectSourceFiles(repoRoot, join(repoRoot, "src")).sort()

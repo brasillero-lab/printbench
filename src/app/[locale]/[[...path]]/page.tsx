@@ -1,0 +1,64 @@
+import type { Metadata } from "next"
+import { NextIntlClientProvider } from "next-intl"
+import { getMessages, getTranslations } from "next-intl/server"
+import { notFound } from "next/navigation"
+import { SHELL_NAMESPACES, pickMessages, type Namespace } from "@/i18n/messages"
+import { catalogText, isSystem, pieces, retiredGridfinity, sections, sectionSlug, type Piece } from "../_library/library"
+import { Forward } from "../_library/Forward"
+import { Library } from "../_library/Library"
+import { Editor } from "../_library/Editor"
+import "../_library/library.css"
+
+export function generateStaticParams() {
+  return [
+    ...retiredGridfinity.map((slug) => ({ path: ["gridfinity", slug] })),
+    ...sections.map((section) => ({ path: section ? [sectionSlug(section)] : [] })),
+    ...pieces.map((piece) => ({ path: [sectionSlug(piece.tool), piece.slug] })),
+  ]
+}
+
+// Unknown paths must reach notFound() below: refusing them here would skip the translated 404 page.
+export const dynamicParams = true
+type Props = { params: Promise<{ path?: string[] }> }
+
+// An editor's page carries its tool's messages besides the shell's.
+function editorNamespaces(piece: Piece): Namespace[] {
+  if (piece.id === "chargers") return ["chargers"]
+  return [piece.tool === "moveis" ? "furniture" : piece.tool]
+}
+
+function resolve(path: string[]) {
+  const [group = "", slug] = path
+  const section = sections.find((id) => sectionSlug(id) === group)
+  const piece = slug ? pieces.find((p) => p.tool === section && p.slug === slug) : undefined
+  return { section, piece, missing: section === undefined || (slug !== undefined && !piece) || path.length > 2 }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { path = [] } = await params
+  const { section, piece, missing } = resolve(path)
+  // The locale comes from the root param through i18n/request.ts.
+  const t = await getTranslations("app.metadata")
+  const { systemName, label, collection } = catalogText(await getTranslations("catalog"))
+  if (missing && !retiredGridfinity.includes(path[1])) return { title: t("section", { name: (await getTranslations("app.error"))("missingTitle") }) }
+  if (piece) return { title: t("piece", { piece: label(piece), system: systemName(piece.tool) }) }
+  if (section && isSystem(section)) return { title: t("section", { name: systemName(section) }) }
+  if (section) return { title: t("section", { name: collection(section) }) }
+  return { title: t("home") }
+}
+
+export default async function Page({ params }: Props) {
+  const { path = [] } = await params
+  const { section, piece, missing } = resolve(path)
+  if (section === "gridfinity" && retiredGridfinity.includes(path[1])) return <Forward />
+  if (missing || section === undefined) notFound()
+  if (piece) {
+    const messages = await getMessages()
+    return (
+      <NextIntlClientProvider messages={pickMessages(messages, [...SHELL_NAMESPACES, ...editorNamespaces(piece)])}>
+        <Editor piece={piece} key={piece.id} />
+      </NextIntlClientProvider>
+    )
+  }
+  return <Library section={section} key={section} />
+}

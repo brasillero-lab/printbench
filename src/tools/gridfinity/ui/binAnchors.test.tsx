@@ -1,4 +1,4 @@
-import { renderToString } from "react-dom/server"
+import { renderToString as renderPlain } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { BinPanel } from "./BinPanel"
@@ -11,6 +11,10 @@ import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { fieldKey, type Analysis } from "@/tools/gridfinity/core/project/diagnostics"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { binSweepCase } from "@/tools/gridfinity/worker/binSweep"
+import { IntlProvider } from "@/i18n/testing"
+import type { ReactNode } from "react"
+
+const renderToString = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
 
 const ui = (analysis: Analysis): DiagnosticsUI => ({ analysis, focus: null, requestFocus: () => {}, claim: () => false, applyRepair: () => {}, leaveVase: () => {}, dragging: false })
 const noop = () => {}

@@ -1,5 +1,7 @@
 import type { CrossSection, Manifold, ManifoldToplevel, Mat4, Vec2, Vec3 } from "manifold-3d"
 
+import { MessageError } from "@/shared/errors"
+import { message } from "@/shared/message"
 import { segmentDistance } from "./planar"
 import type { Scope } from "./scope"
 
@@ -393,7 +395,7 @@ function slotHoles(spec: PatternSpec, face: PatternFace, inset: readonly Vec2[])
 
 /** Of the lattice's four phases about the face's centre, the one with most holes; on a tie, a hole at the centre. */
 export function patternLayout(spec: PatternSpec, face: PatternFace, minFeature: number): PatternLayout {
-  if (face.vertical && spec.fill === "crop") throw new Error("Furos cortados numa face em pé teriam teto plano.")
+  if (face.vertical && spec.fill === "crop") throw new MessageError(message("shared.pattern.cropOnWall"))
   const turn = face.vertical ? 0 : spec.rotation
   const local: PatternFace = turn
     ? {

@@ -6,7 +6,7 @@ import { parseArgs } from "node:util"
 
 import { strFromU8, unzipSync } from "fflate"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -24,8 +24,8 @@ if (!args["no-build"]) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const server = await serveStatic(join(root, "out"))
-const url = `http://127.0.0.1:${server.address().port}`
+const server = await serveApp()
+const url = `${server.origin}`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-"))
 const downloadDir = join(userDir, "downloads")
@@ -35,6 +35,7 @@ const chrome = spawn(
   chromePath,
   [
     "--headless=new",
+    "--accept-lang=pt-BR",
     "--no-sandbox",
     "--password-store=basic",
     "--use-angle=swiftshader",

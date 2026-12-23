@@ -173,6 +173,10 @@ html:has(.pb-demo) {scrollbar-gutter:stable}
 @media(width < 23.4375rem){
  .pb-actions [data-slot=button] {font-size:var(--text-control)}
 }
+/* The language and theme buttons leave no room for the wordmark on narrow phones; the link keeps its label. */
+@media(width < 26rem){
+ .pb-header .pb-wrap>a>span {display:none}
+}
 
 .pb-reference-badges {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
 .pb-reference-badges [data-slot=badge] {margin:0;color:var(--primary);background:color-mix(in srgb,var(--selection) 38%,var(--card));border-color:color-mix(in srgb,var(--primary) 16%,var(--border))}

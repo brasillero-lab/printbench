@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { StudioInspector } from "./StudioInspector"
@@ -8,6 +8,11 @@ import {
   normalize,
   type Section,
 } from "./sectionFilter"
+import type { Locale } from "next-intl"
+import type { ReactNode } from "react"
+import { IntlProvider, messageText } from "@/i18n/testing"
+
+const renderToStaticMarkup = (node: ReactNode, locale?: Locale) => renderPlain(<IntlProvider locale={locale}>{node}</IntlProvider>)
 
 const section = (key: string, text: string, modified = false): Section => ({
   key,
@@ -43,11 +48,12 @@ describe("studio: section search and changed filter", () => {
   })
 
   it("the empty state says what filtered everything out", () => {
-    expect(emptyFilterMessage("", true)).toBe("Nenhuma seção alterada.")
-    expect(emptyFilterMessage(" cortes ", true)).toBe(
+    expect(messageText(emptyFilterMessage("", true))).toBe("Nenhuma seção alterada.")
+    expect(messageText(emptyFilterMessage(" cortes ", true))).toBe(
       "Nenhuma seção alterada corresponde à busca."
     )
-    expect(emptyFilterMessage("xyz", false)).toBe("Nenhuma seção encontrada.")
+    expect(messageText(emptyFilterMessage("xyz", false))).toBe("Nenhuma seção encontrada.")
+    expect(messageText(emptyFilterMessage("xyz", false), "en")).toBe("No sections found.")
   })
 })
 
@@ -64,6 +70,18 @@ describe("studio: the form column", () => {
     expect(html).toContain('value=""')
     expect(html).toMatch(/aria-pressed="false"[^>]*>Alteradas · (<!-- -->)?0</)
     expect(html).not.toContain("studio-empty")
+  })
+
+  it("follows the language", () => {
+    const en = renderToStaticMarkup(
+      <StudioInspector>
+        <div data-slot="inspector-body" />
+      </StudioInspector>,
+      "en"
+    )
+    expect(en).toContain('aria-label="Parameters"')
+    expect(en).toContain('placeholder="Search sections"')
+    expect(en).toMatch(/aria-pressed="false"[^>]*>Changed · (<!-- -->)?0</)
   })
 
   it("carries no layout switcher from the old comparison", () => {

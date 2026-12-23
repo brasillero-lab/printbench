@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives the library navigation (systems, parts, search, favorites, recents, saved old links) in out/ over CDP.
+// Drives the library navigation (systems, parts, search, favorites, recents, saved old links) in the production build over CDP.
 //   TMPDIR=/var/tmp node scripts/smoke-nav.mjs [--no-build] [--chargers]
 import { spawn, spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
@@ -7,7 +7,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { serveStatic } from "./static-server.mjs"
+import { serveApp } from "./app-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -23,14 +23,15 @@ if (!args["no-build"]) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const server = await serveStatic(join(root, "out"))
-const base = `http://127.0.0.1:${server.address().port}`
+const server = await serveApp()
+const base = `${server.origin}`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-nav-"))
 const chrome = spawn(
   chromePath,
   [
     "--headless=new",
+    "--accept-lang=pt-BR",
     "--no-sandbox",
     "--password-store=basic",
     "--use-angle=swiftshader",
@@ -132,7 +133,7 @@ if (args.chargers) {
 }
 
 // 1. Home → system → part → breadcrumb back, all client-side links.
-await waitFor(`document.querySelector(".pb-posters") !== null`)
+await waitFor(`document.querySelector(".pb-section") !== null`)
 check((await evaluate(`document.title`)) === "printbench · Geradores 3D", "the home is the library", await evaluate(`document.title`))
 await evaluate(`window.__spa = true`)
 await click('.pb-posters a[href="/painel/"]')
@@ -680,6 +681,45 @@ await evaluate(`(() => {
 })()`)
 await waitFor(`location.pathname === "/opengrid/placa/" && ${editorOpen("Placa")}`)
 check(await evaluate(`${picker}.value === location.pathname && Boolean(${searchInput})`), "the part picker opens another system in the studio and follows the route")
+
+// Without a browser: how the proxy picks the language, and what caches may keep.
+const request = async (path, headers = {}) => {
+  const res = await fetch(base + path, { headers, redirect: "manual" })
+  const html = await res.text()
+  return { status: res.status, lang: html.match(/<html lang="([^"]+)"/)?.[1], cache: res.headers.get("cache-control"), to: res.headers.get("location"), cookie: res.headers.get("set-cookie") ?? "" }
+}
+check((await request("/gridfinity/caixa/", { "accept-language": "en-US,en;q=0.9" })).lang === "en", "an English browser gets English")
+check((await request("/gridfinity/caixa/", { "accept-language": "fr" })).lang === "pt-BR", "any other language falls back to pt-BR")
+check((await request("/", { "accept-language": "en", cookie: "NEXT_LOCALE=pt-BR" })).lang === "pt-BR", "the saved choice beats the browser's language")
+check((await request("/")).cache === "private, no-store" && (await request("/generators/bin.webp")).cache !== "private, no-store", "no cache keeps a page, images are cached as usual")
+const prefixed = await request("/en/gridfinity/caixa/")
+check(prefixed.status === 307 && prefixed.to?.endsWith("/gridfinity/caixa/") && !prefixed.to.includes("/en/") && prefixed.cookie.includes("NEXT_LOCALE=en"), "an address with a language sets it and drops the prefix", JSON.stringify(prefixed))
+check((await request("/gridfinity/caixa/extra/")).status === 404, "an address past a part is a 404")
+
+// The language: an unknown address and the switch, which must also reach pages visited before it.
+await send("Emulation.clearDeviceMetricsOverride", {}, page)
+const heading = (lang, text) => `document.documentElement.lang === "${lang}" && document.querySelector("h1")?.textContent.trim() === ${JSON.stringify(text)}`
+await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
+await waitFor(heading("pt-BR", "Página não encontrada"))
+check((await evaluate("document.title")) === "Página não encontrada · printbench", "an unknown address shows the translated 404", await evaluate("document.title"))
+await send("Page.navigate", { url: `${base}/painel/` }, page)
+await waitFor(heading("pt-BR", "Painel perfuradobeta"))
+await click('.pb-header a[aria-label^="printbench"]')
+await waitFor(`location.pathname === "/" && ${heading("pt-BR", "Geradores de peças 3D")}`)
+await evaluate(`document.querySelector('button[aria-label="Idioma"]').dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }))`)
+await waitFor(`document.querySelector('[role="menuitemradio"][lang="en"]') !== null`)
+await click('[role="menuitemradio"][lang="en"]')
+await waitFor(`location.pathname === "/" && ${heading("en", "3D part generators")}`)
+check(true, "the language switch translates the page and keeps the address")
+await sleep(1000)
+const idleRequests = await evaluate(`(async () => { performance.clearResourceTimings(); await new Promise((r) => setTimeout(r, 1500)); return performance.getEntriesByType("resource").length })()`)
+check(idleRequests < 5, "the page goes quiet after the switch", `${idleRequests} requests in 1.5 s`)
+await click('.pb-posters a[href="/painel/"]')
+await waitFor(`location.pathname === "/painel/" && ${heading("en", "Pegboardbeta")}`)
+check(true, "a page visited before the switch opens in the new language")
+await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
+await waitFor(heading("en", "Page not found"))
+check(true, "the choice survives a reload, on the 404 too")
 
 ws.close()
 cleanup()

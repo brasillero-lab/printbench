@@ -1,3 +1,4 @@
+import { useTranslations, type createTranslator, type Messages } from "next-intl"
 import { useId, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ export function activeBedDraft(draft: BedDraft | null, value: number): string | 
 }
 
 function BedInput({
+  axis,
   label,
   value,
   draft,
@@ -32,6 +34,7 @@ function BedInput({
   onDraft,
   onChange,
 }: {
+  axis: "x" | "y"
   label: string
   value: number
   draft: BedDraft | null
@@ -43,6 +46,7 @@ function BedInput({
   const ok = parseBedDraft(shown) !== null
   return (
     <Input
+      data-bed-axis={axis}
       aria-label={label}
       inputMode="decimal"
       className="h-7 w-14 bg-card px-1.5 text-right text-xs tabular-nums md:text-xs"
@@ -70,6 +74,9 @@ function BedInput({
   )
 }
 
+/** The view takes its copy as a prop, so it stays a plain function of its props. */
+export type BedCopy = ReturnType<typeof createTranslator<Messages, "shared.bed.control">>
+
 export interface BedAreaControlViewProps {
   bedArea: BedArea
   draftX: BedDraft | null
@@ -78,24 +85,27 @@ export interface BedAreaControlViewProps {
   onDraftY: (v: BedDraft | null) => void
   onChange: (p: BedArea) => void
   errorId: string
+  t: BedCopy
 }
 
-export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY, onChange, errorId }: BedAreaControlViewProps) {
+export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY, onChange, errorId, t }: BedAreaControlViewProps) {
   const activeX = activeBedDraft(draftX, bedArea.bedWidth)
   const activeY = activeBedDraft(draftY, bedArea.bedDepth)
   const okX = parseBedDraft(activeX ?? String(bedArea.bedWidth)) !== null
   const okY = parseBedDraft(activeY ?? String(bedArea.bedDepth)) !== null
   const hasInvalid = !okX || !okY
   const effective = bedLabel(bedArea)
+  const fallback = bedLabel(DEFAULT_BED_AREA)
   return (
     <div className="md:relative">
       <div
         className="flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/45 px-2 py-0.5 text-xs whitespace-nowrap"
-        title="Área útil da mesa: usada para dividir peças grandes e organizar a exportação"
+        title={t("title")}
       >
-        <span className="text-muted-foreground">Mesa</span>
+        <span className="text-muted-foreground">{t("label")}</span>
         <BedInput
-          label="Mesa X (mm)"
+          axis="x"
+          label={t("width")}
           value={bedArea.bedWidth}
           draft={draftX}
           errorId={errorId}
@@ -104,7 +114,8 @@ export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY
         />
         <span className="text-muted-foreground">×</span>
         <BedInput
-          label="Mesa Y (mm)"
+          axis="y"
+          label={t("depth")}
           value={bedArea.bedDepth}
           draft={draftY}
           errorId={errorId}
@@ -113,7 +124,7 @@ export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY
         />
         <span className="text-muted-foreground">mm</span>
         {isDefaultBedArea(bedArea) ? (
-          <span className="ml-1 shrink-0 text-xs text-muted-foreground">padrão</span>
+          <span className="ml-1 shrink-0 text-xs text-muted-foreground">{t("isDefault")}</span>
         ) : (
           <Button
             size="xs"
@@ -124,17 +135,17 @@ export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY
               onDraftY(null)
               onChange(DEFAULT_BED_AREA)
             }}
-            title={`Voltar para ${bedLabel(DEFAULT_BED_AREA)}`}
-            aria-label={`Voltar para ${bedLabel(DEFAULT_BED_AREA)}`}
+            title={t("resetLabel", { size: fallback })}
+            aria-label={t("resetLabel", { size: fallback })}
           >
-            Padrão
+            {t("reset")}
           </Button>
         )}
       </div>
       {hasInvalid && (
         <div className="absolute inset-x-3 top-full z-40 mt-1.5 flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-popover p-2.5 text-xs text-popover-foreground shadow-md md:inset-x-auto md:right-0 md:w-max md:max-w-[min(22rem,calc(100vw-2rem))]">
           <p id={errorId} role="alert" className="text-destructive">
-            Informe a área útil da mesa (&gt; 0 mm). Em uso: {effective}.
+            {t("invalid", { size: effective })}
           </p>
           <Button
             size="xs"
@@ -145,7 +156,7 @@ export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY
               onDraftY(null)
             }}
           >
-            Manter {effective}
+            {t("keep", { size: effective })}
           </Button>
         </div>
       )}
@@ -154,6 +165,7 @@ export function BedAreaControlView({ bedArea, draftX, draftY, onDraftX, onDraftY
 }
 
 export function BedAreaControl({ bedArea, onChange }: { bedArea: BedArea; onChange: (p: BedArea) => void }) {
+  const t = useTranslations("shared.bed.control")
   const [draftX, setDraftX] = useState<BedDraft | null>(null)
   const [draftY, setDraftY] = useState<BedDraft | null>(null)
   const errorId = useId()
@@ -170,6 +182,7 @@ export function BedAreaControl({ bedArea, onChange }: { bedArea: BedArea; onChan
       onDraftY={setDraftY}
       onChange={onChange}
       errorId={errorId}
+      t={t}
     />
   )
 }

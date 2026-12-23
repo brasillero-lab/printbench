@@ -1,5 +1,7 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
+import { MessageError } from "@/shared/errors"
+import { message, type Message } from "@/shared/message"
 import { ccw2, checkNoSelfIntersection, collinear, projectionAxis, side } from "./intersect"
 import { rawManifold } from "./raw"
 import type { MeshData } from "./stl"
@@ -295,16 +297,17 @@ export function zeroAreaCount(mesh: MeshData): number {
 
 export interface ExportResult {
   mesh: MeshData
-  warning?: string
+  warning?: Message
 }
 
-export const DEGENERATE_WARNING = "Malha exportada com triângulos degenerados."
+export const DEGENERATE_WARNING: Message = message("shared.integrity.degenerate")
 
-export class IntegrityError extends Error {
+/** `detail` as a string: a tool's own check whose copy has no catalog key, shown as written. */
+export class IntegrityError extends MessageError {
   readonly rule: string
   readonly instance?: string
-  constructor(rule: string, message: string, instance?: string) {
-    super(message)
+  constructor(rule: string, detail: Message | string, instance?: string) {
+    super(typeof detail === "string" ? message("shared.text", { text: detail }) : detail)
     this.name = "IntegrityError"
     this.rule = rule
     if (instance !== undefined) this.instance = instance
@@ -314,10 +317,10 @@ export class IntegrityError extends Error {
 // status() forces the lazy booleans; an invalid construction gives an empty solid with a non-NoError status.
 export function checkSolid(m: Manifold): number {
   const status = m.status()
-  if (status !== "NoError") throw new IntegrityError("worker.solid.status", `o motor de geometria recusou a construção (${status})`)
-  if (m.isEmpty() || m.numTri() === 0) throw new IntegrityError("worker.solid.empty", "o sólido ficou vazio")
+  if (status !== "NoError") throw new IntegrityError("worker.solid.status", message("shared.integrity.solidStatus", { status }))
+  if (m.isEmpty() || m.numTri() === 0) throw new IntegrityError("worker.solid.empty", message("shared.integrity.solidEmpty"))
   const v = m.volume()
-  if (!Number.isFinite(v) || !(v > 0)) throw new IntegrityError("worker.solid.volume", "o sólido ficou sem volume")
+  if (!Number.isFinite(v) || !(v > 0)) throw new IntegrityError("worker.solid.volume", message("shared.integrity.solidVolume"))
   return v
 }
 
@@ -339,24 +342,24 @@ export function signedVolume({ positions: p, indices: idx }: MeshData): number {
 export function checkMeshBuffers(mesh: MeshData): void {
   const p = mesh.positions
   const idx: ArrayLike<number> = mesh.indices
-  if (!p || !idx || !p.length || !idx.length) throw new IntegrityError("worker.mesh.empty", "a malha ficou vazia")
-  if (p.length % 3 || idx.length % 3) throw new IntegrityError("worker.mesh.buffers", "a malha tem buffers incompletos")
-  for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) throw new IntegrityError("worker.mesh.finite", "a malha tem coordenadas inválidas")
+  if (!p || !idx || !p.length || !idx.length) throw new IntegrityError("worker.mesh.empty", message("shared.integrity.meshEmpty"))
+  if (p.length % 3 || idx.length % 3) throw new IntegrityError("worker.mesh.buffers", message("shared.integrity.meshBuffers"))
+  for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) throw new IntegrityError("worker.mesh.finite", message("shared.integrity.meshFinite"))
   const n = p.length / 3
   if (idx instanceof Uint32Array) {
-    for (let i = 0; i < idx.length; i++) if (idx[i] >= n) throw new IntegrityError("worker.mesh.index", "a malha tem índices inválidos")
+    for (let i = 0; i < idx.length; i++) if (idx[i] >= n) throw new IntegrityError("worker.mesh.index", message("shared.integrity.meshIndex"))
     return
   }
   for (let i = 0; i < idx.length; i++) {
     const k = idx[i]
-    if (!(k >= 0 && k < n && k === Math.floor(k))) throw new IntegrityError("worker.mesh.index", "a malha tem índices inválidos")
+    if (!(k >= 0 && k < n && k === Math.floor(k))) throw new IntegrityError("worker.mesh.index", message("shared.integrity.meshIndex"))
   }
 }
 
 // With `solid`, the enclosed volume must match it: leftover degenerates or a rebuild lost no material.
 export function checkFinalMesh(mesh: MeshData, solid?: number): void {
   checkMeshBuffers(mesh)
-  if (!isClosedManifold(mesh)) throw new IntegrityError("worker.mesh.closed", "a malha não ficou fechada")
+  if (!isClosedManifold(mesh)) throw new IntegrityError("worker.mesh.closed", message("shared.integrity.meshClosed"))
   checkVolume(mesh, solid)
 }
 
@@ -364,15 +367,15 @@ export function checkFinalMesh(mesh: MeshData, solid?: number): void {
 export const VOLUME_MATCH = 1e-3
 
 function checkClosedFinal(mesh: MeshData, solid?: number): void {
-  if (!mesh.indices.length) throw new IntegrityError("worker.mesh.empty", "a malha ficou vazia")
+  if (!mesh.indices.length) throw new IntegrityError("worker.mesh.empty", message("shared.integrity.meshEmpty"))
   checkVolume(mesh, solid)
 }
 
 function checkVolume(mesh: MeshData, solid?: number): void {
   const v = signedVolume(mesh)
-  if (!Number.isFinite(v) || !(v > 0)) throw new IntegrityError("worker.mesh.orientation", "a malha ficou sem volume ou com a orientação invertida")
+  if (!Number.isFinite(v) || !(v > 0)) throw new IntegrityError("worker.mesh.orientation", message("shared.integrity.meshOrientation"))
   if (solid !== undefined && !(Math.abs(v - solid) <= VOLUME_MATCH * solid)) {
-    throw new IntegrityError("worker.mesh.volume", "a malha não reproduz o volume do sólido")
+    throw new IntegrityError("worker.mesh.volume", message("shared.integrity.meshVolume"))
   }
 }
 
@@ -498,7 +501,7 @@ export function certifySurface(
     if (next === out) break
     out = next
   }
-  if (!out) throw new IntegrityError("worker.mesh.closed", "a malha não ficou fechada")
+  if (!out) throw new IntegrityError("worker.mesh.closed", message("shared.integrity.meshClosed"))
   out = dropFlatComponents(out)
   checkMeshBuffers(out)
   checkFinalMesh(out, volume)
@@ -639,7 +642,7 @@ export function checkWatertight(mesh: MeshData, options: WatertightOptions = {})
   const n = p.length / 3
   const m = idx.length
   const fail = (): never => {
-    throw new IntegrityError("worker.mesh.watertight", "a malha gravada tem bordas abertas ou superfícies sobrepostas")
+    throw new IntegrityError("worker.mesh.watertight", message("shared.integrity.meshWatertight"))
   }
   const start = new Uint32Array(n + 1)
   for (let t = 0; t < m; t += 3) {

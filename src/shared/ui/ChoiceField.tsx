@@ -84,7 +84,7 @@ export function Segments<Value extends string>({
         </FieldTitle>
         {defaultValue !== undefined && (
           <FieldReset
-            label={label ?? "opção"}
+            label={label}
             to={fallback ? `“${fallback.label}”` : String(defaultValue)}
             modified={!disabled && value !== defaultValue}
             focusId={fallback ? defaultId : groupId}

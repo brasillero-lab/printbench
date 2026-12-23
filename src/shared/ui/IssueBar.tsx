@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Alert02Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { formatCount } from "@/shared/format"
 
 interface Props {
   messages: readonly string[]
@@ -11,11 +13,12 @@ interface Props {
 }
 
 export function IssueBar({ messages, onFix, children }: Props) {
+  const t = useTranslations("shared.issues")
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const bar = useRef<HTMLDivElement>(null)
   const movedFocus = useRef(false)
-  const title = messages.length === 1 ? "1 problema" : `${messages.length} problemas`
+  const title = t("count", { count: messages.length, formatted: formatCount(messages.length) })
   const selected = active < messages.length ? active : 0
   const current = messages[selected]
 
@@ -42,7 +45,7 @@ export function IssueBar({ messages, onFix, children }: Props) {
           <button
             type="button"
             data-slot="issue-trigger"
-            aria-label={`${title}. Ver detalhes e correções`}
+            aria-label={t("trigger", { title })}
             aria-description={messages.join(" ")}
             title={current}
             className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left hover:bg-destructive/5 focus-visible:outline-2 focus-visible:outline-ring"
@@ -56,7 +59,7 @@ export function IssueBar({ messages, onFix, children }: Props) {
           </button>
         </PopoverTrigger>
         <PopoverContent
-          aria-label="Problemas da peça"
+          aria-label={t("panel")}
           side="top"
           align="start"
           collisionPadding={10}
@@ -71,11 +74,11 @@ export function IssueBar({ messages, onFix, children }: Props) {
             movedFocus.current = false
           }}
         >
-          <strong className="text-control font-semibold">Exportação bloqueada</strong>
+          <strong className="text-control font-semibold">{t("blocked")}</strong>
           {children}
         </PopoverContent>
       </Popover>
-      {onFix && <Button size="sm" variant="outline" className="shrink-0 text-destructive" onClick={() => onFix(selected)}>Corrigir</Button>}
+      {onFix && <Button size="sm" variant="outline" className="shrink-0 text-destructive" onClick={() => onFix(selected)}>{t("fix")}</Button>}
     </div>
   )
 }

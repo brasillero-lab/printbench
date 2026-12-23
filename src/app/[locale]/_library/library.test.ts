@@ -1,7 +1,11 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { expect, test } from "vitest"
-import { forwardOf, pathOf, pieces, search, sections, systemName } from "./library"
+import { translator } from "@/i18n/testing"
+import { catalogText, forwardOf, pathOf, pieces, search, sections } from "./library"
+
+const pt = catalogText(translator("catalog"))
+const en = catalogText(translator("catalog", "en"))
 
 test("every generator has a unique path and a local preview", () => {
   const routes = [...sections.map(pathOf), ...pieces.map(pathOf)]
@@ -15,13 +19,15 @@ test("every generator has a unique path and a local preview", () => {
   expect(routes).toContain("/favoritos/")
   expect(new Set(pieces.map((p) => p.id)).size).toBe(16)
   for (const p of pieces) {
-    expect(existsSync(join("public", p.image)), p.label).toBe(true)
-    expect(p.description).toBeTruthy()
+    expect(existsSync(join("public", p.image)), p.id).toBe(true)
+    expect(pt.description(p)).toBeTruthy()
+    expect(en.description(p)).toBeTruthy()
   }
 })
 
 test("panel links use the descriptive label while saved IDs still resolve", () => {
-  expect(systemName("skadis")).toBe("Painel perfurado")
+  expect(pt.systemName("skadis")).toBe("Painel perfurado")
+  expect(en.systemName("skadis")).toBe("Pegboard")
   expect(pathOf("skadis")).toBe("/painel/")
   const panel = pieces.filter((piece) => piece.tool === "skadis")
   expect(panel.map((p) => p.id)).toEqual(["hook", "cup", "shelf", "test"])
@@ -31,13 +37,14 @@ test("panel links use the descriptive label while saved IDs still resolve", () =
 test("Gridfinity separates basic parts from configurable objects", () => {
   const gridfinity = pieces.filter((piece) => piece.tool === "gridfinity")
   const ids = (group: string) => gridfinity.filter((piece) => piece.group === group).map((piece) => piece.id)
-  expect(ids("Essenciais")).toEqual(["bin", "baseplate", "lid", "drawers"])
-  expect(ids("Modelos configuráveis")).toEqual(["chargers"])
+  expect(ids("essentials")).toEqual(["bin", "baseplate", "lid", "drawers"])
+  expect(ids("configurable")).toEqual(["chargers"])
+  expect(pt.group("configurable")).toBe("Modelos configuráveis")
   expect(gridfinity.filter((piece) => piece.beta).map((piece) => piece.id)).toEqual(["drawers", "chargers"])
 })
 
 test("search by object, task or system goes directly to matching generators", () => {
-  const match = (value: string) => search(pieces, value).map((p) => p.id)
+  const match = (value: string) => search(pieces, value, pt.describe).map((p) => p.id)
   expect(match("tomada 20A")).toEqual(["chargers"])
   expect(match("fonte celular")).toEqual(["chargers"])
   expect(match("móveis abrir gaveta")).toEqual(["pull"])
@@ -45,6 +52,15 @@ test("search by object, task or system goes directly to matching generators", ()
   expect(match("skadis gancho")).toEqual(["hook"])
   expect(match("montar painel snap")).toContain("snap")
   expect(match("sem resultado")).toEqual([])
+  const english = (value: string) => search(pieces, value, en.describe).map((p) => p.id)
+  expect(english("outlet 20A")).toEqual(["chargers"])
+  expect(english("pegboard hook")).toEqual(["hook"])
+  expect(english("furniture open drawer")).toEqual(["pull"])
+})
+
+test("addresses keep the Portuguese slugs in every language", () => {
+  expect(pathOf(pieces.find((p) => p.id === "bin")!)).toBe("/gridfinity/caixa/")
+  expect(en.label(pieces.find((p) => p.id === "bin")!)).toBe("Bin")
 })
 
 test("saved links from the old pages forward to the canonical address", () => {

@@ -1,42 +1,23 @@
+import type { useTranslations } from "next-intl"
 import { catalog, type ToolId } from "@/components/catalog"
 
 export const systems: ToolId[] = ["gridfinity", "opengrid", "skadis", "sofa", "moveis"]
 export const system = (id: ToolId) => catalog.find((s) => s.id === id)!
-export function systemName(id: ToolId) {
-  return id === "skadis" ? "Painel perfurado" : system(id).shortName
-}
-export const groups = ["Essenciais", "Modelos configuráveis", "Acessórios", "Testes de encaixe"] as const
+// Message keys under `catalog.groups`, in the order a system page lists them.
+export const groups = ["essentials", "configurable", "accessories", "fitTests"] as const
+export type Group = (typeof groups)[number]
 
 export interface Piece {
   tool: ToolId
-  id: string
-  label: string
+  id: PieceId
   slug: string
-  description: string
-  group: (typeof groups)[number]
+  group: Group
   image: string
-  keywords: string
   beta?: boolean
 }
+export type PieceId = (typeof catalog)[number]["parts"][number]["id"] | "chargers"
 
 const pictures: Record<string, string> = { board: "opengrid", hook: "skadis", tray: "sofa" }
-const details: Record<string, string> = {
-  pull: "Alça para gaveta com dois parafusos",
-  bin: "Caixa com divisórias e etiquetas",
-  baseplate: "Grade sob medida para a gaveta",
-  lid: "Tampa lisa ou empilhável",
-  drawers: "Gavetas com trilhos e puxadores",
-  board: "Placa de parede Full ou Lite",
-  snap: "Encaixe para prender acessórios à placa",
-  peg: "Pinos para unir duas placas",
-  kit: "Placas, pino e quatro snaps de teste",
-  hook: "Gancho para um rasgo do painel",
-  cup: "Pote para canetas e ferramentas",
-  shelf: "Prateleira com borda opcional",
-  test: "Amostra para conferir a folga do encaixe",
-  tray: "Bandeja com recortes para copos",
-  chain: "Aba que acompanha o braço do sofá",
-}
 export const retiredGridfinity = ["porta-pilhas", "porta-cartoes", "porta-bits", "porta-pendrives"]
 
 function normalize(value: string) {
@@ -49,38 +30,22 @@ function normalize(value: string) {
 }
 
 export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
-  const items = system(tool).parts.map(({ id, label }): Piece => ({
+  const items = system(tool).parts.map(({ id, slug }): Piece => ({
     tool,
     id,
-    label,
-    slug: normalize(label).replaceAll(" ", "-"),
-    description: details[id],
+    slug,
     beta: id === "drawers",
-    group: id === "kit" || id === "test" ? groups[3] : tool === "skadis" || id === "peg" || id === "snap" ? groups[2] : groups[0],
+    group: id === "kit" || id === "test" ? "fitTests" : tool === "skadis" || id === "peg" || id === "snap" ? "accessories" : "essentials",
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
-    keywords: [
-      tool === "moveis" ? "abrir gaveta porta armário trocar puxador parafuso inserto" : tool === "gridfinity" ? "organizar gavetas" : tool === "sofa" ? "equipar o sofá" : "montar um painel",
-      id === "baseplate" ? "baseplate grade" : id === "bin" ? "bin organizador" : "",
-    ].join(" "),
   }))
   if (tool === "gridfinity") {
-    items.push({
-      tool,
-      id: "chargers",
-      label: "Porta-carregadores",
-      slug: "porta-carregadores",
-      description: "Encaixes para fontes e plugues por célula",
-      keywords: "tomada pinos carregador celular guardar fonte Brasil 10A 20A Europa Europlug EUA Canadá Japão",
-      group: groups[1],
-      image: "/generators/chargers.webp",
-      beta: true,
-    })
+    items.push({ tool, id: "chargers", slug: "porta-carregadores", beta: true, group: "configurable", image: "/generators/chargers.webp" })
   }
   return items
 })
 
-export const collections = { favoritos: "Favoritos", recentes: "Recentes" }
-export type Collection = keyof typeof collections
+export const collections = ["favoritos", "recentes"] as const
+export type Collection = (typeof collections)[number]
 export type Section = ToolId | Collection | ""
 export const sections: Section[] = ["", ...systems, "favoritos", "recentes"]
 export const isSystem = (section: Section): section is ToolId => systems.some((id) => id === section)
@@ -105,11 +70,26 @@ export function forwardOf(pathname: string, search: string) {
   return target === pathname && !part ? null : target
 }
 
-export function search(list: Piece[], query: string) {
+/** `describe` returns the piece's words in the current language: name, description, keywords, system and group. */
+export function search(list: Piece[], query: string, describe: (piece: Piece) => string) {
   const words = normalize(query).split(" ")
   return list.filter((p) => {
-    const text = [p.label, p.description, p.keywords, systemName(p.tool), p.tool, p.group].join(" ")
+    const text = [describe(p), p.tool].join(" ")
     const tokens = normalize(text + " " + text.replaceAll("-", "")).split(" ")
     return words.every((word) => tokens.some((t) => t.startsWith(word)))
   })
+}
+
+export type CatalogT = ReturnType<typeof useTranslations<"catalog">>
+
+/** Display text for systems, parts and groups, from a `catalog` translator (hook, server or test). */
+export function catalogText(t: CatalogT) {
+  const systemName = (tool: ToolId) => t(`systems.${tool}.name`)
+  const label = (piece: Piece) => t(`parts.${piece.id}.label`)
+  const description = (piece: Piece) => t(`parts.${piece.id}.description`)
+  const group = (id: Group) => t(`groups.${id}`)
+  const collection = (id: Collection) => t(`collections.${id}`)
+  const describe = (piece: Piece) =>
+    [label(piece), description(piece), t(`parts.${piece.id}.keywords`), systemName(piece.tool), t(`systems.${piece.tool}.keywords`), group(piece.group)].join(" ")
+  return { systemName, label, description, group, collection, describe }
 }

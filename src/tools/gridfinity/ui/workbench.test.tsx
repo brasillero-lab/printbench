@@ -1,7 +1,7 @@
 import { DOMParser, type Document as XmlDocument, type Element as XmlElement } from "@xmldom/xmldom"
 import { isValidElement, type ReactElement, type ReactNode } from "react"
 import * as THREE from "three"
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderToStaticMarkup as renderPlain } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 import { BinPanel } from "./BinPanel"
@@ -31,6 +31,11 @@ import { DEFAULT_LID } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_BED_AREA, bedLabel } from "@/shared/bed/bedArea"
 import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
+import { createTranslator } from "next-intl"
+import { IntlProvider, catalogs } from "@/i18n/testing"
+
+const renderToStaticMarkup = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
+const bedCopy = createTranslator({ locale: "pt-BR", messages: catalogs["pt-BR"], namespace: "shared.bed.control" })
 
 type AnyElement = ReactElement<Record<string, unknown>>
 
@@ -308,6 +313,7 @@ describe("BedAreaControlView invalid bed draft alert", () => {
       onDraftY,
       onChange: vi.fn(),
       errorId: "bed-err",
+      t: bedCopy,
     }
     const html = renderToStaticMarkup(<BedAreaControlView {...props} />)
     const doc = parseHtml(html)

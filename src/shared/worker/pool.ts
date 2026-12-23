@@ -1,3 +1,6 @@
+import { MessageError, sourceText } from "@/shared/errors"
+import { message } from "@/shared/message"
+
 // Callers pass a literal `new Worker(new URL(...), { type: "module" })` factory: the bundler needs it beside each worker entry.
 
 export interface WorkerLike {
@@ -14,8 +17,8 @@ export function workerCount(hardwareConcurrency: number | undefined): number {
   return Math.max(1, Math.min(4, (hardwareConcurrency ?? 2) - 1))
 }
 
-const defaultAbortError = () => new DOMException("Operação cancelada.", "AbortError")
-const defaultDisposedError = () => new Error("Pool de workers encerrado.")
+const defaultAbortError = () => new DOMException(sourceText(message("shared.worker.cancelled")), "AbortError")
+const defaultDisposedError = () => new MessageError(message("shared.worker.disposed"))
 
 export interface WorkerProtocol<TReq extends { id: number }, TMsg extends { id: number }, TProgress = never> {
   parseProgress?: (message: TMsg) => TProgress | undefined

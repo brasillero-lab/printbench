@@ -1,0 +1,13 @@
+import app from "./app.json"
+import catalog from "./catalog.json"
+import chargers from "./chargers.json"
+import furniture from "./furniture.json"
+import gridfinity from "./gridfinity.json"
+import opengrid from "./opengrid.json"
+import shared from "./shared.json"
+import skadis from "./skadis.json"
+import sofa from "./sofa.json"
+import ui from "./ui.json"
+
+// One file per namespace; the file name is the top-level key.
+export default { app, catalog, chargers, furniture, gridfinity, opengrid, shared, skadis, sofa, ui }

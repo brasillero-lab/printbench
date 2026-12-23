@@ -6,7 +6,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Segments } from "@/shared/ui/ChoiceField"
-import { FieldReset, switchText } from "@/shared/ui/FieldReset"
+import { FieldReset } from "@/shared/ui/FieldReset"
 
 /** 2 decimals, as a number. */
 export const mm = (v: number) => +v.toFixed(2)
@@ -84,7 +84,7 @@ export function SwitchField({
           {defaultValue !== undefined && (
             <FieldReset
               label={label}
-              to={switchText(defaultValue)}
+              to={defaultValue}
               modified={!disabled && checked !== defaultValue}
               focusId={id}
               onReset={() => onChange(defaultValue)}

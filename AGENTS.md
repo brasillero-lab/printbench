@@ -4,11 +4,12 @@ printbench is a local-first workbench of 3D-printing tools. All geometry runs in
 
 ## Module layout and boundaries
 
-- `src/app/` holds the site shell and routes. `[[...path]]/page.tsx` serves the library and every editor at `/<system>/<part>/`. In `_library/`, `library.ts` lists the parts and `Editor.tsx` loads each tool's `App` on demand. The routes in `v1/`, `skadis/` and `editores/` only forward saved links.
+- `src/app/[locale]/` holds the site shell and routes. `[[...path]]/page.tsx` serves the library and every editor at `/<system>/<part>/`. In `_library/`, `library.ts` lists the parts and `Editor.tsx` loads each tool's `App` on demand. The routes in `v1/`, `skadis/` and `editores/` only forward saved links.
+- `src/i18n/` and `src/proxy.ts` set up the languages. `messages/<locale>/` holds the catalogs. Read [docs/i18n.md](docs/i18n.md) before adding or changing copy.
 - Each module in `src/tools/<tool>/` owns its domain core, workers, benchmarks and UI. Read the tool's `AGENTS.md` before working on it.
 - `src/shared/` holds common geometry, text, UI, worker, bed and test helpers. Site components and their helpers live in `src/components/`, `src/hooks/`, `src/lib/` and `src/types/`.
 - `src/tools/boundaries.test.ts` enforces import boundaries. Tools never import from another tool or from `src/app/`. Neither `src/shared/` nor the site shell imports from `src/tools/` or `src/app/`. Route files in `src/app/` may import tools.
-- Each tool owns its entry in `src/app/_library/Editor.tsx` and its browser smoke tests. The route hooks `useRoutePart` and `useOpenPart` live in `src/shared/ui/editorRoute.ts`.
+- Each tool owns its entry in `src/app/[locale]/_library/Editor.tsx` and its browser smoke tests. The route hooks `useRoutePart` and `useOpenPart` live in `src/shared/ui/editorRoute.ts`.
 
 ## Designing a feature
 
@@ -51,7 +52,7 @@ Every geometry feature needs Vitest tests on the real solid:
 
 ## UI
 
-- Copy is pt-BR. Numbers are formatted with `src/shared/format.ts`.
+- Copy lives in `messages/`, written in pt-BR first and translated to English in the same change. Code holds keys, never display text, as [docs/i18n.md](docs/i18n.md) describes. Numbers are formatted with `src/shared/format.ts`.
 - Follow [docs/design-system.md](docs/design-system.md). The project owns the components in `src/components/ui`. Edit them in place. Use the shadcn CLI only for missing components. Never overwrite local edits. Preserve semantics, composition, `data-slot` and prop forwarding. Variants use `cva` and theme tokens for color, type and spacing.
 - Shared workbench components belong in `src/shared/ui` or `src/components`. Domain behavior stays in the tool.
 - Sidebar sliders update the 3D preview while the pointer is down. Keep completed frames in order during the gesture and skip superseded work still waiting. Use `ControlDragContext` and `usePreviewSequence` for worker replies. A field that can erase data derives each resize from the starting value supplied by `useHistory`. Only typing may wait for blur.
@@ -63,7 +64,7 @@ Every geometry feature needs Vitest tests on the real solid:
 
 ## Environment
 
-- Leave the user's live dev server in tmux session `printbench-dev` and `tailscale serve` running. It reloads automatically on port 5173 of the tailnet host named by `PRINTBENCH_DEV_ORIGINS` in `.env.local`. For your own checks, `pnpm build` writes the static site to `out/` and `pnpm preview --port <free port>` serves it. Smoke scripts navigate like library links with `window.next.router.push`.
+- Leave the user's live dev server in tmux session `printbench-dev` and `tailscale serve` running. It reloads automatically on port 5173 of the tailnet host named by `PRINTBENCH_DEV_ORIGINS` in `.env.local`. For your own checks, `pnpm build` writes the production build to `.next/` and `pnpm preview --port <free port>` serves it with `next start`. Bind servers to `localhost`, never `127.0.0.1` (see [docs/i18n.md](docs/i18n.md)). Smoke scripts navigate like library links with `window.next.router.push`.
 - Use a 1920 × 1080 viewport for desktop checks. For a headless screenshot, run `~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome --headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=1920,1080 --virtual-time-budget=20000 --screenshot=/var/tmp/x.png <url>`. A white strip under the canvas is a headless artifact.
 - Use `/var/tmp` for all scratch files, including snapshots, probes, browser profiles and downloads. Set `TMPDIR=/var/tmp` for scripts that use `os.tmpdir()`. **Never use `/tmp`.** A copy of `node_modules` alone can exhaust its inodes. Delete your scratch directories when you are done.
 - The required checks are `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Add `pnpm bench` for changes to geometry, workers or export encoding.

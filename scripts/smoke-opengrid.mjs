@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives /opengrid/placa/ in the built app (out/) in headless Chromium over CDP: preview, timing readout, a size edit, 3MF export, the snap and the fit-test kit.
+// Drives /opengrid/placa/ in the production build in headless Chromium over CDP: preview, timing readout, a size edit, 3MF export, the snap and the fit-test kit.
 //   TMPDIR=/var/tmp node scripts/smoke-opengrid.mjs [--no-build] [--shots <dir>]
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 import { spawn, spawnSync } from "node:child_process"
@@ -8,8 +8,8 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
+import { serveApp } from "./app-server.mjs"
 import { holdRequests } from "./hold-requests.mjs"
-import { serveStatic } from "./static-server.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -27,8 +27,8 @@ if (!args["no-build"]) {
   const b = spawnSync("pnpm", ["build"], { cwd: root, stdio: "inherit" })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
-const server = await serveStatic(join(root, "out"))
-const url = `http://127.0.0.1:${server.address().port}/opengrid/placa/`
+const server = await serveApp()
+const url = `${server.origin}/opengrid/placa/`
 
 const userDir = mkdtempSync(join(tmpdir(), "pb-smoke-opengrid-"))
 const downloadDir = join(userDir, "downloads")
@@ -38,6 +38,7 @@ const chrome = spawn(
   chromePath,
   [
     "--headless=new",
+    "--accept-lang=pt-BR",
     "--no-sandbox",
     "--password-store=basic",
     "--use-angle=swiftshader",
@@ -264,7 +265,9 @@ await evaluate("__s.num('Colunas', 2)")
 const outAlert = await waitFor(`[...document.querySelectorAll('[role=alert]')].map((n) => n.textContent).find((t) => /fora da grade/.test(t)) ?? ""`)
 await tapCell("Célula 1, 1:")
 await evaluate("__s.num('Colunas', 6)")
-const keptCount = await waitFor(`__s.shown()?.columns === 6 ? (__s.shown()?.offCells?.length ?? 0) : 0`)
+// The preview on screen until now also has 6 columns: wait for the one with the painted cell.
+const shownOff = "(__s.shown()?.offCells?.length ?? 0)"
+const keptCount = await waitFor(`__s.shown()?.columns === 6 && ${shownOff} > ${draggedOff} ? ${shownOff} : 0`).catch(() => evaluate(shownOff))
 check(Boolean(outAlert) && keptCount === draggedOff + 1, "shrinking, painting inside and restoring columns preserves out-of-bounds excluded cells", `${outAlert} → restored ${keptCount}`)
 await evaluate("__s.button('Tudo').click()")
 await waitFor(`__s.fresh() && !__s.shown()?.offCells?.length ? __s.take() : ""`)

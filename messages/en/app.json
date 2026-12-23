@@ -1,0 +1,111 @@
+{
+  "metadata": {
+    "home": "printbench · 3D generators",
+    "section": "{name} · printbench",
+    "piece": "{piece} · {system} · printbench"
+  },
+  "brand": {
+    "label": "printbench · All tools",
+    "title": "printbench™ · Home"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "toggleTitle": "Toggle theme (D)"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "error": {
+    "missingTitle": "Page not found",
+    "failedTitle": "Couldn’t open the page",
+    "missingBody": "This address doesn’t exist on printbench.",
+    "failedBody": "If you’re offline, reconnect and try loading the page again.",
+    "reload": "Reload page",
+    "back": "Back to the tools"
+  },
+  "library": {
+    "nav": "Library",
+    "home": "Home",
+    "title": "3D part generators",
+    "github": {
+      "title": "See printbench on GitHub",
+      "srSuffix": " for printbench (opens in a new tab)"
+    },
+    "support": {
+      "title": "Support the project on Buy Me a Coffee",
+      "label": "Support",
+      "srSuffix": " the project on Buy Me a Coffee (opens in a new tab)"
+    },
+    "star": {
+      "label": "Favorite {piece}",
+      "add": "Add to favorites",
+      "remove": "Remove from favorites"
+    },
+    "count": "{count, plural, one {# generator} other {{formatted} generators}}",
+    "subtitle": {
+      "gridfinity": "Bins, baseplates and accessories for drawers",
+      "opengrid": "Boards and connectors for the wall",
+      "skadis": "Hooks, cups and shelves for the pegboard",
+      "moveis": "Parts for drawers and doors",
+      "sofa": "Tray and hinged flap for the sofa arm"
+    },
+    "description": {
+      "home": "Search by category or part.",
+      "gridfinity": "Created by Zack Freedman in 2022",
+      "opengrid": "Modular wall system",
+      "opengridBy": "Created by {author}",
+      "skadis": "That panel with the oval slots '<wink>'",
+      "sofa": "One tray and two hinged flaps",
+      "moveis": "Parts for drawers and doors",
+      "favoritos": "Generators you marked with the star",
+      "recentes": "Generators opened in this browser"
+    },
+    "independent": "Independent projects",
+    "sofaTitle": "Sofa arm tray",
+    "recent": "Recently opened",
+    "quickAccess": "Quick access",
+    "search": {
+      "label": "Search generators",
+      "inSystem": "Search this group",
+      "inList": "Search this list",
+      "everywhere": "Search part or category",
+      "clear": "Clear search"
+    },
+    "empty": {
+      "searchTitle": "No generator found",
+      "favoritesTitle": "You don’t have favorites yet",
+      "recentTitle": "No recent generators",
+      "searchBody": "Try another part name.",
+      "favoritesBody": "Star a part to find it here.",
+      "recentBody": "The generators you open will show up here.",
+      "browse": "See generators"
+    }
+  },
+  "intro": {
+    "moveis": "To reuse the drawer’s holes, measure center to center on the inside. Adjust the pull to the room you want to leave for your fingers.",
+    "gridfinity": "Gridfinity lets you rearrange the drawer without replacing the baseplate. On the {pitch} grid, one 2 × 2 bin takes the place of four 1 × 1 bins.",
+    "opengrid": "With openGrid, you build a tool wall from boards and snaps. Three {pitch} cells take the same width as two Gridfinity cells.",
+    "skadis": "Make hooks, cups and shelves for {width} × {height} slots, {pitch} apart center to center in the same row. The fit is still being tested.",
+    "sofa": "Fit the tray to the width of the sofa arm. The flaps follow the curve of the upholstery and come off the printer with the hinges already assembled.",
+    "links": {
+      "pull": "Adjust pull",
+      "tray": "Adjust tray",
+      "test": "Test the fit",
+      "kit": "Fit test kit",
+      "video": "Original video",
+      "wiki": "<more>Community </more>wiki",
+      "site": "Official site",
+      "github": "GitHub",
+      "newTab": " (opens in a new tab)"
+    }
+  },
+  "editor": {
+    "loading": "Opening the tool…",
+    "breadcrumb": "Part path",
+    "switchPart": "Switch part",
+    "compat": {
+      "skadis": "Fit under test. Check the clearance with a test piece.",
+      "unprinted": "Beta · Fit not yet print-tested."
+    }
+  }
+}

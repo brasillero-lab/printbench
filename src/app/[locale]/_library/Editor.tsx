@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -9,11 +10,12 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { Brand } from "@/components/Brand"
 import { Spinner } from "@/components/ui/spinner"
 import { EditorRoute } from "@/shared/ui/editorRoute"
-import { type Piece, pathOf, pieces, systemName } from "./library"
+import { type Piece, catalogText, pathOf, pieces } from "./library"
 import { PiecePicker } from "./PiecePicker"
 import { recordVisit } from "./saved"
 
 function EditorLoading() {
+  const t = useTranslations("app.editor")
   const route = useContext(EditorRoute)
   return (
     <div className="flex min-h-dvh flex-col bg-card">
@@ -22,7 +24,7 @@ function EditorLoading() {
         role="status"
         className="m-auto flex items-center gap-2 text-sm text-muted-foreground"
       >
-        <Spinner aria-hidden="true" /> Abrindo a ferramenta…
+        <Spinner aria-hidden="true" /> {t("loading")}
       </p>
     </div>
   )
@@ -56,20 +58,22 @@ const Chargers = dynamic(
 )
 
 export function Editor({ piece }: { piece: Piece }) {
+  const t = useTranslations("app.editor")
+  const { systemName, label } = catalogText(useTranslations("catalog"))
   const router = useRouter()
   const visit = (target: Piece) => router.push(pathOf(target))
   useEffect(() => recordVisit(piece), [piece])
   const Tool = piece.id === "chargers" ? Chargers : editors[piece.tool]
   const compatNote =
     piece.tool === "skadis"
-      ? "Encaixe em teste. Confira a folga com um corpo de prova."
+      ? t("compat.skadis")
       : piece.beta
-        ? "Beta · Encaixe ainda sem teste de impressão."
+        ? t("compat.unprinted")
         : undefined
   const navigation = (
     <div className="flex min-w-0 items-center gap-1">
       <nav
-        aria-label="Caminho da peça"
+        aria-label={t("breadcrumb")}
         className="flex min-h-9 min-w-0 items-center gap-1 text-control sm:min-h-11 sm:gap-2"
       >
         <Brand href={pathOf()} iconOnly />
@@ -83,7 +87,7 @@ export function Editor({ piece }: { piece: Piece }) {
           icon={ArrowRight01Icon}
           className="size-3.5 shrink-0 text-muted-foreground"
         />
-        <h1 className="shrink-0 font-semibold">{piece.label}</h1>
+        <h1 className="shrink-0 font-semibold">{label(piece)}</h1>
       </nav>
       <PiecePicker piece={piece} onSelect={visit} />
     </div>

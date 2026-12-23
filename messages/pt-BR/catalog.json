@@ -1,0 +1,41 @@
+{
+  "systems": {
+    "gridfinity": { "name": "Gridfinity", "keywords": "organizar gavetas" },
+    "opengrid": { "name": "openGrid", "keywords": "montar um painel" },
+    "skadis": { "name": "Painel perfurado", "keywords": "montar um painel" },
+    "sofa": { "name": "Braço de sofá", "keywords": "equipar o sofá" },
+    "moveis": { "name": "Móveis", "keywords": "abrir gaveta porta armário trocar puxador parafuso inserto" }
+  },
+  "parts": {
+    "bin": { "label": "Caixa", "description": "Caixa com divisórias e etiquetas", "keywords": "bin organizador" },
+    "baseplate": { "label": "Base", "description": "Grade sob medida para a gaveta", "keywords": "baseplate grade" },
+    "lid": { "label": "Tampa", "description": "Tampa lisa ou empilhável", "keywords": "" },
+    "drawers": { "label": "Gaveteiro", "description": "Gavetas com trilhos e puxadores", "keywords": "" },
+    "chargers": {
+      "label": "Porta-carregadores",
+      "description": "Encaixes para fontes e plugues por célula",
+      "keywords": "tomada pinos carregador celular guardar fonte Brasil 10A 20A Europa Europlug EUA Canadá Japão"
+    },
+    "tray": { "label": "Bandeja", "description": "Bandeja com recortes para copos", "keywords": "" },
+    "chain": { "label": "Aba articulada", "description": "Aba que acompanha o braço do sofá", "keywords": "" },
+    "board": { "label": "Placa", "description": "Placa de parede Full ou Lite", "keywords": "" },
+    "snap": { "label": "Snap", "description": "Encaixe para prender acessórios à placa", "keywords": "" },
+    "peg": { "label": "Pino de borda", "description": "Pinos para unir duas placas", "keywords": "" },
+    "kit": { "label": "Teste de encaixe", "description": "Placas, pino e quatro snaps de teste", "keywords": "" },
+    "hook": { "label": "Gancho", "description": "Gancho para um rasgo do painel", "keywords": "" },
+    "cup": { "label": "Pote", "description": "Pote para canetas e ferramentas", "keywords": "" },
+    "shelf": { "label": "Prateleira", "description": "Prateleira com borda opcional", "keywords": "" },
+    "test": { "label": "Corpo de prova", "description": "Amostra para conferir a folga do encaixe", "keywords": "" },
+    "pull": { "label": "Puxador de alça", "description": "Alça para gaveta com dois parafusos", "keywords": "" }
+  },
+  "groups": {
+    "essentials": "Essenciais",
+    "configurable": "Modelos configuráveis",
+    "accessories": "Acessórios",
+    "fitTests": "Testes de encaixe"
+  },
+  "collections": {
+    "favoritos": "Favoritos",
+    "recentes": "Recentes"
+  }
+}
