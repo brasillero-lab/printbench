@@ -26,7 +26,8 @@ export async function serveApp({ distDir, port } = {}) {
     env,
     stdio: ["ignore", "pipe", "inherit"],
   })
-  const origin = `http://127.0.0.1:${port}`
+  // The same name it binds to: `localhost` may be IPv6 only.
+  const origin = `http://localhost:${port}`
   await new Promise((ok, fail) => {
     let log = ""
     child.stdout.on("data", (chunk) => {
