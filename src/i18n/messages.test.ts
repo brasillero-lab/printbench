@@ -57,13 +57,14 @@ describe("message catalogs", () => {
   for (const locale of routing.locales) {
     it(`every ${locale} message parses and formats`, () => {
       const errors: string[] = []
-      const t = createTranslator({ locale, messages: catalogs[locale], onError: (e) => errors.push(e.message) })
+      const t = createTranslator({ locale, messages: catalogs[locale], onError: (e) => errors.push(e.message) }) as unknown as {
+        markup: (key: string, values: Record<string, unknown>) => string
+      }
       for (const [key, message] of flatten(catalogs[locale] as unknown as Tree)) {
         // Every argument gets 1: plural takes it as a number, select falls to `other`, plain text prints it.
         const values = Object.fromEntries(
           placeholders(message).map((p) => [p.slice(1, -1), p.startsWith("<") ? (chunks: string) => chunks : 1])
         )
-        // @ts-expect-error -- keys and values come from the catalog itself
         t.markup(key, values)
       }
       expect(errors).toEqual([])
