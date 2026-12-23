@@ -7,7 +7,7 @@ import { buildExport, preview } from "../worker/build"
 
 const runs = Number(process.env.BENCH_RUNS ?? 5)
 const margin = Number(process.env.BENCH_MARGIN ?? 1.15)
-const budget = { preview: 22, export: 115 }
+const budget = { preview: 18, export: 98 }
 const only = process.env.BENCH_ONLY?.split(",")
 for (const [id, params] of Object.entries({
   "cables-default": defaults,

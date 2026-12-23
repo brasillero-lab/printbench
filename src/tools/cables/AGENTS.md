@@ -14,7 +14,7 @@ The editor at `/moveis/porta-cabos/` generates one comb for tape or two screws. 
 ## Construction
 
 - `core/build.ts` extrudes the same section in both resolutions. Each hollow fin has one through cavity, including each half fin at the ends. The seat and tip circles are externally tangent. Keep the arc extrema in the samples. The bevel starts beyond the narrowest point. The open U keeps the full diameter up to the tip.
-- Keep the screw axes at mid-height and the tab centres. The holes have a 45° roof for printing on their sides.
+- Keep a 0.35 mm blend at each end of the straight cavity wall and 0.8 mm at the tab roots. Keep the screw axes at mid-height and the tab centres. The holes have a 45° roof for printing on their sides.
 
 ## Validation and export
 

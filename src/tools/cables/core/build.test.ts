@@ -42,7 +42,10 @@ it("leaves a continuous 2 mm tape backing behind four round seats", () => {
         expect(back.position[1] - inside.position[1]).toBeCloseTo(2, 4)
         const apex = Math.sign(x) * 26.39
         const [tip, front] = m.rayCast([apex, -4, z], [apex, -12, z])
-        expect(tip.position[1] - front.position[1]).toBeCloseTo(0.8, 3)
+        expect(tip.position[1] - front.position[1]).toBeCloseTo(
+          x === 0 ? 0.8 : 1.08,
+          2
+        )
       }
       for (const x of [-19.8, -6.6, 6.6, 19.8]) {
         expect(span(m, x, 3.42263, z)).toBeCloseTo(8, 4)
@@ -53,6 +56,28 @@ it("leaves a continuous 2 mm tape backing behind four round seats", () => {
     }
   })
 })
+
+it.each(["round", "bevel"] as const)(
+  "rounds both ends of the %s cavities and the screw tab roots",
+  (profile) => {
+    scoped((s) => {
+      const m = s.own(
+        buildHolder(wasm, { ...defaults, profile, mount: "screws" }, "export")
+      )
+      for (const side of [-1, 1]) {
+        const surface = (x: number, y: number, to: number) =>
+          m.rayCast([side * x, y, 6], [side * x, to, 6])[0].position[1]
+        expect(surface(26.3, 0, 12)).toBeCloseTo(7.2176, 2)
+        expect(surface(26.3, 0, -12)).toBeCloseTo(
+          profile === "round" ? -10.404 : -10.4176,
+          2
+        )
+        expect(surface(28.8, 0, 12)).toBeCloseTo(7.21545, 2)
+        expect(surface(39.9, 0, 12)).toBeCloseTo(7.4566, 2)
+      }
+    })
+  }
+)
 
 it("can fill the fins and widen the entry without changing the pitch", () => {
   scoped((s) => {
