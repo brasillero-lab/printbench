@@ -17,9 +17,9 @@
   },
   "error": {
     "missingTitle": "Page not found",
-    "failedTitle": "Couldn't open the page",
-    "missingBody": "This address doesn't exist on printbench.",
-    "failedBody": "If you're offline, reconnect and try loading the page again.",
+    "failedTitle": "Couldn’t open the page",
+    "missingBody": "This address doesn’t exist on printbench.",
+    "failedBody": "If you’re offline, reconnect and try loading the page again.",
     "reload": "Reload page",
     "back": "Back to the tools"
   },
@@ -73,7 +73,7 @@
     },
     "empty": {
       "searchTitle": "No generator found",
-      "favoritesTitle": "You don't have favorites yet",
+      "favoritesTitle": "You don’t have favorites yet",
       "recentTitle": "No recent generators",
       "searchBody": "Try another part name.",
       "favoritesBody": "Star a part to find it here.",
@@ -82,7 +82,7 @@
     }
   },
   "intro": {
-    "moveis": "To reuse the drawer's holes, measure center to center on the inside. Adjust the pull to the room you want to leave for your fingers.",
+    "moveis": "To reuse the drawer’s holes, measure center to center on the inside. Adjust the pull to the room you want to leave for your fingers.",
     "gridfinity": "Gridfinity lets you rearrange the drawer without replacing the baseplate. On the {pitch} grid, one 2 × 2 bin takes the place of four 1 × 1 bins.",
     "opengrid": "With openGrid, you build a tool wall from boards and snaps. Three {pitch} cells take the same width as two Gridfinity cells.",
     "skadis": "Make hooks, cups and shelves for {width} × {height} slots, {pitch} apart center to center in the same row. The fit is still being tested.",

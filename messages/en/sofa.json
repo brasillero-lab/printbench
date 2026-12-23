@@ -40,7 +40,7 @@
     "hinge": {
       "sketch": {
         "label": "Original",
-        "title": "The pin is the bar's own material inside the pocket, with no collars (with the default dimensions, bends up to about 103°)"
+        "title": "The pin is the bar’s own material inside the pocket, with no collars (with the default dimensions, bends up to about 103°)"
       },
       "collar": {
         "label": "With collars",

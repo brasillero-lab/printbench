@@ -118,7 +118,7 @@ describe("validation messages follow the language", () => {
       "With a 10 mm arm, the reach must be at least 18 mm to leave 5 mm between the back and the tip."
     )
     expect(en(exportIssueMessages({ kind: "shelf", fit: DEFAULT_FIT, shelf: DEFAULT_SHELF }, { bedWidth: 100, bedDepth: 100 })[0])).toBe(
-      "The shelf, upright, takes 110 × 73,5 mm and doesn't fit the 100 × 100 mm bed."
+      "The shelf, upright, takes 110 × 73,5 mm and doesn’t fit the 100 × 100 mm bed."
     )
   })
 })

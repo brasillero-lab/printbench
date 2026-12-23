@@ -28,7 +28,7 @@
     "lipHeightHint": "0 leaves the front open",
     "spacing": "Tongue spacing"
   },
-  "untested": "Haven't tested it on your pegboard yet? <test>Print the test piece first</test>.",
+  "untested": "Haven’t tested it on your pegboard yet? <test>Print the test piece first</test>.",
   "series": {
     "show": "Show on bed",
     "single": "Back to a single piece",
@@ -42,13 +42,13 @@
     "clearance": {
       "question": "Does the back seat?",
       "varies": "Clearance {clearances}, tongue fixed at {width} mm.",
-      "observe": "Once in, the piece sits flush with the pegboard and doesn't come out with a straight pull. Keep the smallest clearance where that happens.",
+      "observe": "Once in, the piece sits flush with the pegboard and doesn’t come out with a straight pull. Keep the smallest clearance where that happens.",
       "showTitle": "Show the four pieces of the clearance series on the bed",
       "export": "Export the 4 clearances (3MF)"
     }
   },
   "test": {
-    "engraving": "The engraving gives each piece's width (L) and clearance (F). Carry both choices over to “Pegboard fit”.",
+    "engraving": "The engraving gives each piece’s width (L) and clearance (F). Carry both choices over to “Pegboard fit”.",
     "back": "<back>Back to a single piece</back>."
   },
   "printHints": {
@@ -140,22 +140,22 @@
       }
     },
     "tongueTooWide": "The tongue must be narrower than the slot ({slot} mm).",
-    "tongueEntry": "At {width} mm wide, the tongue and foot can't pass through the slot together on entry. Use a narrower tongue.",
+    "tongueEntry": "At {width} mm wide, the tongue and foot can’t pass through the slot together on entry. Use a narrower tongue.",
     "hookOpening": "With a {arm} mm arm, the reach must be at least {min} mm to leave {opening} mm between the back and the tip.",
     "cupNoRoom": "The walls and bottom leave no room inside the cup.",
     "cupTongues": "With {radius} mm corners, the cup must be at least {min} mm wide so both tongues ({spacing} mm apart) fit on the flat back wall.",
     "shelfSpacing": "Tongue spacing must be 40, 80, 120 or 160 mm.",
-    "shelfEdge": "With tongues {spacing} mm apart, the shelf must be at least {min} mm wide ({margin} mm of material from each tongue's center to the edge)."
+    "shelfEdge": "With tongues {spacing} mm apart, the shelf must be at least {min} mm wide ({margin} mm of material from each tongue’s center to the edge)."
   },
   "bed": {
-    "hook": "The hook, lying on its side, takes {size} and doesn't fit the {bed} bed.",
-    "test": "The test piece, lying on its side, takes {size} and doesn't fit the {bed} bed.",
-    "cup": "The cup, upright, takes {size} and doesn't fit the {bed} bed.",
-    "shelf": "The shelf, upright, takes {size} and doesn't fit the {bed} bed.",
-    "series": "The {count} test pieces side by side take {size} and don't fit the {bed} bed. Export only this variant."
+    "hook": "The hook, lying on its side, takes {size} and doesn’t fit the {bed} bed.",
+    "test": "The test piece, lying on its side, takes {size} and doesn’t fit the {bed} bed.",
+    "cup": "The cup, upright, takes {size} and doesn’t fit the {bed} bed.",
+    "shelf": "The shelf, upright, takes {size} and doesn’t fit the {bed} bed.",
+    "series": "The {count} test pieces side by side take {size} and don’t fit the {bed} bed. Export only this variant."
   },
   "errors": {
-    "preview": "Couldn't generate the preview.",
+    "preview": "Couldn’t generate the preview.",
     "workerFailed": "The geometry kernel stopped. Try again.",
     "disposed": "Geometry client closed.",
     "unreadable": "Unreadable request.",
