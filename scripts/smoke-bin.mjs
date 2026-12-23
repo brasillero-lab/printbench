@@ -1218,6 +1218,14 @@ try {
   await evaluate("__s.settle()")
   check(/Compartimentos \(2\)/.test(await evaluate("__s.text()")), "a click with no hover before it splits the compartment")
   await shot("8-divider-by-click")
+  await mouse7("mouseMoved", c7[0], c7[1] - 60)
+  await sleep(200)
+  await mouse7("mouseMoved", c7[0], c7[1] - 60)
+  await mouse7("mousePressed", c7[0], c7[1] - 60)
+  await mouse7("mouseReleased", c7[0], c7[1] - 60)
+  const popover = `document.querySelector('[aria-label="Modo da divisória"]')`
+  await waitFor(`Boolean(${popover})`, 5000).catch(() => {})
+  check(await evaluate(`Boolean(${popover}?.closest("canvas, main"))`), "a click on a divider opens its popover")
 
   await evaluate("__s.click('Restaurar padrão')")
   await evaluate("__s.settle()")

@@ -14,6 +14,14 @@ const noop = () => {}
 const resets = (html: string) => html.match(/<button[^>]*data-slot="field-reset"[^>]*>/g) ?? []
 const slots = (html: string) => html.match(/data-slot="field-reset"/g)?.length ?? 0
 
+it("a choice without a default renders in a 3D popover, whose React root has no translations", () => {
+  const options = [
+    { value: "fixed", label: "fixa" },
+    { value: "tall", label: "alta" },
+  ] as const
+  expect(renderPlain(<Segments label="Modo" value="fixed" options={options} onChange={noop} />)).toContain('aria-label="Modo"')
+})
+
 describe("field reset", () => {
   it("shows ↺ only on a changed field, in a slot that is always there", () => {
     const changed = renderToStaticMarkup(<MeasureField label="Largura" value={150} defaultValue={120} min={0} max={300} unit="mm" onChange={noop} />)

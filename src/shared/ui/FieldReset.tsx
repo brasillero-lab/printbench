@@ -32,7 +32,8 @@ export function FieldReset({
   onReset,
   focusId,
 }: {
-  label: string
+  /** Absent on a field without a name of its own. */
+  label?: string
   /** The default as the user reads it ("120 mm", "Trilho"); a switch passes its default state. */
   to: string | boolean
   modified: boolean
@@ -52,7 +53,7 @@ export function FieldReset({
             size="icon-xs"
             variant="ghost"
             data-slot="field-reset"
-            aria-label={t("reset", { label, to: target })}
+            aria-label={t("reset", { label: label ?? t("option"), to: target })}
             className="shrink-0 text-muted-foreground hover:text-foreground"
             onClick={() => {
               isolate(onReset)
