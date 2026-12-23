@@ -704,8 +704,10 @@ const read = async (path, headers = {}) => {
 }
 const robots = await read("/robots.txt")
 check(robots.status === 200 && robots.text.includes(`Sitemap: ${site}/sitemap.xml`) && robots.text.includes("Content-Signal: search=yes, ai-input=yes, ai-train=no"), "robots.txt points to the sitemap and states how the content may be used")
-const addresses = [...(await read("/sitemap.xml")).text.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
+const sitemap = (await read("/sitemap.xml")).text
+const addresses = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
 check(addresses.length === 25 && addresses.every((url) => url.startsWith(`${site}/`)), "the sitemap lists the home, the systems, the parts and the site pages", String(addresses.length))
+check([...sitemap.matchAll(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/g)].length === addresses.length, "every page in the sitemap has the day it last changed")
 const broken = (await Promise.all(addresses.map(async (url) => {
   const path = url.slice(site.length)
   const [html, markdown] = await Promise.all([read(path), read(path, { accept: "text/markdown", "accept-language": "en" })])
