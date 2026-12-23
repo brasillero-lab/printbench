@@ -4,7 +4,7 @@
     "opengrid": { "name": "openGrid", "keywords": "build a wall panel" },
     "skadis": { "name": "Pegboard", "keywords": "build a wall panel" },
     "sofa": { "name": "Sofa arm", "keywords": "equip the sofa" },
-    "moveis": { "name": "Furniture", "keywords": "open drawer door cabinet replace handle pull screw insert" }
+    "moveis": { "name": "Furniture", "keywords": "" }
   },
   "parts": {
     "bin": { "label": "Bin", "description": "Bin with dividers and labels", "keywords": "box organizer" },
@@ -26,7 +26,8 @@
     "cup": { "label": "Cup", "description": "Cup for pens and tools", "keywords": "" },
     "shelf": { "label": "Shelf", "description": "Shelf with an optional lip", "keywords": "" },
     "test": { "label": "Test piece", "description": "Sample to check the fit clearance", "keywords": "" },
-    "pull": { "label": "Drawer pull", "description": "Handle fixed with two screws", "keywords": "" }
+    "cables": { "label": "Cable holder", "description": "Cable channels mounted with double-sided tape or screws", "keywords": "organize cords wires clip desk wall organizer cord management" },
+    "pull": { "label": "Drawer pull", "description": "Handle fixed with two screws", "keywords": "open drawer door cabinet replace handle pull screw insert" }
   },
   "groups": {
     "essentials": "Essentials",

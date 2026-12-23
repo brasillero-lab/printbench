@@ -130,3 +130,6 @@ The English column gives the community term used in discussion and references. T
 | Pilot hole | Pré-furo | A blind hole where the screw cuts its own thread. |
 | Heat-set insert | Inserto metálico | A threaded metal bush pressed into the plastic with heat. |
 | Substrate | Substrato | The drawer front that the screw passes through. The editor shows it only in the preview and never exports it. |
+| Cable holder | Porta-cabos | A comb mounted with tape or two screws. |
+| Channel diameter | Diâmetro do canal | The diameter of the round seat for a cable. |
+| Entry width | Abertura de entrada | The narrowest gap between two fins on the way into the seat. |

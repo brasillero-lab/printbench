@@ -41,7 +41,10 @@ export const catalog = [
   },
   {
     id: "moveis",
-    parts: [{ id: "pull", slug: "puxador-de-alca" }],
+    parts: [
+      { id: "pull", slug: "puxador-de-alca" },
+      { id: "cables", slug: "porta-cabos" },
+    ],
   },
 ] as const satisfies readonly CatalogEntry[]
 
