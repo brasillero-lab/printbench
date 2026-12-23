@@ -2828,6 +2828,7 @@
       "screwDepth": "Prof. do parafuso (Ø3)",
       "thumbscrewCentral": "Thumbscrew central (M15 × 1,5)",
       "thumbscrewCells": {
+        "label": "Células com thumbscrew",
         "all": "Todas",
         "corners": "Só as 4 dos cantos"
       },

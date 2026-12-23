@@ -1342,7 +1342,7 @@ export function BinPanel({
         {params.thumbscrew && !params.vaseMode && (
           <>
             <Segmented
-              label={f("thumbscrewCells")}
+              label={t("thumbscrewCells.label")}
               field="bin.thumbscrewCells"
               value={params.thumbscrewCells}
               defaultValue={d.thumbscrewCells}

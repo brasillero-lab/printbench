@@ -199,7 +199,7 @@
       "handleWidth": "Pull width",
       "handleDepth": "Pull projection",
       "stop": "Stop",
-      "stopHeight": "Catch height",
+      "stopHeight": "Stop height",
       "maxOpen": "Opening"
     },
     "grid": {
@@ -385,7 +385,7 @@
         "handleWidth": "Set pull width to {value}",
         "handleDepth": "Set pull projection to {value}",
         "stop": "Set stop to {value}",
-        "stopHeight": "Set catch height to {value}",
+        "stopHeight": "Set stop height to {value}",
         "maxOpen": "Set opening to {value}"
       }
     },
@@ -706,9 +706,9 @@
       },
       "solid": {
         "dividers": "Inactive in solid mode: the {count, plural, =1 {divider isn’t} other {{count} dividers aren’t}} built; the layout still divides the pockets",
-        "cutouts": "Inactive in solid mode: with no walls, the cutouts are kept",
-        "wallPattern": "Inactive in solid mode: with no walls, the holes are kept",
-        "floorPattern": "Inactive in solid mode: with no cavity, the perforated floor is kept",
+        "cutouts": "Inactive in solid mode: there are no walls; the cutout settings are kept",
+        "wallPattern": "Inactive in solid mode: there are no walls; the hole settings are kept",
+        "floorPattern": "Inactive in solid mode: there is no cavity; the floor settings are kept",
         "tab": "Inactive in solid mode: a solid bin takes no label tab; the values are kept",
         "scoop": "Inactive in solid mode: a solid bin takes no scoop; the values are kept"
       }
@@ -1747,10 +1747,10 @@
     },
     "drawers": {
       "cells": "The drawers use whole cells (minimum 1 × 1).",
-      "columns": "The drawers cabinet has 1 to {max} columns.",
-      "rows": "The drawers cabinet has 1 to {max} drawers per column, each at least 1 unit (7 mm) tall.",
+      "columns": "The drawer cabinet has 1 to {max} columns.",
+      "rows": "The drawer cabinet has 1 to {max} drawers per column, each at least 1 unit (7 mm) tall.",
       "floor": "Invalid drawer floor.",
-      "value": "Invalid value in the drawers cabinet.",
+      "value": "Invalid value in the drawer cabinet.",
       "walls": "Cabinet and drawer walls need at least {min}.",
       "clearance": "The cabinet clearances are between 0 and {max}.",
       "stopRange": "The stop is between {stopMin} and {stopMax}, and the opening between {openMin} % and {openMax} % of the drawer.",
@@ -1952,7 +1952,7 @@
     "raw": "{text}",
     "cancelled": "Export canceled.",
     "font": "The text font couldn’t be loaded ({cause}).",
-    "couponNeedsBaseplate": "The clip fit test kit comes from a baseplate.",
+    "couponNeedsBaseplate": "The clip calibration kit comes from a baseplate.",
     "cause": {
       "bedPlacement": "the position on the bed isn’t finite",
       "copySource": "the copy has no source object",
@@ -2149,7 +2149,7 @@
       "offset": "Center offset"
     },
     "tall": {
-      "fileSorterTitle": "Splits along Y, one slot per cell; 3 mm tall dividers and tall front and back",
+      "fileSorterTitle": "Splits along Y, one slot per cell; tall dividers 3 mm thick, and tall front and back",
       "fileSorter": "File sorter",
       "fileSorterUnavailable": "File sorter unavailable: {reason}",
       "title": "Tall dividers",
@@ -2828,6 +2828,7 @@
       "screwDepth": "Screw depth (Ø3)",
       "thumbscrewCentral": "Central thumbscrew (M15 × 1,5)",
       "thumbscrewCells": {
+        "label": "Cells with a thumbscrew",
         "all": "All",
         "corners": "Only the 4 corner ones"
       },

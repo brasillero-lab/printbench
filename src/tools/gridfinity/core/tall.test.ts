@@ -24,6 +24,7 @@ import {
   type BinParams,
 } from "./bin"
 import { canFileSorter, fileSorterIssue, withFileSorter } from "./fileSorter"
+import { DEFAULT_POCKET_ITEM } from "./pockets"
 import { splitLeaf, walls, withIds, type Layout } from "./layout"
 import { applyPatch } from "./project/diagnostics"
 import { vaseActivation } from "./project/modes"
@@ -131,7 +132,14 @@ describe("quick start on every bin size", () => {
 
   it("no fit: disabled with the reason (1 u: no room for walls above the floor)", () => {
     const issue = fileSorterIssue({ ...CUP, heightUnits: 1 })
-    expect(issue && messageText(issue)).toBe("Não há altura para divisórias acima do piso.")
+    expect(issue?.map((m) => messageText(m))).toEqual(["Não há altura para divisórias acima do piso."])
+  })
+
+  it("no room for the divider fillet: the reason comes with its advice", () => {
+    const issue = fileSorterIssue({ ...DEFAULT_BIN, cellsX: 1, dividerFilletMode: "custom", pocketItems: [{ ...DEFAULT_POCKET_ITEM, id: "p1", x: -13, depth: 6 }] })
+    expect(issue?.map((m) => messageText(m)).at(-1)).toMatch(/^Desligue o filete/)
+    expect(issue?.map((m) => messageText(m, "en")).join(" ")).toMatch(/fillet/)
+    expect(issue).toHaveLength(2)
   })
 })
 

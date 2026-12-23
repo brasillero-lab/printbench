@@ -413,7 +413,7 @@ describe("validation", () => {
     ])
     expect(
       drawersErrorsMessages({ ...DEFAULT_DRAWERS, columns: 5, bedWidth: 260, bedDepth: 260 }).map((m) => messageText(m, "en"))
-    ).toEqual(["The drawers cabinet has 1 to 4 columns."])
+    ).toEqual(["The drawer cabinet has 1 to 4 columns."])
     expect(errors({ rows: [] })).toEqual([
       "O gaveteiro tem de 1 a 8 gavetas por coluna, cada uma com pelo menos 1 unidade (7 mm) de altura.",
     ])
