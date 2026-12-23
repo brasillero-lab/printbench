@@ -1,7 +1,7 @@
+import type { Message } from "@/shared/message"
 import type { ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { sourceText } from "@/shared/errors"
 import { exportMesh, signedVolume } from "@/shared/geometry/mesh"
 import { toBinaryStl, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
@@ -12,6 +12,7 @@ import type { PieceMeshes, PiecesJob } from "../core/previewPieces"
 import { buildTrayPieces, trayPieceFrame, trayPiecesKey, trayPlacements, type TrayPieces } from "../core/trayPieces"
 import type { Quality } from "../core/conventions"
 import { planSetLayout } from "../core/layout"
+import { MessageError } from "@/shared/errors"
 import { SOFA_TOOL_NAME, type ChainParams, type TrayParams } from "../core/params"
 import { buildTray } from "../core/tray"
 import { validateChain, validateTray, validateTrayChainFit } from "../core/validation"
@@ -23,7 +24,7 @@ const MIME_STL = "model/stl"
 export interface BuiltMesh {
   mesh: MeshData
   stats: BuildStats
-  warning?: string
+  warning?: Message
 }
 
 /** One preview worker, so edits of the same shape reuse them; null when they could not be cut. */
@@ -91,7 +92,7 @@ export function buildPartMesh(
         volume,
         ms: performance.now() - started,
       },
-      ...(warning ? { warning: sourceText(warning) } : {}),
+      ...(warning ? { warning } : {}),
     }
   } finally {
     solid.delete()
@@ -119,7 +120,7 @@ export function buildAndEncodeExport(
   wasm: ManifoldToplevel,
   target: ExportTarget,
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   if (target.kind === "tray") {
     onProgress?.({ phase: "build", done: 0, total: 1 })
     const built = buildPartMesh(wasm, { kind: "tray", params: target.params }, "export")
@@ -164,17 +165,17 @@ export function buildAndEncodeExport(
 
   // 1 Bandeja + 2 Abas articuladas in one 3MF.
   const trayIssues = validateTray(target.tray)
-  if (trayIssues.length > 0) throw new Error(trayIssues[0].message)
+  if (trayIssues.length > 0) throw new MessageError(trayIssues[0].message)
   const chainIssues = validateChain(target.chain)
-  if (chainIssues.length > 0) throw new Error(chainIssues[0].message)
+  if (chainIssues.length > 0) throw new MessageError(chainIssues[0].message)
   const cross = validateTrayChainFit(target.tray, target.chain)
-  if (cross) throw new Error(cross)
+  if (cross) throw new MessageError(cross)
 
   const layout = planSetLayout(target.tray, target.chain, {
     bedWidth: target.bed[0],
     bedDepth: target.bed[1],
   })
-  if (!layout.ok) throw new Error(layout.message)
+  if (!layout.ok) throw new MessageError(layout.message)
 
   onProgress?.({ phase: "build", done: 0, total: 2 })
   const trayBuilt = buildPartMesh(wasm, { kind: "tray", params: target.tray }, "export")
@@ -190,7 +191,8 @@ export function buildAndEncodeExport(
     })),
     { title: `${SOFA_TOOL_NAME} — Conjunto` }
   )
-  const warning = [trayBuilt.warning, chainBuilt.warning].filter(Boolean).join(" ") || undefined
+  // exportMesh has one warning; the set shows it once.
+  const warning = trayBuilt.warning ?? chainBuilt.warning
   return {
     file: { data: bytes, filename: setFilename(target.tray, target.chain), mime: MIME_3MF },
     triangles: trayBuilt.stats.triangles + 2 * chainBuilt.stats.triangles,

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { ArrowDown01Icon, LayoutGridIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
@@ -8,10 +9,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import { useOpenPart, useRoutePart } from "@/shared/ui/editorRoute"
 import { formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import type { MeshData } from "@/shared/geometry/stl"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import type { Trace } from "@/shared/timing/previewTimer"
 import { PreviewStats } from "@/shared/ui/PreviewStats"
+import { useMessage } from "@/shared/ui/useMessage"
 import { ExportProgressRow, useExportRunner } from "@/shared/ui/useExportRunner"
 import { useHistory } from "@/shared/ui/useHistory"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
@@ -61,6 +64,7 @@ import {
 import { printSize, printsOnSide } from "../core/placement"
 import { blockingIssues, exportIssues, testSetIssues, validateAccessory } from "../core/validation"
 import { SkadisClient, type PreviewResult } from "../worker/client"
+import { failureMessages } from "../worker/failure"
 import type { Bed, ExportFormat, ExportTarget, PreviewTarget, SetSeries } from "../worker/protocol"
 import { BoardGhost } from "./BoardGhost"
 import { NumberField, Segmented } from "./controls"
@@ -71,37 +75,13 @@ const PART_COLOR = "#efbe62"
 /** Memoized: re-rendering with unchanged props would redraw the old mesh and delay the frame with the new one. */
 const SkadisViewport = memo(Viewport)
 
-interface SeriesTaskInfo {
-  series: SetSeries
-  question: string
-  label: string
-  /** What the series varies and the dimension it keeps from the fit. */
-  varies: (fit: FitSettings) => string
-  observe: string
-}
+const SERIES: readonly SetSeries[] = ["width", "clearance"]
 
 const listMm = (values: readonly number[]) => `${values.map((v) => formatNumber(v, 2)).join(" · ")} mm`
 
-const SERIES_TASKS: readonly SeriesTaskInfo[] = [
-  {
-    series: "width",
-    question: "A língua desliza?",
-    label: "larguras",
-    varies: (fit) => `Língua ${listMm(TEST_WIDTHS)}, folga fixa em ${formatNumber(fit.clearance, 2)} mm.`,
-    observe: "Erga, empurre até encostar e solte. Fique com a mais larga que desce sozinha até o fim.",
-  },
-  {
-    series: "clearance",
-    question: "O encosto assenta?",
-    label: "folgas",
-    varies: (fit) => `Folga ${listMm(TEST_CLEARANCES)}, língua fixa em ${formatNumber(fit.tongueWidth, 2)} mm.`,
-    observe: "Encaixada, a peça fica rente ao painel e não sai puxando reto. Fique com a menor folga em que isso acontece.",
-  },
-]
-
 function SeriesTask(props: {
   step: number
-  task: SeriesTaskInfo
+  task: SetSeries
   fit: FitSettings
   shown: boolean
   /** Exporting already, or the series doesn't pass validation. */
@@ -110,43 +90,42 @@ function SeriesTask(props: {
   onExport: () => void
 }) {
   const { step, task, fit, shown, blocked, onShow, onExport } = props
+  const t = useTranslations("skadis.series")
+  // What the series varies and the dimension it keeps from the fit.
+  const varies =
+    task === "width"
+      ? t("width.varies", { widths: listMm(TEST_WIDTHS), clearance: formatNumber(fit.clearance, 2) })
+      : t("clearance.varies", { clearances: listMm(TEST_CLEARANCES), width: formatNumber(fit.tongueWidth, 2) })
   return (
     <section
       className={`flex flex-col gap-1.5 rounded-md border p-2.5 ${shown ? "border-primary/60 bg-primary/5" : "border-border/80"}`}
-      aria-label={task.question}
-      data-series-task={task.series}
+      aria-label={t(`${task}.question`)}
+      data-series-task={task}
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-xs font-semibold text-foreground">
-          {step}. {task.question}
+          {step}. {t(`${task}.question`)}
         </span>
         <Button
           size="xs"
           variant={shown ? "default" : "outline"}
           aria-pressed={shown}
           onClick={onShow}
-          title={shown ? "Voltar para uma peça só" : `Mostrar as quatro peças da série de ${task.label} na mesa`}
+          title={shown ? t("single") : t(`${task}.showTitle`)}
         >
-          Ver na mesa
+          {t("show")}
         </Button>
       </div>
-      <p className="text-xs leading-snug text-muted-foreground tabular-nums">{task.varies(fit)}</p>
-      <p className="text-xs leading-snug text-muted-foreground">{task.observe}</p>
+      <p className="text-xs leading-snug text-muted-foreground tabular-nums">{varies}</p>
+      <p className="text-xs leading-snug text-muted-foreground">{t(`${task}.observe`)}</p>
       <Button size="xs" variant="secondary" className="self-start" disabled={blocked} onClick={onExport}>
-        Exportar as 4 {task.label} (3MF)
+        {t(`${task}.export`)}
       </Button>
     </section>
   )
 }
 
 const SPACING_OPTIONS: readonly { value: `${ShelfSpacing}`; label: string }[] = SHELF_SPACINGS.map((s) => ({ value: `${s}`, label: `${s} mm` }))
-
-const PRINT_HINTS: Record<SkadisPart, string> = {
-  hook: "Imprime deitado de lado, com o perfil na mesa: sem suporte.",
-  test: "Imprime deitado de lado, como o gancho: sem suporte. A gravação fica para cima.",
-  cup: "Imprime em pé, com o fundo na mesa. As línguas ficam suspensas atrás: imprima com suporte a partir da mesa, só sob os encaixes.",
-  shelf: "Imprime em pé, com o piso na mesa. As línguas ficam suspensas atrás: imprima com suporte a partir da mesa, só sob os encaixes.",
-}
 
 const DEFAULTS_OF: Record<SkadisPart, (s: SkadisState) => SkadisState> = {
   hook: (s) => ({ ...s, fit: DEFAULT_FIT, hook: DEFAULT_HOOK }),
@@ -160,9 +139,12 @@ interface Shown {
   meshes: PreviewResult["meshes"]
   board?: MeshData
   triangles: number
-  warning?: string
+  warning?: Message
   trace: Trace
 }
+
+/** Export failures from the worker keep their messages; the runner's own refusal has only text. */
+type ExportError = Message[] | string
 
 function inTextField(e: KeyboardEvent): boolean {
   const t = e.target
@@ -170,6 +152,8 @@ function inTextField(e: KeyboardEvent): boolean {
 }
 
 export function App() {
+  const t = useTranslations("skadis")
+  const msg = useMessage()
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
   const routePart = useRoutePart(PARTS)
   const openPart = useOpenPart()
@@ -184,12 +168,12 @@ export function App() {
   const [showDimensions, setShowDimensions] = useState(false)
   const [showBoard, setShowBoard] = useState(true)
   const [shown, setShown] = useState<Shown | null>(null)
-  const [previewError, setPreviewError] = useState<{ target: PreviewTarget; message: string } | null>(null)
+  const [previewError, setPreviewError] = useState<{ target: PreviewTarget; messages: Message[] } | null>(null)
   const [retry, setRetry] = useState(0)
-  const [exportError, setExportError] = useState<string | null>(null)
-  const [exportWarning, setExportWarning] = useState<string | null>(null)
+  const [exportError, setExportError] = useState<ExportError | null>(null)
+  const [exportWarning, setExportWarning] = useState<Message | null>(null)
 
-  const exportsRunner = useExportRunner()
+  const exportsRunner = useExportRunner({ mapFailure: failureMessages })
   const timer = usePreviewTimer()
   const sequence = usePreviewSequence()
   const clientRef = useRef<SkadisClient | null>(null)
@@ -230,7 +214,8 @@ export function App() {
     [setSeries, state.fit, acc, bedArea]
   )
   const errors = useMemo(() => blockingIssues(diagnostics), [diagnostics])
-  const bedWarning = diagnostics.find((d) => d.severity === "warning")?.message ?? null
+  const bedIssue = diagnostics.find((d) => d.severity === "warning")
+  const bedWarning = bedIssue ? msg(bedIssue.message) : null
   const previewable = errors.length === 0
   const target = useMemo<PreviewTarget>(
     () => (setSeries ? { kind: "testSet", fit: state.fit, series: setSeries, bed } : { kind: "part", acc, board: showBoard }),
@@ -252,7 +237,7 @@ export function App() {
       },
       (err: unknown) => {
         if (!accept(false)) return
-        setPreviewError({ target, message: err instanceof Error ? err.message : "Não foi possível gerar a prévia." })
+        setPreviewError({ target, messages: err instanceof Error ? failureMessages(err) : [message("skadis.errors.preview")] })
       }
     )
   }, [previewable, target, timer, retry, sequence])
@@ -310,11 +295,17 @@ export function App() {
       if (!client) return
       setExportError(null)
       setExportWarning(null)
-      const outcome = await exportsRunner.run(({ signal, onProgress }) => client.exportFile(exportTarget, { signal, onProgress }))
+      // The warning stays a Message, so it follows a language switch.
+      let warning: Message | undefined
+      const outcome = await exportsRunner.run(async ({ signal, onProgress }) => {
+        const result = await client.exportFile(exportTarget, { signal, onProgress })
+        warning = result.warning
+        return { file: result.file }
+      })
       if (outcome.ok) {
-        if (outcome.warning) setExportWarning(outcome.warning)
+        if (warning) setExportWarning(warning)
       } else if (!("aborted" in outcome)) {
-        setExportError(outcome.error)
+        setExportError(outcome.failure ?? outcome.error)
       }
     },
     [exportsRunner]
@@ -327,8 +318,11 @@ export function App() {
     void runExport(setSeries ? { kind: "testSet", fit: state.fit, series: setSeries, bed } : { kind: "part", acc, format, bed })
   }
 
-  const fieldError = (field: string) => issues.find((i) => i.field === field)?.message
-  const blockerMessages = [...new Set(errors.map((i) => i.message))]
+  const fieldError = (field: string) => {
+    const issue = issues.find((i) => i.field === field)
+    return issue && msg(issue.message)
+  }
+  const blockerMessages = [...new Set(errors.map((i) => msg(i.message)))]
 
   const size = printSize(acc)
   const onBed = bedSize(acc, bedArea)
@@ -336,22 +330,23 @@ export function App() {
   const summary: WorkbenchSummary = setPlan
     ? {
         dimensions: `${formatNumber(setPlan.size[0], 1)} × ${formatNumber(setPlan.size[1], 1)} mm`,
-        details: ["4 peças lado a lado"],
+        details: [t("summary.series")],
       }
     : {
         dimensions: `${formatNumber(onBed.size[0], 1)} × ${formatNumber(onBed.size[1], 1)} × ${formatNumber(size[2], 1)} mm`,
-        details: [printsOnSide(acc) ? "deitado de lado" : "em pé", ...(onBed.turned ? ["girado na mesa"] : [])],
+        details: [t(printsOnSide(acc) ? "summary.onSide" : "summary.upright"), ...(onBed.turned ? [t("summary.turned")] : [])],
       }
   const bedStatus: WorkbenchBedStatus = {
     overflows: !!bedWarning,
-    reason: bedWarning ?? (!setPlan && onBed.turned ? "A peça cabe na mesa girada 90°." : undefined),
+    reason: bedWarning ?? (!setPlan && onBed.turned ? t("summary.fitsTurned") : undefined),
   }
 
   const parts = useMemo<ViewPart[]>(() => (shown ? shown.meshes.map(({ mesh, offset }) => ({ mesh, offset, color: PART_COLOR })) : []), [shown])
   const ghost = showBoard && shown?.board ? shown.board : null
   const fitKey = shown ? (shown.target.kind === "testSet" ? "set" : shown.target.acc.kind) : undefined
   const previewSettings = shown ? JSON.stringify(shown.target.kind === "testSet" ? shown.target : shown.target.acc) : undefined
-  const failed = previewError && previewError.target === target ? previewError.message : null
+  const failed = previewError && previewError.target === target ? previewError.messages.map(msg).join(" ") : null
+  const exportErrorText = exportError === null ? null : typeof exportError === "string" ? exportError : exportError.map(msg).join(" ")
   const stale = !previewable && shown
 
   return (
@@ -373,7 +368,7 @@ export function App() {
         <ControlDragContext.Provider value={sequence.drag}>
         <InspectorBody>
           <p className="rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-xs leading-snug text-warning" role="note">
-            <strong className="font-semibold">Beta.</strong> O encaixe ainda depende de impressões de teste.
+            {t.rich("beta", { strong: (chunks) => <strong className="font-semibold">{chunks}</strong> })}
           </p>
           {bedAreaNotice && (
             <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs text-warning" role="status">
@@ -381,10 +376,10 @@ export function App() {
             </p>
           )}
 
-          <ParameterGroup title="Encaixe no painel">
+          <ParameterGroup title={t("groups.fit")}>
             <NumberField
-              label="Espessura do painel"
-              hint="pintado ≈5,2 · madeira ≈4,8: meça o seu"
+              label={t("fields.thickness")}
+              hint={t("fields.thicknessHint")}
               value={state.fit.thickness}
               min={FIT_LIMITS.thickness[0]}
               max={FIT_LIMITS.thickness[1]}
@@ -395,7 +390,7 @@ export function App() {
               onChange={on.thickness}
             />
             <NumberField
-              label="Largura da língua"
+              label={t("fields.tongueWidth")}
               value={state.fit.tongueWidth}
               min={FIT_LIMITS.tongueWidth[0]}
               max={FIT_LIMITS.tongueWidth[1]}
@@ -406,8 +401,8 @@ export function App() {
               onChange={on.tongueWidth}
             />
             <NumberField
-              label="Folga do pé"
-              hint="atrás do painel; não é a distância até a parede"
+              label={t("fields.clearance")}
+              hint={t("fields.clearanceHint")}
               value={state.fit.clearance}
               min={FIT_LIMITS.clearance[0]}
               max={FIT_LIMITS.clearance[1]}
@@ -419,67 +414,72 @@ export function App() {
             />
             {state.part !== "test" && (
               <p className="text-xs leading-snug text-muted-foreground">
-                Ainda não testou na sua chapa?{" "}
-                <button type="button" className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80" onClick={openTestPiece}>
-                  Imprima antes o corpo de prova
-                </button>
-                .
+                {t.rich("untested", {
+                  test: (chunks) => (
+                    <button type="button" className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80" onClick={openTestPiece}>
+                      {chunks}
+                    </button>
+                  ),
+                })}
               </p>
             )}
           </ParameterGroup>
 
           {state.part === "hook" && (
-            <ParameterGroup title="Gancho">
-              <NumberField label="Alcance" hint="da face do painel à ponta" value={state.hook.reach} min={HOOK_LIMITS.reach[0]} max={HOOK_LIMITS.reach[1]} unit="mm" error={fieldError("hook.reach")} defaultValue={DEFAULT_HOOK.reach} onChange={on.reach} />
-              <NumberField label="Altura da ponta" value={state.hook.tipHeight} min={HOOK_LIMITS.tipHeight[0]} max={HOOK_LIMITS.tipHeight[1]} step={0.5} unit="mm" error={fieldError("hook.tipHeight")} defaultValue={DEFAULT_HOOK.tipHeight} onChange={on.tipHeight} />
-              <NumberField label="Espessura do braço" value={state.hook.armThickness} min={HOOK_LIMITS.armThickness[0]} max={HOOK_LIMITS.armThickness[1]} step={0.5} unit="mm" error={fieldError("hook.armThickness")} defaultValue={DEFAULT_HOOK.armThickness} onChange={on.armThickness} />
+            <ParameterGroup title={t("groups.hook")}>
+              <NumberField label={t("fields.reach")} hint={t("fields.reachHint")} value={state.hook.reach} min={HOOK_LIMITS.reach[0]} max={HOOK_LIMITS.reach[1]} unit="mm" error={fieldError("hook.reach")} defaultValue={DEFAULT_HOOK.reach} onChange={on.reach} />
+              <NumberField label={t("fields.tipHeight")} value={state.hook.tipHeight} min={HOOK_LIMITS.tipHeight[0]} max={HOOK_LIMITS.tipHeight[1]} step={0.5} unit="mm" error={fieldError("hook.tipHeight")} defaultValue={DEFAULT_HOOK.tipHeight} onChange={on.tipHeight} />
+              <NumberField label={t("fields.armThickness")} value={state.hook.armThickness} min={HOOK_LIMITS.armThickness[0]} max={HOOK_LIMITS.armThickness[1]} step={0.5} unit="mm" error={fieldError("hook.armThickness")} defaultValue={DEFAULT_HOOK.armThickness} onChange={on.armThickness} />
             </ParameterGroup>
           )}
 
           {state.part === "cup" && (
-            <ParameterGroup title="Pote">
-              <NumberField label="Largura" value={state.cup.width} min={CUP_LIMITS.width[0]} max={CUP_LIMITS.width[1]} unit="mm" error={fieldError("cup.width")} defaultValue={DEFAULT_CUP.width} onChange={on.cupWidth} />
-              <NumberField label="Profundidade" value={state.cup.depth} min={CUP_LIMITS.depth[0]} max={CUP_LIMITS.depth[1]} unit="mm" error={fieldError("cup.depth")} defaultValue={DEFAULT_CUP.depth} onChange={on.cupDepth} />
-              <NumberField label="Altura" value={state.cup.height} min={CUP_LIMITS.height[0]} max={CUP_LIMITS.height[1]} unit="mm" error={fieldError("cup.height")} defaultValue={DEFAULT_CUP.height} onChange={on.cupHeight} />
-              <NumberField label="Parede" value={state.cup.wall} min={CUP_LIMITS.wall[0]} max={CUP_LIMITS.wall[1]} step={0.1} unit="mm" error={fieldError("cup.wall")} defaultValue={DEFAULT_CUP.wall} onChange={on.wall} />
-              <NumberField label="Fundo" value={state.cup.floor} min={CUP_LIMITS.floor[0]} max={CUP_LIMITS.floor[1]} step={0.1} unit="mm" error={fieldError("cup.floor")} defaultValue={DEFAULT_CUP.floor} onChange={on.cupFloor} />
-              <NumberField label="Raio dos cantos" value={state.cup.cornerRadius} min={CUP_LIMITS.cornerRadius[0]} max={CUP_LIMITS.cornerRadius[1]} step={0.5} unit="mm" error={fieldError("cup.cornerRadius")} defaultValue={DEFAULT_CUP.cornerRadius} onChange={on.cornerRadius} />
+            <ParameterGroup title={t("groups.cup")}>
+              <NumberField label={t("fields.width")} value={state.cup.width} min={CUP_LIMITS.width[0]} max={CUP_LIMITS.width[1]} unit="mm" error={fieldError("cup.width")} defaultValue={DEFAULT_CUP.width} onChange={on.cupWidth} />
+              <NumberField label={t("fields.depth")} value={state.cup.depth} min={CUP_LIMITS.depth[0]} max={CUP_LIMITS.depth[1]} unit="mm" error={fieldError("cup.depth")} defaultValue={DEFAULT_CUP.depth} onChange={on.cupDepth} />
+              <NumberField label={t("fields.height")} value={state.cup.height} min={CUP_LIMITS.height[0]} max={CUP_LIMITS.height[1]} unit="mm" error={fieldError("cup.height")} defaultValue={DEFAULT_CUP.height} onChange={on.cupHeight} />
+              <NumberField label={t("fields.wall")} value={state.cup.wall} min={CUP_LIMITS.wall[0]} max={CUP_LIMITS.wall[1]} step={0.1} unit="mm" error={fieldError("cup.wall")} defaultValue={DEFAULT_CUP.wall} onChange={on.wall} />
+              <NumberField label={t("fields.floor")} value={state.cup.floor} min={CUP_LIMITS.floor[0]} max={CUP_LIMITS.floor[1]} step={0.1} unit="mm" error={fieldError("cup.floor")} defaultValue={DEFAULT_CUP.floor} onChange={on.cupFloor} />
+              <NumberField label={t("fields.cornerRadius")} value={state.cup.cornerRadius} min={CUP_LIMITS.cornerRadius[0]} max={CUP_LIMITS.cornerRadius[1]} step={0.5} unit="mm" error={fieldError("cup.cornerRadius")} defaultValue={DEFAULT_CUP.cornerRadius} onChange={on.cornerRadius} />
             </ParameterGroup>
           )}
 
           {state.part === "shelf" && (
-            <ParameterGroup title="Prateleira">
-              <NumberField label="Largura" value={state.shelf.width} min={SHELF_LIMITS.width[0]} max={SHELF_LIMITS.width[1]} unit="mm" error={fieldError("shelf.width")} defaultValue={DEFAULT_SHELF.width} onChange={on.shelfWidth} />
-              <NumberField label="Profundidade" value={state.shelf.depth} min={SHELF_LIMITS.depth[0]} max={SHELF_LIMITS.depth[1]} unit="mm" error={fieldError("shelf.depth")} defaultValue={DEFAULT_SHELF.depth} onChange={on.shelfDepth} />
-              <NumberField label="Piso" value={state.shelf.floor} min={SHELF_LIMITS.floor[0]} max={SHELF_LIMITS.floor[1]} step={0.1} unit="mm" error={fieldError("shelf.floor")} defaultValue={DEFAULT_SHELF.floor} onChange={on.shelfFloor} />
-              <NumberField label="Borda da frente" hint="0 deixa a frente aberta" value={state.shelf.lipHeight} min={SHELF_LIMITS.lipHeight[0]} max={SHELF_LIMITS.lipHeight[1]} step={0.5} unit="mm" error={fieldError("shelf.lipHeight")} defaultValue={DEFAULT_SHELF.lipHeight} onChange={on.lipHeight} />
-              <Segmented label="Distância entre os encaixes" value={`${state.shelf.spacing}`} options={SPACING_OPTIONS} error={fieldError("shelf.spacing")} defaultValue={`${DEFAULT_SHELF.spacing}`} onChange={on.spacing} />
+            <ParameterGroup title={t("groups.shelf")}>
+              <NumberField label={t("fields.width")} value={state.shelf.width} min={SHELF_LIMITS.width[0]} max={SHELF_LIMITS.width[1]} unit="mm" error={fieldError("shelf.width")} defaultValue={DEFAULT_SHELF.width} onChange={on.shelfWidth} />
+              <NumberField label={t("fields.depth")} value={state.shelf.depth} min={SHELF_LIMITS.depth[0]} max={SHELF_LIMITS.depth[1]} unit="mm" error={fieldError("shelf.depth")} defaultValue={DEFAULT_SHELF.depth} onChange={on.shelfDepth} />
+              <NumberField label={t("fields.shelfFloor")} value={state.shelf.floor} min={SHELF_LIMITS.floor[0]} max={SHELF_LIMITS.floor[1]} step={0.1} unit="mm" error={fieldError("shelf.floor")} defaultValue={DEFAULT_SHELF.floor} onChange={on.shelfFloor} />
+              <NumberField label={t("fields.lipHeight")} hint={t("fields.lipHeightHint")} value={state.shelf.lipHeight} min={SHELF_LIMITS.lipHeight[0]} max={SHELF_LIMITS.lipHeight[1]} step={0.5} unit="mm" error={fieldError("shelf.lipHeight")} defaultValue={DEFAULT_SHELF.lipHeight} onChange={on.lipHeight} />
+              <Segmented label={t("fields.spacing")} value={`${state.shelf.spacing}`} options={SPACING_OPTIONS} error={fieldError("shelf.spacing")} defaultValue={`${DEFAULT_SHELF.spacing}`} onChange={on.spacing} />
             </ParameterGroup>
           )}
 
           {state.part === "test" && (
-            <ParameterGroup title="Corpo de prova">
-              {SERIES_TASKS.map((task, i) => (
+            <ParameterGroup title={t("groups.test")}>
+              {SERIES.map((task, i) => (
                 <SeriesTask
-                  key={task.series}
+                  key={task}
                   step={i + 1}
                   task={task}
                   fit={state.fit}
-                  shown={state.test.series === task.series}
-                  blocked={exportsRunner.exporting || testSetIssues(state.fit, task.series, bedArea).length > 0}
-                  onShow={() => on.series(state.test.series === task.series ? "single" : task.series)}
-                  onExport={() => runExport({ kind: "testSet", fit: state.fit, series: task.series, bed })}
+                  shown={state.test.series === task}
+                  blocked={exportsRunner.exporting || testSetIssues(state.fit, task, bedArea).length > 0}
+                  onShow={() => on.series(state.test.series === task ? "single" : task)}
+                  onExport={() => runExport({ kind: "testSet", fit: state.fit, series: task, bed })}
                 />
               ))}
               <p className="text-xs leading-snug text-muted-foreground">
-                A gravação diz a largura (L) e a folga (F) de cada peça. Leve as duas escolhas para “Encaixe no painel”.
+                {t("test.engraving")}
                 {setSeries && (
                   <>
                     {" "}
-                    <button type="button" className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80" onClick={() => on.series("single")}>
-                      Voltar para uma peça só
-                    </button>
-                    .
+                    {t.rich("test.back", {
+                      back: (chunks) => (
+                        <button type="button" className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80" onClick={() => on.series("single")}>
+                          {chunks}
+                        </button>
+                      ),
+                    })}
                   </>
                 )}
               </p>
@@ -487,7 +487,7 @@ export function App() {
           )}
 
           <p className="text-xs leading-snug text-muted-foreground">
-            {PRINT_HINTS[state.part]} Na prévia a peça aparece montada no painel{setSeries ? "; a série aparece como sai na mesa" : ""}.
+            {t(`printHints.${state.part}`)} {t(setSeries ? "previewNote.series" : "previewNote.part")}
           </p>
         </InspectorBody>
         </ControlDragContext.Provider>
@@ -495,7 +495,7 @@ export function App() {
 
         <ExportDock>
           {bedWarning && (
-            <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning" role="note" aria-label="Encaixe na mesa">
+            <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning" role="note" aria-label={t("export.bedFit")}>
               {bedWarning}
             </p>
           )}
@@ -503,26 +503,26 @@ export function App() {
 
           <ButtonGroup className="w-full">
             <ExportButton className="flex-1" onClick={() => exportCurrent("3mf")} disabled={!canExport}>
-              {exportsRunner.exporting ? "Gerando…" : setSeries ? "Exportar série (3MF)" : "Exportar 3MF"}
+              {t(exportsRunner.exporting ? "export.busy" : setSeries ? "export.series" : "export.part")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="lg" aria-label="Outros formatos" disabled={!canExport || !!setSeries} className="px-2">
+                <Button size="lg" aria-label={t("export.more")} disabled={!canExport || !!setSeries} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-56">
-                <DropdownMenuItem onSelect={() => exportCurrent("3mf")}>3MF (recomendado)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => exportCurrent("3mf")}>{t("export.threeMf")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => exportCurrent("stl")}>STL</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </ButtonGroup>
 
           {exportsRunner.progress && <ExportProgressRow progress={exportsRunner.progress} onCancel={exportsRunner.cancel} />}
-          {exportWarning && <p className="text-xs text-warning">{exportWarning}</p>}
+          {exportWarning && <p className="text-xs text-warning">{msg(exportWarning)}</p>}
 
-          <PreviewStatus previewError={failed} exportError={exportError} onRetry={retryPreview}>
-            {!shown && (previewable ? "Carregando motor de geometria…" : "Corrija os parâmetros para gerar a prévia.")}
+          <PreviewStatus previewError={failed} exportError={exportErrorText} onRetry={retryPreview}>
+            {!shown && t(previewable ? "status.loading" : "status.invalid")}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -553,7 +553,7 @@ export function App() {
           <PreviewNotice>
             {stale && (
               <p className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                Parâmetros inválidos: mostrando a última peça válida.
+                {t("status.stale")}
               </p>
             )}
           </PreviewNotice>
@@ -564,25 +564,21 @@ export function App() {
           setShowDimensions={setShowDimensions}
           viewTools={
             <ActionTooltip
-              label="Painel"
-              description={
-                setSeries
-                  ? "Indisponível na série de testes na mesa"
-                  : "Mostra um trecho do painel atrás da peça (só na prévia, não exporta)"
-              }
+              label={t("board.label")}
+              description={t(setSeries ? "board.unavailable" : "board.description")}
               disabled={!!setSeries}
             >
               <Button
                 size="sm"
                 variant={showBoard && !setSeries ? "default" : "ghost"}
                 aria-pressed={showBoard && !setSeries}
-                aria-label="Painel"
+                aria-label={t("board.label")}
                 disabled={!!setSeries}
                 className="gap-1.5 px-2"
                 onClick={() => setShowBoard((v) => !v)}
               >
                 <HugeiconsIcon icon={LayoutGridIcon} className="size-4" />
-                <span className="@max-[580px]/preview:sr-only">Painel</span>
+                <span className="@max-[580px]/preview:sr-only">{t("board.label")}</span>
               </Button>
             </ActionTooltip>
           }

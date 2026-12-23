@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,6 +13,8 @@ import {
 } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { formatMm, formatNumber } from "@/shared/format"
+import type { Message } from "@/shared/message"
+import { useMessage } from "@/shared/ui/useMessage"
 import { ChoiceField } from "@/shared/ui/ChoiceField"
 import { MeasureField } from "@/shared/ui/MeasureField"
 import { FieldResetContext } from "@/shared/ui/FieldReset"
@@ -46,9 +49,11 @@ export function ScrewDialog({
   apply,
 }: {
   p: Pull
-  errors: string[]
+  errors: Message[]
   apply: (next: Pull) => void
 }) {
+  const t = useTranslations("furniture.screw")
+  const msg = useMessage()
   const [open, setOpen] = useState(false)
   const errorIds =
     errors.map((_, i) => `screw-error-${i}`).join(" ") || undefined
@@ -65,10 +70,10 @@ export function ScrewDialog({
           <p className="text-sm font-semibold tabular-nums">{screwName(p)}</p>
           <p className="text-xs text-muted-foreground">
             {p.mounting === "insert"
-              ? "Inserto metálico"
+              ? t("mounting.insert")
               : spec.auto
-                ? "Autoatarraxante"
-                : "Direto no plástico"}
+                ? t("type.auto")
+                : t("mounting.direct")}
           </p>
         </div>
         <ScrewThumbnail
@@ -79,33 +84,33 @@ export function ScrewDialog({
         />
         <dl className="flex justify-between text-xs tabular-nums">
           <div>
-            <dt className="text-muted-foreground">Substrato</dt>
+            <dt className="text-muted-foreground">{t("panel")}</dt>
             <dd className="font-medium">
-              {p.panel ? formatMm(p.panel) : "Sem substrato"}
+              {p.panel ? formatMm(p.panel) : t("noPanel")}
             </dd>
           </div>
           <div className="text-right">
             <dt className="text-muted-foreground">
-              {p.mounting === "insert" ? "Alojamento" : "Pré-furo"}
+              {p.mounting === "insert" ? t("socket") : t("pilot")}
             </dt>
             <dd className="font-medium">
               Ø {formatNumber(p[boreKey(p)], 3)} × {formatMm(boreDepth, 4)}
             </dd>
           </div>
         </dl>
-        {errors.map((message, i) => (
+        {errors.map(msg).map((text, i) => (
           <p
-            key={message}
+            key={text}
             id={`screw-error-${i}`}
             role="alert"
             className="sr-only"
           >
-            {message}
+            {text}
           </p>
         ))}
         <ActionTooltip
-          label="Configurar parafuso"
-          description="Editar a fixação, o parafuso e o substrato"
+          label={t("configure")}
+          description={t("configureHint")}
           className="w-full"
         >
           <DialogTrigger asChild>
@@ -115,7 +120,7 @@ export function ScrewDialog({
               aria-invalid={errors.length > 0 || undefined}
               aria-describedby={errorIds}
             >
-              Configurar parafuso
+              {t("configure")}
             </Button>
           </DialogTrigger>
         </ActionTooltip>
@@ -145,6 +150,8 @@ function Editor({
   initial: Pull
   apply: (p: Pull) => void
 }) {
+  const tr = useTranslations("furniture.screw")
+  const msg = useMessage()
   const [p, set] = useState(initial)
   const [show, setShow] = useState(true)
   const [remembered, remember] = useState<Record<string, Pull>>({})
@@ -169,23 +176,23 @@ function Editor({
     length > maxLen ||
     (imperial && !Number.isInteger(length * 16))
       ? imperial
-        ? "Use de 1/8″ a 2″ em passos de 1/16″."
-        : "Use de 2 a 50 mm."
+        ? tr("lengthRangeInch")
+        : tr("lengthRangeMm")
       : undefined
   const panelError =
-    p.panel < 0 || p.panel > 40
-      ? "Use de 0 a 40 mm. Zero remove o substrato."
-      : undefined
-  const sizeError = issues.boreDepth || issues[bore] || issues.height
+    p.panel < 0 || p.panel > 40 ? tr("panelRange") : undefined
+  const sizeIssue = issues.boreDepth || issues[bore] || issues.height
+  const sizeError = sizeIssue && msg(sizeIssue)
   const geometryError =
     issues[bore] &&
     recommended &&
     p.thickness < recommended &&
     !Object.keys(validate({ ...p, thickness: recommended })).length
-      ? `Aumente a espessura dos braços para ${formatMm(recommended)} ou escolha um inserto menor.`
+      ? tr("thickerArms", { thickness: formatMm(recommended) })
       : sizeError
   const error = lengthError || panelError || geometryError
-  const wallNote = error ? undefined : insertWallNote(p)
+  const wallIssue = error ? undefined : insertWallNote(p)
+  const wallNote = wallIssue && msg(wallIssue)
   const oversized = p[bore] >= (insert?.diameter ?? spec.diameter)
   const suggestion =
     !lengthError && !panelError && (issues.boreDepth || issues[bore])
@@ -197,10 +204,13 @@ function Editor({
     p[bore] >= ranges[bore][0] &&
     p[bore] <= ranges[bore][1]
   const guide = insert
-    ? `Inserto de Ø ${formatNumber(insert.diameter)} × ${formatMm(insert.length)}. Confira as medidas do seu inserto.`
+    ? tr("guide.insert", {
+        diameter: formatNumber(insert.diameter),
+        length: formatMm(insert.length),
+      })
     : spec.auto
-      ? "Pré-furo sugerido para plástico. Confira o diâmetro com o fabricante e teste em uma amostra."
-      : "Pré-furo liso para abrir a rosca com um macho."
+      ? tr("guide.auto")
+      : tr("guide.machine")
   function choose(thread: Thread) {
     if (thread !== t) set(selectThread(p, thread))
   }
@@ -224,11 +234,8 @@ function Editor({
   return (
     <FieldResetContext.Provider value={(fn) => fn()}>
       <DialogHeader className="px-5 pt-4 pr-10 pb-3">
-        <DialogTitle className="text-base">Configurar parafuso</DialogTitle>
-        <DialogDescription>
-          O parafuso entra por dentro da gaveta. Os dois furos da alça usam as
-          mesmas medidas.
-        </DialogDescription>
+        <DialogTitle className="text-base">{tr("configure")}</DialogTitle>
+        <DialogDescription>{tr("description")}</DialogDescription>
       </DialogHeader>
       <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-3 pb-4 sm:px-5">
         <div className="rounded-lg border bg-card px-2 py-2.5 sm:px-3">
@@ -239,17 +246,21 @@ function Editor({
               </p>
               <p className="text-xs text-pretty text-muted-foreground">
                 {imperial
-                  ? `Ø ${formatMm(spec.diameter)} · ${spec.tpi} fios/pol · ${formatMm(p[len]).replace(" ", "\u00a0")}`
-                  : `Passo de ${formatMm(spec.pitch)}`}
+                  ? tr("specInch", {
+                      diameter: formatMm(spec.diameter),
+                      tpi: formatNumber(spec.tpi),
+                      length: formatMm(p[len]).replace(" ", "\u00a0"),
+                    })
+                  : tr("specMetric", { pitch: formatMm(spec.pitch) })}
               </p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 font-medium">
               <Switch
                 checked={show}
                 onCheckedChange={setShow}
-                title="Mostrar o substrato e o furo em corte"
+                title={tr("assemblyHint")}
               />
-              Montagem
+              {tr("assembly")}
             </label>
           </div>
           {validDrawing ? (
@@ -261,61 +272,58 @@ function Editor({
           )}
           <div className="flex flex-wrap items-center justify-between gap-1 border-t pt-2 text-xs">
             <span className="text-muted-foreground">
-              {show && p.panel > 0
-                ? "Arraste o parafuso ou o substrato"
-                : "Arraste as cotas"}
+              {show && p.panel > 0 ? tr("dragScrewOrPanel") : tr("dragDimensions")}
             </span>
             {show && validDrawing && !error && !oversized && (
               <span className="font-medium text-success tabular-nums">
-                {formatMm(entry, 4)} na alça · {formatMm(gap, 4)} de folga no
-                fundo
+                {tr("fit", { entry: formatMm(entry, 4), gap: formatMm(gap, 4) })}
               </span>
             )}
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5">
           <ChoiceField
-            label="Fixação"
+            label={tr("mounting.label")}
             value={p.mounting}
             defaultValue="direct"
             options={[
-              { value: "direct", label: "Direto no plástico" },
+              { value: "direct", label: tr("mounting.direct") },
               {
                 value: "insert",
-                label: "Inserto metálico",
-                title: "Usa parafuso de máquina",
+                label: tr("mounting.insert"),
+                title: tr("mounting.insertHint"),
               },
             ]}
             onChange={(mounting: Pull["mounting"]) => set({ ...p, mounting })}
           />
           {direct ? (
             <ChoiceField
-              label="Tipo de parafuso"
+              label={tr("type.label")}
               value={spec.auto ? "auto" : "machine"}
               defaultValue="machine"
               options={[
-                { value: "machine", label: "Máquina" },
-                { value: "auto", label: "Autoatarraxante" },
+                { value: "machine", label: tr("type.machine") },
+                { value: "auto", label: tr("type.auto") },
               ]}
               onChange={(v) => switchSeries(v === "auto", imperial)}
             />
           ) : (
             <div className="flex flex-col justify-center">
               <span className="text-control font-medium">
-                Parafuso de máquina
+                {tr("machineScrew")}
               </span>
               <p className="text-xs text-muted-foreground">
-                A rosca deve corresponder à do inserto metálico.
+                {tr("machineScrewHint")}
               </p>
             </div>
           )}
           <ChoiceField
-            label="Sistema do parafuso"
+            label={tr("system.label")}
             value={imperial ? "inch" : "mm"}
             defaultValue="mm"
             options={[
-              { value: "mm", label: "Milímetros" },
-              { value: "inch", label: "Polegadas" },
+              { value: "mm", label: tr("system.mm") },
+              { value: "inch", label: tr("system.inch") },
             ]}
             onChange={(v) => switchSeries(spec.auto, v === "inch")}
           />
@@ -323,18 +331,21 @@ function Editor({
             label={
               imperial
                 ? spec.auto
-                  ? "Bitola e fios por polegada"
-                  : "Rosca unificada · UNC"
+                  ? tr("size.inchAuto")
+                  : tr("size.inchMachine")
                 : spec.auto
-                  ? "Diâmetro em mm"
-                  : "Rosca métrica"
+                  ? tr("size.metricAuto")
+                  : tr("size.metricMachine")
             }
             value={t}
             defaultValue={sizes[2]}
             options={sizes.map((value) => ({
               value,
               label: value,
-              title: `Ø ${formatMm(screws[value].diameter)} · passo de ${formatMm(screws[value].pitch)}`,
+              title: tr("size.option", {
+                diameter: formatMm(screws[value].diameter),
+                pitch: formatMm(screws[value].pitch),
+              }),
             }))}
             onChange={choose}
           />
@@ -342,11 +353,11 @@ function Editor({
         <div className="grid gap-3 border-t pt-3 sm:grid-cols-2 sm:gap-x-5">
           <MeasureField
             id="screwLength"
-            label="Comprimento sob a cabeça"
+            label={tr("length")}
             min={minLen}
             max={maxLen}
             step={unit}
-            unit={imperial ? "pol" : "mm"}
+            unit={imperial ? tr("inchUnit") : "mm"}
             value={length}
             defaultValue={imperial ? (direct ? 1 : 13 / 16) : direct ? 25 : 20}
             error={lengthError}
@@ -356,8 +367,8 @@ function Editor({
           />
           <MeasureField
             id="panel"
-            label="Espessura do substrato"
-            hint="0 mm desativa o substrato"
+            label={tr("panelThickness")}
+            hint={tr("panelThicknessHint")}
             min={0}
             max={40}
             unit="mm"
@@ -368,19 +379,19 @@ function Editor({
           />
           <MeasureField
             id="boreSize"
-            label={direct ? "Diâmetro do pré-furo" : "Diâmetro do alojamento"}
+            label={direct ? tr("pilotDiameter") : tr("socketDiameter")}
             min={ranges[bore][0]}
             max={ranges[bore][1]}
             step={0.1}
             unit="mm"
             value={p[bore]}
             defaultValue={preset[bore]}
-            error={issues[bore]}
+            error={issues[bore] && msg(issues[bore])}
             onChange={(v) => set({ ...p, [bore]: v })}
           />
           <div className="grid content-start gap-1">
             <div className="flex min-h-8 items-center justify-between gap-2 text-control font-medium">
-              <label htmlFor="boreDepth">Profundidade do furo</label>
+              <label htmlFor="boreDepth">{tr("boreDepth")}</label>
               <output
                 id="boreDepth"
                 htmlFor="screwLength panel"
@@ -393,8 +404,8 @@ function Editor({
             </div>
             <p className="text-xs text-muted-foreground">
               {insert
-                ? "Automática. Reserva pelo menos 2 mm sob o inserto e 1 mm além da ponta."
-                : "Automática. Deixa 2 mm além da ponta do parafuso."}
+                ? tr("boreDepthInsert")
+                : tr("boreDepthDirect")}
             </p>
           </div>
         </div>
@@ -406,7 +417,7 @@ function Editor({
           }
         >
           {oversized
-            ? "O furo pode ficar largo demais para a fixação escolhida. Confira as medidas antes de imprimir."
+            ? tr("oversized")
             : (wallNote ?? guide)}
         </p>
       </div>
@@ -419,31 +430,34 @@ function Editor({
             className={error ? "text-destructive" : "text-muted-foreground"}
           >
             {error ??
-              `2 furos de Ø ${formatNumber(p[bore], 3)} × ${formatMm(boreDepth, 4)}`}
+              tr("holes", {
+                diameter: formatNumber(p[bore], 3),
+                depth: formatMm(boreDepth, 4),
+              })}
           </span>
           {suggestion !== undefined && (
             <Button
               variant="outline"
               size="sm"
-              title="Ajustar o comprimento ao substrato e ao furo"
+              title={tr("suggestHint")}
               onClick={() => set({ ...p, [len]: suggestion })}
             >
-              Usar {lengthText(suggestion, imperial)}
+              {tr("suggest", { length: lengthText(suggestion, imperial) })}
             </Button>
           )}
         </div>
         <ActionTooltip
-          label="Cancelar"
-          description="Descartar alterações"
+          label={tr("cancel")}
+          description={tr("cancelHint")}
           side="top"
         >
           <DialogClose asChild>
-            <Button variant="outline">Cancelar</Button>
+            <Button variant="outline">{tr("cancel")}</Button>
           </DialogClose>
         </ActionTooltip>
         <ActionTooltip
-          label="Aplicar"
-          description={error ?? "Atualizar a alça"}
+          label={tr("apply")}
+          description={error ?? tr("applyHint")}
           disabled={!!error}
           side="top"
         >
@@ -451,7 +465,7 @@ function Editor({
             disabled={!!error}
             onClick={() => apply(applyMount(initial, p))}
           >
-            Aplicar
+            {tr("apply")}
           </Button>
         </ActionTooltip>
       </DialogFooter>

@@ -1,1 +1,134 @@
-{}
+{
+  "editor": {
+    "advanced": "Advanced",
+    "thickness": { "label": "Thickness", "hint": "tray and flap" },
+    "tray": {
+      "title": "Tray",
+      "width": "Width",
+      "length": "Length",
+      "cornerRadius": "Corner rounding"
+    },
+    "cups": {
+      "title": "Cup holders",
+      "count": "Number of cups",
+      "diameter": "Cup diameter",
+      "depth": "Depth",
+      "rimRadius": "Cup rim rounding"
+    },
+    "cupInfo": "Gap between cutouts: {spacing} · mouth Ø{mouth} mm",
+    "chain": {
+      "title": "Hinged flap",
+      "length": "Length",
+      "linkCount": "Number of bars",
+      "linkWidth": "Bar width",
+      "startConnector": "Top end joint",
+      "endConnector": "Bottom end joint",
+      "hinge": "Hinge",
+      "note": "Ends with a joint are half width · top end on the left of the bed · prints flat, chamfers up.",
+      "noteWithTravel": "Ends with a joint are half width · top end on the left of the bed · prints flat, chamfers up · each hinge bends {forward}° toward the chamfers and {reverse}° the other way.",
+      "hingeClearance": "Hinge clearance",
+      "railClearance": "Tray joint clearance",
+      "hingesPerLink": "Hinges per bar",
+      "maxBend": "Maximum bend",
+      "barGap": "Gap between bars"
+    },
+    "connector": {
+      "rail": { "label": "Rail", "title": "Rail (male): slides into the groove of the tray or of another flap" },
+      "groove": { "label": "Groove", "title": "Groove (female): takes the rail of another flap" },
+      "none": { "label": "None", "title": "Plain end, no joint" }
+    },
+    "hinge": {
+      "sketch": {
+        "label": "Original",
+        "title": "The pin is the bar’s own material inside the pocket, with no collars (with the default dimensions, bends up to about 103°)"
+      },
+      "collar": {
+        "label": "With collars",
+        "title": "A full pin held by collars at both ends of the pocket (stronger; with the default dimensions, bends up to about 125°)"
+      }
+    },
+    "summary": {
+      "cups": "{count, plural, =1 {# cup} other {# cups}}",
+      "thickness": "thickness {thickness}",
+      "bars": "{count} bars",
+      "bend": "bend {forward}° / −{reverse}°"
+    },
+    "bedRotated": "The part fits the bed turned 90°.",
+    "bedFitLabel": "Bed fit",
+    "export": "Export 3MF",
+    "exporting": "Generating…",
+    "otherFormats": "Other formats",
+    "format3mf": "3MF (recommended)",
+    "set": {
+      "menu": "Set: 1 tray + 2 flaps (3MF)",
+      "unavailable": "Set unavailable",
+      "popover": "Set export",
+      "hint": "Export 1 tray and 2 hinged flaps together in a single 3MF, laid out on the bed",
+      "export": "Export set (3MF)",
+      "invalidTray": "Invalid tray: {reason}",
+      "invalidChain": "Invalid flap: {reason}"
+    },
+    "loading": "Loading geometry kernel…",
+    "fixToPreview": "Fix the settings to generate the preview.",
+    "lastValid": "Invalid settings: showing the last valid part.",
+    "previewFailed": "The preview could not be generated."
+  },
+  "bedFit": {
+    "rotated": {
+      "tray": "The tray ({width} × {depth}) fits the bed ({bed}) turned 90°.",
+      "chain": "The hinged flap ({width} × {depth}) fits the bed ({bed}) turned 90°.",
+      "part": "This part ({width} × {depth}) fits the bed ({bed}) turned 90°."
+    },
+    "overflow": {
+      "tray": "The tray ({width} × {depth}) does not fit the {bed} bed.",
+      "chain": "The hinged flap ({width} × {depth}) does not fit the {bed} bed.",
+      "part": "This part ({width} × {depth}) does not fit the {bed} bed."
+    },
+    "set": "The set (1 tray + 2 flaps, at least {width} × {depth}) does not fit the {bed} bed."
+  },
+  "validation": {
+    "range": {
+      "thickness": "The thickness must be between {min} and {max} mm.",
+      "trayWidth": "The tray width must be between {min} and {max} mm.",
+      "trayLength": "The tray length must be between {min} and {max} mm.",
+      "cupCount": "The number of cups must be a whole number between {min} and {max}.",
+      "cupDiameter": "The cup diameter must be between {min} and {max} mm.",
+      "cupDepth": "The cup depth must be between {min} and {max} mm.",
+      "cornerRadius": "The corner rounding must be between {min} and {max} mm.",
+      "cupRimRadius": "The cup rim rounding must be between {min} and {max} mm.",
+      "chainLength": "The flap length must be between {min} and {max} mm.",
+      "linkCount": "The number of bars must be a whole number between {min} and {max}.",
+      "linkWidth": "The bar width must be between {min} and {max} mm.",
+      "hingeClearance": "The hinge clearance must be between {min} and {max} mm.",
+      "railClearance": "The joint clearance must be between {min} and {max} mm.",
+      "hingesPerLink": "The number of hinges per bar must be a whole number between {min} and {max}.",
+      "maxBendDeg": "The maximum bend must be between {min} and {max}°.",
+      "barGap": "The gap between bars must be between {min} and {max} mm."
+    },
+    "thicknessForGroove": "The thickness is too small for the side groove of the joint.",
+    "cornerTooLarge": "The corner rounding is too large for this tray.",
+    "cupFloor": "The cup depth leaves too thin a floor: at a thickness of {thickness}, the maximum is {max}.",
+    "cupRimDepth": "The cup rim rounding must be smaller than the cup depth.",
+    "cupWidthGrooves": "The cup diameter does not fit the width of this tray with room for the side grooves. Increase the width or reduce the diameter.",
+    "cupWidthChamfer": "The cup diameter does not fit the width of this tray with room for the edge chamfer. Increase the width or reduce the diameter.",
+    "cupsDontFit": "The cup cutouts do not fit this tray. Increase the length, reduce the diameter or lower the number of cups.",
+    "startConnector": "Choose the joint of the top end.",
+    "endConnector": "Choose the joint of the bottom end.",
+    "hingeStyle": "Choose the hinge style.",
+    "thicknessForHinges": "The flap needs a thickness of at least {min} for the hinges with this clearance.",
+    "bendCutsBar": "This maximum bend cuts too much of the bar. Reduce the bend or increase the thickness.",
+    "barsTooNarrow": "The bars are too narrow for the hinges and the joints. Increase the bar width.",
+    "bendChamfersBars": "This maximum bend chamfers too much of the bars. Reduce the bend or increase the bar width.",
+    "sketchPinThin": "With this maximum bend the chamfer thins the pin of the original hinge too much ({left} mm² left, minimum {min} mm²). Reduce the maximum bend or use the hinge with collars.",
+    "hingeRootCut": "With this maximum bend the chamfer cuts into the base of the hinges ({left} mm² left, minimum {min} mm²). Reduce the maximum bend or the gap between bars.",
+    "chainTooShort": "The flap is too short for the hinges.",
+    "hingesMax": "At this length, at most {max} hinges fit per bar.",
+    "railLongerThanGroove": "The flap rail ({rail}) is longer than the tray groove ({groove}). Shorten the flap or lengthen the tray."
+  },
+  "errors": {
+    "badRequest": "Unreadable request.",
+    "unexpected": "Unexpected failure while generating the geometry.",
+    "engineStopped": "The geometry kernel stopped. Try again.",
+    "disposed": "Geometry client closed."
+  }
+}

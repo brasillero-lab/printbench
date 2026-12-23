@@ -1,8 +1,10 @@
 /// <reference lib="webworker" />
 
 import { loadKernel } from "@/shared/geometry/kernel"
+import { message } from "@/shared/message"
 import { workerClock } from "@/shared/timing/trace"
 import { buildExport, buildJob, loadLabelFont, needsFont } from "./build"
+import { failureMessages, WorkerFailure } from "./failure"
 import type { WorkerMessage, WorkerRequest } from "./protocol"
 
 declare const self: DedicatedWorkerGlobalScope
@@ -16,7 +18,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const clock = workerClock()
   const post = (m: WorkerMessage, transfer: Transferable[] = []) => self.postMessage(m, transfer)
   try {
-    if (!req || typeof req !== "object") throw new Error("Pedido ilegível.")
+    if (!req || typeof req !== "object") throw new WorkerFailure([message("skadis.errors.unreadable")])
     const wasm = await loadKernel(wasmUrl)
     if (needsFont(req)) await loadLabelFont()
     if (req.type === "warm") {
@@ -34,7 +36,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const { file, triangles, warning } = buildExport(wasm, req.target, (progress) => post({ id: req.id, type: "progress", progress }))
     post({ id: req.id, type: "exported", file, triangles, ...(warning ? { warning } : {}) }, [file.data.buffer])
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Falha inesperada ao gerar a geometria."
-    post({ id: req.id, type: "error", message })
+    post({ id: req.id, type: "error", messages: failureMessages(err) })
   }
 }

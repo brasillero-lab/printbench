@@ -2,6 +2,7 @@ import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { rawManifold } from "@/shared/geometry/raw"
 import { scoped } from "@/shared/geometry/scope"
 import { dimensions, edgeProfile, validate, type Pull } from "./params"
+import { MessageError } from "@/shared/errors"
 
 type Point = [number, number]
 const quarter = Math.PI / 2
@@ -98,7 +99,7 @@ export function buildPull(
   quality: "preview" | "export"
 ): Manifold {
   const error = Object.values(validate(p))[0]
-  if (error) throw new Error(error)
+  if (error) throw new MessageError(error)
   const d = dimensions(p)
   const steps = quality === "preview" ? 3 : 8
   return scoped((s) => {

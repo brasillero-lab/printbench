@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 
 import { DEFAULT_BOARD, type BoardParams, type OpenGridPart } from "./params"
-import { checkBedFit, validatePart } from "./validation"
+import { messageText } from "@/i18n/testing"
+import type { BedArea } from "@/shared/bed/bedArea"
+import { checkBedFit, validatePart as validate } from "./validation"
+
+// Issues as the editor shows them, in pt-BR unless told otherwise.
+const validatePart = (part: OpenGridPart, bed: BedArea, locale?: "en") =>
+  validate(part, bed).map((i) => ({ ...i, message: messageText(i.message, locale) }))
 
 const BED_260 = { bedWidth: 260, bedDepth: 260 }
 const board = (over: Partial<BoardParams>): BoardParams => ({ ...DEFAULT_BOARD, ...over })
@@ -190,6 +196,15 @@ describe("snap, peg and kit settings", () => {
     ])
     // An invalid pegOffset is ignored when the peg is excluded from the kit.
     expect(validatePart({ kind: "kit", variant: "full", pegOffset: 0.1, boards: false, snaps: true, peg: false }, BED_260)).toEqual([])
+  })
+
+  it("follows the language", () => {
+    expect(validatePart(pegs(0), BED_260, "en")[0].message).toBe("Quantity: use a whole number from 1 to 24.")
+    expect(validatePart(pegs(8, 0.06), BED_260, "en")[0].message).toBe("Peg adjustment: use −0,15 mm to +0,05 mm, in steps of 0,001 mm.")
+    expect(validatePart(board({ columns: 1, rows: 3, screws: "todos" }), BED_260, "en")[0].message).toBe(
+      "Screws at every crossing need at least 2 × 2 cells: a 1 × 3 board has no inner grid crossing."
+    )
+    expect(validatePart(board({ columns: 12, rows: 4, cutsX: [2] }), BED_260, "en")[0].message).toBe("Sub-board 2/2 is larger than the bed (280 × 112 mm).")
   })
 
   it("warns on a peg batch or a kit larger than the bed", () => {

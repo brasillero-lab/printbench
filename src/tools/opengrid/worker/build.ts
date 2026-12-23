@@ -2,8 +2,8 @@ import { zipSync } from "fflate"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { ValidationError, sourceText } from "@/shared/errors"
 import { exportMesh } from "@/shared/geometry/mesh"
+import { message, type Message } from "@/shared/message"
 import { scoped } from "@/shared/geometry/scope"
 import type { Affine, MeshData } from "@/shared/geometry/stl"
 import { toThreeMf, type NamedMesh } from "@/shared/geometry/threemf"
@@ -18,6 +18,7 @@ import type { Quality } from "../core/quality"
 import { buildSnapForPrint, SNAP_LABEL_FONT } from "../core/snap"
 import { deduplicateSubBoards, hasBoardCuts, planBoardSplit, type BoardSplitResult } from "../core/split"
 import { blockingIssues, checkBedFit, validatePart } from "../core/validation"
+import { WorkerFailure } from "./failure"
 import type { ExportTarget, PreviewJob, WorkerRequest } from "./protocol"
 
 const MIME_3MF = "model/3mf"
@@ -47,7 +48,7 @@ export function loadLabelFont(): Promise<unknown> {
 export interface BuiltMesh {
   mesh: MeshData
   triangles: number
-  warning?: string
+  warning?: Message
 }
 
 /** Laid flat for printing: footprint centred on the origin, bottom on z = 0. */
@@ -75,7 +76,7 @@ export function buildPiece(wasm: ManifoldToplevel, piece: Piece, quality: Qualit
 function certified(wasm: ManifoldToplevel, solid: Manifold, quality: Quality): BuiltMesh {
   try {
     const { mesh, warning } = exportMesh(solid, wasm, "operations", quality === "export")
-    return { mesh, triangles: mesh.indices.length / 3, ...(warning ? { warning: sourceText(warning) } : {}) }
+    return { mesh, triangles: mesh.indices.length / 3, ...(warning ? { warning } : {}) }
   } finally {
     solid.delete()
   }
@@ -97,7 +98,7 @@ export interface BuiltLayout {
   meshes: BuiltMesh[]
   /** Every placed item's triangles. */
   triangles: number
-  warning?: string
+  warning?: Message
 }
 
 /** Each distinct piece is built once, whatever the number of copies. */
@@ -131,7 +132,7 @@ function buildSplitBoardExport(
   bed: [number, number],
   format: "3mf" | "beds",
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   const bedArea = { bedWidth: bed[0], bedDepth: bed[1] }
   const items = splitPrintItems(part, split)
   const pegCount = items.length - split.subBoards.length
@@ -172,7 +173,7 @@ function buildSplitBoardExport(
   if (format === "beds") {
     const { placements: packed, count: totalBeds } = splitBedLayout(items, bedArea)
     if (totalBeds === null) {
-      throw new ValidationError(["Nem todas as sub-placas cabem na mesa configurada para separar em um 3MF por mesa."])
+      throw new WorkerFailure([message("opengrid.errors.bedsOverflow")])
     }
     const groups = new Map<number, NamedMesh[]>()
     entries.forEach((entry, idx) => {
@@ -215,10 +216,10 @@ export function buildAndEncodeExport(
   wasm: ManifoldToplevel,
   target: ExportTarget,
   onProgress?: (p: ExportProgress) => void
-): { file: EncodedFile; triangles: number; warning?: string } {
+): { file: EncodedFile; triangles: number; warning?: Message } {
   const bedArea = { bedWidth: target.bed[0], bedDepth: target.bed[1] }
   const errors = blockingIssues(validatePart(target.part, bedArea))
-  if (errors.length) throw new ValidationError(errors.map((i) => i.message))
+  if (errors.length) throw new WorkerFailure(errors.map((i) => i.message))
   if (target.part.kind === "board" && hasBoardCuts(target.part)) {
     const split = planBoardSplit(target.part, bedArea)
     if (split.isSplit && split.subBoards.length > 0) {

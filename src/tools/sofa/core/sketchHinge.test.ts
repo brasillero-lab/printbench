@@ -7,6 +7,7 @@ import { scoped } from "@/shared/geometry/scope"
 import { buildChain, chainLayoutX } from "./chain"
 import { DEFAULT_CHAIN, type ChainParams } from "./params"
 import { validateChain } from "./validation"
+import { text } from "./testText"
 
 // The pin is the bar's own stock left in the socket pocket (Sofa chain.scad:110-116), trimmed by the chamfer into a "D"; only the knuckle tube is bored (Sofa chain.scad:119-123).
 
@@ -114,7 +115,7 @@ describe("sofa original (sketch) hinge", () => {
     expect(validateChain({ ...ORIGINAL, linkWidth: 30, maxBendDeg: 102.9 })).toEqual([])
     expect(validateChain({ ...ORIGINAL, linkWidth: 30, maxBendDeg: 103.1 })[0]).toMatchObject({ field: "maxBendDeg" })
     // Never shows the remaining section as equal to the minimum.
-    expect(validateChain({ ...ORIGINAL, maxBendDeg: 103 })[0].message).toMatch(/sobram 1,34 mm², mínimo 1,35 mm²/)
+    expect(text(validateChain({ ...ORIGINAL, maxBendDeg: 103 })[0].message)).toMatch(/sobram 1,34 mm², mínimo 1,35 mm²/)
     // Without collars a station reaches only its pocket: pitch ≥ 2·2.82 + 1.2 = 6.84.
     expect(validateChain({ ...ORIGINAL, hingesPerLink: 6 })).toEqual([])
     expect(validateChain({ ...ORIGINAL, hingesPerLink: 7 })[0]).toMatchObject({ field: "hingesPerLink" })

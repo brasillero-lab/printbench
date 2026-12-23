@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Alert02Icon, ArrowDown01Icon, ArrowUp01Icon, Layers01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -15,6 +16,8 @@ import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import { useRoutePart } from "@/shared/ui/editorRoute"
 import { formatMm, formatNumber } from "@/shared/format"
 import type { MeshData } from "@/shared/geometry/stl"
+import type { Message } from "@/shared/message"
+import { useMessage } from "@/shared/ui/useMessage"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import { ExportProgressRow, useExportRunner } from "@/shared/ui/useExportRunner"
 import { useHistory } from "@/shared/ui/useHistory"
@@ -59,6 +62,7 @@ import {
   type SofaState,
 } from "../core/params"
 import { assemblePieces, piecePlacements, piecesJobs, piecesKey, type PieceMeshes } from "../core/previewPieces"
+import { MessageError } from "@/shared/errors"
 import { validateChain, validateTray, validateTrayChainFit } from "../core/validation"
 import { SofaClient } from "../worker/client"
 import type { BuildStats, ExportFormat, ExportTarget, PreviewTarget } from "../worker/protocol"
@@ -73,24 +77,9 @@ const SOFA_PART_IDS: readonly SofaPartKind[] = ["tray", "chain"]
 /** Memoized: re-rendering with unchanged props would redraw the old mesh and delay the frame with the new one. */
 const SofaViewport = memo(Viewport)
 
-const CONNECTOR_OPTIONS: readonly { value: EndConnector; label: string; title: string }[] = [
-  { value: "rail", label: "Trilho", title: "Trilho (macho): entra no canal da bandeja ou de outra aba" },
-  { value: "groove", label: "Canal", title: "Canal (fêmea): recebe o trilho de outra aba" },
-  { value: "none", label: "Nenhum", title: "Ponta lisa, sem encaixe" },
-]
-
-const HINGE_OPTIONS: readonly { value: HingeStyle; label: string; title: string }[] = [
-  {
-    value: "sketch",
-    label: "Original",
-    title: "O pino é o próprio material da ripa dentro do bolso, sem colares (com as medidas padrão, dobra até cerca de 103°)",
-  },
-  {
-    value: "collar",
-    label: "Com colares",
-    title: "Pino inteiro preso por colares nas duas pontas do bolso (mais forte; com as medidas padrão, dobra até cerca de 125°)",
-  },
-]
+const CONNECTORS: readonly EndConnector[] = ["rail", "groove", "none"]
+const HINGE_STYLES: readonly HingeStyle[] = ["sketch", "collar"]
+const exportFailure = (e: unknown) => (e instanceof MessageError ? e.detail : undefined)
 
 const TRAY_ADVANCED = ["cornerRadius", "cupRimRadius"] as const
 const CHAIN_ADVANCED = ["hingeClearance", "railClearance", "hingesPerLink", "maxBendDeg", "barGap"] as const
@@ -136,11 +125,14 @@ interface ShownPreview {
   target: PreviewTarget
   mesh: MeshData
   stats: BuildStats
-  warning?: string
+  warning?: Message
   trace?: Trace
 }
 
 export function App() {
+  const t = useTranslations("sofa.editor")
+  const msg = useMessage()
+  const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
   const routePart = useRoutePart(SOFA_PART_IDS)
   // The tab keeps one draft for both parts (the thickness is shared); the route says which one is open.
@@ -165,11 +157,11 @@ export function App() {
 
   const [view, setView] = useState<{ mode: CameraView; n: number }>({ mode: "orbit", n: 0 })
   const [showDimensions, setShowDimensions] = useState(false)
-  const [workerReply, setWorkerReply] = useState<{ target: PreviewTarget; shown?: ShownPreview; error?: string } | null>(null)
-  const [exportError, setExportError] = useState<string | null>(null)
-  const [exportWarning, setExportWarning] = useState<string | null>(null)
+  const [workerReply, setWorkerReply] = useState<{ target: PreviewTarget; shown?: ShownPreview; error?: Message | string } | null>(null)
+  const [exportError, setExportError] = useState<Message | string | null>(null)
+  const [exportWarning, setExportWarning] = useState<Message | null>(null)
 
-  const exportsRunner = useExportRunner()
+  const exportsRunner = useExportRunner({ mapFailure: exportFailure })
   const timer = usePreviewTimer()
   // Bound to whatever preview shows the latest edit's settings, so an edit riding on earlier jobs is timed from its own input. `waited`: its pieces were not cached.
   const editTrace = useRef<{ target: PreviewTarget; trace: Trace; waited: boolean } | null>(null)
@@ -243,11 +235,7 @@ export function App() {
 
   const bedFit = useMemo(
     () =>
-      checkBedFit(
-        currentFootprint,
-        bedArea,
-        state.part === "tray" ? "A bandeja" : "A aba articulada"
-      ),
+      checkBedFit(currentFootprint, bedArea, state.part),
     [currentFootprint, bedArea, state.part]
   )
 
@@ -256,13 +244,16 @@ export function App() {
     [tray, chain, bedArea]
   )
 
-  const setBlockingReason = useMemo(() => {
-    if (trayIssues.length > 0) return `Bandeja inválida: ${trayIssues[0].message}`
-    if (chainIssues.length > 0) return `Aba inválida: ${chainIssues[0].message}`
-    if (crossIssue) return crossIssue
-    if (!setLayout.ok) return setLayout.message
-    return null
-  }, [trayIssues, chainIssues, crossIssue, setLayout])
+  const setBlockingReason =
+    trayIssues.length > 0
+      ? t("set.invalidTray", { reason: msg(trayIssues[0].message) })
+      : chainIssues.length > 0
+        ? t("set.invalidChain", { reason: msg(chainIssues[0].message) })
+        : crossIssue
+          ? msg(crossIssue)
+          : !setLayout.ok
+            ? msg(setLayout.message)
+            : null
 
   // Pieces are cut per shape in the workers and laid out here in the same render; a new shape keeps the last preview until its pieces land. Whatever the pieces can't make is built whole by the worker.
   const target = useMemo<PreviewTarget>(
@@ -372,7 +363,7 @@ export function App() {
 
   // Only for the request it was built for: an older reply or error must not come back on a later fallback.
   const reply = needsWorker && sameRequest(workerReply?.target, target) ? workerReply : null
-  const previewError = reply?.error ?? null
+  const previewError = reply?.error ? show(reply.error) : null
 
   // Kept in state, adjusted during render: React re-runs this function, not its children.
   const live = direct ?? reply?.shown ?? late
@@ -439,13 +430,17 @@ export function App() {
       if (!client) return
       setExportError(null)
       setExportWarning(null)
-      const outcome = await exportsRunner.run(({ signal, onProgress }) =>
-        client.exportFile(target, { signal, onProgress })
-      )
+      // The warning stays a Message, so it follows a language switch.
+      let warning: Message | undefined
+      const outcome = await exportsRunner.run(async ({ signal, onProgress }) => {
+        const result = await client.exportFile(target, { signal, onProgress })
+        warning = result.warning
+        return { file: result.file }
+      })
       if (outcome.ok) {
-        if (outcome.warning) setExportWarning(outcome.warning)
+        if (warning) setExportWarning(warning)
       } else if (!("aborted" in outcome)) {
-        setExportError(outcome.error)
+        setExportError(outcome.failure ?? outcome.error)
       }
     },
     [exportsRunner]
@@ -491,26 +486,37 @@ export function App() {
     [shown]
   )
 
-  const fieldError = (field: string) => currentIssues.find((i) => i.field === field)?.message
-  const blockerMessages = [...new Set(currentIssues.map((i) => i.message))]
+  const fieldError = (field: string) => {
+    const issue = currentIssues.find((i) => i.field === field)
+    return issue && msg(issue.message)
+  }
+  const blockerMessages = [...new Set(currentIssues.map((i) => msg(i.message)))]
   const advancedFlagged = (fields: readonly string[]) => currentIssues.some((i) => fields.includes(i.field))
 
   const trayCupInfo = useMemo(() => {
     if (state.part !== "tray" || state.tray.cupCount <= 0) return null
     const spacing = cupSpacing(state.tray)
     const mouth = state.tray.cupDiameter + 2 * state.tray.cupRimRadius
-    return `Folga entre recortes: ${formatMm(spacing)} · boca Ø${formatNumber(mouth)} mm`
-  }, [state.part, state.tray])
+    return t("cupInfo", { spacing: formatMm(spacing), mouth: formatNumber(mouth) })
+  }, [state.part, state.tray, t])
 
   const travel = useMemo(() => (chainIssues.length === 0 ? chainDims(chain).travel : null), [chain, chainIssues])
-  const travelText = travel
-    ? `${formatNumber(travel.forward, 1)}° para o lado dos chanfros e ${formatNumber(travel.reverse, 1)}° para o outro`
-    : null
+  const travelValues = travel && { forward: formatNumber(travel.forward, 1), reverse: formatNumber(travel.reverse, 1) }
+  const connectorOptions = CONNECTORS.map((value) => ({
+    value,
+    label: t(`connector.${value}.label`),
+    title: t(`connector.${value}.title`),
+  }))
+  const hingeOptions = HINGE_STYLES.map((value) => ({
+    value,
+    label: t(`hinge.${value}.label`),
+    title: t(`hinge.${value}.title`),
+  }))
 
   const thicknessField = (
     <NumberField
-      label="Espessura"
-      hint="bandeja e aba"
+      label={t("thickness.label")}
+      hint={t("thickness.hint")}
       value={state.thickness}
       min={THICKNESS_LIMITS[0]}
       max={THICKNESS_LIMITS[1]}
@@ -527,15 +533,15 @@ export function App() {
     dimensions: dimsReadout,
     details:
       state.part === "tray"
-        ? [`${state.tray.cupCount} ${state.tray.cupCount === 1 ? "copo" : "copos"}`, `espessura ${formatMm(state.thickness)}`]
+        ? [t("summary.cups", { count: state.tray.cupCount }), t("summary.thickness", { thickness: formatMm(state.thickness) })]
         : [
-            `${state.chain.linkCount} ripas`,
-            ...(travel ? [`dobra ${formatNumber(travel.forward, 1)}° / −${formatNumber(travel.reverse, 1)}°`] : []),
+            t("summary.bars", { count: formatNumber(state.chain.linkCount) }),
+            ...(travelValues ? [t("summary.bend", travelValues)] : []),
           ],
   }
   const bedStatus: WorkbenchBedStatus = {
     overflows: !bedFit.fits,
-    reason: bedFit.message ?? (bedFit.rotated ? "A peça cabe na mesa girada 90°." : undefined),
+    reason: bedFit.message ? msg(bedFit.message) : bedFit.rotated ? t("bedRotated") : undefined,
   }
 
   return (
@@ -566,9 +572,9 @@ export function App() {
 
           {state.part === "tray" ? (
             <>
-              <ParameterGroup title="Bandeja">
+              <ParameterGroup title={t("tray.title")}>
                 <NumberField
-                  label="Largura"
+                  label={t("tray.width")}
                   value={state.tray.width}
                   min={TRAY_LIMITS.width[0]}
                   max={TRAY_LIMITS.width[1]}
@@ -579,7 +585,7 @@ export function App() {
                   onChange={onTray.width}
                 />
                 <NumberField
-                  label="Comprimento"
+                  label={t("tray.length")}
                   value={state.tray.length}
                   min={TRAY_LIMITS.length[0]}
                   max={TRAY_LIMITS.length[1]}
@@ -592,9 +598,9 @@ export function App() {
                 {thicknessField}
               </ParameterGroup>
 
-              <ParameterGroup title="Porta-copos">
+              <ParameterGroup title={t("cups.title")}>
                 <NumberField
-                  label="Quantidade de copos"
+                  label={t("cups.count")}
                   value={state.tray.cupCount}
                   min={TRAY_LIMITS.cupCount[0]}
                   max={TRAY_LIMITS.cupCount[1]}
@@ -604,7 +610,7 @@ export function App() {
                   onChange={onTray.cupCount}
                 />
                 <NumberField
-                  label="Diâmetro do copo"
+                  label={t("cups.diameter")}
                   value={state.tray.cupDiameter}
                   min={TRAY_LIMITS.cupDiameter[0]}
                   max={TRAY_LIMITS.cupDiameter[1]}
@@ -616,7 +622,7 @@ export function App() {
                   onChange={onTray.cupDiameter}
                 />
                 <NumberField
-                  label="Profundidade"
+                  label={t("cups.depth")}
                   value={state.tray.cupDepth}
                   min={TRAY_LIMITS.cupDepth[0]}
                   max={TRAY_LIMITS.cupDepth[1]}
@@ -634,10 +640,10 @@ export function App() {
                 )}
               </ParameterGroup>
 
-              <ParameterGroup sectionName="Avançado">
+              <ParameterGroup sectionName={t("advanced")}>
                 <Advanced flagged={advancedFlagged(TRAY_ADVANCED)} modified={TRAY_ADVANCED.some((k) => state.tray[k] !== DEFAULT_TRAY_SETTINGS[k])}>
                   <NumberField
-                    label="Arredondamento dos cantos"
+                    label={t("tray.cornerRadius")}
                     value={state.tray.cornerRadius}
                     min={TRAY_LIMITS.cornerRadius[0]}
                     max={TRAY_LIMITS.cornerRadius[1]}
@@ -648,7 +654,7 @@ export function App() {
                     onChange={onTray.cornerRadius}
                   />
                   <NumberField
-                    label="Arredondamento da borda do copo"
+                    label={t("cups.rimRadius")}
                     value={state.tray.cupRimRadius}
                     min={TRAY_LIMITS.cupRimRadius[0]}
                     max={TRAY_LIMITS.cupRimRadius[1]}
@@ -664,9 +670,9 @@ export function App() {
             </>
           ) : (
             <>
-              <ParameterGroup title="Aba articulada">
+              <ParameterGroup title={t("chain.title")}>
                 <NumberField
-                  label="Comprimento"
+                  label={t("chain.length")}
                   value={state.chain.length}
                   min={CHAIN_LIMITS.length[0]}
                   max={CHAIN_LIMITS.length[1]}
@@ -677,7 +683,7 @@ export function App() {
                   onChange={onChain.length}
                 />
                 <NumberField
-                  label="Número de ripas"
+                  label={t("chain.linkCount")}
                   value={state.chain.linkCount}
                   min={CHAIN_LIMITS.linkCount[0]}
                   max={CHAIN_LIMITS.linkCount[1]}
@@ -687,7 +693,7 @@ export function App() {
                   onChange={onChain.linkCount}
                 />
                 <NumberField
-                  label="Largura da ripa"
+                  label={t("chain.linkWidth")}
                   value={state.chain.linkWidth}
                   min={CHAIN_LIMITS.linkWidth[0]}
                   max={CHAIN_LIMITS.linkWidth[1]}
@@ -699,39 +705,38 @@ export function App() {
                 />
                 {thicknessField}
                 <Segmented
-                  label="Encaixe na ponta de cima"
+                  label={t("chain.startConnector")}
                   value={state.chain.startConnector}
-                  options={CONNECTOR_OPTIONS}
+                  options={connectorOptions}
                   error={fieldError("startConnector")}
                   defaultValue={DEFAULT_CHAIN_SETTINGS.startConnector}
                   onChange={onChain.startConnector}
                 />
                 <Segmented
-                  label="Encaixe na ponta de baixo"
+                  label={t("chain.endConnector")}
                   value={state.chain.endConnector}
-                  options={CONNECTOR_OPTIONS}
+                  options={connectorOptions}
                   error={fieldError("endConnector")}
                   defaultValue={DEFAULT_CHAIN_SETTINGS.endConnector}
                   onChange={onChain.endConnector}
                 />
                 <Segmented
-                  label="Dobradiça"
+                  label={t("chain.hinge")}
                   value={state.chain.hingeStyle}
-                  options={HINGE_OPTIONS}
+                  options={hingeOptions}
                   error={fieldError("hingeStyle")}
                   defaultValue={DEFAULT_CHAIN_SETTINGS.hingeStyle}
                   onChange={onChain.hingeStyle}
                 />
                 <p className="text-xs leading-snug text-muted-foreground">
-                  Pontas com encaixe têm metade da largura · ponta de cima à esquerda na mesa · impressão plana,
-                  chanfros para cima{travelText ? ` · cada dobradiça dobra ${travelText}` : ""}.
+                  {travelValues ? t("chain.noteWithTravel", travelValues) : t("chain.note")}
                 </p>
               </ParameterGroup>
 
-              <ParameterGroup sectionName="Avançado">
+              <ParameterGroup sectionName={t("advanced")}>
                 <Advanced flagged={advancedFlagged(CHAIN_ADVANCED)} modified={CHAIN_ADVANCED.some((k) => state.chain[k] !== DEFAULT_CHAIN_SETTINGS[k])}>
                   <NumberField
-                    label="Folga da dobradiça"
+                    label={t("chain.hingeClearance")}
                     value={state.chain.hingeClearance}
                     min={CHAIN_LIMITS.hingeClearance[0]}
                     max={CHAIN_LIMITS.hingeClearance[1]}
@@ -742,7 +747,7 @@ export function App() {
                     onChange={onChain.hingeClearance}
                   />
                   <NumberField
-                    label="Folga do encaixe na bandeja"
+                    label={t("chain.railClearance")}
                     value={state.chain.railClearance}
                     min={CHAIN_LIMITS.railClearance[0]}
                     max={CHAIN_LIMITS.railClearance[1]}
@@ -753,7 +758,7 @@ export function App() {
                     onChange={onChain.railClearance}
                   />
                   <NumberField
-                    label="Dobradiças por ripa"
+                    label={t("chain.hingesPerLink")}
                     value={state.chain.hingesPerLink}
                     min={CHAIN_LIMITS.hingesPerLink[0]}
                     max={CHAIN_LIMITS.hingesPerLink[1]}
@@ -763,7 +768,7 @@ export function App() {
                     onChange={onChain.hingesPerLink}
                   />
                   <NumberField
-                    label="Dobra máxima"
+                    label={t("chain.maxBend")}
                     value={state.chain.maxBendDeg}
                     min={CHAIN_LIMITS.maxBendDeg[0]}
                     max={CHAIN_LIMITS.maxBendDeg[1]}
@@ -774,7 +779,7 @@ export function App() {
                     onChange={onChain.maxBendDeg}
                   />
                   <NumberField
-                    label="Vão entre ripas"
+                    label={t("chain.barGap")}
                     value={state.chain.barGap}
                     min={CHAIN_LIMITS.barGap[0]}
                     max={CHAIN_LIMITS.barGap[1]}
@@ -796,9 +801,9 @@ export function App() {
             <p
               className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning"
               role="note"
-              aria-label="Encaixe na mesa"
+              aria-label={t("bedFitLabel")}
             >
-              {bedFit.message}
+              {msg(bedFit.message)}
             </p>
           )}
 
@@ -810,13 +815,13 @@ export function App() {
               onClick={() => exportCurrent("3mf")}
               disabled={exportsRunner.exporting || !currentValid}
             >
-              {exportsRunner.exporting ? "Gerando…" : "Exportar 3MF"}
+              {exportsRunner.exporting ? t("exporting") : t("export")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   size="lg"
-                  aria-label="Outros formatos"
+                  aria-label={t("otherFormats")}
                   disabled={exportsRunner.exporting || !currentValid}
                   className="px-2"
                 >
@@ -825,11 +830,11 @@ export function App() {
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-64">
                 <DropdownMenuItem onSelect={() => exportCurrent("3mf")}>
-                  3MF (recomendado)
+                  {t("format3mf")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => exportCurrent("stl")}>STL</DropdownMenuItem>
                 <DropdownMenuItem disabled={!!setBlockingReason} onSelect={exportSet}>
-                  Conjunto: 1 bandeja + 2 abas (3MF)
+                  {t("set.menu")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -840,11 +845,11 @@ export function App() {
               <PopoverTrigger asChild>
                 <Button size="sm" variant="outline" className="w-full text-warning" aria-description={setBlockingReason}>
                   <HugeiconsIcon icon={Alert02Icon} data-icon="inline-start" />
-                  Conjunto indisponível
+                  {t("set.unavailable")}
                   <HugeiconsIcon icon={ArrowUp01Icon} data-icon="inline-end" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent side="top" aria-label="Exportação do conjunto" className="max-w-[calc(100vw-1.5rem)]">
+              <PopoverContent side="top" aria-label={t("set.popover")} className="max-w-[calc(100vw-1.5rem)]">
                 <p role="note">{setBlockingReason}</p>
               </PopoverContent>
             </Popover>
@@ -855,10 +860,10 @@ export function App() {
               className="w-full"
               onClick={exportSet}
               disabled={exportsRunner.exporting}
-              title="Exportar 1 bandeja e 2 abas articuladas juntas em um único 3MF, dispostas na mesa"
+              title={t("set.hint")}
             >
               <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} data-icon="inline-start" />
-              Exportar conjunto (3MF)
+              {t("set.export")}
             </Button>
           )}
 
@@ -867,11 +872,11 @@ export function App() {
           )}
 
           {exportWarning && (
-            <p className="text-xs text-warning">{exportWarning}</p>
+            <p className="text-xs text-warning">{msg(exportWarning)}</p>
           )}
 
-          <PreviewStatus previewError={previewError} exportError={exportError} onRetry={retryPreview}>
-            {!shown && (currentValid ? "Carregando motor de geometria…" : "Corrija os parâmetros para gerar a prévia.")}
+          <PreviewStatus previewError={previewError} exportError={exportError && show(exportError)} onRetry={retryPreview}>
+            {!shown && (currentValid ? t("loading") : t("fixToPreview"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -903,7 +908,7 @@ export function App() {
                 className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm"
                 role="status"
               >
-                Parâmetros inválidos: mostrando a última peça válida.
+                {t("lastValid")}
               </p>
             )}
           </PreviewNotice>

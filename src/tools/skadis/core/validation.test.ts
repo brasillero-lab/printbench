@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest"
 
+import { messageText } from "@/i18n/testing"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { planTestSet } from "./layout"
 import { DEFAULT_CUP, DEFAULT_FIT, DEFAULT_HOOK, DEFAULT_SHELF, type Accessory, type ShelfSettings } from "./params"
-import { exportIssues, testSetIssues, validateAccessory } from "./validation"
+import { exportIssues as exportIssueMessages, testSetIssues as testSetIssueMessages, validateAccessory, type Issue } from "./validation"
 
-const first = (acc: Accessory) => validateAccessory(acc)[0]
+// Issues with their pt-BR text, as the editor shows them.
+const shown = (issues: Issue[]) => issues.map((i) => ({ ...i, message: messageText(i.message) }))
+const exportIssues = (...args: Parameters<typeof exportIssueMessages>) => shown(exportIssueMessages(...args))
+const testSetIssues = (...args: Parameters<typeof testSetIssueMessages>) => shown(testSetIssueMessages(...args))
+const first = (acc: Accessory) => shown(validateAccessory(acc))[0]
 
 describe("validation refuses with pt-BR messages", () => {
   it("accepts every default", () => {
@@ -102,6 +107,19 @@ describe("validation refuses with pt-BR messages", () => {
     const turned = planTestSet(DEFAULT_FIT, "width", { bedWidth: 30, bedDepth: 120 })
     expect(turned.ok && turned.size).toEqual([24, 4 * 22.5 + 18])
     expect(testSetIssues(DEFAULT_FIT, "single", { bedWidth: 100, bedDepth: 100 })).toEqual([])
+  })
+})
+
+describe("validation messages follow the language", () => {
+  it("reads in English", () => {
+    const en = (issue: Issue | undefined) => issue && messageText(issue.message, "en")
+    expect(en(validateAccessory({ kind: "test", fit: { ...DEFAULT_FIT, thickness: 6 } })[0])).toBe("Pegboard thickness must be between 4,5 and 5,8 mm.")
+    expect(en(validateAccessory({ kind: "hook", fit: DEFAULT_FIT, hook: { reach: 15, tipHeight: 10, armThickness: 10 } })[0])).toBe(
+      "With a 10 mm arm, the reach must be at least 18 mm to leave 5 mm between the back and the tip."
+    )
+    expect(en(exportIssueMessages({ kind: "shelf", fit: DEFAULT_FIT, shelf: DEFAULT_SHELF }, { bedWidth: 100, bedDepth: 100 })[0])).toBe(
+      "The shelf, upright, takes 110 × 73,5 mm and doesn’t fit the 100 × 100 mm bed."
+    )
   })
 })
 

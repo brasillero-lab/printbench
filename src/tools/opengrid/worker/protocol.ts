@@ -1,5 +1,6 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
+import type { Message } from "@/shared/message"
 import type { WorkerClock } from "@/shared/timing/trace"
 import type { Region } from "../core/board"
 import type { BoardParams, OpenGridPart } from "../core/params"
@@ -35,6 +36,6 @@ export type WorkerRequest = { id: number; type: "warm" } | ({ id: number } & Pre
 export type WorkerMessage =
   | { id: number; type: "ready" }
   | { id: number; type: "progress"; progress: ExportProgress }
-  | { id: number; type: "previewed"; mesh: MeshData; warning?: string; timing?: WorkerClock }
-  | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: string }
-  | { id: number; type: "error"; message: string }
+  | { id: number; type: "previewed"; mesh: MeshData; warning?: Message; timing?: WorkerClock }
+  | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: Message }
+  | { id: number; type: "error"; messages: Message[] }

@@ -1,4 +1,5 @@
 import { formatMm } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import type { Affine } from "@/shared/geometry/stl"
 import { bedLabel, type BedArea } from "@/shared/bed/bedArea"
 import { SET_PART_GAP } from "./conventions"
@@ -26,12 +27,15 @@ export function chainFootprint(p: ChainParams): Footprint3 {
 export interface BedFit {
   fits: boolean
   rotated: boolean
-  /** pt-BR; null when it fits as-is. */
-  message: string | null
+  /** Null when it fits as-is. */
+  message: Message | null
 }
 
+export type FitSubject = "tray" | "chain" | "part"
+
 /** As-is or rotated 90°. */
-export function checkBedFit(footprint: Pick<Footprint3, "x" | "y">, bedArea: BedArea, label = "Esta peça"): BedFit {
+export function checkBedFit(footprint: Pick<Footprint3, "x" | "y">, bedArea: BedArea, subject: FitSubject = "part"): BedFit {
+  const values = { width: formatMm(footprint.x), depth: formatMm(footprint.y), bed: bedLabel(bedArea) }
   const fitsAsIs = footprint.x <= bedArea.bedWidth + FIT_EPS && footprint.y <= bedArea.bedDepth + FIT_EPS
   if (fitsAsIs) return { fits: true, rotated: false, message: null }
   const fitsRot = footprint.y <= bedArea.bedWidth + FIT_EPS && footprint.x <= bedArea.bedDepth + FIT_EPS
@@ -39,13 +43,13 @@ export function checkBedFit(footprint: Pick<Footprint3, "x" | "y">, bedArea: Bed
     return {
       fits: true,
       rotated: true,
-      message: `${label} (${formatMm(footprint.x)} × ${formatMm(footprint.y)}) cabe na mesa (${bedLabel(bedArea)}) girada em 90°.`,
+      message: message(`sofa.bedFit.rotated.${subject}`, values),
     }
   }
   return {
     fits: false,
     rotated: false,
-    message: `${label} (${formatMm(footprint.x)} × ${formatMm(footprint.y)}) não cabe na mesa de ${bedLabel(bedArea)}.`,
+    message: message(`sofa.bedFit.overflow.${subject}`, values),
   }
 }
 
@@ -59,7 +63,7 @@ export interface PlacedItem {
 
 export type SetLayoutResult =
   | { ok: true; items: PlacedItem[]; width: number; depth: number }
-  | { ok: false; message: string }
+  | { ok: false; message: Message }
 
 /** Row-vector: rotate 0° or 90° CCW about Z, then move the original XY box to `[targetX, targetX + w] × [targetY, targetY + d]`. */
 function placeBox(
@@ -224,7 +228,11 @@ export function planSetLayout(tray: TrayParams, chain: ChainParams, bedArea: Bed
     const smallest = [...candidates].sort((a, b) => Math.max(a.width, a.depth) - Math.max(b.width, b.depth))[0]
     return {
       ok: false,
-      message: `O conjunto (1 bandeja + 2 abas, mínimo ${formatMm(smallest.width)} × ${formatMm(smallest.depth)}) não cabe na mesa de ${bedLabel(bedArea)}.`,
+      message: message("sofa.bedFit.set", {
+        width: formatMm(smallest.width),
+        depth: formatMm(smallest.depth),
+        bed: bedLabel(bedArea),
+      }),
     }
   }
 
