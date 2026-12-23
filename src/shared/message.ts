@@ -11,6 +11,9 @@ export interface Message {
   values?: MessageValues
 }
 
+/** A whole-catalog translator, cast to this before a call: checking a call against every key's arguments took tsc minutes. */
+export type MessageTranslator = (key: MessageKey, values?: MessageValues) => string
+
 export function message(key: MessageKey, values?: MessageValues): Message {
   return values ? { key, values } : { key }
 }
