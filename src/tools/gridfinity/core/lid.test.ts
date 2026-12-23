@@ -5,7 +5,7 @@ import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold, zeroAreaCount } from "@/shared/geometry/mesh"
 import { loftSections, roundedPrism } from "@/shared/geometry/shapes"
 import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, buildBin, seatedFootZOnBin, type BinParams } from "./bin"
+import { DEFAULT_BIN, buildBin, footRecess, seatedFootZOnBin, type BinParams } from "./bin"
 import {
   DEFAULT_LID,
   buildLid,
@@ -295,5 +295,53 @@ describe("lid validation", () => {
 
   it("preview builds too", () => {
     expect(lid({}, PREVIEW_RESOLUTION).status()).toBe("NoError")
+  })
+})
+
+describe("recessed feet", () => {
+  it.each([
+    // Per foot: opening at the bed, width just under the roof, depth, feet per cell.
+    [1, 27.6, 19.62, 4, 1],
+    [2, 6.6, 0.62, 3, 4],
+  ])("division %i removes only the recess, and the export stays closed", (footDivision, open, roof, depth, feet) => {
+    for (const top of ["receiver", "flat"] as const) {
+      const plain = lid({ footDivision, top })
+      const m = lid({ footDivision, top, footStyle: "recessed" })
+      expect(m.status()).toBe("NoError")
+      expect(m.genus()).toBe(0)
+      const added = own(m.subtract(plain))
+      expect(added.volume()).toBeCloseTo(0, 6)
+      const removed = own(plain.subtract(m))
+      for (const [z, width] of [[0, open], [depth - 0.01, roof]]) {
+        const cs = removed.slice(z)
+        expect(cs.numContour()).toBe(2 * feet)
+        expect(cs.area()).toBeCloseTo(2 * feet * width ** 2, 3)
+        cs.delete()
+      }
+      expect(removed.boundingBox().max[2]).toBeCloseTo(depth, 6)
+      const { mesh, warning } = exportMesh(m, wasm, "operations")
+      expect(warning).toBeUndefined()
+      expect(isClosedManifold(mesh)).toBe(true)
+    }
+  })
+
+  it("seats on a bin at 20.65 and collides 0.05 lower", () => {
+    const below = bin()
+    const m = lid({ cellsX: 1, footStyle: "recessed" })
+    expect(overlap(below, m, [0, 0, 20.65])).toBeLessThan(1e-3)
+    expect(overlap(below, m, [0, 0, 20.6])).toBeGreaterThan(0.05)
+  })
+
+  it.each([
+    [1, 0, 4.2],
+    [2, 10.5, 3.9],
+  ])("division %i: the lowest magnet hole keeps 0.9 mm to the recess", (footDivision, foot, bottom) => {
+    const p: LidParams = { ...DEFAULT_LID, footDivision, footStyle: "recessed" }
+    expect(lidMagnetMinBottom(p)).toBeCloseTo(bottom, 2)
+    const recess = own(own(footRecess(wasm, EXPORT_RESOLUTION, footDivision)).translate([foot, foot, 0]))
+    const hole = own(own(wasm.Manifold.cylinder(2.4, 3.25, 3.25, 128)).translate([13, 13, lidMagnetMinBottom(p)]))
+    expect(hole.minGap(recess, 2)).toBeCloseTo(0.9, 3)
+    expect(lidErrors({ ...p, magnetDepth: 7 - bottom - 0.01 })).toEqual([])
+    expect(lidErrors({ ...p, magnetDepth: 7 - bottom + 0.01 }).join()).toContain("rebaixo")
   })
 })

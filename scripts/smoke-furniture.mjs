@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // TMPDIR=/var/tmp node scripts/smoke-furniture.mjs [--no-build] [--shots <dir>]
 import { checkPreviewControls } from "./check-preview-controls.mjs"
-import { holdPreviews } from "./hold-previews.mjs"
+import { holdRequests } from "./hold-requests.mjs"
 import { resize, sleep, open, evaluate, waitFor, check, shot, objectNames, completed, waitForDownload, finish } from "./smoke-browser.mjs"
 
 await open("/")
 await waitFor('window.next?.router && document.querySelector(".pb-solo[href=\'/moveis/\']") !== null')
 await evaluate('document.querySelector(".pb-solo[href=\'/moveis/\']").click()')
 await waitFor('document.querySelector(".pb-tile a[href=\'/moveis/puxador-de-alca/\']") !== null')
-await holdPreviews(evaluate)
+await holdRequests(evaluate)
 await evaluate('window.next.router.push("/moveis/puxador-de-alca/")')
 await waitFor("backlog.held.length > 0")
 

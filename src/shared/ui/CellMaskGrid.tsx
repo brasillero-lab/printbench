@@ -21,10 +21,12 @@ export interface CellMaskGridProps {
   allowClear?: boolean
   invalid?: boolean
   defaultOpen?: boolean
+  /** Address shown for a cell, front row first; coordinates when absent. */
+  cellName?: (ix: number, iy: number) => string
 }
 
 /** Front at the bottom. A drag paints the state the first cell switches to and is one undo step. */
-export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detached, invalid, allowClear = false, defaultOpen = false }: CellMaskGridProps) {
+export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detached, invalid, allowClear = false, defaultOpen = false, cellName = (ix, iy) => `${ix + 1}, ${iy + 1}` }: CellMaskGridProps) {
   const t = useTranslations("shared.cellMask")
   const [open, setOpen] = useState(defaultOpen)
   const [draft, setDraft] = useState<boolean[] | null>(null)
@@ -100,8 +102,8 @@ export function CellMaskGrid({ columns, rows, mask, ariaLabel, onChange, detache
                 type="button"
                 role="gridcell"
                 aria-pressed={on[i]}
-                aria-label={t(on[i] ? (isDetached ? "cellDetached" : "cellOn") : "cellOff", { x: String(ix + 1), y: String(iy + 1) })}
-                title={`${ix + 1}, ${iy + 1}`}
+                aria-label={t(on[i] ? (isDetached ? "cellDetached" : "cellOn") : "cellOff", { cell: cellName(ix, iy) })}
+                title={cellName(ix, iy)}
                 className={`aspect-square w-full rounded-xs border transition-colors outline-offset-1 ${
                   isDetached
                     ? "border-destructive bg-destructive/75 hover:bg-destructive"

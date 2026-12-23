@@ -33,6 +33,7 @@ export const BUDGETS: Record<string, Record<Metric, number>> = {
   "bin-pockets": { cold: 150, warm: 150, export: 600 },
   "bin-recessed": { cold: 160, warm: 160, export: 630 },
   "lid-receiver": { cold: 80, warm: 80, export: 300 },
+  "lid-recessed": { cold: 80, warm: 80, export: 300 },
   "drawers-heavy": { cold: 80, warm: 40, export: 340 },
   "plate-weighted-split": { cold: 160, warm: 180, export: 900 },
   "plate-frame-clips": { cold: 100, warm: 110, export: 400 },

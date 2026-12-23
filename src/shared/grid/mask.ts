@@ -59,6 +59,40 @@ export function connectedComponents(mask: readonly boolean[], columns: number, r
   return components
 }
 
+/** Grid vertices (ix, iy) where two diagonal active cells meet only at a corner. */
+export function pinchVertices(mask: readonly boolean[], columns: number, rows: number): [number, number][] {
+  const out: [number, number][] = []
+  for (let iy = 0; iy < rows - 1; iy++) {
+    for (let ix = 0; ix < columns - 1; ix++) {
+      const a = mask[iy * columns + ix]
+      const b = mask[iy * columns + ix + 1]
+      const c = mask[(iy + 1) * columns + ix]
+      const d = mask[(iy + 1) * columns + ix + 1]
+      if ((a && d && !b && !c) || (b && c && !a && !d)) out.push([ix + 1, iy + 1])
+    }
+  }
+  return out
+}
+
+export interface MaskDiagnosis {
+  active: number
+  componentCount: number
+  detached: number[]
+  pinches: [number, number][]
+}
+
+export function maskDiagnosis(mask: readonly boolean[], columns: number, rows: number): MaskDiagnosis {
+  const comps = connectedComponents(mask, columns, rows)
+  let active = 0
+  for (const c of comps) active += c.length
+  return {
+    active,
+    componentCount: comps.length,
+    detached: comps.length > 1 ? comps.slice(1).flat() : [],
+    pinches: pinchVertices(mask, columns, rows),
+  }
+}
+
 /** Half-open spans of shared cell edges along a cut, in grid coordinates. */
 export function cutRuns(columns: number, rows: number, axis: "x" | "y", k: number, mask?: readonly boolean[]): [number, number][] {
   const n = axis === "x" ? rows : columns

@@ -180,9 +180,9 @@
   },
   "cellMask": {
     "title": "2D cell grid",
-    "cellOn": "Cell {x}, {y}: on",
-    "cellDetached": "Cell {x}, {y}: on (detached piece)",
-    "cellOff": "Cell {x}, {y}: off",
+    "cellOn": "Cell {cell}: on",
+    "cellDetached": "Cell {cell}: on (detached piece)",
+    "cellOff": "Cell {cell}: off",
     "hint": "Click or drag to turn cells on or off",
     "count": "{count} of {total} cells",
     "all": "All",

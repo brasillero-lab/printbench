@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber"
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useMemo, useState, type RefObject } from "react"
 import {
   BoxGeometry,
@@ -19,7 +19,8 @@ import {
 } from "@/shared/ui/clickGesture"
 import { OverlayLine } from "@/shared/ui/OverlayLine"
 import { NO_RAYCAST } from "@/shared/ui/Viewport"
-import { PITCH } from "../../core/spec"
+import { roundedRectPoints } from "@/shared/geometry/shapes"
+import { BIN_OUTER_RADIUS, binOuterSize, PITCH } from "../../core/spec"
 import { address, center, HEIGHT, type Grid, type PlugType } from "../core/grid"
 import { CHARGER_HEIGHT, collarHeight, seat } from "../core/plugs"
 import type { PickMode } from "./selection"
@@ -101,17 +102,15 @@ interface Selection {
   pick: (name: string, mode: PickMode) => void
 }
 
-const frame: [number, number, number][] = [
-  [-17, -19.7, 0],
-  [17, -19.7, 0],
-  [19.7, -17, 0],
-  [19.7, 17, 0],
-  [17, 19.7, 0],
-  [-17, 19.7, 0],
-  [-19.7, 17, 0],
-  [-19.7, -17, 0],
-  [-17, -19.7, 0],
-]
+// Follows a bin's rounded outline, far enough inside for neighbouring lines to stay apart.
+const FRAME_INSET = 1
+const frame = (() => {
+  const size = binOuterSize(1) - 2 * FRAME_INSET
+  const ring = roundedRectPoints(size, size, BIN_OUTER_RADIUS - FRAME_INSET, {
+    arcStepDeg: 10,
+  }).map(([x, y]): [number, number, number] => [x, y, 0])
+  return [...ring, ring[0]]
+})()
 
 export function Cells({
   grid,
@@ -121,10 +120,18 @@ export function Cells({
   onMiss,
   examples,
   lift,
-}: { grid: Grid; examples?: Examples; lift: number } & Selection) {
+  interactive,
+}: {
+  grid: Grid
+  examples?: Examples
+  lift: number
+  /** Off while another overlay takes the clicks. */
+  interactive: boolean
+} & Selection) {
   const [tracker] = useState(() => new ClickGestureTracker())
   useEffect(() => trackPointerTravel(window, tracker), [tracker])
   const [hover, setHover] = useState<string | null>(null)
+  if (!interactive && hover) setHover(null)
   const canvas = useThree((state) => state.gl.domElement)
   useEffect(() => {
     if (!hover) return
@@ -245,13 +252,15 @@ export function Cells({
     target.style.setProperty("width", `${right - left}px`)
     target.style.setProperty("height", `${bottom - top}px`)
   })
+  const several = grid.cells.filter((c) => !c.off).length > 1
   return (
     <group
       onPointerMissed={(e) => {
         if (e.type === "click" && e.button === 0) onMiss()
       }}
     >
-      {grid.cells.map(({ type, turn }, i) => {
+      {grid.cells.map(({ type, turn, off }, i) => {
+        if (off) return null
         const name = address(grid, i),
           active = selected.includes(name)
         const plug = type !== "none" ? exampleGeos?.plugs[type] : null
@@ -261,30 +270,32 @@ export function Cells({
           <group
             key={name}
             position={[...center(grid, i), 0]}
-            onPointerDown={(e) => {
-              e.stopPropagation()
-              tracker.down(e.pointerId, e.clientX, e.clientY)
-            }}
-            onPointerOver={(e) => {
-              e.stopPropagation()
-              setHover(name)
-            }}
-            onPointerOut={() => setHover(null)}
-            onClick={(e) => {
-              e.stopPropagation()
-              if (!acceptClick(tracker, e)) return
-              const toggle = e.ctrlKey || e.metaKey
-              pick(
-                name,
-                e.shiftKey
-                  ? toggle
-                    ? "extendRange"
-                    : "range"
-                  : toggle
-                    ? "toggle"
-                    : "single"
-              )
-            }}
+            {...(interactive && {
+              onPointerDown: (e: ThreeEvent<PointerEvent>) => {
+                e.stopPropagation()
+                tracker.down(e.pointerId, e.clientX, e.clientY)
+              },
+              onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+                e.stopPropagation()
+                setHover(name)
+              },
+              onPointerOut: () => setHover(null),
+              onClick: (e: ThreeEvent<MouseEvent>) => {
+                e.stopPropagation()
+                if (!acceptClick(tracker, e)) return
+                const toggle = e.ctrlKey || e.metaKey
+                pick(
+                  name,
+                  e.shiftKey
+                    ? toggle
+                      ? "extendRange"
+                      : "range"
+                    : toggle
+                      ? "toggle"
+                      : "single"
+                )
+              },
+            })}
           >
             {/* Hit target for the entire cell, including the holes. */}
             <mesh
@@ -292,15 +303,17 @@ export function Cells({
               geometry={shared.hitBox}
               material={shared.hitMat}
             />
-            {(active || grid.cells.length > 1 || hover === name) && (
+            {(active || several || hover === name) && (
               <group position-z={HEIGHT + 0.07}>
-                <OverlayLine
-                  points={frame}
-                  color={active ? "#ffce62" : "#eaffff"}
-                  opacity={active || hover === name ? 1 : 0.25}
-                  lineWidth={active ? 3 : hover === name ? 2 : 1}
-                  raycast={NO_RAYCAST}
-                />
+                {interactive && (
+                  <OverlayLine
+                    points={frame}
+                    color={active ? "#ffce62" : "#eaffff"}
+                    opacity={active || hover === name ? 1 : 0.25}
+                    lineWidth={active ? 3 : hover === name ? 2 : 1}
+                    raycast={NO_RAYCAST}
+                  />
+                )}
                 {!plug && (
                   <Label
                     name={name}
@@ -327,7 +340,7 @@ export function Cells({
                   material={shared.portMat}
                   position-z={body}
                 />
-                {grid.cells.length > 1 && (
+                {several && (
                   <group position={[0, -6, body + CHARGER_HEIGHT + 0.05]}>
                     <group rotation-z={(-turn * Math.PI) / 2}>
                       <Label

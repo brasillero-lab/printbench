@@ -9,6 +9,7 @@ import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
 import { serveApp } from "./app-server.mjs"
+import { holdRequests } from "./hold-requests.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { values: args } = parseArgs({
@@ -435,22 +436,22 @@ console.log(`     20 × 20 again: ${await evaluate("__s.ms()")} ms`)
 await sleep(300)
 await shot("opengrid-20x20")
 const dl20 = [...downloads.values()].filter((d) => d.state === "completed").length
-const exportStart = Date.now()
+await holdRequests(evaluate, "export")
 await evaluate("__s.button('Exportar 3MF').click()")
-let progress = ""
+// Progress appears after 1 s, which a fast export may not reach.
+const progress = await waitFor(`[...document.querySelectorAll("aside [role=status]")].map((n) => n.textContent).find((t) => /Gerando peças|Gravando o arquivo/.test(t))`).catch(() => "")
+const exportStart = Date.now()
+await evaluate("backlog.resume()")
 let file20
 while (!file20 && Date.now() < exportStart + 60000) {
-  if (!progress) {
-    progress = await evaluate(`[...document.querySelectorAll("aside [role=status]")].map((n) => n.textContent).join(" ")`).catch(() => "")
-  }
   const done = [...downloads.values()].filter((d) => d.state === "completed")
   if (done.length > dl20) file20 = done[done.length - 1]
   else await sleep(50)
 }
 const exportMs = Date.now() - exportStart
 check(
-  file20?.suggestedFilename === "opengrid-full-20x20.3mf" && (exportMs < 1000 || /Gerando peças|Gravando o arquivo/.test(progress)),
-  "the 20 × 20 export downloads, showing progress past 1 s",
+  file20?.suggestedFilename === "opengrid-full-20x20.3mf" && progress !== "",
+  "the 20 × 20 export shows progress past 1 s and downloads",
   `${file20?.suggestedFilename}, ${exportMs} ms, progress "${progress}"`
 )
 

@@ -1,10 +1,18 @@
 import { formatCount, formatNumber, formatMm } from "@/shared/format"
 import { ModifiedMark } from "@/shared/ui/FieldReset"
+import { CellMaskGrid } from "@/shared/ui/CellMaskGrid"
 import { MeasureField } from "@/shared/ui/MeasureField"
+import { Segments } from "@/shared/ui/ChoiceField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
 import {
+  activeMask,
+  address,
   clearanceError,
+  diagnose,
+  GROOVE_DEPTH,
+  maskError,
+  setOffCells,
   UNITS,
   hasPlugs,
   CLEARANCE,
@@ -16,7 +24,11 @@ import {
   TYPES,
   type Plug,
 } from "../core/grid"
-import { binOuterSize } from "../../core/spec"
+import { BIN_GAP, binOuterSize } from "../../core/spec"
+import { SwitchField } from "../../ui/controls"
+import { FOOT_OPTIONS, RecessNote } from "../../ui/RecessNote"
+import { RECESS_STEP_MAX_LAYER } from "../../core/conventions"
+import { opensIntoRecess } from "../core/plugs"
 import { requestSize, sizeError, type Axis, type Draft } from "../core/draft"
 
 export function PlugIcon({ type, large }: { type: Plug; large?: boolean }) {
@@ -80,6 +92,7 @@ export function Controls({ history }: { history: History<Draft> }) {
   const { value: grid, set } = history
   const error = clearanceError(grid)
   const active = hasPlugs(grid)
+  const cells = grid.cells.filter((c) => !c.off)
   return (
     <>
       <ParameterGroup
@@ -93,6 +106,55 @@ export function Controls({ history }: { history: History<Draft> }) {
         {(["columns", "rows"] as const).map((key) => (
           <SizeField key={key} axis={key} history={history} />
         ))}
+        <CellMaskGrid
+          columns={grid.columns}
+          rows={grid.rows}
+          mask={activeMask(grid)}
+          ariaLabel="Células do porta-carregadores (frente embaixo)"
+          cellName={(x, y) =>
+            address(grid, (grid.rows - 1 - y) * grid.columns + x)
+          }
+          detached={diagnose(grid).detached}
+          invalid={!!maskError(grid)}
+          onChange={(offCells) => set((g) => setOffCells(g, offCells))}
+        />
+        <SwitchField
+          label="Canal entre células"
+          checked={grid.grooves}
+          defaultValue={DEFAULT_GRID.grooves}
+          describedBy="charger-grooves-hint"
+          onChange={(grooves) => set((g) => ({ ...g, grooves }))}
+        />
+        <p
+          id="charger-grooves-hint"
+          className="text-xs text-muted-foreground"
+        >
+          Separa o topo das células com um canal de {formatNumber(BIN_GAP)} mm
+          de largura e {formatNumber(GROOVE_DEPTH)} mm de profundidade.
+        </p>
+        <Segments
+          label="Tipo de pé"
+          options={FOOT_OPTIONS}
+          value={grid.footStyle}
+          defaultValue={DEFAULT_GRID.footStyle}
+          onChange={(footStyle) => set((g) => ({ ...g, footStyle }), "footStyle")}
+        />
+        {grid.footStyle === "recessed" && (
+          <>
+            <RecessNote footDivision={1} />
+            {cells.some(
+              (c) => c.type !== "none" && opensIntoRecess(c.type)
+            ) && (
+              <p className="text-xs text-muted-foreground">
+                Os furos dos plugues do Brasil e da Europa atravessam até o
+                rebaixo. O pino não encosta na mesa nem na base. Em volta deles,
+                o teto fecha em degraus que imprimem sem suporte. Use camadas de
+                até {formatNumber(RECESS_STEP_MAX_LAYER)} mm e deixe desligada a
+                ponte para furos rebaixados do fatiador.
+              </p>
+            )}
+          </>
+        )}
       </ParameterGroup>
       <ParameterGroup title="Ajuste dos pinos">
         <MeasureField
@@ -123,17 +185,17 @@ export function Controls({ history }: { history: History<Draft> }) {
         title="Encaixes na grade"
         badge={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            {grid.cells.some(
+            {cells.some(
               (c) => c.type !== "br10" || c.turn !== DEFAULT_TURN
             ) && <ModifiedMark />}
-            {formatCount(grid.cells.length)}{" "}
-            {grid.cells.length === 1 ? "célula" : "células"}
+            {formatCount(cells.length)}{" "}
+            {cells.length === 1 ? "célula" : "células"}
           </span>
         }
       >
         <ul className="flex flex-col gap-1.5">
           {TYPES.map((type) => {
-            const count = grid.cells.filter((c) => c.type === type).length
+            const count = cells.filter((c) => c.type === type).length
             return (
               count > 0 && (
                 <li className="flex items-center gap-2 text-control" key={type}>

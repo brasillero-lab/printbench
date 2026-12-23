@@ -1,9 +1,16 @@
 import type { Vec2 } from "manifold-3d"
 
-import { connectedComponents, type CellBounds } from "@/shared/grid/mask"
+import { connectedComponents, pinchVertices, type CellBounds } from "@/shared/grid/mask"
 import { PITCH } from "./dimensions"
 
-export { activeCellBounds, connectedComponents, type CellBounds } from "@/shared/grid/mask"
+export {
+  activeCellBounds,
+  connectedComponents,
+  maskDiagnosis,
+  pinchVertices,
+  type CellBounds,
+  type MaskDiagnosis,
+} from "@/shared/grid/mask"
 
 export type CellCoord = readonly [number, number]
 
@@ -78,21 +85,6 @@ export function largestComponentOffCells(mask: readonly boolean[], columns: numb
   return out
 }
 
-/** Grid vertices (ix, iy) where two diagonal active cells touch only at a point (non-manifold pinch). */
-export function pinchVertices(mask: readonly boolean[], columns: number, rows: number): [number, number][] {
-  const out: [number, number][] = []
-  for (let iy = 0; iy < rows - 1; iy++) {
-    for (let ix = 0; ix < columns - 1; ix++) {
-      const a = mask[cellIndex(columns, ix, iy)]
-      const b = mask[cellIndex(columns, ix + 1, iy)]
-      const c = mask[cellIndex(columns, ix, iy + 1)]
-      const d = mask[cellIndex(columns, ix + 1, iy + 1)]
-      if ((a && d && !b && !c) || (b && c && !a && !d)) out.push([ix + 1, iy + 1])
-    }
-  }
-  return out
-}
-
 export function hasPinchVertex(mask: readonly boolean[], columns: number, rows: number): boolean {
   return pinchVertices(mask, columns, rows).length > 0
 }
@@ -112,25 +104,6 @@ export function hasScrewSite(mask: readonly boolean[], columns: number, rows: nu
     }
   }
   return false
-}
-
-export interface MaskDiagnosis {
-  active: number
-  componentCount: number
-  detached: number[]
-  pinches: [number, number][]
-}
-
-export function maskDiagnosis(mask: readonly boolean[], columns: number, rows: number): MaskDiagnosis {
-  const comps = connectedComponents(mask, columns, rows)
-  let active = 0
-  for (const c of comps) active += c.length
-  return {
-    active,
-    componentCount: comps.length,
-    detached: comps.length > 1 ? comps.slice(1).flat() : [],
-    pinches: pinchVertices(mask, columns, rows),
-  }
 }
 
 /** Boundary loops (CCW outer, CW holes) in mm for active cells inside [c0, c1) × [r0, r1). */

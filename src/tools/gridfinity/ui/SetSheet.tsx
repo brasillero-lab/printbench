@@ -100,6 +100,7 @@ function entryDetail(e: SetEntry, o: NonNullable<ReturnType<typeof entryObjects>
     const p = e.part.params
     const parts = ["Tampa", p.top === "flat" ? "topo plano" : p.magnets ? "receptor com ímãs" : "receptor"]
     if (p.footDivision > 1) parts.push(`pés de 1/${p.footDivision}`)
+    if (p.footStyle === "recessed") parts.push("pé econômico")
     return parts.join(" · ")
   }
   if (e.part.kind === "drawers") {

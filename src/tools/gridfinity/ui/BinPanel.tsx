@@ -23,8 +23,9 @@ import type { DividerSelection } from "./DividerOverlay"
 import { DividerPanel } from "./DividerPanel"
 import { MagnetFields } from "./MagnetFields"
 import { PocketPanel, TrayFields, type PocketSelection } from "./PocketPanel"
-import { DEFAULT_MIN_WALL, RECESS_RIM } from "@/tools/gridfinity/core/conventions"
+import { DEFAULT_MIN_WALL } from "@/tools/gridfinity/core/conventions"
 import { NumberField } from "./NumberField"
+import { RecessNote } from "./RecessNote"
 import { useTextFont } from "./useTextFont"
 import { withFonts } from "@/shared/text/fonts"
 import { SCOOP_OPTIONS, TAB_OPTIONS, WALL_SIDE_OPTIONS } from "./options"
@@ -50,8 +51,6 @@ import {
   lipSummary,
   slidingLidPlanOf,
   snapCellsToFeet,
-  recessDepth,
-  recessSpan,
   vaseFloorTop,
   vaseSlit,
   vaseSlitWidth,
@@ -697,12 +696,7 @@ export function BinPanel({
               options={params.solid && params.floorStyle !== "lite" ? FLOOR_OPTIONS.filter((o) => o.value !== "lite") : FLOOR_OPTIONS}
               onChange={(v) => set({ floorStyle: v })}
             />
-            {params.floorStyle === "recessed" && recessSpan(params) > 0 && (
-              <p className="text-xs text-muted-foreground">
-                Cada pé tem um rebaixo de {num(recessDepth(params))} mm de profundidade e uma faixa fixa de {num(RECESS_RIM)} mm em contato com a mesa.{" "}
-                As rampas de 45° deixam uma ponte de até {num(recessSpan(params))} mm.
-              </p>
-            )}
+            {params.floorStyle === "recessed" && <RecessNote footDivision={params.footDivision} />}
             {!params.solid && params.floorStyle === "lite" && (
               <>
                 <NumberField
