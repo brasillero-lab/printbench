@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drives /painel/gancho/ in the built app (out/) in headless Chromium over CDP.
+// Drives /painel/gancho/ in the production build in headless Chromium over CDP.
 //   TMPDIR=/var/tmp node scripts/smoke-skadis.mjs [--no-build] [--shots <dir>]
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 import { existsSync } from "node:fs"

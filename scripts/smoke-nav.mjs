@@ -682,6 +682,20 @@ await evaluate(`(() => {
 await waitFor(`location.pathname === "/opengrid/placa/" && ${editorOpen("Placa")}`)
 check(await evaluate(`${picker}.value === location.pathname && Boolean(${searchInput})`), "the part picker opens another system in the studio and follows the route")
 
+// Without a browser: how the proxy picks the language, and what caches may keep.
+const request = async (path, headers = {}) => {
+  const res = await fetch(base + path, { headers, redirect: "manual" })
+  const html = await res.text()
+  return { status: res.status, lang: html.match(/<html lang="([^"]+)"/)?.[1], cache: res.headers.get("cache-control"), to: res.headers.get("location"), cookie: res.headers.get("set-cookie") ?? "" }
+}
+check((await request("/gridfinity/caixa/", { "accept-language": "en-US,en;q=0.9" })).lang === "en", "an English browser gets English")
+check((await request("/gridfinity/caixa/", { "accept-language": "fr" })).lang === "pt-BR", "any other language falls back to pt-BR")
+check((await request("/", { "accept-language": "en", cookie: "NEXT_LOCALE=pt-BR" })).lang === "pt-BR", "the saved choice beats the browser's language")
+check((await request("/")).cache === "private, no-store" && (await request("/generators/bin.webp")).cache !== "private, no-store", "no cache keeps a page, images are cached as usual")
+const prefixed = await request("/en/gridfinity/caixa/")
+check(prefixed.status === 307 && prefixed.to?.endsWith("/gridfinity/caixa/") && !prefixed.to.includes("/en/") && prefixed.cookie.includes("NEXT_LOCALE=en"), "an address with a language sets it and drops the prefix", JSON.stringify(prefixed))
+check((await request("/gridfinity/caixa/extra/")).status === 404, "an address past a part is a 404")
+
 // The language: an unknown address and the switch, which must also reach pages visited before it.
 await send("Emulation.clearDeviceMetricsOverride", {}, page)
 const heading = (lang, text) => `document.documentElement.lang === "${lang}" && document.querySelector("h1")?.textContent.trim() === ${JSON.stringify(text)}`
