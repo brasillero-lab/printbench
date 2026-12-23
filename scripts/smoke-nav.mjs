@@ -718,6 +718,7 @@ check(broken.length === 0, "every page in the sitemap has a description, a canon
 check((await read("/favoritos/", { accept: "text/markdown" })).type.startsWith("text/html"), "a page without a Markdown version still answers with HTML")
 const llms = await read("/llms.txt")
 check(llms.status === 200 && llms.text.startsWith("# printbench\n") && addresses.slice(1).every((url) => llms.text.includes(`](${url.replace(site, `${site}/md`)})`)), "llms.txt links the Markdown of every page in the sitemap")
+check(llms.text.split("\n## ")[0].includes("Accept: text/markdown"), "llms.txt explains the Markdown versions before its lists of links")
 const front = await read("/")
 check(front.link.includes('</llms.txt>; rel="describedby"') && front.link.includes('</md/>; rel="alternate"'), "the home's Link header points to llms.txt and its Markdown", front.link)
 const graph = JSON.parse(front.text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "{}")["@graph"] ?? []
@@ -730,10 +731,10 @@ const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { sou
 } } })` }, page)
 await send("Page.navigate", { url: `${base}/` }, page)
 await waitFor(`Object.keys(document.modelContext?.tools ?? {}).length === 2`)
-const agentFound = await evaluate(`document.modelContext.tools.list_generators.execute({ query: "tomada 20A" }).generators.map((g) => g.path).join()`)
+const agentFound = await evaluate(`document.modelContext.tools.list_generators.execute({ query: "tomada 20A" }).generators.map((g) => g.path + " " + g.beta).join()`)
 await evaluate(`document.modelContext.tools.open_generator.execute({ path: "/gridfinity/tampa/" })`)
 await waitFor(editorOpen("Tampa"), 30000)
-check(agentFound === "/gridfinity/porta-carregadores/", "the page's agent tools search the library and open a part", agentFound)
+check(agentFound === "/gridfinity/porta-carregadores/ true", "the page's agent tools search the library and open a part", agentFound)
 await send("Page.removeScriptToEvaluateOnNewDocument", { identifier }, page)
 
 // The language: an unknown address and the switch, which must also reach pages visited before it.
