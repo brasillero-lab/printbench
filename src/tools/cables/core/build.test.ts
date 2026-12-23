@@ -190,12 +190,45 @@ it.each([defaults, { ...screwed, profile: "bevel" as const }])(
   }
 )
 
+it("leaves 1 mm inside each end fin at the minimum gap for a thick wall", () => {
+  const p = { ...defaults, count: 1, web: 5.2, wall: 1.6 }
+  expect(validate({ ...p, web: 5.1 }).web).toBeDefined()
+  expect(validate(p)).toEqual({})
+  scoped((s) => {
+    const m = s.own(buildHolder(wasm, p, "export"))
+    expect(m.genus()).toBe(2)
+    for (const x of [-6.1, 6.1]) {
+      expect(span(m, x, 3.02263, 10)).toBeCloseTo(1, 4)
+    }
+  })
+})
+
+it("orients a nominal 220 mm width on an exact-fit bed", () => {
+  const p = { ...screwed, count: 10, diameter: 14.8, opening: 13, web: 4.4 }
+  const bed = { bedWidth: 180, bedDepth: 220 }
+  expect(layout(p, bed)).toMatchObject({
+    width: 220,
+    turned: true,
+    overflows: false,
+  })
+  expect(layout(p, { bedWidth: 220, bedDepth: 250 })).toMatchObject({
+    turned: false,
+    overflows: false,
+  })
+  expect(layout(p, { bedWidth: 219.9, bedDepth: 219.9 }).overflows).toBe(true)
+  const { file } = buildExport(wasm, p, bed, "3mf")
+  const [{ mesh, transform }] = readThreeMf(file.data).items
+  const box = placedBounds(mesh, transform)
+  expect(box.max[0] - box.min[0]).toBeCloseTo(19.6532, 3)
+  expect(box.max[1] - box.min[1]).toBe(220)
+})
+
 it("refuses invalid active measures before building and retains inactive settings", () => {
   for (const count of [-1, 0, 2.5, 17, 1e12, NaN]) {
     expect(() => preview(wasm, { ...defaults, count })).toThrow()
   }
   expect(validate({ ...defaults, wall: 1.6, web: 4.1 }).web).toBeDefined()
-  expect(validate({ ...defaults, wall: 1.6, web: 4.2 })).toEqual({})
+  expect(validate({ ...defaults, wall: 1.6, web: 4.2 }).web).toBeDefined()
   expect(validate({ ...defaults, wall: 1.6, web: 3, fill: "solid" })).toEqual(
     {}
   )
@@ -238,7 +271,7 @@ it(
                   opening,
                   extension: 0,
                   height: 12,
-                  web: 3,
+                  web: 3.6,
                   bore: 6,
                 }
                 const m = s.own(buildHolder(wasm, p, resolution))

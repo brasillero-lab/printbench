@@ -4,8 +4,11 @@ import { check, completed, evaluate, finish, objectNames, open, resize, shot, sl
 
 await open("/")
 await waitFor('window.next?.router && document.querySelector(".pb-section") !== null')
+const draft = "printbench:rascunho:moveis:cabos"
+await evaluate(`sessionStorage.setItem("${draft}", "unknown")`)
 await evaluate('window.next.router.push("/moveis/porta-cabos/")')
-await waitFor('!!document.querySelector("[data-preview-stats]")')
+await waitFor('!!document.querySelector("[data-preview-stats]")?.dataset.traceId')
+check(await evaluate(`sessionStorage.getItem("${draft}") === "unknown"`), "opening leaves an unreadable draft intact")
 await evaluate(`window.holder = {
   stats: () => document.querySelector("[data-preview-stats]").dataset,
   current: () => JSON.parse(document.querySelector("main").dataset.previewSettings),
@@ -19,7 +22,7 @@ await evaluate(`window.holder = {
 async function change(action, condition) {
   const before = await evaluate("holder.stats().traceId")
   await evaluate("holder."+action)
-  const stats = await waitFor(`holder.stats().traceId !== "${before}" && holder.current().${condition} && ({...holder.stats()})`)
+  const stats = await waitFor(`Number(holder.stats().traceId) > ${before} && holder.current().${condition} && ({...holder.stats()})`)
   check(Number(stats.totalMs)>0, condition, stats.totalMs+" ms")
 }
 async function capture(name){
@@ -34,6 +37,7 @@ await change('button("Ocas").click()', 'fill === "hollow"')
 await change('edit("wall",1.2)', 'wall === 1.2')
 await change('edit("wall",0.8)', 'wall === 0.8')
 await change('edit("opening",5)', 'opening === 5')
+check(await evaluate(`JSON.parse(sessionStorage.getItem("${draft}")).opening === 5`), "the next edit replaces the unreadable draft")
 await capture("wide-top")
 await change('button("Chanfrado").click()', 'profile === "bevel"')
 await capture("bevel-top")
@@ -75,4 +79,19 @@ for (const format of ["3mf","stl"]) {
   const valid = format==="stl" ? data.readUInt32LE(80)*50+84 === data.length : objectNames(file.filePath).join() === "Porta-cabos"
   check(file.suggestedFilename===expected && valid, expected, elapsed+" ms")
 }
+await evaluate(`{
+  document.activeElement.blur()
+  const key = "printbench:mesa"
+  const newValue = JSON.stringify({bedWidth:180,bedDepth:220})
+  localStorage.setItem(key, newValue)
+  window.dispatchEvent(new StorageEvent("storage", {key, newValue}))
+}`)
+await change('edit("height",20)', 'height === 20')
+await change('edit("extension",0)', 'extension === 0')
+await change('edit("diameter",14.8)', 'diameter === 14.8')
+await change('edit("opening",13)', 'opening === 13')
+await change('edit("web",4.4)', 'web === 4.4')
+await change('edit("count",10)', 'count === 10')
+check(await evaluate('document.querySelector("#exportar").innerText.includes("girada 90°") && !document.querySelector("[data-bed-overflow]")'), "a 220 mm holder turns to fit a 180 × 220 mm bed")
+await capture("exact-fit")
 finish()

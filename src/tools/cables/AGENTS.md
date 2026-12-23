@@ -18,7 +18,7 @@ The editor at `/moveis/porta-cabos/` generates one comb for tape or two screws. 
 
 ## Validation and export
 
-- Refuse fractional counts, out-of-range dimensions and an entry wider than its seat. Leave 1 mm of open space between inner walls. Preserve the inactive wall thickness under solid fins, bore under tape and the inactive entry in the open U.
+- Refuse fractional counts, out-of-range dimensions and an entry wider than its seat. Require at least 1 mm of clear space in each half fin at the ends. Preserve the inactive wall thickness under solid fins, bore under tape and the inactive entry in the open U.
 - `worker/build.ts` certifies one solid through `exportMesh` for both formats. Rotate it 90° when needed. Warn on bed overflow.
 
 ## Tests

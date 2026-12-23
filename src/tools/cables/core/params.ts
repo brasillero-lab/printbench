@@ -71,21 +71,23 @@ export function validate(p: Holder): Issues {
     issues.opening = message("cables.errors.opening", {
       diameter: formatNumber(p.diameter),
     })
-  // Leave at least 1 mm of clear space inside each fin at its narrowest point.
+  // Each end fin has half the gap and one curved wall. Keep 1 mm open inside it.
   if (
     p.fill === "hollow" &&
     !issues.wall &&
     !issues.web &&
-    p.web * 10 < 20 * p.wall + 10
+    p.web * 10 < 20 * p.wall + 20
   )
     issues.web = message("cables.errors.web", {
-      min: formatNumber(2 * p.wall + 1),
+      min: formatNumber(2 * p.wall + 2),
     })
   return issues
 }
 
 export function dimensions(p: Holder) {
-  const pitch = p.diameter + p.web
+  // Keep the repeated width in tenths so an exact fit stays on the bed.
+  const pitchTenths = p.diameter * 10 + p.web * 10
+  const pitch = pitchTenths / 10
   const radius = p.diameter / 2
   const opening = p.profile === "open" ? p.diameter : p.opening
   const tip = (pitch - opening) / 2
@@ -100,7 +102,7 @@ export function dimensions(p: Holder) {
   const seat = base + radius
   const shoulder = seat + p.extension + (p.profile === "open" ? radius : 0)
   const throat = shoulder + rise
-  const body = p.count * pitch + 4
+  const bodyTenths = p.count * pitchTenths + 40
   const tab = p.mount === "screws" ? 12 : 0
   return {
     pitch,
@@ -112,17 +114,19 @@ export function dimensions(p: Holder) {
     seat,
     shoulder,
     throat,
-    body,
+    body: bodyTenths / 10,
     tab,
-    width: body + 2 * tab,
+    width: (bodyTenths + 20 * tab) / 10,
     depth: throat + tip,
-    spacing: body + tab,
+    spacing: (bodyTenths + 10 * tab) / 10,
   }
 }
 
 export function layout(p: Holder, bed: BedArea) {
   const { width, depth } = dimensions(p)
-  const fits = width <= bed.bedWidth && depth <= bed.bedDepth
-  const turned = !fits && width <= bed.bedDepth && depth <= bed.bedWidth
-  return { width, depth, turned, overflows: !fits && !turned }
+  // Allow only arithmetic noise from the tangent circles in the depth.
+  const fits = (w: number, d: number) => width <= w && depth <= d + 1e-9
+  const flat = fits(bed.bedWidth, bed.bedDepth)
+  const turned = !flat && fits(bed.bedDepth, bed.bedWidth)
+  return { width, depth, turned, overflows: !flat && !turned }
 }

@@ -23,3 +23,9 @@ Tape goes on the flat back. For screws, select **Parafusos** and measure the sha
 On a phone, scroll the parameters below the preview to reach **Fixação**. Use the top view to inspect the entry and the hollow walls before exporting.
 
 <img src="mobile.webp" width="320" alt="Mobile editor with the entry controls below the preview">
+
+## Check bed orientation
+
+When the holder fits only along the longer bed axis, the export rotates the part by 90° around Z. The preview keeps the channels facing forward. For example, a 220 mm holder fits a 180 × 220 mm bed with the following notice above the export button.
+
+![The export notice for a rotated holder](rotation.webp)
