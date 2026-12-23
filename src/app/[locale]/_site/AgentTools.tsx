@@ -3,14 +3,14 @@
 import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { catalogText, pathOf, pieces, search } from "../_library/library"
+import { catalogText, isBeta, pathOf, pieces, search } from "../_library/library"
 import { registerTool, type AgentTool } from "./webmcp"
 
 const paths = pieces.map(pathOf)
 const generator = {
   type: "object",
-  properties: { name: { type: "string" }, system: { type: "string" }, description: { type: "string" }, path: { type: "string" } },
-  required: ["name", "system", "description", "path"],
+  properties: { name: { type: "string" }, system: { type: "string" }, description: { type: "string" }, path: { type: "string" }, beta: { type: "boolean", description: "The fit is still being tested." } },
+  required: ["name", "system", "description", "path", "beta"],
 }
 
 /** The library's search and links, offered as WebMCP tools to an agent running in the browser. */
@@ -32,6 +32,7 @@ export function AgentTools() {
             system: systemName(piece.tool),
             description: description(piece),
             path: pathOf(piece),
+            beta: isBeta(piece),
           })),
         }),
       },

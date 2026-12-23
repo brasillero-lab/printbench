@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ToolIcon } from "@/shared/ui/ToolIcon"
 import { formatCount } from "@/shared/format"
-import { catalogText, groups, isSystem, pathOf, pieces, search, systems, type Section, type Piece } from "./library"
+import { catalogText, groups, isBetaSystem, isSystem, pathOf, pieces, search, systems, type Section, type Piece } from "./library"
 import { toggleStar, useSaved } from "./saved"
 import { SystemIntro } from "./SystemIntro"
 import { useForward } from "./Forward"
@@ -173,7 +173,7 @@ function SystemsHome({ ctx, recent }: { ctx: Context; recent: Piece[] | null }) 
               <div className="pb-eyeline">
                 <ToolIcon tool={id} />
                 {t("count", { count: pieces.filter((p) => p.tool === id).length, formatted: formatCount(pieces.filter((p) => p.tool === id).length) })}
-                {id === "skadis" && <Badge variant="outline">beta</Badge>}
+                {isBetaSystem(id) && <Badge variant="outline">beta</Badge>}
               </div>
               <h2>{systemName(id)}</h2>
               <p>{t(`subtitle.${id}`)}</p>
@@ -321,7 +321,7 @@ export function Library({ section }: { section: Section }) {
           <div>
             <h1>
               {title}
-              {tool === "skadis" && <Badge variant="secondary">beta</Badge>}
+              {tool && isBetaSystem(tool) && <Badge variant="secondary">beta</Badge>}
             </h1>
             <p>
               {section === "opengrid" && OPENGRID_AUTHOR

@@ -1,12 +1,12 @@
 import type { Locale } from "next-intl"
 import { getTranslations } from "next-intl/server"
-import { catalogText, isSystem, pathOf, pieces, sections, systems, type Piece } from "../_library/library"
+import { catalogText, isBeta, isSystem, pathOf, pieces, sections, systems, type Piece } from "../_library/library"
 import { introText } from "../_library/SystemIntro"
 import { infoSections } from "./info"
-import { infoPages, infoPath, ORIGIN } from "./site"
+import { infoPages, infoPath, markdownPath, ORIGIN } from "./site"
 
-const link = (text: string, href: string) => `[${text}](${href.startsWith("/") ? ORIGIN + href : href})`
-const isBeta = (piece: Piece) => piece.beta || piece.tool === "skadis"
+// Links between pages stay in Markdown.
+const link = (text: string, href: string) => `[${text}](${href.startsWith("/") ? ORIGIN + markdownPath(href) : href})`
 
 /** The Markdown version of a public page, or null when the path isn't one. The home's is also `llms.txt`. */
 export async function pageMarkdown(path: string, locale: Locale): Promise<string | null> {
@@ -20,14 +20,13 @@ export async function pageMarkdown(path: string, locale: Locale): Promise<string
     return document([
       "# printbench",
       `> ${t("description.home")}`,
+      t("markdown.agents"),
       ...systems.flatMap((id) => [
         `## ${systemName(id)}`,
         [`- ${link(systemName(id), pathOf(id))}: ${library(`subtitle.${id}`)}`, ...pieces.filter((piece) => piece.tool === id).map(item)].join("\n"),
       ]),
       "## printbench",
       infoPages.map((id) => `- ${link(t(`pages.${id}.title`), infoPath(id))}: ${t(`pages.${id}.lead`)}`).join("\n"),
-      `## ${t("markdown.agents")}`,
-      t("markdown.agentsBody"),
     ])
   }
   const section = sections.find((id) => id && isSystem(id) && pathOf(id) === path)

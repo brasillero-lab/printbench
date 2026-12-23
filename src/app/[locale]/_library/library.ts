@@ -49,6 +49,9 @@ export type Collection = (typeof collections)[number]
 export type Section = ToolId | Collection | ""
 export const sections: Section[] = ["", ...systems, "favoritos", "recentes"]
 export const isSystem = (section: Section): section is ToolId => systems.some((id) => id === section)
+// The pegboard fit is still being tested, so all of its parts are beta.
+export const isBetaSystem = (tool: ToolId) => tool === "skadis"
+export const isBeta = (piece: Piece) => Boolean(piece.beta) || isBetaSystem(piece.tool)
 export const sectionSlug = (section: Section) =>
   section === "skadis" ? "painel" : section
 export function pathOf(target: Section | Piece = "") {

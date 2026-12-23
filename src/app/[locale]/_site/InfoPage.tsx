@@ -8,9 +8,9 @@ import { alternates, infoPath, type InfoPageId } from "./site"
 import "../_library/library.css"
 
 export async function infoMetadata(id: InfoPageId): Promise<Metadata> {
-  const t = await getTranslations("site.pages")
-  const title = (await getTranslations("app.metadata"))("section", { name: t(`${id}.title`) })
-  return { title, description: t(`${id}.lead`), alternates: alternates(infoPath(id)) }
+  const name = (await getTranslations("app.footer"))(id)
+  const title = (await getTranslations("app.metadata"))("section", { name })
+  return { title, description: (await getTranslations("site.pages"))(`${id}.lead`), alternates: alternates(infoPath(id)) }
 }
 
 export function InfoPage({ id }: { id: InfoPageId }) {

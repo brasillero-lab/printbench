@@ -700,7 +700,7 @@ check((await request("/gridfinity/caixa/extra/")).status === 404, "an address pa
 const site = "https://printbench.dev"
 const read = async (path, headers = {}) => {
   const r = await fetch(base + path, { headers })
-  return { status: r.status, type: r.headers.get("content-type") ?? "", link: r.headers.get("link") ?? "", text: await r.text() }
+  return { status: r.status, type: r.headers.get("content-type") ?? "", link: r.headers.get("link") ?? "", cache: r.headers.get("cache-control"), text: await r.text() }
 }
 const robots = await read("/robots.txt")
 check(robots.status === 200 && robots.text.includes(`Sitemap: ${site}/sitemap.xml`) && robots.text.includes("Content-Signal: search=yes, ai-input=yes, ai-train=no"), "robots.txt points to the sitemap and states how the content may be used")
@@ -711,13 +711,13 @@ const broken = (await Promise.all(addresses.map(async (url) => {
   const [html, markdown] = await Promise.all([read(path), read(path, { accept: "text/markdown", "accept-language": "en" })])
   const ok = html.status === 200 && html.type.startsWith("text/html") && /<meta name="description" content="[^"]{20,}"/.test(html.text)
     && html.text.includes(`<link rel="canonical" href="${url}"/>`) && html.text.includes(`<link rel="alternate" type="text/markdown" href="${site}/md${path}"/>`)
-    && markdown.status === 200 && markdown.type.startsWith("text/markdown") && markdown.text.startsWith("# ") && !/[ãõç]|\bpeça\b/i.test(markdown.text)
+    && markdown.status === 200 && markdown.type.startsWith("text/markdown") && markdown.cache === "private, no-store" && markdown.text.startsWith("# ") && !/[ãõç]|\bpeça\b/i.test(markdown.text)
   return ok ? null : path
 }))).filter(Boolean)
-check(broken.length === 0, "every page in the sitemap has a description, a canonical address and Markdown in the language asked for", broken.join(" "))
+check(broken.length === 0, "every page in the sitemap has a description, a canonical address and uncached Markdown in the language asked for", broken.join(" "))
 check((await read("/favoritos/", { accept: "text/markdown" })).type.startsWith("text/html"), "a page without a Markdown version still answers with HTML")
 const llms = await read("/llms.txt")
-check(llms.status === 200 && llms.text.startsWith("# printbench\n") && addresses.slice(1).every((url) => llms.text.includes(`](${url})`)), "llms.txt links every page of the sitemap")
+check(llms.status === 200 && llms.text.startsWith("# printbench\n") && addresses.slice(1).every((url) => llms.text.includes(`](${url.replace(site, `${site}/md`)})`)), "llms.txt links the Markdown of every page in the sitemap")
 const front = await read("/")
 check(front.link.includes('</llms.txt>; rel="describedby"') && front.link.includes('</md/>; rel="alternate"'), "the home's Link header points to llms.txt and its Markdown", front.link)
 const graph = JSON.parse(front.text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "{}")["@graph"] ?? []
