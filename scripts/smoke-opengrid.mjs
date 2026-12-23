@@ -265,7 +265,9 @@ await evaluate("__s.num('Colunas', 2)")
 const outAlert = await waitFor(`[...document.querySelectorAll('[role=alert]')].map((n) => n.textContent).find((t) => /fora da grade/.test(t)) ?? ""`)
 await tapCell("Célula 1, 1:")
 await evaluate("__s.num('Colunas', 6)")
-const keptCount = await waitFor(`__s.shown()?.columns === 6 ? (__s.shown()?.offCells?.length ?? 0) : 0`)
+// The preview on screen until now also has 6 columns: wait for the one with the painted cell.
+const shownOff = "(__s.shown()?.offCells?.length ?? 0)"
+const keptCount = await waitFor(`__s.shown()?.columns === 6 && ${shownOff} > ${draggedOff} ? ${shownOff} : 0`).catch(() => evaluate(shownOff))
 check(Boolean(outAlert) && keptCount === draggedOff + 1, "shrinking, painting inside and restoring columns preserves out-of-bounds excluded cells", `${outAlert} → restored ${keptCount}`)
 await evaluate("__s.button('Tudo').click()")
 await waitFor(`__s.fresh() && !__s.shown()?.offCells?.length ? __s.take() : ""`)
