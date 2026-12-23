@@ -259,7 +259,7 @@ export function screwLayout(p: BaseplateParams): ScrewLayout {
       fix = { weightedFloor: need }
     } else if (!(Math.max(...offsets.map(Math.abs)) + rh <= straight + 1e-9)) {
       const fits = Math.max(1, Math.floor((2 * (straight - rh)) / pitch + 1 + 1e-9))
-      error = message(fits > 1 ? "gridfinity.rules.joints.screws.lightFit.many" : "gridfinity.rules.joints.screws.lightFit.one", { count: String(fits), gap: formatMm(2 * straight) })
+      error = message("gridfinity.rules.joints.screws.lightFit", { count: String(fits), gap: formatMm(2 * straight) })
       fix = straight >= rh ? { screwsPerCell: fits } : null
     }
     return { z, reach: BASEPLATE_PROFILE_DEPTH, offsets, error, fix }

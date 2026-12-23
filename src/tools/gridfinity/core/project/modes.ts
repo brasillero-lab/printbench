@@ -139,7 +139,7 @@ function describe(before: BinParams, after: BinParams, fields: FieldRef[]): Mode
         const side = f.entity?.kind === "side" ? f.entity.id : "front"
         const was = !!before.wallCutouts?.[side]?.enabled
         const is = !!after.wallCutouts?.[side]?.enabled
-        if (was !== is) out.push({ field: f, label: change(`wallCutout.${side}`), from: onOff(was), to: onOff(is) })
+        if (was !== is) out.push({ field: f, label: change("wallCutout", { side }), from: onOff(was), to: onOff(is) })
         break
       }
       case "tall": {

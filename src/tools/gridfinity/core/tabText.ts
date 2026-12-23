@@ -369,7 +369,7 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
       kind: "missing",
       compartmentId: id,
       index: n,
-      message: message(missing.length > 1 ? "gridfinity.rules.bin.tabText.missing.many" : "gridfinity.rules.bin.tabText.missing.one", { n: String(n), font: FONT_LABELS[s.font], chars: quoted(missing) }),
+      message: message("gridfinity.rules.bin.tabText.missing", { count: String(missing.length), n: String(n), font: FONT_LABELS[s.font], chars: quoted(missing) }),
     })
     return out
   }

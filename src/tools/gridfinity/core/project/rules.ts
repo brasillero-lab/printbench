@@ -277,7 +277,7 @@ const vaseGeometry: Rule = {
         candidates.push({
           id: `bin.wallCutouts.keep:${keep}`,
           resolves: [ref(c)],
-          label: message(`gridfinity.repairs.vase.keepCutout.${keep}`),
+          label: message("gridfinity.repairs.vase.keepCutout", { side: keep }),
           patch: binPatch({}, rest.map((side) => ({ part: "bin" as const, kind: "wallCutout" as const, side, patch: { enabled: false } }))),
         })
       }

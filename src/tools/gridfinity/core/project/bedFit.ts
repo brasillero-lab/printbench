@@ -96,13 +96,12 @@ export function misfitMessage(f: Footprint, bedArea: BedArea, others = 0): Messa
 
 export function misfitAt(f: Pick<Footprint, "subject" | "w" | "d" | "hint">, bedW: number, bedD: number, others = 0): Message {
   const s = f.subject
-  const more = others <= 0 ? "none" : others === 1 ? "one" : "many"
-  const values: Record<string, string> = { w: formatNumber(f.w), d: formatNumber(f.d), bedW: formatNumber(bedW), bedD: formatNumber(bedD), others: formatCount(others) }
+  const values: Record<string, string | number> = { count: Math.max(0, others), w: formatNumber(f.w), d: formatNumber(f.d), bedW: formatNumber(bedW), bedD: formatNumber(bedD), others: formatCount(others) }
   if (s.kind === "piece" || s.kind === "partPiece") Object.assign(values, { number: String(s.number), total: String(s.total), col: String(s.col), row: String(s.row) })
   if (s.kind === "kitHalf") values.number = String(s.number)
   if (s.kind === "part" || s.kind === "partPiece") values.name = s.name
-  if (f.hint && (s.kind === "chest" || s.kind === "drawer" || s.kind === "part")) return message(`gridfinity.project.bed.hint.${s.kind}.${more}`, values)
-  return message(`gridfinity.project.bed.plain.${s.kind}.${more}`, values)
+  if (f.hint && (s.kind === "chest" || s.kind === "drawer" || s.kind === "part")) return message(`gridfinity.project.bed.hint.${s.kind}`, values)
+  return message(`gridfinity.project.bed.plain.${s.kind}`, values)
 }
 
 export function setMisfits(set: PartSet, bedArea: BedArea): Footprint[] {

@@ -159,7 +159,7 @@ export function outerWallPlane(params: BinParams, side: WallSide): CutoutWallPla
   const env = binEnvelope(params)
   const frame = cutoutFrame(effective, side)
   const cutout = params.wallCutouts?.[side] ?? DEFAULT_WALL_CUTOUT
-  const label = message(`gridfinity.ui.cutoutOverlay.outer.${side}`)
+  const label = message("gridfinity.ui.cutoutOverlay.outer", { side })
   const thickness = Math.max(effective.wallThickness, 0.8)
   if (side === "front") {
     return {

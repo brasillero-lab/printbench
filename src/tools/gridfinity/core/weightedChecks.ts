@@ -252,7 +252,7 @@ export function chamferIssue(p: BaseplateParams): ChamferIssue | null {
 }
 
 export function seatText(issue: SeatIssue, n: number): Message {
-  const key = `gridfinity.rules.weighted.seat.${issue.opens ? "opens" : "thin"}.${issue.cut}.${issue.where === "under" ? "under" : "wall"}.${n === 1 ? "one" : "many"}` as const
+  const key = `gridfinity.rules.weighted.seat.${issue.opens ? "opens" : "thin"}.${issue.cut}.${issue.where === "under" ? "under" : "wall"}` as const
   return message(key, { count: formatCount(n), thickness: formatMm(Math.max(0, issue.thickness), 3) })
 }
 
@@ -261,7 +261,7 @@ export function chamferText(issue: ChamferIssue, p: Pick<BaseplateParams, "cells
     const [x, y] = cellOf(p, issue.cells[0])
     const n = issue.cells.length
     const cell = { x: String(x + 1), y: String(y + 1), more: formatCount(n - 1) }
-    return message(n > 2 ? "gridfinity.rules.weighted.chamfer.side.many" : n === 2 ? "gridfinity.rules.weighted.chamfer.side.two" : "gridfinity.rules.weighted.chamfer.side.one", cell)
+    return message("gridfinity.rules.weighted.chamfer.side", cell)
   }
   if (issue.kind === "receiver") return message("gridfinity.rules.weighted.chamfer.receiver", { chamfer: formatMm(p.magnetChamfer), limit: formatMm(issue.limit) })
   return message("gridfinity.rules.weighted.chamfer.thin", { wall: formatMm(issue.wall ?? 0, 3) })

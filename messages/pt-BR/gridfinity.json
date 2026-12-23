@@ -392,12 +392,7 @@
       "off": "Desativar modo vaso",
       "slitFine": "Usar a fenda fina",
       "allFeet": "Usar todos os pés",
-      "keepCutout": {
-        "front": "Deixar só o recorte da parede frente",
-        "back": "Deixar só o recorte da parede trás",
-        "left": "Deixar só o recorte da parede esquerda",
-        "right": "Deixar só o recorte da parede direita"
-      }
+      "keepCutout": "Deixar só o recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}"
     },
     "defaults": "Voltar aos valores padrão",
     "wholeFeet": "Usar pés inteiros",
@@ -506,12 +501,7 @@
       "engraved": "Usar texto gravado",
       "taller": "Aumentar a altura para {units} u",
       "fixedOne": "Tornar fixa",
-      "cutoutOff": {
-        "front": "Desligar o recorte da parede frente",
-        "back": "Desligar o recorte da parede trás",
-        "left": "Desligar o recorte da parede esquerda",
-        "right": "Desligar o recorte da parede direita"
-      },
+      "cutoutOff": "Desligar o recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}",
       "cutoutsOff": "Desligar os recortes",
       "filletRadius": "Usar raio de {radius} (o que cabe em toda a caixa)",
       "fillet": {
@@ -649,68 +639,20 @@
     "raw": "{text}",
     "bed": {
       "plain": {
-        "bin": {
-          "none": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "lid": {
-          "none": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "chest": {
-          "none": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "drawer": {
-          "none": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "plate": {
-          "none": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "piece": {
-          "none": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "kitHalf": {
-          "none": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "part": {
-          "none": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        },
-        "partPiece": {
-          "none": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.",
-          "one": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe.",
-          "many": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem."
-        }
+        "bin": "A caixa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "lid": "A tampa mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "chest": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "drawer": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "plate": "A base mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "piece": "A Base {number}/{total} (col {col}, lin {row}) mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "kitHalf": "A metade {number} do kit mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "part": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}",
+        "partPiece": "A Base {number}/{total} (col {col}, lin {row}) de “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm.{count, plural, =0 {} =1 { Outra peça também não cabe.} other { Outras {others} peças também não cabem.}}"
       },
       "hint": {
-        "chest": {
-          "none": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Use menos gavetas, menos colunas ou gavetas menores.",
-          "one": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe. Use menos gavetas, menos colunas ou gavetas menores.",
-          "many": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem. Use menos gavetas, menos colunas ou gavetas menores."
-        },
-        "drawer": {
-          "none": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Use menos gavetas, menos colunas ou gavetas menores.",
-          "one": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe. Use menos gavetas, menos colunas ou gavetas menores.",
-          "many": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem. Use menos gavetas, menos colunas ou gavetas menores."
-        },
-        "part": {
-          "none": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Use menos gavetas, menos colunas ou gavetas menores.",
-          "one": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outra peça também não cabe. Use menos gavetas, menos colunas ou gavetas menores.",
-          "many": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. Outras {others} peças também não cabem. Use menos gavetas, menos colunas ou gavetas menores."
-        }
+        "chest": "O gaveteiro deitado mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. {count, plural, =0 {} =1 {Outra peça também não cabe. } other {Outras {others} peças também não cabem. }}Use menos gavetas, menos colunas ou gavetas menores.",
+        "drawer": "A gaveta mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. {count, plural, =0 {} =1 {Outra peça também não cabe. } other {Outras {others} peças também não cabem. }}Use menos gavetas, menos colunas ou gavetas menores.",
+        "part": "A peça “{name}” mede {w} × {d} mm e não cabe na mesa de {bedW} × {bedD} mm. {count, plural, =0 {} =1 {Outra peça também não cabe. } other {Outras {others} peças também não cabem. }}Use menos gavetas, menos colunas ou gavetas menores."
       }
     }
   },
@@ -758,10 +700,7 @@
         "bottom": "Indisponível no modo vaso: o fundo do vaso tem só as camadas de fundo"
       },
       "solid": {
-        "dividers": {
-          "one": "Inativo no modo sólido: a divisória não é construída; o layout continua dividindo os bolsões",
-          "many": "Inativo no modo sólido: as {count} divisórias não são construídas; o layout continua dividindo os bolsões"
-        },
+        "dividers": "Inativo no modo sólido: {count, plural, =1 {a divisória não é construída} other {as {count} divisórias não são construídas}}; o layout continua dividindo os bolsões",
         "cutouts": "Inativo no modo sólido: sem paredes, os recortes ficam guardados",
         "wallPattern": "Inativo no modo sólido: sem paredes, os furos ficam guardados",
         "floorPattern": "Inativo no modo sólido: sem cavidade, o fundo furado fica guardado",
@@ -786,20 +725,10 @@
         "stackRails": "As guias da tampa deslizante chegariam a {face} da face externa e o pé de uma caixa empilhada passa ali (desce até z = {seat}): afine a tampa ou a parede, ou aumente a folga acima da tampa.",
         "narrow": "A caixa é estreita demais para a tampa deslizante: sobram {left} de tampa entre as guias (mínimo {min}). Afine a parede ou a tampa.",
         "notch": "O entalhe para o dedo ({size} × {size}) não cabe nesta tampa.",
-        "cutout": {
-          "front": "O recorte da parede frente corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).",
-          "back": "O recorte da parede trás corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).",
-          "left": "O recorte da parede esquerda corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).",
-          "right": "O recorte da parede direita corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva)."
-        }
+        "cutout": "O recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}} corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva)."
       },
       "tab": {
-        "onRemovable": {
-          "front": "Compartimento {n}: etiqueta omitida (a parede da frente é removível).",
-          "back": "Compartimento {n}: etiqueta omitida (a parede de trás é removível).",
-          "left": "Compartimento {n}: etiqueta omitida (a parede da esquerda é removível).",
-          "right": "Compartimento {n}: etiqueta omitida (a parede da direita é removível)."
-        },
+        "onRemovable": "Compartimento {n}: etiqueta omitida (a parede {side, select, front {da frente} back {de trás} left {da esquerda} right {da direita} other {}} é removível).",
         "noRoom": "Compartimento {n}: sem espaço para a etiqueta (omitida).",
         "width": "Etiqueta do compartimento {n}: largura de {width}, a do compartimento (pedida: {asked}).",
         "style": "Estilo de etiqueta inválido.",
@@ -811,81 +740,40 @@
       "cutout": {
         "lip": "O recorte tira o lip naquele trecho; o empilhamento continua guiado pelo resto do lip.",
         "values": {
-          "front": "Recorte da parede frente: valores inválidos.",
-          "back": "Recorte da parede trás: valores inválidos.",
-          "left": "Recorte da parede esquerda: valores inválidos.",
-          "right": "Recorte da parede direita: valores inválidos.",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: valores inválidos.",
           "divider": "Recorte da divisória em {axis} = {pos}: valores inválidos."
         },
         "width": {
-          "front": "Recorte da parede frente: a largura deve ser maior que 0 (fração até 1).",
-          "back": "Recorte da parede trás: a largura deve ser maior que 0 (fração até 1).",
-          "left": "Recorte da parede esquerda: a largura deve ser maior que 0 (fração até 1).",
-          "right": "Recorte da parede direita: a largura deve ser maior que 0 (fração até 1).",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: a largura deve ser maior que 0 (fração até 1).",
           "divider": "Recorte da divisória em {axis} = {pos}: a largura deve ser maior que 0 (fração até 1)."
         },
         "depth": {
-          "front": "Recorte da parede frente: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
-          "back": "Recorte da parede trás: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
-          "left": "Recorte da parede esquerda: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
-          "right": "Recorte da parede direita: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).",
           "divider": "Recorte da divisória em {axis} = {pos}: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso)."
         },
         "radius": {
-          "front": "Recorte da parede frente: o raio não pode ser negativo.",
-          "back": "Recorte da parede trás: o raio não pode ser negativo.",
-          "left": "Recorte da parede esquerda: o raio não pode ser negativo.",
-          "right": "Recorte da parede direita: o raio não pode ser negativo.",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: o raio não pode ser negativo.",
           "divider": "Recorte da divisória em {axis} = {pos}: o raio não pode ser negativo."
         },
         "plateStrip": {
-          "front": "Recorte da parede frente: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
-          "back": "Recorte da parede trás: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
-          "left": "Recorte da parede esquerda: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
-          "right": "Recorte da parede direita: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor}).",
           "divider": "Recorte da divisória em {axis} = {pos}: desceria a z = {bottom}; a placa precisa de pelo menos {strip} embaixo do recorte (até z = {floor})."
         },
         "floor": {
-          "front": "Recorte da parede frente: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
-          "back": "Recorte da parede trás: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
-          "left": "Recorte da parede esquerda: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
-          "right": "Recorte da parede direita: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor}).",
           "divider": "Recorte da divisória em {axis} = {pos}: desceria abaixo do piso (fundo em z = {bottom}, piso em {floor})."
         },
         "bottomWidth": {
-          "front": "Recorte da parede frente: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
-          "back": "Recorte da parede trás: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
-          "left": "Recorte da parede esquerda: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
-          "right": "Recorte da parede direita: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
+          "wall": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice}).",
           "divider": "Recorte da divisória em {axis} = {pos}: a largura de baixo ({width}) precisa ser pelo menos 2 × o raio ({twice})."
         },
-        "corners": {
-          "front": "Recorte da parede frente: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
-          "back": "Recorte da parede trás: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
-          "left": "Recorte da parede esquerda: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
-          "right": "Recorte da parede direita: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo."
-        },
-        "rails": {
-          "front": "Recorte da parede frente: cortaria os trilhos de uma divisória removível; mova o recorte.",
-          "back": "Recorte da parede trás: cortaria os trilhos de uma divisória removível; mova o recorte.",
-          "left": "Recorte da parede esquerda: cortaria os trilhos de uma divisória removível; mova o recorte.",
-          "right": "Recorte da parede direita: cortaria os trilhos de uma divisória removível; mova o recorte."
-        },
+        "corners": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: a abertura no topo ({top} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de {straight}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.",
+        "rails": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: cortaria os trilhos de uma divisória removível; mova o recorte.",
         "structure": "Recortes das paredes inválidos.",
         "angle": "O ângulo dos recortes deve ficar entre 0° (exclusivo) e 90°.",
         "occupied": {
-          "tab": {
-            "front": "Recorte da parede frente: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
-            "back": "Recorte da parede trás: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
-            "left": "Recorte da parede esquerda: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
-            "right": "Recorte da parede direita: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali."
-          },
-          "scoop": {
-            "front": "Recorte da parede frente: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
-            "back": "Recorte da parede trás: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
-            "left": "Recorte da parede esquerda: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
-            "right": "Recorte da parede direita: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali."
-          }
+          "tab": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: encosta na etiqueta do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali.",
+          "scoop": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: encosta na concha do compartimento {n}; mova o recorte ou desligue a etiqueta/concha ali."
         },
         "dividers": "Recortes das divisórias inválidos.",
         "dividerNotch": {
@@ -1038,20 +926,14 @@
             "release": "O ímã lateral já tem o furo de empurrar por baixo; desligue o alívio do ímã.",
             "size": "Diâmetro, altura e fundo do bolso do ímã lateral devem ser maiores que 0.",
             "vertical": "O bolso do ímã lateral vai até {top} e passaria do trecho vertical do pé ({vertical}): a fenda abriria o chanfro de cima, onde o pé apoia na base. Reduza o fundo ou a altura.",
-            "stuck": {
-              "one": "{count} furo não tem saída para a borda da caixa: o ímã lateral entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade.",
-              "many": "{count} furos não têm saída para a borda da caixa: o ímã lateral entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade."
-            }
+            "stuck": "{count} {count, plural, =1 {furo não tem} other {furos não têm}} saída para a borda da caixa: o ímã lateral entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade."
           },
           "captive": {
             "screw": "O ímã cativo entra pelo lado: só com furo de ímã, sem parafuso (o parafuso coaxial atravessaria o ímã).",
             "release": "O ímã cativo já tem o furo de empurrar por baixo; desligue o alívio do ímã.",
             "size": "Diâmetro, altura e fundo do bolso do ímã cativo devem ser maiores que 0.",
             "vertical": "O bolso do ímã cativo vai até {top} e passaria do trecho vertical do pé ({vertical}): a fenda abriria o chanfro de cima, onde o pé apoia na base. Reduza o fundo ou a altura.",
-            "stuck": {
-              "one": "{count} furo não tem saída para a borda da caixa: o ímã cativo entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade.",
-              "many": "{count} furos não têm saída para a borda da caixa: o ímã cativo entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade."
-            }
+            "stuck": "{count} {count, plural, =1 {furo não tem} other {furos não têm}} saída para a borda da caixa: o ímã cativo entra pelo lado e não passa entre dois pés (vão de {gap}). Use \"Só nos 4 cantos\" ou uma caixa de 1 célula de largura ou profundidade."
           }
         }
       },
@@ -1102,63 +984,17 @@
         },
         "cutouts": {
           "count": "No modo vaso só uma parede pode ter recorte (há {count}): com dois, as camadas acima deles se partem em duas e o fatiador não faz um caminho só. Deixe o recorte em uma parede.",
-          "parallel": {
-            "front": "Recorte da parede frente: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.",
-            "back": "Recorte da parede trás: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.",
-            "left": "Recorte da parede esquerda: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.",
-            "right": "Recorte da parede direita: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte."
-          }
+          "parallel": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: uma divisória paralela fica a menos de {inset} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte."
         },
         "slit": {
-          "notch": {
-            "front": "Recorte da parede frente: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
-            "back": "Recorte da parede trás: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
-            "left": "Recorte da parede esquerda: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
-            "right": "Recorte da parede direita: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias."
-          },
+          "notch": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.",
           "band": {
-            "cutout": {
-              "front": "A fenda de {width} sai da faixa autorizada da parede frente: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
-              "back": "A fenda de {width} sai da faixa autorizada da parede trás: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
-              "left": "A fenda de {width} sai da faixa autorizada da parede esquerda: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
-              "right": "A fenda de {width} sai da faixa autorizada da parede direita: o fundo do recorte tem {room} livres. Use uma fenda mais estreita."
-            },
-            "straight": {
-              "front": "A fenda de {width} sai da faixa autorizada da parede frente: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita.",
-              "back": "A fenda de {width} sai da faixa autorizada da parede trás: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita.",
-              "left": "A fenda de {width} sai da faixa autorizada da parede esquerda: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita.",
-              "right": "A fenda de {width} sai da faixa autorizada da parede direita: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita."
-            }
+            "cutout": "A fenda de {width} sai da faixa autorizada da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: o fundo do recorte tem {room} livres. Use uma fenda mais estreita.",
+            "straight": "A fenda de {width} sai da faixa autorizada da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}: o trecho reto entre os cantos e as divisórias tem {room} livres. Use uma fenda mais estreita."
           },
           "depth": {
-            "front": {
-              "divider": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
-              "front": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "back": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "left": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "right": "A fenda atravessa {depth} de material na parede frente (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
-            },
-            "back": {
-              "divider": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
-              "front": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "back": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "left": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "right": "A fenda atravessa {depth} de material na parede trás (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
-            },
-            "left": {
-              "divider": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
-              "front": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "back": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "left": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "right": "A fenda atravessa {depth} de material na parede esquerda (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
-            },
-            "right": {
-              "divider": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso.",
-              "front": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede frente, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "back": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede trás, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "left": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede esquerda, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
-              "right": "A fenda atravessa {depth} de material na parede direita (com o lip) e precisa parar antes da parede direita, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso."
-            }
+            "wall": "A fenda atravessa {depth} de material na parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}} (com o lip) e precisa parar antes da parede {obstacle, select, front {frente} back {trás} left {esquerda} right {direita} other {}}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão ou desative o modo vaso.",
+            "divider": "A fenda atravessa {depth} de material na parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}} (com o lip) e precisa parar antes da divisória {divider}, a {limit} da face externa: sobram {left}, e a fenda precisa de {need}. Reduza a largura de extrusão, afaste a divisória ou desative o modo vaso."
           }
         },
         "bar": {
@@ -1184,10 +1020,7 @@
         "size": "O tamanho do texto não pode ser negativo (0 = automático).",
         "depth": "A profundidade do texto deve ser maior que 0.",
         "offset": "Deslocamento do texto inválido.",
-        "missing": {
-          "one": "A fonte {font} não tem o caractere {chars}; tire-os do texto.",
-          "many": "A fonte {font} não tem os caracteres {chars}; tire-os do texto."
-        },
+        "missing": "A fonte {font} não tem {count, plural, =1 {o caractere} other {os caracteres}} {chars}; tire-os do texto.",
         "room": {
           "footTop": "Texto de {depth} de profundidade deixaria menos de {wall} até o topo do pé ({room} acima da face de baixo); reduza a profundidade.",
           "top": "Texto de {depth} de profundidade deixaria menos de {wall} até o topo ({room} acima da face de baixo); reduza a profundidade.",
@@ -1212,10 +1045,7 @@
         "depthValue": "A profundidade da gravação da etiqueta deve ser maior que 0.",
         "reliefValue": "A altura do relevo da etiqueta deve ser maior que 0.",
         "gap": "A folga em volta das letras da etiqueta deve ser um número ≥ 0.",
-        "missing": {
-          "one": "Compartimento {n}: a fonte {font} não tem o caractere {chars}; tire-o do texto da etiqueta.",
-          "many": "Compartimento {n}: a fonte {font} não tem os caracteres {chars}; tire-os do texto da etiqueta."
-        },
+        "missing": "Compartimento {n}: a fonte {font} não tem {count, plural, =1 {o caractere {chars}; tire-o} other {os caracteres {chars}; tire-os}} do texto da etiqueta.",
         "area": "Compartimento {n}: a etiqueta não tem área livre para o texto (a {wall} da borda, do lip e das placas). Tire o texto ou aumente a etiqueta.",
         "fit": "Compartimento {n}: o texto não cabe na etiqueta. Encurte o texto ou use até {max}.",
         "fitMin": "Compartimento {n}: o texto não cabe na etiqueta nem com letras de {min}. Encurte o texto ou use o tamanho automático.",
@@ -1302,36 +1132,11 @@
         "radius": "Raio do topo grande demais para a parte acima da borda (máx. {max}).",
         "junctionTall": "Uma divisória alta não pode terminar em outra divisória alta.",
         "junctionRemovable": "Uma divisória alta não pode terminar numa divisória removível.",
-        "raised": {
-          "front": "Divisória alta em {axis} = {pos} encosta na parede alta frente.",
-          "back": "Divisória alta em {axis} = {pos} encosta na parede alta trás.",
-          "left": "Divisória alta em {axis} = {pos} encosta na parede alta esquerda.",
-          "right": "Divisória alta em {axis} = {pos} encosta na parede alta direita."
-        },
-        "raisedLean": {
-          "front": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta frente.",
-          "back": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta trás.",
-          "left": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta esquerda.",
-          "right": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta direita."
-        },
-        "cutoutEnd": {
-          "front": "O recorte da parede frente passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
-          "back": "O recorte da parede trás passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
-          "left": "O recorte da parede esquerda passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
-          "right": "O recorte da parede direita passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio)."
-        },
-        "cutout": {
-          "front": "O recorte da parede frente corta a parede alta.",
-          "back": "O recorte da parede trás corta a parede alta.",
-          "left": "O recorte da parede esquerda corta a parede alta.",
-          "right": "O recorte da parede direita corta a parede alta."
-        },
-        "removableRaised": {
-          "front": "Uma divisória removível não pode terminar na parede alta frente.",
-          "back": "Uma divisória removível não pode terminar na parede alta trás.",
-          "left": "Uma divisória removível não pode terminar na parede alta esquerda.",
-          "right": "Uma divisória removível não pode terminar na parede alta direita."
-        },
+        "raised": "Divisória alta em {axis} = {pos} encosta na parede alta {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}.",
+        "raisedLean": "Divisória alta em {axis} = {pos} inclinada encosta na parede alta {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}.",
+        "cutoutEnd": "O recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}} passa sob a ponta da divisória alta em {axis} = {pos} (ela ficaria sem apoio).",
+        "cutout": "O recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}} corta a parede alta.",
+        "removableRaised": "Uma divisória removível não pode terminar na parede alta {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}.",
         "edgeLean": "Divisória alta em {axis} = {pos} inclinada sai da caixa no topo ({past} além).",
         "edgeCorner": "Divisória alta em {axis} = {pos} perto demais da parede: cai no canto arredondado.",
         "dividerCutout": "Recorte em divisória alta ainda não é suportado.",
@@ -1526,10 +1331,7 @@
           "count": "O compartimento {n} comporta no máximo {capX} × {capY} desses bolsões (pedidos {x} × {y}).",
           "max": "O compartimento {n} teria {count} bolsões; o máximo por compartimento é {max}.",
           "none": "Nenhum bolsão cabe no compartimento {n}: diminua o bolsão, o espaço entre eles ou a parede.",
-          "stack": {
-            "one": "O item de um bolsão passa até {worst} acima de onde desce o pé de uma caixa ou tampa empilhada: aprofunde os bolsões ou aumente a altura para empilhar.",
-            "many": "Os itens de {count} bolsões passam até {worst} acima de onde desce o pé de uma caixa ou tampa empilhada: aprofunde os bolsões ou aumente a altura para empilhar."
-          }
+          "stack": "{count, plural, =1 {O item de um bolsão passa} other {Os itens de {count} bolsões passam}} até {worst} acima de onde desce o pé de uma caixa ou tampa empilhada: aprofunde os bolsões ou aumente a altura para empilhar."
         }
       },
       "layoutTree": {
@@ -1576,12 +1378,7 @@
         "wall": "Divisória {n}",
         "dividerCutout": "Recorte na divisória {n}",
         "tallWalls": "Paredes altas",
-        "wallCutout": {
-          "front": "Recorte da parede frente",
-          "back": "Recorte da parede trás",
-          "left": "Recorte da parede esquerda",
-          "right": "Recorte da parede direita"
-        }
+        "wallCutout": "Recorte da parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}"
       },
       "fillet": {
         "underMin": {
@@ -1609,117 +1406,51 @@
         },
         "reduced": {
           "divider": {
-            "built": {
-              "one": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em um canto (falta espaço para {radius}).",
-              "many": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em {built} cantos (falta espaço para {radius})."
-            },
-            "none": {
-              "one": "Compartimento {n}: filete nos cantos das divisórias omitido em um canto (falta espaço para {radius}).",
-              "many": "Compartimento {n}: filete nos cantos das divisórias omitido em {none} cantos (falta espaço para {radius})."
-            },
-            "both": {
-              "one": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em um canto e omitido em {none} (falta espaço para {radius}).",
-              "many": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em {built} cantos e omitido em {none} (falta espaço para {radius})."
-            }
+            "built": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em {built, plural, =1 {um canto} other {{built} cantos}} (falta espaço para {radius}).",
+            "none": "Compartimento {n}: filete nos cantos das divisórias omitido em {none, plural, =1 {um canto} other {{none} cantos}} (falta espaço para {radius}).",
+            "both": "Compartimento {n}: filete nos cantos das divisórias reduzido para {min} em {built, plural, =1 {um canto} other {{built} cantos}} e omitido em {none} (falta espaço para {radius})."
           },
           "rail": {
-            "built": {
-              "one": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em um canto (falta espaço ao lado do trilho para {radius}).",
-              "many": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em {built} cantos (falta espaço ao lado do trilho para {radius})."
-            },
-            "none": {
-              "one": "Divisória removível {n}: filete na raiz dos trilhos omitido em um canto (falta espaço ao lado do trilho para {radius}).",
-              "many": "Divisória removível {n}: filete na raiz dos trilhos omitido em {none} cantos (falta espaço ao lado do trilho para {radius})."
-            },
-            "both": {
-              "one": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em um canto e omitido em {none} (falta espaço ao lado do trilho para {radius}).",
-              "many": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em {built} cantos e omitido em {none} (falta espaço ao lado do trilho para {radius})."
-            }
+            "built": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em {built, plural, =1 {um canto} other {{built} cantos}} (falta espaço ao lado do trilho para {radius}).",
+            "none": "Divisória removível {n}: filete na raiz dos trilhos omitido em {none, plural, =1 {um canto} other {{none} cantos}} (falta espaço ao lado do trilho para {radius}).",
+            "both": "Divisória removível {n}: filete na raiz dos trilhos reduzido para {min} em {built, plural, =1 {um canto} other {{built} cantos}} e omitido em {none} (falta espaço ao lado do trilho para {radius})."
           }
         },
         "refusal": {
           "divider": {
             "custom": {
-              "one": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+              "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
             },
             "full": {
-              "one": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+              "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, igual ao canto da caixa) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
             },
             "half": {
-              "one": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+              "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, metade do canto da caixa) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
             },
             "quarter": {
-              "one": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em um canto (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
-                "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em {count} cantos (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); cabe no máximo {most} ali.",
+              "none": "Compartimento {n}: o filete nos cantos das divisórias ({radius}, um quarto do canto da caixa) não cabe em {count, plural, =1 {um canto} other {{count} cantos}} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão); não há espaço para filete ali."
             }
           },
           "rail": {
             "custom": {
-              "one": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+              "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
             },
             "full": {
-              "one": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+              "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, igual ao canto da caixa) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
             },
             "half": {
-              "one": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+              "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, metade do canto da caixa) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
             },
             "quarter": {
-              "one": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em um trilho (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              },
-              "many": {
-                "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
-                "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em {count} trilhos (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
-              }
+              "max": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); cabe no máximo {most} ali.",
+              "none": "Divisória removível {n}: o filete na raiz dos trilhos ({radius}, um quarto do canto da caixa) não cabe em {count, plural, =1 {um trilho} other {{count} trilhos}} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão); não há espaço para filete ali."
             }
           }
         },
@@ -1859,10 +1590,7 @@
       },
       "screws": {
         "lightFloor": "Parafusos na base leve: o piso precisa de {need} (cabeça Ø{head} e {wall} de parede sobre o furo); está com {floor}.",
-        "lightFit": {
-          "one": "Na base leve cabe {count} parafuso por lado de célula entre os cantos (vão de {gap}).",
-          "many": "Na base leve cabem {count} parafusos por lado de célula entre os cantos (vão de {gap})."
-        },
+        "lightFit": "Na base leve {count, plural, =1 {cabe {count} parafuso} other {cabem {count} parafusos}} por lado de célula entre os cantos (vão de {gap}).",
         "weightedPocket": "Parafusos na base com piso: o bolso do peso precisa de {need} de profundidade (cabeça Ø{head} e {wall} de parede sob o furo); está com {depth}.",
         "weightedFloor": "O piso acima do bolso do peso ({floor}) fica mais fino que a parede mínima ({wall}).",
         "weightedRoom": "Não cabe parafuso entre a fenda e o furo de ímã com a parede mínima.",
@@ -2028,55 +1756,27 @@
       "seat": {
         "opens": {
           "slot": {
-            "under": {
-              "one": "As fendas do bolso do peso abrem o fundo de {count} furo de ímã.",
-              "many": "As fendas do bolso do peso abrem o fundo de {count} furos de ímã."
-            },
-            "wall": {
-              "one": "As fendas do bolso do peso abrem a parede de {count} furo de ímã.",
-              "many": "As fendas do bolso do peso abrem a parede de {count} furos de ímã."
-            }
+            "under": "As fendas do bolso do peso abrem o fundo de {count} {count, plural, =1 {furo} other {furos}} de ímã.",
+            "wall": "As fendas do bolso do peso abrem a parede de {count} {count, plural, =1 {furo} other {furos}} de ímã."
           },
           "pocket": {
-            "under": {
-              "one": "O bolso do peso abre o fundo de {count} furo de ímã.",
-              "many": "O bolso do peso abre o fundo de {count} furos de ímã."
-            },
-            "wall": {
-              "one": "O bolso do peso abre a parede de {count} furo de ímã.",
-              "many": "O bolso do peso abre a parede de {count} furos de ímã."
-            }
+            "under": "O bolso do peso abre o fundo de {count} {count, plural, =1 {furo} other {furos}} de ímã.",
+            "wall": "O bolso do peso abre a parede de {count} {count, plural, =1 {furo} other {furos}} de ímã."
           }
         },
         "thin": {
           "slot": {
-            "under": {
-              "one": "O fundo de {count} furo de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
-              "many": "O fundo de {count} furos de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
-            },
-            "wall": {
-              "one": "A parede de {count} furo de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
-              "many": "A parede de {count} furos de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
-            }
+            "under": "O fundo de {count} {count, plural, =1 {furo} other {furos}} de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
+            "wall": "A parede de {count} {count, plural, =1 {furo} other {furos}} de ímã sobre as fendas do bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
           },
           "pocket": {
-            "under": {
-              "one": "O fundo de {count} furo de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
-              "many": "O fundo de {count} furos de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
-            },
-            "wall": {
-              "one": "A parede de {count} furo de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
-              "many": "A parede de {count} furos de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
-            }
+            "under": "O fundo de {count} {count, plural, =1 {furo} other {furos}} de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm.",
+            "wall": "A parede de {count} {count, plural, =1 {furo} other {furos}} de ímã sobre o bolso do peso mede {thickness}, abaixo de 2 perímetros com bico de 0,4 mm."
           }
         }
       },
       "chamfer": {
-        "side": {
-          "one": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}].",
-          "two": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}] e em mais {more} célula.",
-          "many": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}] e em mais {more} células."
-        },
+        "side": "O chanfro do ímã atravessa a lateral da base na célula [{x}, {y}]{more, plural, =0 {} =1 { e em mais {more} célula} other { e em mais {more} células}}.",
         "receiver": "O chanfro do ímã ({chamfer}) passa da abertura do receptor e corta a base da parede do encaixe: precisa ser menor que {limit}.",
         "thin": "Entre o chanfro do ímã e o vão da base leve sobra {wall}, abaixo de 2 perímetros com bico de 0,4 mm."
       },
@@ -2846,12 +2546,7 @@
       "place": "Posicione-o à mão no modo Bolsões."
     },
     "cutoutOverlay": {
-      "outer": {
-        "front": "Parede frente",
-        "back": "Parede trás",
-        "left": "Parede esquerda",
-        "right": "Parede direita"
-      },
+      "outer": "Parede {side, select, front {frente} back {trás} left {esquerda} right {direita} other {}}",
       "divider": "Divisória {axis} = {position}",
       "drag": {
         "center": "Centro",

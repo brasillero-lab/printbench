@@ -311,7 +311,7 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
     const raisedLimit = H - raisedInner(c) - 1e-9
     const hit = [highSide(b.axis), lowSide(b.axis)].find((s) => o.sides[s] && (s === highSide(b.axis) ? b.n1 : -b.n0) >= raisedLimit)
     if (hit) {
-      add(`raised:${b.id}`, ["tall", "layout"], `${hit === leanSide ? "raisedLean" : "raised"}.${hit}`, blade(c, b), {
+      add(`raised:${b.id}`, ["tall", "layout"], hit === leanSide ? "raisedLean" : "raised", { ...blade(c, b), side: hit }, {
         walls: [b.id],
         sides: [hit],
       })
@@ -324,7 +324,7 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
       if (!side) continue
       const cut = c.cutouts.find((x) => x.side === side && x.u0 < w.pos + d / 2 && w.pos - d / 2 < x.u1)
       if (cut && !o.sides[side]) {
-        add(`cutoutEnd:${side}:${b.id}`, ["wallCutouts", "tall"], `cutoutEnd.${side}`, blade(c, b, "", true), {
+        add(`cutoutEnd:${side}:${b.id}`, ["wallCutouts", "tall"], "cutoutEnd", { ...blade(c, b, "", true), side }, {
           walls: [b.id],
           sides: [side],
         })
@@ -351,7 +351,7 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
   }
   for (const r of plan.raised) {
     if (c.cutouts.some((x) => x.side === r.side)) {
-      add(`cutout:${r.side}`, ["wallCutouts", "tall"], `cutout.${r.side}`, undefined, { sides: [r.side] })
+      add(`cutout:${r.side}`, ["wallCutouts", "tall"], "cutout", { side: r.side }, { sides: [r.side] })
     }
     const axis = sideAxis(r.side)
     const along = other(axis)
@@ -360,7 +360,7 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
     for (const w of c.walls) {
       if (c.modes[w.id] !== "removable" || w.axis !== along) continue
       if (near(w.from, face) || near(w.to, face)) {
-        add(`removableRaised:${w.id}`, ["wallModes", "tall"], `removableRaised.${r.side}`, undefined, { walls: [w.id], sides: [r.side] })
+        add(`removableRaised:${w.id}`, ["wallModes", "tall"], "removableRaised", { side: r.side }, { walls: [w.id], sides: [r.side] })
       }
     }
   }

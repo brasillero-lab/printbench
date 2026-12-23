@@ -135,7 +135,7 @@ export function planBottomText(
   if (errors.length) return { ...none, errors }
   const missing = missingChars(s.font, lines.join(""))
   if (missing.length) {
-    return { ...none, errors: [message(missing.length > 1 ? "gridfinity.rules.bin.text.missing.many" : "gridfinity.rules.bin.text.missing.one", { font: FONT_LABELS[s.font], chars: quoted(missing) })] }
+    return { ...none, errors: [message("gridfinity.rules.bin.text.missing", { count: String(missing.length), font: FONT_LABELS[s.font], chars: quoted(missing) })] }
   }
   if (s.depth + area.roomWall > area.room + EPS) {
     errors.push(message(`gridfinity.rules.bin.text.room.${area.roomKind}`, { depth: fmt(s.depth), wall: fmt(area.roomWall), room: fmt(area.room) }))

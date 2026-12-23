@@ -814,7 +814,7 @@ function slidingLidChecks(p: BinParams): BinCheck[] {
       instance: `cutout:${side}`,
       fields: ["wallCutouts", "slidingLid"],
       sides: [side],
-      message: message(`gridfinity.rules.bin.slidingLid.cutout.${side}`),
+      message: message("gridfinity.rules.bin.slidingLid.cutout", { side }),
     })
   }
   return out
@@ -960,7 +960,7 @@ export function binScoops(p: BinParams): { scoops: ScoopPlacement[]; omitted: nu
 
 function tabRemovableText(p: BinParams, compId: string | undefined, n: number): Message {
   const side = compId ? tabSideFor({ side: p.tabSide ?? "back", sideOverrides: p.tabSideOverrides ?? {} }, compId) : (p.tabSide ?? "back")
-  return message(`gridfinity.rules.bin.tab.onRemovable.${side}`, { n: String(n) })
+  return message("gridfinity.rules.bin.tab.onRemovable", { side, n: String(n) })
 }
 
 export function binNotes(p: BinParams): Message[] {
@@ -1409,8 +1409,7 @@ const TEXT_ERROR_FIELDS: Partial<Record<string, keyof BinParams>> = {
   "gridfinity.rules.bin.text.size": "textSize",
   "gridfinity.rules.bin.text.depth": "textDepth",
   "gridfinity.rules.bin.text.offset": "textOffsetX",
-  "gridfinity.rules.bin.text.missing.one": "textFree",
-  "gridfinity.rules.bin.text.missing.many": "textFree",
+  "gridfinity.rules.bin.text.missing": "textFree",
 }
 
 function textChecks(p: BinParams): BinCheck[] {
@@ -1658,7 +1657,7 @@ function magnetStyleErrors(p: BinParams): MagnetStyleError[] {
   if (!errors.length) {
     const stuck = binHoleSites(p).filter((site) => !sideDirection(p, site)).length
     if (stuck) {
-      errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.stuck.${stuck === 1 ? "one" : "many"}`, { count: String(stuck), gap: fmt(PITCH - FOOT_SECTIONS[1].width) }), kind: "stuck" })
+      errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.stuck`, { count: String(stuck), gap: fmt(PITCH - FOOT_SECTIONS[1].width) }), kind: "stuck" })
     }
   }
   return errors
@@ -1969,7 +1968,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
       instance: plan.side,
       fields: ["wallCutouts"],
       sides: [plan.side],
-      message: message(`gridfinity.rules.bin.vase.slit.notch.${plan.side}`),
+      message: message("gridfinity.rules.bin.vase.slit.notch", { side: plan.side }),
     })
   } else if (plan.problem?.kind === "band") {
     out.push({
@@ -1981,7 +1980,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         { key: "width", value: plan.width },
         { key: "room", value: plan.problem.room },
       ],
-      message: message(`gridfinity.rules.bin.vase.slit.band.${cut.length ? "cutout" : "straight"}.${plan.side}`, { width: formatMm(plan.width, 3), room: fmt(plan.problem.room) }),
+      message: message(`gridfinity.rules.bin.vase.slit.band.${cut.length ? "cutout" : "straight"}`, { side: plan.side, width: formatMm(plan.width, 3), room: fmt(plan.problem.room) }),
     })
   } else if (plan.problem?.kind === "depth") {
     out.push({
@@ -1996,8 +1995,10 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         { key: "limit", value: plan.limit },
       ],
       message: message(
-        plan.obstacle?.kind === "divider" ? `gridfinity.rules.bin.vase.slit.depth.${plan.side}.divider` : `gridfinity.rules.bin.vase.slit.depth.${plan.side}.${plan.obstacle?.kind === "wall" ? plan.obstacle.side : "back"}`,
+        plan.obstacle?.kind === "divider" ? "gridfinity.rules.bin.vase.slit.depth.divider" : "gridfinity.rules.bin.vase.slit.depth.wall",
         {
+          side: plan.side,
+          obstacle: plan.obstacle?.kind === "wall" ? plan.obstacle.side : "back",
           depth: fmt(plan.depth),
           divider: plan.obstacle?.kind === "divider" ? String(plan.obstacle.index + 1) : "",
           limit: fmt(plan.limit),
@@ -2029,7 +2030,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         sides: [side],
         walls: close.map((w) => w.id),
         measured: [{ key: "inset", value: inset }],
-        message: message(`gridfinity.rules.bin.vase.cutouts.parallel.${side}`, { inset: fmt(inset) }),
+        message: message("gridfinity.rules.bin.vase.cutouts.parallel", { side, inset: fmt(inset) }),
       })
     }
   }
@@ -3508,7 +3509,7 @@ function dividerFilletNotes(p: BinParams): Message[] {
 function reducedNote(kind: "divider" | "rail", n: number, rs: readonly number[], R: number): Message {
   const built = rs.filter((r) => r > 0)
   const none = rs.length - built.length
-  const variant = built.length && none ? (built.length === 1 ? "both.one" : "both.many") : built.length ? (built.length === 1 ? "built.one" : "built.many") : none === 1 ? "none.one" : "none.many"
+  const variant = built.length && none ? "both" : built.length ? "built" : "none"
   return message(`gridfinity.rules.bin.fillet.reduced.${kind}.${variant}`, {
     n: String(n),
     min: built.length ? fmtDown(Math.min(...built)) : "",
@@ -3532,7 +3533,7 @@ function fitRefusals(
     .sort((a, b) => a[0] - b[0])
     .map(([k, fits]) => {
       const most = Math.min(...fits)
-      const variant = `${what}.${fits.length === 1 ? "one" : "many"}.${most > 0 ? "max" : "none"}` as const
+      const variant = `${what}.${most > 0 ? "max" : "none"}` as const
       const head = message(`gridfinity.rules.bin.fillet.refusal.${o.kind}.${variant}`, { n: String(k), radius: fmt(o.radius), count: String(fits.length), most: fmtDown(most) })
       const tip = message(`gridfinity.rules.bin.fillet.advice.${advice}`, { offer: multiple ? fmt(o.radiusOf(multiple)) : "", least: fmtDown(least) })
       return [k, head, tip, least]
@@ -3764,7 +3765,7 @@ function removableChecks(p: BinParams): BinCheck[] {
         fields: ["wallCutouts", "wallModes"],
         sides: [sides[i].side],
         walls: hit.flatMap((pl) => pl.wallIds),
-        message: message(`gridfinity.rules.bin.cutout.rails.${sides[i].side}`),
+        message: message("gridfinity.rules.bin.cutout.rails", { side: sides[i].side }),
       })
     }
   })
@@ -3955,7 +3956,7 @@ function wallCutoutChecks(p: BinParams): BinCheck[] {
     for (const o of occ) {
       if (o.side !== side) continue
       if (o.u1 <= shape.u0 || o.u0 >= shape.u1 || o.z1 <= shape.zBottom) continue
-      const m = message(`gridfinity.rules.bin.cutout.occupied.tab.${side}`, { n: String(o.index) })
+      const m = message("gridfinity.rules.bin.cutout.occupied.tab", { side, n: String(o.index) })
       const seenKey = JSON.stringify(m)
       if (seen.has(seenKey)) continue
       seen.add(seenKey)
@@ -3964,7 +3965,7 @@ function wallCutoutChecks(p: BinParams): BinCheck[] {
     for (const o of scoopOcc) {
       if (o.side !== side) continue
       if (!scoopHitsCutout(o.sc, floor, o.u0, o.u1, o.dir, shape, cutTop)) continue
-      const m = message(`gridfinity.rules.bin.cutout.occupied.scoop.${side}`, { n: String(o.sc.index) })
+      const m = message("gridfinity.rules.bin.cutout.occupied.scoop", { side, n: String(o.sc.index) })
       const seenKey = JSON.stringify(m)
       if (seen.has(seenKey)) continue
       seen.add(seenKey)
@@ -4697,7 +4698,7 @@ function pocketNotes(p: BinParams): Message[] {
   if (!over.length) return []
   let worst = 0
   for (const q of over) worst = Math.max(worst, surface - q.shape.depth + q.shape.itemHeight - cap)
-  return [message(over.length === 1 ? "gridfinity.rules.bin.pockets.check.stack.one" : "gridfinity.rules.bin.pockets.check.stack.many", { count: String(over.length), worst: fmt(worst) })]
+  return [message("gridfinity.rules.bin.pockets.check.stack", { count: String(over.length), worst: fmt(worst) })]
 }
 
 /** 2r below the compartment's smaller side, and under the divider tops. */

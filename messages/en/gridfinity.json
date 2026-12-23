@@ -392,12 +392,7 @@
       "off": "Turn off vase mode",
       "slitFine": "Use the fine slit",
       "allFeet": "Use all the feet",
-      "keepCutout": {
-        "front": "Keep only the front wall cutout",
-        "back": "Keep only the back wall cutout",
-        "left": "Keep only the left wall cutout",
-        "right": "Keep only the right wall cutout"
-      }
+      "keepCutout": "Keep only the {side, select, front {front} back {back} left {left} right {right} other {}} wall cutout"
     },
     "defaults": "Restore the default values",
     "wholeFeet": "Use whole feet",
@@ -506,12 +501,7 @@
       "engraved": "Use engraved text",
       "taller": "Increase the height to {units} u",
       "fixedOne": "Make it fixed",
-      "cutoutOff": {
-        "front": "Turn off the front wall cutout",
-        "back": "Turn off the back wall cutout",
-        "left": "Turn off the left wall cutout",
-        "right": "Turn off the right wall cutout"
-      },
+      "cutoutOff": "Turn off the {side, select, front {front} back {back} left {left} right {right} other {}} wall cutout",
       "cutoutsOff": "Turn off the cutouts",
       "filletRadius": "Use a {radius} radius (what fits the whole bin)",
       "fillet": {
@@ -649,68 +639,20 @@
     "raw": "{text}",
     "bed": {
       "plain": {
-        "bin": {
-          "none": "The bin measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "The bin measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "The bin measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "lid": {
-          "none": "The lid measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "The lid measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "The lid measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "chest": {
-          "none": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "drawer": {
-          "none": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "plate": {
-          "none": "The baseplate measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "The baseplate measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "The baseplate measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "piece": {
-          "none": "Baseplate {number}/{total} (col {col}, row {row}) measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "Baseplate {number}/{total} (col {col}, row {row}) measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "Baseplate {number}/{total} (col {col}, row {row}) measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "kitHalf": {
-          "none": "Half {number} of the kit measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "Half {number} of the kit measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "Half {number} of the kit measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "part": {
-          "none": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        },
-        "partPiece": {
-          "none": "Baseplate {number}/{total} (col {col}, row {row}) of “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.",
-          "one": "Baseplate {number}/{total} (col {col}, row {row}) of “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either.",
-          "many": "Baseplate {number}/{total} (col {col}, row {row}) of “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either."
-        }
+        "bin": "The bin measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "lid": "The lid measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "chest": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "drawer": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "plate": "The baseplate measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "piece": "Baseplate {number}/{total} (col {col}, row {row}) measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "kitHalf": "Half {number} of the kit measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "part": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}",
+        "partPiece": "Baseplate {number}/{total} (col {col}, row {row}) of “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed.{count, plural, =0 {} =1 { Another part doesn’t fit either.} other { {others} other parts don’t fit either.}}"
       },
       "hint": {
-        "chest": {
-          "none": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Use fewer drawers, fewer columns or smaller drawers.",
-          "one": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either. Use fewer drawers, fewer columns or smaller drawers.",
-          "many": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either. Use fewer drawers, fewer columns or smaller drawers."
-        },
-        "drawer": {
-          "none": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Use fewer drawers, fewer columns or smaller drawers.",
-          "one": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either. Use fewer drawers, fewer columns or smaller drawers.",
-          "many": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either. Use fewer drawers, fewer columns or smaller drawers."
-        },
-        "part": {
-          "none": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Use fewer drawers, fewer columns or smaller drawers.",
-          "one": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. Another part doesn’t fit either. Use fewer drawers, fewer columns or smaller drawers.",
-          "many": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {others} other parts don’t fit either. Use fewer drawers, fewer columns or smaller drawers."
-        }
+        "chest": "The drawer cabinet, lying flat, measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {count, plural, =0 {} =1 {Another part doesn’t fit either. } other {{others} other parts don’t fit either. }}Use fewer drawers, fewer columns or smaller drawers.",
+        "drawer": "The drawer measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {count, plural, =0 {} =1 {Another part doesn’t fit either. } other {{others} other parts don’t fit either. }}Use fewer drawers, fewer columns or smaller drawers.",
+        "part": "The part “{name}” measures {w} × {d} mm and doesn’t fit the {bedW} × {bedD} mm bed. {count, plural, =0 {} =1 {Another part doesn’t fit either. } other {{others} other parts don’t fit either. }}Use fewer drawers, fewer columns or smaller drawers."
       }
     }
   },
@@ -758,10 +700,7 @@
         "bottom": "Unavailable in vase mode: the vase bottom has only the bottom layers"
       },
       "solid": {
-        "dividers": {
-          "one": "Inactive in solid mode: the divider isn’t built; the layout still divides the pockets",
-          "many": "Inactive in solid mode: the {count} dividers aren’t built; the layout still divides the pockets"
-        },
+        "dividers": "Inactive in solid mode: the {count, plural, =1 {divider isn’t} other {{count} dividers aren’t}} built; the layout still divides the pockets",
         "cutouts": "Inactive in solid mode: with no walls, the cutouts are kept",
         "wallPattern": "Inactive in solid mode: with no walls, the holes are kept",
         "floorPattern": "Inactive in solid mode: with no cavity, the perforated floor is kept",
@@ -786,20 +725,10 @@
         "stackRails": "The sliding lid guides would come within {face} of the outer face, where the foot of a stacked bin passes (it comes down to z = {seat}): make the lid or the wall thinner, or increase the headroom above the lid.",
         "narrow": "The bin is too narrow for the sliding lid: only {left} of lid is left between the guides (minimum {min}). Make the wall or the lid thinner.",
         "notch": "The finger notch ({size} × {size}) doesn’t fit this lid.",
-        "cutout": {
-          "front": "The front wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries).",
-          "back": "The back wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries).",
-          "left": "The left wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries).",
-          "right": "The right wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries)."
-        }
+        "cutout": "The {side, select, front {front} back {back} left {left} right {right} other {}} wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries)."
       },
       "tab": {
-        "onRemovable": {
-          "front": "Compartment {n}: label tab left out (the front wall is removable).",
-          "back": "Compartment {n}: label tab left out (the back wall is removable).",
-          "left": "Compartment {n}: label tab left out (the left wall is removable).",
-          "right": "Compartment {n}: label tab left out (the right wall is removable)."
-        },
+        "onRemovable": "Compartment {n}: label tab left out (the {side, select, front {front} back {back} left {left} right {right} other {}} wall is removable).",
         "noRoom": "Compartment {n}: no room for the label tab (left out).",
         "width": "Compartment {n} label tab: {width} wide, the compartment’s width (requested: {asked}).",
         "style": "Invalid label tab style.",
@@ -811,81 +740,40 @@
       "cutout": {
         "lip": "The cutout removes the lip along that stretch; stacking stays guided by the rest of the lip.",
         "values": {
-          "front": "Front wall cutout: invalid values.",
-          "back": "Back wall cutout: invalid values.",
-          "left": "Left wall cutout: invalid values.",
-          "right": "Right wall cutout: invalid values.",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: invalid values.",
           "divider": "Divider cutout at {axis} = {pos}: invalid values."
         },
         "width": {
-          "front": "Front wall cutout: the width must be greater than 0 (a fraction up to 1).",
-          "back": "Back wall cutout: the width must be greater than 0 (a fraction up to 1).",
-          "left": "Left wall cutout: the width must be greater than 0 (a fraction up to 1).",
-          "right": "Right wall cutout: the width must be greater than 0 (a fraction up to 1).",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: the width must be greater than 0 (a fraction up to 1).",
           "divider": "Divider cutout at {axis} = {pos}: the width must be greater than 0 (a fraction up to 1)."
         },
         "depth": {
-          "front": "Front wall cutout: the depth must be greater than 0 (a fraction up to 1, which reaches the floor).",
-          "back": "Back wall cutout: the depth must be greater than 0 (a fraction up to 1, which reaches the floor).",
-          "left": "Left wall cutout: the depth must be greater than 0 (a fraction up to 1, which reaches the floor).",
-          "right": "Right wall cutout: the depth must be greater than 0 (a fraction up to 1, which reaches the floor).",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: the depth must be greater than 0 (a fraction up to 1, which reaches the floor).",
           "divider": "Divider cutout at {axis} = {pos}: the depth must be greater than 0 (a fraction up to 1, which reaches the floor)."
         },
         "radius": {
-          "front": "Front wall cutout: the radius can’t be negative.",
-          "back": "Back wall cutout: the radius can’t be negative.",
-          "left": "Left wall cutout: the radius can’t be negative.",
-          "right": "Right wall cutout: the radius can’t be negative.",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: the radius can’t be negative.",
           "divider": "Divider cutout at {axis} = {pos}: the radius can’t be negative."
         },
         "plateStrip": {
-          "front": "Front wall cutout: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor}).",
-          "back": "Back wall cutout: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor}).",
-          "left": "Left wall cutout: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor}).",
-          "right": "Right wall cutout: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor}).",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor}).",
           "divider": "Divider cutout at {axis} = {pos}: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor})."
         },
         "floor": {
-          "front": "Front wall cutout: it would go below the floor (bottom at z = {bottom}, floor at {floor}).",
-          "back": "Back wall cutout: it would go below the floor (bottom at z = {bottom}, floor at {floor}).",
-          "left": "Left wall cutout: it would go below the floor (bottom at z = {bottom}, floor at {floor}).",
-          "right": "Right wall cutout: it would go below the floor (bottom at z = {bottom}, floor at {floor}).",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: it would go below the floor (bottom at z = {bottom}, floor at {floor}).",
           "divider": "Divider cutout at {axis} = {pos}: it would go below the floor (bottom at z = {bottom}, floor at {floor})."
         },
         "bottomWidth": {
-          "front": "Front wall cutout: the bottom width ({width}) must be at least 2 × the radius ({twice}).",
-          "back": "Back wall cutout: the bottom width ({width}) must be at least 2 × the radius ({twice}).",
-          "left": "Left wall cutout: the bottom width ({width}) must be at least 2 × the radius ({twice}).",
-          "right": "Right wall cutout: the bottom width ({width}) must be at least 2 × the radius ({twice}).",
+          "wall": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: the bottom width ({width}) must be at least 2 × the radius ({twice}).",
           "divider": "Divider cutout at {axis} = {pos}: the bottom width ({width}) must be at least 2 × the radius ({twice})."
         },
-        "corners": {
-          "front": "Front wall cutout: the top opening ({top} + radii) would reach the corners; the wall must stay whole at both ends (straight run of {straight}). Reduce the width, depth or offset, or increase the angle.",
-          "back": "Back wall cutout: the top opening ({top} + radii) would reach the corners; the wall must stay whole at both ends (straight run of {straight}). Reduce the width, depth or offset, or increase the angle.",
-          "left": "Left wall cutout: the top opening ({top} + radii) would reach the corners; the wall must stay whole at both ends (straight run of {straight}). Reduce the width, depth or offset, or increase the angle.",
-          "right": "Right wall cutout: the top opening ({top} + radii) would reach the corners; the wall must stay whole at both ends (straight run of {straight}). Reduce the width, depth or offset, or increase the angle."
-        },
-        "rails": {
-          "front": "Front wall cutout: it would cut the rails of a removable divider; move the cutout.",
-          "back": "Back wall cutout: it would cut the rails of a removable divider; move the cutout.",
-          "left": "Left wall cutout: it would cut the rails of a removable divider; move the cutout.",
-          "right": "Right wall cutout: it would cut the rails of a removable divider; move the cutout."
-        },
+        "corners": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: the top opening ({top} + radii) would reach the corners; the wall must stay whole at both ends (straight run of {straight}). Reduce the width, depth or offset, or increase the angle.",
+        "rails": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: it would cut the rails of a removable divider; move the cutout.",
         "structure": "Invalid wall cutouts.",
         "angle": "The cutout angle must be between 0° (exclusive) and 90°.",
         "occupied": {
-          "tab": {
-            "front": "Front wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "back": "Back wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "left": "Left wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "right": "Right wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there."
-          },
-          "scoop": {
-            "front": "Front wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "back": "Back wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "left": "Left wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "right": "Right wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there."
-          }
+          "tab": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+          "scoop": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there."
         },
         "dividers": "Invalid divider cutouts.",
         "dividerNotch": {
@@ -1038,20 +926,14 @@
             "release": "The side-insert magnet already has the push-out hole underneath; turn off the magnet release.",
             "size": "The side-insert magnet pocket diameter, height and floor must be greater than 0.",
             "vertical": "The side-insert magnet pocket reaches {top} and would go past the vertical stretch of the foot ({vertical}): the slot would open the upper chamfer, where the foot rests on the baseplate. Reduce the floor or the height.",
-            "stuck": {
-              "one": "{count} hole has no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep.",
-              "many": "{count} holes have no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
-            }
+            "stuck": "{count} {count, plural, =1 {hole has} other {holes have}} no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
           },
           "captive": {
             "screw": "The captive magnet goes in from the side: magnet hole only, no screw (a coaxial screw would go through the magnet).",
             "release": "The captive magnet already has the push-out hole underneath; turn off the magnet release.",
             "size": "The captive magnet pocket diameter, height and floor must be greater than 0.",
             "vertical": "The captive magnet pocket reaches {top} and would go past the vertical stretch of the foot ({vertical}): the slot would open the upper chamfer, where the foot rests on the baseplate. Reduce the floor or the height.",
-            "stuck": {
-              "one": "{count} hole has no way out to the edge of the bin: the captive magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep.",
-              "many": "{count} holes have no way out to the edge of the bin: the captive magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
-            }
+            "stuck": "{count} {count, plural, =1 {hole has} other {holes have}} no way out to the edge of the bin: the captive magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
           }
         }
       },
@@ -1102,63 +984,17 @@
         },
         "cutouts": {
           "count": "In vase mode only one wall can have a cutout (there are {count}): with two, the layers above them split in two and the slicer can’t make a single path. Keep the cutout on one wall.",
-          "parallel": {
-            "front": "Front wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
-            "back": "Back wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
-            "left": "Left wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
-            "right": "Right wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout."
-          }
+          "parallel": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout."
         },
         "slit": {
-          "notch": {
-            "front": "Front wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
-            "back": "Back wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
-            "left": "Left wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
-            "right": "Right wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers."
-          },
+          "notch": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
           "band": {
-            "cutout": {
-              "front": "The {width} slit leaves the allowed band of the front wall: the bottom of the cutout has {room} free. Use a narrower slit.",
-              "back": "The {width} slit leaves the allowed band of the back wall: the bottom of the cutout has {room} free. Use a narrower slit.",
-              "left": "The {width} slit leaves the allowed band of the left wall: the bottom of the cutout has {room} free. Use a narrower slit.",
-              "right": "The {width} slit leaves the allowed band of the right wall: the bottom of the cutout has {room} free. Use a narrower slit."
-            },
-            "straight": {
-              "front": "The {width} slit leaves the allowed band of the front wall: the straight stretch between the corners and the dividers has {room} free. Use a narrower slit.",
-              "back": "The {width} slit leaves the allowed band of the back wall: the straight stretch between the corners and the dividers has {room} free. Use a narrower slit.",
-              "left": "The {width} slit leaves the allowed band of the left wall: the straight stretch between the corners and the dividers has {room} free. Use a narrower slit.",
-              "right": "The {width} slit leaves the allowed band of the right wall: the straight stretch between the corners and the dividers has {room} free. Use a narrower slit."
-            }
+            "cutout": "The {width} slit leaves the allowed band of the {side, select, front {front} back {back} left {left} right {right} other {}} wall: the bottom of the cutout has {room} free. Use a narrower slit.",
+            "straight": "The {width} slit leaves the allowed band of the {side, select, front {front} back {back} left {left} right {right} other {}} wall: the straight stretch between the corners and the dividers has {room} free. Use a narrower slit."
           },
           "depth": {
-            "front": {
-              "divider": "The slit goes through {depth} of material in the front wall (with the lip) and must stop before divider {divider}, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width, move the divider away or turn off vase mode.",
-              "front": "The slit goes through {depth} of material in the front wall (with the lip) and must stop before the front wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "back": "The slit goes through {depth} of material in the front wall (with the lip) and must stop before the back wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "left": "The slit goes through {depth} of material in the front wall (with the lip) and must stop before the left wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "right": "The slit goes through {depth} of material in the front wall (with the lip) and must stop before the right wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode."
-            },
-            "back": {
-              "divider": "The slit goes through {depth} of material in the back wall (with the lip) and must stop before divider {divider}, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width, move the divider away or turn off vase mode.",
-              "front": "The slit goes through {depth} of material in the back wall (with the lip) and must stop before the front wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "back": "The slit goes through {depth} of material in the back wall (with the lip) and must stop before the back wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "left": "The slit goes through {depth} of material in the back wall (with the lip) and must stop before the left wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "right": "The slit goes through {depth} of material in the back wall (with the lip) and must stop before the right wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode."
-            },
-            "left": {
-              "divider": "The slit goes through {depth} of material in the left wall (with the lip) and must stop before divider {divider}, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width, move the divider away or turn off vase mode.",
-              "front": "The slit goes through {depth} of material in the left wall (with the lip) and must stop before the front wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "back": "The slit goes through {depth} of material in the left wall (with the lip) and must stop before the back wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "left": "The slit goes through {depth} of material in the left wall (with the lip) and must stop before the left wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "right": "The slit goes through {depth} of material in the left wall (with the lip) and must stop before the right wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode."
-            },
-            "right": {
-              "divider": "The slit goes through {depth} of material in the right wall (with the lip) and must stop before divider {divider}, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width, move the divider away or turn off vase mode.",
-              "front": "The slit goes through {depth} of material in the right wall (with the lip) and must stop before the front wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "back": "The slit goes through {depth} of material in the right wall (with the lip) and must stop before the back wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "left": "The slit goes through {depth} of material in the right wall (with the lip) and must stop before the left wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
-              "right": "The slit goes through {depth} of material in the right wall (with the lip) and must stop before the right wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode."
-            }
+            "wall": "The slit goes through {depth} of material in the {side, select, front {front} back {back} left {left} right {right} other {}} wall (with the lip) and must stop before the {obstacle, select, front {front} back {back} left {left} right {right} other {}} wall, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width or turn off vase mode.",
+            "divider": "The slit goes through {depth} of material in the {side, select, front {front} back {back} left {left} right {right} other {}} wall (with the lip) and must stop before divider {divider}, {limit} from the outer face: {left} is left, and the slit needs {need}. Reduce the extrusion width, move the divider away or turn off vase mode."
           }
         },
         "bar": {
@@ -1184,10 +1020,7 @@
         "size": "The text size can’t be negative (0 = automatic).",
         "depth": "The text depth must be greater than 0.",
         "offset": "Invalid text offset.",
-        "missing": {
-          "one": "The {font} font doesn’t have the character {chars}; remove it from the text.",
-          "many": "The {font} font doesn’t have the characters {chars}; remove them from the text."
-        },
+        "missing": "The {font} font doesn’t have the {count, plural, =1 {character {chars}; remove it} other {characters {chars}; remove them}} from the text.",
         "room": {
           "footTop": "A {depth} deep text would leave less than {wall} to the top of the foot ({room} above the bottom face); reduce the depth.",
           "top": "A {depth} deep text would leave less than {wall} to the top ({room} above the bottom face); reduce the depth.",
@@ -1212,10 +1045,7 @@
         "depthValue": "The label engraving depth must be greater than 0.",
         "reliefValue": "The label relief height must be greater than 0.",
         "gap": "The clearance around the label letters must be a number ≥ 0.",
-        "missing": {
-          "one": "Compartment {n}: the {font} font doesn’t have the character {chars}; remove it from the label text.",
-          "many": "Compartment {n}: the {font} font doesn’t have the characters {chars}; remove them from the label text."
-        },
+        "missing": "Compartment {n}: the {font} font doesn’t have the {count, plural, =1 {character {chars}; remove it} other {characters {chars}; remove them}} from the label text.",
         "area": "Compartment {n}: the label tab has no free area for the text ({wall} from the edge, the lip and the plates). Remove the text or make the label tab bigger.",
         "fit": "Compartment {n}: the text doesn’t fit on the label tab. Shorten the text or use up to {max}.",
         "fitMin": "Compartment {n}: the text doesn’t fit on the label tab even with {min} letters. Shorten the text or use the automatic size.",
@@ -1302,36 +1132,11 @@
         "radius": "Top radius too large for the part above the rim (max. {max}).",
         "junctionTall": "A tall divider can’t end on another tall divider.",
         "junctionRemovable": "A tall divider can’t end on a removable divider.",
-        "raised": {
-          "front": "Tall divider at {axis} = {pos} touches the front tall wall.",
-          "back": "Tall divider at {axis} = {pos} touches the back tall wall.",
-          "left": "Tall divider at {axis} = {pos} touches the left tall wall.",
-          "right": "Tall divider at {axis} = {pos} touches the right tall wall."
-        },
-        "raisedLean": {
-          "front": "Tilted tall divider at {axis} = {pos} touches the front tall wall.",
-          "back": "Tilted tall divider at {axis} = {pos} touches the back tall wall.",
-          "left": "Tilted tall divider at {axis} = {pos} touches the left tall wall.",
-          "right": "Tilted tall divider at {axis} = {pos} touches the right tall wall."
-        },
-        "cutoutEnd": {
-          "front": "The front wall cutout runs under the end of the tall divider at {axis} = {pos} (it would lose its support).",
-          "back": "The back wall cutout runs under the end of the tall divider at {axis} = {pos} (it would lose its support).",
-          "left": "The left wall cutout runs under the end of the tall divider at {axis} = {pos} (it would lose its support).",
-          "right": "The right wall cutout runs under the end of the tall divider at {axis} = {pos} (it would lose its support)."
-        },
-        "cutout": {
-          "front": "The front wall cutout cuts the tall wall.",
-          "back": "The back wall cutout cuts the tall wall.",
-          "left": "The left wall cutout cuts the tall wall.",
-          "right": "The right wall cutout cuts the tall wall."
-        },
-        "removableRaised": {
-          "front": "A removable divider can’t end on the front tall wall.",
-          "back": "A removable divider can’t end on the back tall wall.",
-          "left": "A removable divider can’t end on the left tall wall.",
-          "right": "A removable divider can’t end on the right tall wall."
-        },
+        "raised": "Tall divider at {axis} = {pos} touches the {side, select, front {front} back {back} left {left} right {right} other {}} tall wall.",
+        "raisedLean": "Tilted tall divider at {axis} = {pos} touches the {side, select, front {front} back {back} left {left} right {right} other {}} tall wall.",
+        "cutoutEnd": "The {side, select, front {front} back {back} left {left} right {right} other {}} wall cutout runs under the end of the tall divider at {axis} = {pos} (it would lose its support).",
+        "cutout": "The {side, select, front {front} back {back} left {left} right {right} other {}} wall cutout cuts the tall wall.",
+        "removableRaised": "A removable divider can’t end on the {side, select, front {front} back {back} left {left} right {right} other {}} tall wall.",
         "edgeLean": "Tilted tall divider at {axis} = {pos} leaves the bin at the top ({past} beyond).",
         "edgeCorner": "Tall divider at {axis} = {pos} is too close to the wall: it falls on the rounded corner.",
         "dividerCutout": "Cutouts in tall dividers aren’t supported yet.",
@@ -1526,10 +1331,7 @@
           "count": "Compartment {n} holds at most {capX} × {capY} of these pockets ({x} × {y} requested).",
           "max": "Compartment {n} would have {count} pockets; the maximum per compartment is {max}.",
           "none": "No pocket fits in compartment {n}: make the pocket, the spacing between them or the wall smaller.",
-          "stack": {
-            "one": "One pocket’s item rises up to {worst} above where the foot of a stacked bin or lid comes down: make the pockets deeper or increase the height to stack.",
-            "many": "The items of {count} pockets rise up to {worst} above where the foot of a stacked bin or lid comes down: make the pockets deeper or increase the height to stack."
-          }
+          "stack": "{count, plural, =1 {One pocket’s item rises} other {The items of {count} pockets rise}} up to {worst} above where the foot of a stacked bin or lid comes down: make the pockets deeper or increase the height to stack."
         }
       },
       "layoutTree": {
@@ -1576,12 +1378,7 @@
         "wall": "Divider {n}",
         "dividerCutout": "Cutout in divider {n}",
         "tallWalls": "Tall walls",
-        "wallCutout": {
-          "front": "Front wall cutout",
-          "back": "Back wall cutout",
-          "left": "Left wall cutout",
-          "right": "Right wall cutout"
-        }
+        "wallCutout": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall cutout"
       },
       "fillet": {
         "underMin": {
@@ -1609,117 +1406,51 @@
         },
         "reduced": {
           "divider": {
-            "built": {
-              "one": "Compartment {n}: divider corner fillet reduced to {min} in one corner (no room for {radius}).",
-              "many": "Compartment {n}: divider corner fillet reduced to {min} in {built} corners (no room for {radius})."
-            },
-            "none": {
-              "one": "Compartment {n}: divider corner fillet left out in one corner (no room for {radius}).",
-              "many": "Compartment {n}: divider corner fillet left out in {none} corners (no room for {radius})."
-            },
-            "both": {
-              "one": "Compartment {n}: divider corner fillet reduced to {min} in one corner and left out in {none} (no room for {radius}).",
-              "many": "Compartment {n}: divider corner fillet reduced to {min} in {built} corners and left out in {none} (no room for {radius})."
-            }
+            "built": "Compartment {n}: divider corner fillet reduced to {min} in {built, plural, =1 {one corner} other {{built} corners}} (no room for {radius}).",
+            "none": "Compartment {n}: divider corner fillet left out in {none, plural, =1 {one corner} other {{none} corners}} (no room for {radius}).",
+            "both": "Compartment {n}: divider corner fillet reduced to {min} in {built, plural, =1 {one corner} other {{built} corners}} and left out in {none} (no room for {radius})."
           },
           "rail": {
-            "built": {
-              "one": "Removable divider {n}: rail root fillet reduced to {min} in one corner (no room beside the rail for {radius}).",
-              "many": "Removable divider {n}: rail root fillet reduced to {min} in {built} corners (no room beside the rail for {radius})."
-            },
-            "none": {
-              "one": "Removable divider {n}: rail root fillet left out in one corner (no room beside the rail for {radius}).",
-              "many": "Removable divider {n}: rail root fillet left out in {none} corners (no room beside the rail for {radius})."
-            },
-            "both": {
-              "one": "Removable divider {n}: rail root fillet reduced to {min} in one corner and left out in {none} (no room beside the rail for {radius}).",
-              "many": "Removable divider {n}: rail root fillet reduced to {min} in {built} corners and left out in {none} (no room beside the rail for {radius})."
-            }
+            "built": "Removable divider {n}: rail root fillet reduced to {min} in {built, plural, =1 {one corner} other {{built} corners}} (no room beside the rail for {radius}).",
+            "none": "Removable divider {n}: rail root fillet left out in {none, plural, =1 {one corner} other {{none} corners}} (no room beside the rail for {radius}).",
+            "both": "Removable divider {n}: rail root fillet reduced to {min} in {built, plural, =1 {one corner} other {{built} corners}} and left out in {none} (no room beside the rail for {radius})."
           }
         },
         "refusal": {
           "divider": {
             "custom": {
-              "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+              "none": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
             },
             "full": {
-              "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+              "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
             },
             "half": {
-              "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+              "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
             },
             "quarter": {
-              "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+              "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit {count, plural, =1 {one corner} other {{count} corners}} (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
             }
           },
           "rail": {
             "custom": {
-              "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+              "none": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
             },
             "full": {
-              "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+              "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
             },
             "half": {
-              "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+              "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
             },
             "quarter": {
-              "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              },
-              "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
-              }
+              "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+              "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit {count, plural, =1 {one rail} other {{count} rails}} (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
             }
           }
         },
@@ -1859,10 +1590,7 @@
       },
       "screws": {
         "lightFloor": "Screws in the lightweight baseplate: the floor needs {need} (Ø{head} head and {wall} of wall over the hole); it has {floor}.",
-        "lightFit": {
-          "one": "In the lightweight baseplate {count} screw fits per cell side between the corners ({gap} gap).",
-          "many": "In the lightweight baseplate {count} screws fit per cell side between the corners ({gap} gap)."
-        },
+        "lightFit": "In the lightweight baseplate {count} {count, plural, =1 {screw fits} other {screws fit}} per cell side between the corners ({gap} gap).",
         "weightedPocket": "Screws in the Weighted baseplate: the weight pocket needs {need} of depth (Ø{head} head and {wall} of wall under the hole); it has {depth}.",
         "weightedFloor": "The floor above the weight pocket ({floor}) is thinner than the minimum wall ({wall}).",
         "weightedRoom": "No screw fits between the slot and the magnet hole with the minimum wall.",
@@ -2028,55 +1756,27 @@
       "seat": {
         "opens": {
           "slot": {
-            "under": {
-              "one": "The weight pocket slots open the bottom of {count} magnet hole.",
-              "many": "The weight pocket slots open the bottom of {count} magnet holes."
-            },
-            "wall": {
-              "one": "The weight pocket slots open the wall of {count} magnet hole.",
-              "many": "The weight pocket slots open the wall of {count} magnet holes."
-            }
+            "under": "The weight pocket slots open the bottom of {count} magnet {count, plural, =1 {hole} other {holes}}.",
+            "wall": "The weight pocket slots open the wall of {count} magnet {count, plural, =1 {hole} other {holes}}."
           },
           "pocket": {
-            "under": {
-              "one": "The weight pocket opens the bottom of {count} magnet hole.",
-              "many": "The weight pocket opens the bottom of {count} magnet holes."
-            },
-            "wall": {
-              "one": "The weight pocket opens the wall of {count} magnet hole.",
-              "many": "The weight pocket opens the wall of {count} magnet holes."
-            }
+            "under": "The weight pocket opens the bottom of {count} magnet {count, plural, =1 {hole} other {holes}}.",
+            "wall": "The weight pocket opens the wall of {count} magnet {count, plural, =1 {hole} other {holes}}."
           }
         },
         "thin": {
           "slot": {
-            "under": {
-              "one": "The bottom of {count} magnet hole over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
-              "many": "The bottom of {count} magnet holes over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
-            },
-            "wall": {
-              "one": "The wall of {count} magnet hole over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
-              "many": "The wall of {count} magnet holes over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
-            }
+            "under": "The bottom of {count} magnet {count, plural, =1 {hole} other {holes}} over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
+            "wall": "The wall of {count} magnet {count, plural, =1 {hole} other {holes}} over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
           },
           "pocket": {
-            "under": {
-              "one": "The bottom of {count} magnet hole over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
-              "many": "The bottom of {count} magnet holes over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
-            },
-            "wall": {
-              "one": "The wall of {count} magnet hole over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
-              "many": "The wall of {count} magnet holes over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
-            }
+            "under": "The bottom of {count} magnet {count, plural, =1 {hole} other {holes}} over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
+            "wall": "The wall of {count} magnet {count, plural, =1 {hole} other {holes}} over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
           }
         }
       },
       "chamfer": {
-        "side": {
-          "one": "The magnet chamfer breaks through the side of the baseplate at cell [{x}, {y}].",
-          "two": "The magnet chamfer breaks through the side of the baseplate at cell [{x}, {y}] and {more} more cell.",
-          "many": "The magnet chamfer breaks through the side of the baseplate at cell [{x}, {y}] and {more} more cells."
-        },
+        "side": "The magnet chamfer breaks through the side of the baseplate at cell [{x}, {y}]{more, plural, =0 {} =1 { and {more} more cell} other { and {more} more cells}}.",
         "receiver": "The magnet chamfer ({chamfer}) goes past the receptacle opening and cuts the base of the receptacle wall: it must be smaller than {limit}.",
         "thin": "Between the magnet chamfer and the lightweight baseplate’s void {wall} remains, under 2 perimeters with a 0,4 mm nozzle."
       },
@@ -2846,12 +2546,7 @@
       "place": "Place it by hand in Pockets mode."
     },
     "cutoutOverlay": {
-      "outer": {
-        "front": "Front wall",
-        "back": "Back wall",
-        "left": "Left wall",
-        "right": "Right wall"
-      },
+      "outer": "{side, select, front {Front} back {Back} left {Left} right {Right} other {}} wall",
       "divider": "Divider {axis} = {position}",
       "drag": {
         "center": "Center",

@@ -89,7 +89,7 @@ const fixed = (cs: readonly BinCheck[], wallIds: readonly string[], id = `bin.wa
 const cutoutOff = (cs: readonly BinCheck[], sides: readonly WallSide[]): RepairCandidate => ({
   id: `bin.wallCutouts.off:${sides.join("+")}`,
   resolves: cs.map(ref),
-  label: sides.length === 1 ? repair(`cutoutOff.${sides[0]}`) : repair("cutoutsOff"),
+  label: sides.length === 1 ? repair("cutoutOff", { side: sides[0] }) : repair("cutoutsOff"),
   option: true,
   patch: patch({}, sides.map((side) => ({ part: "bin", kind: "wallCutout", side, patch: { enabled: false } }))),
 })
@@ -438,7 +438,7 @@ const solidAvailability: Rule = {
     const dormant = (why: string, values?: Record<string, string>): Availability => ({ state: "dormant", reason: message(`gridfinity.availability.bin.solid.${why}` as Message["key"], values) })
     const out: Record<string, Availability> = {}
     const ws = walls(withIds(p.layout), { rect: { x0: -1, y0: -1, x1: 1, y1: 1 }, thickness: 0 }).length
-    if (ws) out["bin.dividers"] = dormant(ws === 1 ? "dividers.one" : "dividers.many", { count: String(ws) })
+    if (ws) out["bin.dividers"] = dormant("dividers", { count: String(ws) })
     if (WALL_SIDES.some((s) => p.wallCutouts?.[s]?.enabled)) out["bin.wallCutouts"] = dormant("cutouts")
     if (p.wallPattern?.enabled) out["bin.wallPattern"] = dormant("wallPattern")
     if (p.floorPattern?.enabled) out["bin.floorPattern"] = dormant("floorPattern")

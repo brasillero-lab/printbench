@@ -183,7 +183,7 @@ const fmt = (v: number) => formatMm(v)
 export type NotchSubject = { kind: "wall"; side: WallSide } | { kind: "divider"; axis: string; pos: string }
 
 function notchMessage(check: string, subject: NotchSubject, values: Record<string, string> = {}): Message {
-  if (subject.kind === "wall") return message(`gridfinity.rules.bin.cutout.${check}.${subject.side}` as MessageKey, values)
+  if (subject.kind === "wall") return message(`gridfinity.rules.bin.cutout.${check === "corners" ? check : `${check}.wall`}` as MessageKey, { ...values, side: subject.side })
   return message(`gridfinity.rules.bin.cutout.${check}.divider` as MessageKey, { ...values, axis: subject.axis, pos: subject.pos })
 }
 
