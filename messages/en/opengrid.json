@@ -27,8 +27,8 @@
       "cutAway": "The cuts remove every screw hole. Keep a block of 2 × 2 cells in one sub-board or choose None under Screws."
     },
     "cuts": {
-      "between": "Cuts along {axis} must fall between cells (1 to {max}).",
-      "repeated": "Repeated cuts along {axis}."
+      "between": "Cuts on the {axis} axis must fall between cells (1 to {max}).",
+      "repeated": "Repeated cuts on the {axis} axis."
     },
     "clearance": "Snap clearance: use {min} mm to {max} mm per side.",
     "offset": "Peg adjustment: use {min} mm to {max} mm, in steps of {step} mm.",
@@ -183,7 +183,7 @@
     "beds": "{count, plural, =1 {# bed} other {# beds}}"
   },
   "actions": {
-    "dropOutside": "Discard outside the grid",
+    "dropOutside": "Discard cells outside the grid",
     "keepLargest": "Keep only the largest",
     "fixIn3d": "Fix in 3D",
     "goToKitItems": "Go to options",
@@ -195,8 +195,8 @@
     "overflow": "Larger than the bed"
   },
   "status": {
-    "emptyBoard": "No cells on in the board.",
-    "emptyKit": "No items on in the kit."
+    "emptyBoard": "The board has no active cells.",
+    "emptyKit": "The kit has no active items."
   },
   "hints": {
     "cells": "Click or drag to turn cells off (−) or on (+) · Esc closes",

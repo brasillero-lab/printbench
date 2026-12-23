@@ -1,3 +1,4 @@
+import { MessageError } from "@/shared/errors"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
@@ -72,6 +73,8 @@ describe("OpenGridClient preview", () => {
     expect(failure?.map((m) => messageText(m))).toEqual(["Ligue pelo menos um item para montar o kit de teste."])
     expect(failure?.map((m) => messageText(m, "en"))).toEqual(["Turn on at least one item to build the fit test."])
     expect(failureMessages(new Error("kernel said no")).map((m) => messageText(m, "en"))).toEqual(["kernel said no"])
+    const shared = new MessageError(message("shared.fonts.notLoaded", { font: "Barlow" }))
+    expect(failureMessages(shared).map((m) => messageText(m, "en"))).toEqual(["The font Barlow has not loaded yet."])
   })
 
   it("keeps a small board in one job", async () => {

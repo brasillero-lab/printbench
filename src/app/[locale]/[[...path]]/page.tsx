@@ -31,7 +31,7 @@ function resolve(path: string[]) {
   const [group = "", slug] = path
   const section = sections.find((id) => sectionSlug(id) === group)
   const piece = slug ? pieces.find((p) => p.tool === section && p.slug === slug) : undefined
-  return { section, piece, missing: section === undefined || (slug !== undefined && !piece) }
+  return { section, piece, missing: section === undefined || (slug !== undefined && !piece) || path.length > 2 }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
