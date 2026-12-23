@@ -705,7 +705,7 @@ describe("pocket messages", () => {
     const bad = { ...DEFAULT_POCKET_ITEM, clearance: -1 }
     expect(shapeErrors(bad).map((m) => messageText(m))).toEqual(["A folga do bolsão não pode ser negativa."])
     expect(shapeErrors(bad, { kind: "fill", compartment: "2" }).map((m) => messageText(m))).toEqual(["A folga do bolsão do compartimento 2 não pode ser negativa."])
-    expect(shapeErrors(bad, { kind: "item", number: 3 }).map((m) => messageText(m, "en"))).toEqual(["The clearance of free pocket 3 can't be negative."])
+    expect(shapeErrors(bad, { kind: "item", number: 3 }).map((m) => messageText(m, "en"))).toEqual(["The clearance of free pocket 3 can’t be negative."])
   })
 
   it("placed issues name each pocket, the holes and the keep-outs", () => {

@@ -419,7 +419,7 @@
         "columns": "Use {count, plural, =1 {# column} other {# columns}}",
         "rows": "Use {count, plural, =1 {# row} other {# rows}}"
       },
-      "noSplit": "Don't split the baseplate",
+      "noSplit": "Don’t split the baseplate",
       "dropCuts": "Remove the invalid cuts",
       "mountPadding": "Put holes only in the padding",
       "off": {
@@ -520,9 +520,9 @@
         "quarter": "Use a fillet a quarter of the bin corner"
       },
       "cellsSnap": "Use {x} × {y} u",
-      "tabNone": "Remove this compartment's label tab",
-      "scoopNone": "Remove this compartment's scoop",
-      "dividerCutoutOff": "Turn off this divider's cutout",
+      "tabNone": "Remove this compartment’s label tab",
+      "scoopNone": "Remove this compartment’s scoop",
+      "dividerCutoutOff": "Turn off this divider’s cutout",
       "railDepth": "Shorten the rail engagement to {depth}",
       "lengthClearance": "Reduce the length clearance to {clearance}",
       "pocketDepth": "Reduce the pocket depth to {depth}",
@@ -553,7 +553,7 @@
       "cuts": "There are more cuts than lines between the cells.",
       "drawers": "The drawers exceed the computation limit (up to {limit} drawers per column and columns)."
     },
-    "internal": "This part couldn't be checked (rule {rule}). Export stays blocked until the check passes.",
+    "internal": "This part couldn’t be checked (rule {rule}). Export stays blocked until the check passes.",
     "decode": {
       "at": {
         "raw": "{path}:",
@@ -748,19 +748,19 @@
         "walls": "Inactive in vase mode: walls and dividers of 2 × {extrusion} = {wall}",
         "wallsLines": "Inactive in vase mode: walls of two extrusion lines",
         "floor": "Inactive in vase mode: a bottom of {layers} layers ({height})",
-        "floorSlicer": "Inactive in vase mode: the bottom comes from the slicer's layers"
+        "floorSlicer": "Inactive in vase mode: the bottom comes from the slicer’s layers"
       },
       "vaseUnavailable": {
         "solid": "Unavailable in vase mode: the vase is hollow",
         "floor": "Unavailable in vase mode: the vase body has no solid floor",
-        "slidingLid": "Unavailable in vase mode: the two-line wall can't hold the guides",
+        "slidingLid": "Unavailable in vase mode: the two-line wall can’t hold the guides",
         "thumbscrew": "Unavailable in vase mode: the glued-in foot insert would have to take the tightening",
         "bottom": "Unavailable in vase mode: the vase bottom has only the bottom layers"
       },
       "solid": {
         "dividers": {
-          "one": "Inactive in solid mode: the divider isn't built; the layout still divides the pockets",
-          "many": "Inactive in solid mode: the {count} dividers aren't built; the layout still divides the pockets"
+          "one": "Inactive in solid mode: the divider isn’t built; the layout still divides the pockets",
+          "many": "Inactive in solid mode: the {count} dividers aren’t built; the layout still divides the pockets"
         },
         "cutouts": "Inactive in solid mode: with no walls, the cutouts are kept",
         "wallPattern": "Inactive in solid mode: with no walls, the holes are kept",
@@ -776,16 +776,16 @@
         "values": "Invalid sliding lid values.",
         "pull": "Invalid sliding lid pull.",
         "thickness": "The sliding lid thickness must be greater than 0.",
-        "clearance": "The sliding lid clearances can't be negative.",
+        "clearance": "The sliding lid clearances can’t be negative.",
         "detent": "The sliding lid catch needs an interference greater than 0 (it is what holds the lid closed).",
-        "bearing": "With {clearance} of clearance the lid doesn't rest on the guides; reduce the clearance or make the lid thicker.",
+        "bearing": "With {clearance} of clearance the lid doesn’t rest on the guides; reduce the clearance or make the lid thicker.",
         "headroom": "The headroom above the lid ({headroom}) must be at least the groove clearance ({clearance}); otherwise the groove runs past the top of the body.",
         "stack": "The foot of a stacked bin comes down to z = {seat} and the sliding lid reaches {top}: use a headroom above the lid of at least {need}.",
         "floor": "No height for the sliding lid: the guides start at z = {rails}, below the floor (z = {floor}). Increase the height, lower the floor or make the lid thinner.",
         "short": "The bin is too short for the sliding lid catch (it sits behind the front the lid carries).",
         "stackRails": "The sliding lid guides would come within {face} of the outer face, where the foot of a stacked bin passes (it comes down to z = {seat}): make the lid or the wall thinner, or increase the headroom above the lid.",
         "narrow": "The bin is too narrow for the sliding lid: only {left} of lid is left between the guides (minimum {min}). Make the wall or the lid thinner.",
-        "notch": "The finger notch ({size} × {size}) doesn't fit this lid.",
+        "notch": "The finger notch ({size} × {size}) doesn’t fit this lid.",
         "cutout": {
           "front": "The front wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries).",
           "back": "The back wall cutout cuts into the sliding lid fit (the grooves or the front the lid carries).",
@@ -801,12 +801,12 @@
           "right": "Compartment {n}: label tab left out (the right wall is removable)."
         },
         "noRoom": "Compartment {n}: no room for the label tab (left out).",
-        "width": "Compartment {n} label tab: {width} wide, the compartment's width (requested: {asked}).",
+        "width": "Compartment {n} label tab: {width} wide, the compartment’s width (requested: {asked}).",
         "style": "Invalid label tab style.",
         "side": "Invalid label tab side.",
         "size": "The label tab width and depth must be greater than 0.",
         "angle": "The label tab support angle must be between 0° and 90°.",
-        "edge": "The label tab edge can't be negative."
+        "edge": "The label tab edge can’t be negative."
       },
       "cutout": {
         "lip": "The cutout removes the lip along that stretch; stacking stays guided by the rest of the lip.",
@@ -832,11 +832,11 @@
           "divider": "Divider cutout at {axis} = {pos}: the depth must be greater than 0 (a fraction up to 1, which reaches the floor)."
         },
         "radius": {
-          "front": "Front wall cutout: the radius can't be negative.",
-          "back": "Back wall cutout: the radius can't be negative.",
-          "left": "Left wall cutout: the radius can't be negative.",
-          "right": "Right wall cutout: the radius can't be negative.",
-          "divider": "Divider cutout at {axis} = {pos}: the radius can't be negative."
+          "front": "Front wall cutout: the radius can’t be negative.",
+          "back": "Back wall cutout: the radius can’t be negative.",
+          "left": "Left wall cutout: the radius can’t be negative.",
+          "right": "Right wall cutout: the radius can’t be negative.",
+          "divider": "Divider cutout at {axis} = {pos}: the radius can’t be negative."
         },
         "plateStrip": {
           "front": "Front wall cutout: it would go down to z = {bottom}; the plate needs at least {strip} below the cutout (down to z = {floor}).",
@@ -891,7 +891,7 @@
         "dividerNotch": {
           "plateLow": "Divider cutout at {axis} = {pos}: the plate is only {height} tall; nothing is left above the {min} that must stay below the cutout. Turn off the cutout or increase the divider height.",
           "endsPlate": "Divider cutout at {axis} = {pos}: the top opening ({top} + radii) would reach an end or junction of the divider; it needs at least {min} intact at each end and around each junction (on the plate, the ends that fit in the rails too). Reduce the width, depth or offset, or increase the angle.",
-          "ends": "Divider cutout at {axis} = {pos}: the top opening ({top} + radii) would reach an end or junction of the divider; it needs at least {min} intact at each end and around each junction, and can't cut the corner fillets. Reduce the width, depth or offset, or increase the angle.",
+          "ends": "Divider cutout at {axis} = {pos}: the top opening ({top} + radii) would reach an end or junction of the divider; it needs at least {min} intact at each end and around each junction, and can’t cut the corner fillets. Reduce the width, depth or offset, or increase the angle.",
           "tab": "Divider cutout at {axis} = {pos}: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
           "scoop": "Divider cutout at {axis} = {pos}: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there."
         }
@@ -902,12 +902,12 @@
         "noRoom": "Compartment {n}: no room for the scoop (left out).",
         "style": "Invalid scoop style.",
         "side": "Invalid scoop side.",
-        "radius": "The scoop radius can't be negative."
+        "radius": "The scoop radius can’t be negative."
       },
       "lip": {
         "notches": {
           "single": "Per-cell notches: a 1 × 1 bin has no junction between cells; the lip stays the same.",
-          "minimum": "Per-cell notches don't combine with the minimum lip (there is no chamfer to make the ridges in).",
+          "minimum": "Per-cell notches don’t combine with the minimum lip (there is no chamfer to make the ridges in).",
           "cells": "Per-cell notches need a width and depth in whole cells."
         },
         "summary": {
@@ -930,11 +930,11 @@
           },
           "flat": "Flat top {truncation} below the ideal tip: {height} lip.",
           "rounded": "Rounded top R{radius}, tangent to both faces: {height} lip.",
-          "notches": "Notches: ridges between the cells, as on a baseplate; smaller stacked bins stay in their cell. Bins with a flat or continuous bottom, without one foot per cell, don't seat on a notched lip."
+          "notches": "Notches: ridges between the cells, as on a baseplate; smaller stacked bins stay in their cell. Bins with a flat or continuous bottom, without one foot per cell, don’t seat on a notched lip."
         },
         "style": "Invalid lip style.",
         "top": "Invalid lip top.",
-        "truncation": "The lip truncation must be between 0 (exclusive) and {max}, so it doesn't cut the vertical stretch of the profile.",
+        "truncation": "The lip truncation must be between 0 (exclusive) and {max}, so it doesn’t cut the vertical stretch of the profile.",
         "radius": "The rounded top radius must be between 0 (exclusive) and {max}, so the arc meets the upper chamfer of the profile.",
         "minimumSolid": "The minimum lip is the wall rising; a solid bin has no wall. Use the normal or the reduced lip.",
         "minimumRounded": "Minimum lip with a rounded top: with a {wall} wall the wall cuts the arc and no straight chamfer is left; the bin above would only touch the corner. Use a wall thicker than {edge}, the flat top or another style.",
@@ -959,7 +959,7 @@
         "heightMode": "Invalid height mode.",
         "heightUnits": "The height in units must be a whole number ≥ 1.",
         "heightMm": "The height in mm must be greater than 0.",
-        "heightInternal": "The internal height can't be negative.",
+        "heightInternal": "The internal height can’t be negative.",
         "value": "Invalid value: {field}.",
         "finite": "The height is too large: the body has no finite size in mm. Use a smaller height.",
         "body": "The body height ({body}) must exceed the foot height ({foot})."
@@ -970,7 +970,7 @@
       },
       "layout": {
         "thickness": "The divider thickness must be greater than 0.",
-        "fit": "The dividers don't fit in the cavity: remove some or reduce the thickness.",
+        "fit": "The dividers don’t fit in the cavity: remove some or reduce the thickness.",
         "height": "The divider height must be greater than 0.",
         "tallLid": "{height} dividers exceed the maximum ({max} above the floor), where they would touch the sliding lid.",
         "tallStack": "{height} dividers exceed the maximum ({max} above the floor), where they would touch the foot of a stacked bin.",
@@ -995,7 +995,7 @@
         "fit": {
           "pocketWall": "The magnet pocket would be less than {wall} from the foot face; reduce the pocket diameter.",
           "releaseOut": "The magnet release would come out through the bottom face of the foot ({face}, R{radius} corners); reduce the width or the length.",
-          "subdivided": "Holes don't fit 1/{k} feet ({face} bottom face); use ½ feet or larger, or no holes.",
+          "subdivided": "Holes don’t fit 1/{k} feet ({face} bottom face); use ½ feet or larger, or no holes.",
           "out": "The holes would come out through the bottom face of the foot ({face}).",
           "pocketClose": "The magnet pocket or insertion slot is less than {wall} from another hole; make the bin bigger or use \"Only the 4 corners\".",
           "overlap": "At this size the holes overlap (centers {distance} apart, less than Ø{hole}); make the bin bigger or turn off the holes.",
@@ -1003,7 +1003,7 @@
         }
       },
       "solid": {
-        "lite": "The lite floor doesn't combine with solid mode.",
+        "lite": "The lite floor doesn’t combine with solid mode.",
         "slidingLid": "The sliding lid needs a cavity; a solid bin has none.",
         "tray": "The rounded floor needs a cavity; a solid bin has none."
       },
@@ -1028,7 +1028,7 @@
         },
         "style": {
           "type": "Invalid magnet hole type.",
-          "chamfer": "The entry chamfer can't be negative.",
+          "chamfer": "The entry chamfer can’t be negative.",
           "ribDiameter": "The rib tip diameter must be between 0 and the hole (Ø{hole}).",
           "ribCount": "The rib count must be a whole number from 3 to 30."
         },
@@ -1039,8 +1039,8 @@
             "size": "The side-insert magnet pocket diameter, height and floor must be greater than 0.",
             "vertical": "The side-insert magnet pocket reaches {top} and would go past the vertical stretch of the foot ({vertical}): the slot would open the upper chamfer, where the foot rests on the baseplate. Reduce the floor or the height.",
             "stuck": {
-              "one": "{count} hole has no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn't pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep.",
-              "many": "{count} holes have no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn't pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
+              "one": "{count} hole has no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep.",
+              "many": "{count} holes have no way out to the edge of the bin: the side-insert magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
             }
           },
           "captive": {
@@ -1049,26 +1049,26 @@
             "size": "The captive magnet pocket diameter, height and floor must be greater than 0.",
             "vertical": "The captive magnet pocket reaches {top} and would go past the vertical stretch of the foot ({vertical}): the slot would open the upper chamfer, where the foot rests on the baseplate. Reduce the floor or the height.",
             "stuck": {
-              "one": "{count} hole has no way out to the edge of the bin: the captive magnet goes in from the side and doesn't pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep.",
-              "many": "{count} holes have no way out to the edge of the bin: the captive magnet goes in from the side and doesn't pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
+              "one": "{count} hole has no way out to the edge of the bin: the captive magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep.",
+              "many": "{count} holes have no way out to the edge of the bin: the captive magnet goes in from the side and doesn’t pass between two feet ({gap} gap). Use \"Only the 4 corners\" or a bin 1 cell wide or deep."
             }
           }
         }
       },
       "vase": {
         "mode": {
-          "solid": "Vase mode doesn't combine with solid mode.",
-          "recessed": "Vase mode uses separate feet to glue on and doesn't accept recessed feet.",
-          "lite": "Vase mode doesn't combine with the lite floor (the vase body already has no solid floor).",
-          "removable": "Vase mode doesn't support removable dividers.",
-          "tall": "Vase mode doesn't support tall dividers.",
-          "dividerCutouts": "Divider cutouts don't combine with vase mode: a vase divider is attached at one end per layer, and above the bottom of the cutout the piece on the loose side would become an island in the layer (the vase needs a single outline).",
-          "thumbscrew": "Vase mode doesn't support the thumbscrew: the glued-in foot insert would have to take the screw's tightening.",
-          "slidingLid": "Vase mode doesn't support the sliding lid: the two-line wall can't hold the guides.",
-          "pockets": "Vase mode doesn't support pockets: the vase bottom has only the bottom layers, with no solid floor to cut them into.",
-          "floorFillet": "Vase mode doesn't support the rounded floor (tray).",
-          "wallPattern": "Vase mode doesn't accept wall holes: each hole opens the wall and the layer no longer has a single outline.",
-          "floorPattern": "Vase mode doesn't accept a perforated floor: the vase bottom sits on glued-in foot inserts."
+          "solid": "Vase mode doesn’t combine with solid mode.",
+          "recessed": "Vase mode uses separate feet to glue on and doesn’t accept recessed feet.",
+          "lite": "Vase mode doesn’t combine with the lite floor (the vase body already has no solid floor).",
+          "removable": "Vase mode doesn’t support removable dividers.",
+          "tall": "Vase mode doesn’t support tall dividers.",
+          "dividerCutouts": "Divider cutouts don’t combine with vase mode: a vase divider is attached at one end per layer, and above the bottom of the cutout the piece on the loose side would become an island in the layer (the vase needs a single outline).",
+          "thumbscrew": "Vase mode doesn’t support the thumbscrew: the glued-in foot insert would have to take the screw’s tightening.",
+          "slidingLid": "Vase mode doesn’t support the sliding lid: the two-line wall can’t hold the guides.",
+          "pockets": "Vase mode doesn’t support pockets: the vase bottom has only the bottom layers, with no solid floor to cut them into.",
+          "floorFillet": "Vase mode doesn’t support the rounded floor (tray).",
+          "wallPattern": "Vase mode doesn’t accept wall holes: each hole opens the wall and the layer no longer has a single outline.",
+          "floorPattern": "Vase mode doesn’t accept a perforated floor: the vase bottom sits on glued-in foot inserts."
         },
         "enums": {
           "vaseInserts": "Invalid foot selection.",
@@ -1093,7 +1093,7 @@
           "gapZero": "The divider clearance ({gap}) must be greater than 0: without clearance the free end touches the wall and closes the compartment (the vase needs a single outline).",
           "gapMin": "The divider clearance ({gap}) must be at least {min}: any narrower and the geometry kernel and the file close it.",
           "bottomLayers": "Vase mode bottom layers must be a whole number ≥ 1.",
-          "gapClosing": "The slicer gap closing can't be negative.",
+          "gapClosing": "The slicer gap closing can’t be negative.",
           "steps": "Too many dividers for the layer height: {blocks} alternating blocks (limit {limit} with {layers} layers). Increase the layer height or use fewer dividers."
         },
         "slicer": {
@@ -1101,7 +1101,7 @@
           "gap": "The divider clearance ({gap}) must exceed {closes}, or the slicer closes it."
         },
         "cutouts": {
-          "count": "In vase mode only one wall can have a cutout (there are {count}): with two, the layers above them split in two and the slicer can't make a single path. Keep the cutout on one wall.",
+          "count": "In vase mode only one wall can have a cutout (there are {count}): with two, the layers above them split in two and the slicer can’t make a single path. Keep the cutout on one wall.",
           "parallel": {
             "front": "front wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
             "back": "back wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
@@ -1175,18 +1175,18 @@
           "bar": "Vase mode: a divider has no usable stretch.",
           "steps": "Vase mode: too many dividers for the layer height.",
           "contourEmpty": "the body section {at} mm above the bottom came out empty; vase mode needs one outline per layer.",
-          "contours": "the body section {at} mm above the bottom has {count} outlines; vase mode needs just one per layer (the slit doesn't go through the wall)."
+          "contours": "the body section {at} mm above the bottom has {count} outlines; vase mode needs just one per layer (the slit doesn’t go through the wall)."
         }
       },
       "text": {
         "font": "Invalid text font.",
         "align": "Invalid text alignment.",
-        "size": "The text size can't be negative (0 = automatic).",
+        "size": "The text size can’t be negative (0 = automatic).",
         "depth": "The text depth must be greater than 0.",
         "offset": "Invalid text offset.",
         "missing": {
-          "one": "The {font} font doesn't have the character {chars}; remove it from the text.",
-          "many": "The {font} font doesn't have the characters {chars}; remove them from the text."
+          "one": "The {font} font doesn’t have the character {chars}; remove it from the text.",
+          "many": "The {font} font doesn’t have the characters {chars}; remove them from the text."
         },
         "room": {
           "footTop": "A {depth} deep text would leave less than {wall} to the top of the foot ({room} above the bottom face); reduce the depth.",
@@ -1194,36 +1194,36 @@
           "liteFloor": "A {depth} deep text would leave less than {wall} to the floor (through the solid pad over the text) ({room} above the bottom face); reduce the depth.",
           "floor": "A {depth} deep text would leave less than {wall} to the floor ({room} above the bottom face); reduce the depth."
         },
-        "noFoot": "The text doesn't fit on any foot: the chosen spot is too close to the edge, a hole or a release (keep {margin} from the foot edge, the holes and the releases). Adjust the offset, use bigger feet or change the holes.",
-        "tooBig": "A {size} text doesn't fit on any foot (keeping {margin} from the foot edge, the holes and the releases); the maximum with this text is {max}. Use 0 (automatic), a smaller size or less text.",
+        "noFoot": "The text doesn’t fit on any foot: the chosen spot is too close to the edge, a hole or a release (keep {margin} from the foot edge, the holes and the releases). Adjust the offset, use bigger feet or change the holes.",
+        "tooBig": "A {size} text doesn’t fit on any foot (keeping {margin} from the foot edge, the holes and the releases); the maximum with this text is {max}. Use 0 (automatic), a smaller size or less text.",
         "stroke": "Bottom text: letter stroke ≈ {stroke}, less than one perimeter ({min} with a 0.4 nozzle); it may not show in the print. Increase the size or shorten the text.",
         "foot": "col {col}, row {row}",
-        "pending": "The text font ({font}) hasn't loaded yet."
+        "pending": "The text font ({font}) hasn’t loaded yet."
       },
       "tabText": {
-        "pending": "The label font ({font}) hasn't loaded yet.",
+        "pending": "The label font ({font}) hasn’t loaded yet.",
         "omitted": {
-          "noRoom": "Compartment {n}: label tab left out (no room); the text “{text}” doesn't show.",
-          "onRemovable": "Compartment {n}: label tab left out (the wall it rests against is removable); the text “{text}” doesn't show."
+          "noRoom": "Compartment {n}: label tab left out (no room); the text “{text}” doesn’t show.",
+          "onRemovable": "Compartment {n}: label tab left out (the wall it rests against is removable); the text “{text}” doesn’t show."
         },
         "font": "Invalid label font.",
-        "size": "The label letter height can't be negative (0 = automatic).",
+        "size": "The label letter height can’t be negative (0 = automatic).",
         "mode": "Invalid label text style.",
         "depthValue": "The label engraving depth must be greater than 0.",
         "reliefValue": "The label relief height must be greater than 0.",
         "gap": "The clearance around the label letters must be a number ≥ 0.",
         "missing": {
-          "one": "Compartment {n}: the {font} font doesn't have the character {chars}; remove it from the label text.",
-          "many": "Compartment {n}: the {font} font doesn't have the characters {chars}; remove them from the label text."
+          "one": "Compartment {n}: the {font} font doesn’t have the character {chars}; remove it from the label text.",
+          "many": "Compartment {n}: the {font} font doesn’t have the characters {chars}; remove them from the label text."
         },
         "area": "Compartment {n}: the label tab has no free area for the text ({wall} from the edge, the lip and the plates). Remove the text or make the label tab bigger.",
-        "fit": "Compartment {n}: the text doesn't fit on the label tab. Shorten the text or use up to {max}.",
-        "fitMin": "Compartment {n}: the text doesn't fit on the label tab even with {min} letters. Shorten the text or use the automatic size.",
+        "fit": "Compartment {n}: the text doesn’t fit on the label tab. Shorten the text or use up to {max}.",
+        "fitMin": "Compartment {n}: the text doesn’t fit on the label tab even with {min} letters. Shorten the text or use the automatic size.",
         "stroke": "Compartment {n}: label letter stroke ≈ {stroke}, less than one perimeter ({min} with a 0.4 nozzle); it may not show in the print. Shorten the text or make the label tab bigger.",
         "depth": {
           "tab": {
             "max": "Compartment {n}: a {depth} engraving on the label tab would leave less than {wall} of material between the letters and the front edge or the sloped support of the label tab; use up to {max}.",
-            "fix": "Compartment {n}: a {depth} engraving on the label tab would leave less than {wall} of material between the letters and the front edge or the sloped support of the label tab; make the label tab's front edge bigger, use smaller letters or remove the text."
+            "fix": "Compartment {n}: a {depth} engraving on the label tab would leave less than {wall} of material between the letters and the front edge or the sloped support of the label tab; make the label tab’s front edge bigger, use smaller letters or remove the text."
           },
           "liteFloor": {
             "max": "Compartment {n}: a {depth} engraving on the label tab would leave less than {wall} over the lite floor, hollow underneath (floor at z = {floor}); use up to {max}.",
@@ -1249,7 +1249,7 @@
         "relief": {
           "tab": {
             "max": "Compartment {n}: the {relief} relief on the label tab would leave less than {wall} of material between the recess around the letters and the front edge or the sloped support of the label tab. Use up to {max}.",
-            "fix": "Compartment {n}: the {relief} relief on the label tab would leave less than {wall} of material between the recess around the letters and the front edge or the sloped support of the label tab. Make the label tab's front edge bigger, use smaller letters or “Engraved” text."
+            "fix": "Compartment {n}: the {relief} relief on the label tab would leave less than {wall} of material between the recess around the letters and the front edge or the sloped support of the label tab. Make the label tab’s front edge bigger, use smaller letters or “Engraved” text."
           },
           "liteFloor": {
             "max": "Compartment {n}: the {relief} relief on the label tab would leave less than {wall} over the lite floor, hollow underneath (floor at z = {floor}). Use up to {max}.",
@@ -1278,18 +1278,18 @@
             "engraved": "Compartment {n}: with the {relief} relief the label tab has no free area for the text ({wall} from the edge, the lip and the plates). Use “Engraved” text, remove the text or make the label tab bigger."
           },
           "fit": {
-            "max": "Compartment {n}: with the {relief} relief the text doesn't fit on the label tab. Shorten the text, use letters up to {size} or a relief of up to {max}.",
-            "engraved": "Compartment {n}: with the {relief} relief the text doesn't fit on the label tab. Shorten the text, use letters up to {size} or “Engraved” text."
+            "max": "Compartment {n}: with the {relief} relief the text doesn’t fit on the label tab. Shorten the text, use letters up to {size} or a relief of up to {max}.",
+            "engraved": "Compartment {n}: with the {relief} relief the text doesn’t fit on the label tab. Shorten the text, use letters up to {size} or “Engraved” text."
           },
           "fitMin": {
-            "max": "Compartment {n}: with the {relief} relief the text doesn't fit on the label tab even with {min} letters. Use a relief of up to {max}, the automatic size or shorten the text.",
-            "engraved": "Compartment {n}: with the {relief} relief the text doesn't fit on the label tab even with {min} letters. Use “Engraved” text, the automatic size or shorten the text."
+            "max": "Compartment {n}: with the {relief} relief the text doesn’t fit on the label tab even with {min} letters. Use a relief of up to {max}, the automatic size or shorten the text.",
+            "engraved": "Compartment {n}: with the {relief} relief the text doesn’t fit on the label tab even with {min} letters. Use “Engraved” text, the automatic size or shorten the text."
           }
         }
       },
       "tall": {
         "solid": "A solid bin has no tall dividers.",
-        "tray": "Tall dividers don't work with the rounded floor yet.",
+        "tray": "Tall dividers don’t work with the rounded floor yet.",
         "slidingLid": "The sliding lid runs over the top of the bin; tall dividers block it.",
         "values": "Tall divider height, tilt, inset, angle and radius must be numbers (inset and radius ≥ 0).",
         "topAngle": "The tall divider top angle must be between 0° and 90° (exclusive).",
@@ -1297,11 +1297,11 @@
         "thickness": "Tall dividers need to be at least {min} thick.",
         "top": "Tall dividers must rise above the bin rim ({rim}).",
         "ramp": "The tall divider top drops below the rim at the ends: reduce the inset or the angle, or increase the height.",
-        "short": "Tall divider at {axis} = {pos}: the top inset doesn't fit its length ({length}).",
-        "shortRaised": "The top inset doesn't fit the length of the tall outer walls.",
+        "short": "Tall divider at {axis} = {pos}: the top inset doesn’t fit its length ({length}).",
+        "shortRaised": "The top inset doesn’t fit the length of the tall outer walls.",
         "radius": "Top radius too large for the part above the rim (max. {max}).",
-        "junctionTall": "A tall divider can't end on another tall divider.",
-        "junctionRemovable": "A tall divider can't end on a removable divider.",
+        "junctionTall": "A tall divider can’t end on another tall divider.",
+        "junctionRemovable": "A tall divider can’t end on a removable divider.",
         "raised": {
           "front": "Tall divider at {axis} = {pos} touches the front tall wall.",
           "back": "Tall divider at {axis} = {pos} touches the back tall wall.",
@@ -1327,29 +1327,29 @@
           "right": "The right wall cutout cuts the tall wall."
         },
         "removableRaised": {
-          "front": "A removable divider can't end on the front tall wall.",
-          "back": "A removable divider can't end on the back tall wall.",
-          "left": "A removable divider can't end on the left tall wall.",
-          "right": "A removable divider can't end on the right tall wall."
+          "front": "A removable divider can’t end on the front tall wall.",
+          "back": "A removable divider can’t end on the back tall wall.",
+          "left": "A removable divider can’t end on the left tall wall.",
+          "right": "A removable divider can’t end on the right tall wall."
         },
         "edgeLean": "Tilted tall divider at {axis} = {pos} leaves the bin at the top ({past} beyond).",
         "edgeCorner": "Tall divider at {axis} = {pos} is too close to the wall: it falls on the rounded corner.",
-        "dividerCutout": "Cutouts in tall dividers aren't supported yet.",
+        "dividerCutout": "Cutouts in tall dividers aren’t supported yet.",
         "cross": "Tilted tall divider at {axis} = {pos} crosses the tall divider at {axisOther} = {posOther} above the rim.",
-        "removableTilt": "With tilted tall dividers the removable plates can't drop in from above.",
+        "removableTilt": "With tilted tall dividers the removable plates can’t drop in from above.",
         "stack": "Nothing stacks on this bin and it takes no lid: the tall dividers rise above the rim.",
         "stiffness": "{thickness} plates rising {free} above the rim bend easily (3 mm holds up to 50 mm)."
       },
       "removable": {
-        "end": "Removable divider {index}: couldn't find where it ends; make it fixed.",
-        "parallel": "Removable divider {index}: too close to the parallel wall; it can't pass through the top opening (lip) to drop in. Move it away from the wall or make it fixed.",
+        "end": "Removable divider {index}: couldn’t find where it ends; make it fixed.",
+        "parallel": "Removable divider {index}: too close to the parallel wall; it can’t pass through the top opening (lip) to drop in. Move it away from the wall or make it fixed.",
         "short": "Removable divider {index}: too short ({length}) for the rails at both ends ({need}: the engagement plus how far the plate travels along its length).",
-        "teeOrphan": "Removable divider {index}: ends on removable divider {other}, which couldn't become a plate (see its error).",
-        "teeSides": "Removable divider {index}: has T-junctions on both sides; with rails on both faces the plate can't print flat. Line up the dividers on both sides (making a crossing) or make the ones on one side fixed.",
-        "teeEnd": "Removable divider {index}: the T-junction is too close to the end of divider {bar}; the rails ({width} wide) don't fit on it. Move the junction away from the end or make one of them fixed.",
+        "teeOrphan": "Removable divider {index}: ends on removable divider {other}, which couldn’t become a plate (see its error).",
+        "teeSides": "Removable divider {index}: has T-junctions on both sides; with rails on both faces the plate can’t print flat. Line up the dividers on both sides (making a crossing) or make the ones on one side fixed.",
+        "teeEnd": "Removable divider {index}: the T-junction is too close to the end of divider {bar}; the rails ({width} wide) don’t fit on it. Move the junction away from the end or make one of them fixed.",
         "rails": "Removable divider {index}: the rails ({width} on each side) hit another wall; move the walls apart or make the divider fixed.",
         "teeTravel": "Removable divider {index}: the T-junction rails hit a fixed guide or a stop while the plate travels. Reduce the width or length clearance, or move the junction away from that support.",
-        "teeLip": "Removable divider {index}: the rails of the T-junction with divider {stem} can't pass through the top opening (lip) near the corner; move the junction away from the wall or make one of them fixed.",
+        "teeLip": "Removable divider {index}: the rails of the T-junction with divider {stem} can’t pass through the top opening (lip) near the corner; move the junction away from the wall or make one of them fixed.",
         "values": "Removable divider clearances, engagement and top clearance must be numbers ≥ 0 (engagement > 0).",
         "height": "There is no height for the removable plates above the floor (top at {top}, floor at {floor}).",
         "nub": {
@@ -1401,14 +1401,14 @@
             "item": "The depth of free pocket {number} must be greater than 0."
           },
           "clearance": {
-            "pocket": "The clearance of the pocket can't be negative.",
-            "fill": "The clearance of the compartment {compartment} pocket can't be negative.",
-            "item": "The clearance of free pocket {number} can't be negative."
+            "pocket": "The clearance of the pocket can’t be negative.",
+            "fill": "The clearance of the compartment {compartment} pocket can’t be negative.",
+            "item": "The clearance of free pocket {number} can’t be negative."
           },
           "chamfer": {
-            "pocket": "The chamfer of the pocket can't be negative.",
-            "fill": "The chamfer of the compartment {compartment} pocket can't be negative.",
-            "item": "The chamfer of free pocket {number} can't be negative."
+            "pocket": "The chamfer of the pocket can’t be negative.",
+            "fill": "The chamfer of the compartment {compartment} pocket can’t be negative.",
+            "item": "The chamfer of free pocket {number} can’t be negative."
           },
           "chamferDepth": {
             "pocket": "The chamfer of the pocket ({chamfer}) must be smaller than the depth ({depth}).",
@@ -1421,9 +1421,9 @@
             "item": "The finger access width in free pocket {number} must be greater than 0."
           },
           "itemHeight": {
-            "pocket": "The item height in the pocket can't be negative.",
-            "fill": "The item height in the compartment {compartment} pocket can't be negative.",
-            "item": "The item height in free pocket {number} can't be negative."
+            "pocket": "The item height in the pocket can’t be negative.",
+            "fill": "The item height in the compartment {compartment} pocket can’t be negative.",
+            "item": "The item height in free pocket {number} can’t be negative."
           },
           "align": {
             "pocket": "Invalid alignment in the pocket.",
@@ -1520,14 +1520,14 @@
         "more": "… and {count} more pocket problem(s).",
         "check": {
           "structure": "Invalid pockets.",
-          "lite": "Pockets don't combine with the lite floor: under the floor the feet are hollow. Use the solid floor.",
+          "lite": "Pockets don’t combine with the lite floor: under the floor the feet are hollow. Use the solid floor.",
           "position": "Invalid position on free pocket {n}.",
           "ids": "Free pockets with repeated ids.",
           "count": "Compartment {n} holds at most {capX} × {capY} of these pockets ({x} × {y} requested).",
           "max": "Compartment {n} would have {count} pockets; the maximum per compartment is {max}.",
           "none": "No pocket fits in compartment {n}: make the pocket, the spacing between them or the wall smaller.",
           "stack": {
-            "one": "One pocket's item rises up to {worst} above where the foot of a stacked bin or lid comes down: make the pockets deeper or increase the height to stack.",
+            "one": "One pocket’s item rises up to {worst} above where the foot of a stacked bin or lid comes down: make the pockets deeper or increase the height to stack.",
             "many": "The items of {count} pockets rise up to {worst} above where the foot of a stacked bin or lid comes down: make the pockets deeper or increase the height to stack."
           }
         }
@@ -1543,8 +1543,8 @@
           "floor": "Invalid hole style in the floor."
         },
         "size": {
-          "walls": "The hole in the walls ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0.4 nozzle a hole like that doesn't come out clean.",
-          "floor": "The hole in the floor ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0.4 nozzle a hole like that doesn't come out clean."
+          "walls": "The hole in the walls ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0.4 nozzle a hole like that doesn’t come out clean.",
+          "floor": "The hole in the floor ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0.4 nozzle a hole like that doesn’t come out clean."
         },
         "strength": {
           "walls": "The wall between the holes in the walls ({strength}) is thinner than the minimum wall ({min}, two extrusion lines).",
@@ -1586,16 +1586,16 @@
       "fillet": {
         "underMin": {
           "divider": {
-            "custom": "Divider corner fillet: a radius below {min} (the export's shortest curve segment) makes no fillet.",
-            "full": "Divider corner fillet: same as the bin corner would give {asked}, below {min} (the export's shortest curve segment); no fillet.",
-            "half": "Divider corner fillet: half the bin corner would give {asked}, below {min} (the export's shortest curve segment); no fillet.",
-            "quarter": "Divider corner fillet: a quarter of the bin corner would give {asked}, below {min} (the export's shortest curve segment); no fillet."
+            "custom": "Divider corner fillet: a radius below {min} (the export’s shortest curve segment) makes no fillet.",
+            "full": "Divider corner fillet: same as the bin corner would give {asked}, below {min} (the export’s shortest curve segment); no fillet.",
+            "half": "Divider corner fillet: half the bin corner would give {asked}, below {min} (the export’s shortest curve segment); no fillet.",
+            "quarter": "Divider corner fillet: a quarter of the bin corner would give {asked}, below {min} (the export’s shortest curve segment); no fillet."
           },
           "rail": {
-            "custom": "Rail root fillet: a radius below {min} (the export's shortest curve segment) makes no fillet.",
-            "full": "Rail root fillet: same as the bin corner would give {asked}, below {min} (the export's shortest curve segment); no fillet.",
-            "half": "Rail root fillet: half the bin corner would give {asked}, below {min} (the export's shortest curve segment); no fillet.",
-            "quarter": "Rail root fillet: a quarter of the bin corner would give {asked}, below {min} (the export's shortest curve segment); no fillet."
+            "custom": "Rail root fillet: a radius below {min} (the export’s shortest curve segment) makes no fillet.",
+            "full": "Rail root fillet: same as the bin corner would give {asked}, below {min} (the export’s shortest curve segment); no fillet.",
+            "half": "Rail root fillet: half the bin corner would give {asked}, below {min} (the export’s shortest curve segment); no fillet.",
+            "quarter": "Rail root fillet: a quarter of the bin corner would give {asked}, below {min} (the export’s shortest curve segment); no fillet."
           }
         },
         "vase": "Vase mode: no divider corner fillet (each vase divider is attached at one end per layer).",
@@ -1641,84 +1641,84 @@
           "divider": {
             "custom": {
               "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               }
             },
             "full": {
               "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}, same as the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               }
             },
             "half": {
               "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}, half the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               }
             },
             "quarter": {
               "one": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn't fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit one corner (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
-                "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn't fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
+                "max": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); at most {most} fits there.",
+                "none": "Compartment {n}: the divider corner fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} corners (short side of the compartment, bin corner, removable divider rails, divider cutout or pocket); there is no room for a fillet there."
               }
             }
           },
           "rail": {
             "custom": {
               "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               }
             },
             "full": {
               "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}, same as the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               }
             },
             "half": {
               "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}, half the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               }
             },
             "quarter": {
               "one": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn't fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit one rail (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               },
               "many": {
-                "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
-                "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn't fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
+                "max": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); at most {most} fits there.",
+                "none": "Removable divider {n}: the rail root fillet ({radius}, a quarter of the bin corner) doesn’t fit {count} rails (bin corner, wall end, short rail, another wall or plate, cutout or pocket); there is no room for a fillet there."
               }
             }
           }
@@ -1732,33 +1732,33 @@
         }
       },
       "recess": {
-        "foot": "The fixed {rim} band doesn't fit this foot. Use whole feet, half feet or another floor.",
+        "foot": "The fixed {rim} band doesn’t fit this foot. Use whole feet, half feet or another floor.",
         "roofSolid": "Leave at least {min} of material above the recess. Increase the part height or use the solid floor.",
         "roof": "Leave at least {min} of material above the recess. Raise the floor to at least {floor} or use the solid floor.",
         "pattern": "The floor holes interrupt the bridge over the foot recess. Turn off the perforated floor or change the floor.",
         "pad": "The hole or engraving pads take up the whole recess of a foot. Change the attachment, the engraving or the floor."
       },
       "tray": {
-        "radius": "The rounded floor radius can't be negative.",
-        "lite": "The rounded floor doesn't combine with the lite floor: under the floor the feet are hollow.",
-        "fit": "The rounded floor with radius {radius} doesn't fit in compartment {n} ({side} side).",
+        "radius": "The rounded floor radius can’t be negative.",
+        "lite": "The rounded floor doesn’t combine with the lite floor: under the floor the feet are hollow.",
+        "fit": "The rounded floor with radius {radius} doesn’t fit in compartment {n} ({side} side).",
         "top": "The rounded floor (up to z = {top}) goes past the top of the dividers ({dividers})."
       }
     },
     "baseplate": {
       "magnet": {
         "style": "Invalid baseplate magnet hole type.",
-        "chamferNegative": "The entry chamfer can't be negative.",
+        "chamferNegative": "The entry chamfer can’t be negative.",
         "chamferDepth": "The entry chamfer ({chamfer}) must be smaller than the magnet depth ({depth}).",
         "ribDiameter": "The diameter at the rib tips must be between 0 and the hole (Ø{hole}).",
         "ribCount": "The rib count must be a whole number from 3 to 30."
       },
       "thumbscrew": {
-        "clearance": "The thumbscrew clearance can't be negative.",
-        "light": "The thumbscrew doesn't combine with the lightweight baseplate: the hollow cell has nowhere to support the head.",
+        "clearance": "The thumbscrew clearance can’t be negative.",
+        "light": "The thumbscrew doesn’t combine with the lightweight baseplate: the hollow cell has nowhere to support the head.",
         "pocket": "The thumbscrew hole (Ø{hole}) must fit in the weight pocket ({pocket}), where the head sits.",
         "holes": "The thumbscrew hole is less than {wall} from the corner holes.",
-        "mount": "The thumbscrew and the baseplate mounting don't combine: both use the cell center."
+        "mount": "The thumbscrew and the baseplate mounting don’t combine: both use the cell center."
       },
       "light": {
         "option": "Invalid lightweight baseplate option.",
@@ -1771,7 +1771,7 @@
         "list": "Invalid list of turned-off cells.",
         "outside": "Turned-off cells outside the {x} × {y} grid: {cells}.",
         "empty": "Turn on at least one baseplate cell.",
-        "islands": "The cells that are on must form a single piece, joined by their sides (a cell touching only at a corner doesn't connect)."
+        "islands": "The cells that are on must form a single piece, joined by their sides (a cell touching only at a corner doesn’t connect)."
       },
       "grid": {
         "cells": "Width and depth must be whole numbers ≥ 1."
@@ -1793,7 +1793,7 @@
         "sizing": "Invalid sizing mode."
       },
       "drawer": {
-        "profileStart": "The profile start can't be negative.",
+        "profileStart": "The profile start can’t be negative.",
         "fit": {
           "width": "The outer width ({fit}) is less than {cells} × 42 = {grid}. At most {max} cells fit.",
           "depth": "The outer depth ({fit}) is less than {cells} × 42 = {grid}. At most {max} cells fit."
@@ -1816,12 +1816,12 @@
         },
         "over": {
           "width": {
-            "plain": "{cells} cells ({grid}) don't fit the drawer's inner width ({inner}). At most {max} fit: reduce the count or use the automatic fill.",
-            "clearance": "{cells} cells ({grid}) don't fit the drawer's inner width ({inner}). With {clearance} of clearance per side, {fit} remains. At most {max} fit: reduce the count or use the automatic fill."
+            "plain": "{cells} cells ({grid}) don’t fit the drawer’s inner width ({inner}). At most {max} fit: reduce the count or use the automatic fill.",
+            "clearance": "{cells} cells ({grid}) don’t fit the drawer’s inner width ({inner}). With {clearance} of clearance per side, {fit} remains. At most {max} fit: reduce the count or use the automatic fill."
           },
           "depth": {
-            "plain": "{cells} cells ({grid}) don't fit the drawer's inner depth ({inner}). At most {max} fit: reduce the count or use the automatic fill.",
-            "clearance": "{cells} cells ({grid}) don't fit the drawer's inner depth ({inner}). With {clearance} of clearance per side, {fit} remains. At most {max} fit: reduce the count or use the automatic fill."
+            "plain": "{cells} cells ({grid}) don’t fit the drawer’s inner depth ({inner}). At most {max} fit: reduce the count or use the automatic fill.",
+            "clearance": "{cells} cells ({grid}) don’t fit the drawer’s inner depth ({inner}). With {clearance} of clearance per side, {fit} remains. At most {max} fit: reduce the count or use the automatic fill."
           }
         }
       },
@@ -1829,7 +1829,7 @@
         "values": "The Weighted baseplate measurements must be greater than 0.",
         "pocketDepth": "The weight pocket ({depth}) would go through the floor ({floor}).",
         "magnetDepth": "The magnet hole ({depth}) would go through the floor ({floor}).",
-        "pocketSize": "The weight pocket doesn't fit the 42 mm cell."
+        "pocketSize": "The weight pocket doesn’t fit the 42 mm cell."
       },
       "mount": {
         "choice": "Invalid mounting."
@@ -1866,7 +1866,7 @@
         "weightedPocket": "Screws in the Weighted baseplate: the weight pocket needs {need} of depth (Ø{head} head and {wall} of wall under the hole); it has {depth}.",
         "weightedFloor": "The floor above the weight pocket ({floor}) is thinner than the minimum wall ({wall}).",
         "weightedRoom": "No screw fits between the slot and the magnet hole with the minimum wall.",
-        "frame": "Screws in an open baseplate need the tall Frame (for screws): the profile starts {start} from the bottom, and the head sits below the bin's foot."
+        "frame": "Screws in an open baseplate need the tall Frame (for screws): the profile starts {start} from the bottom, and the head sits below the bin’s foot."
       },
       "failure": {
         "butterfly": "The current plan found no position for a butterfly on seam {a}–{b}:",
@@ -1909,8 +1909,8 @@
           "last": "is too close to the weight pocket or the holes."
         },
         "light": {
-          "more": "falls in the lightweight baseplate's void;",
-          "last": "falls in the lightweight baseplate's void."
+          "more": "falls in the lightweight baseplate’s void;",
+          "last": "falls in the lightweight baseplate’s void."
         },
         "mount": {
           "more": "is too close to a mounting hole;",
@@ -1922,7 +1922,7 @@
         "max": "The maximum connectors per seam must be a whole number ≥ 0.",
         "minWall": "The minimum wall must be greater than 0.",
         "butterflySize": "The butterfly measurements must be greater than 0.",
-        "butterflyTolerance": "The butterfly clearance can't be negative.",
+        "butterflyTolerance": "The butterfly clearance can’t be negative.",
         "butterflyNeck": "The butterfly neck must be narrower than the heads.",
         "butterflyAngle": "The butterfly shoulder angle must be between 0° and 90°.",
         "butterflyShort": "The butterfly is too short for the shoulder at this angle.",
@@ -1930,7 +1930,7 @@
         "pinHole": "The pin hole must be larger than the filament (Ø{filament}).",
         "screwHole": "The screw hole must be larger than the M3 (Ø3).",
         "screwsPerCell": "Screws per cell: 1 to 3.",
-        "screwsThumbscrew": "The thumbscrew and the screwed baseplate don't combine: the heads of the screws between pieces sit in the weight pocket, where the thumbscrew head goes."
+        "screwsThumbscrew": "The thumbscrew and the screwed baseplate don’t combine: the heads of the screws between pieces sit in the weight pocket, where the thumbscrew head goes."
       },
       "hardware": {
         "pins": "{count} pieces of {filament} filament × up to {length} mm",
@@ -1938,27 +1938,27 @@
       }
     },
     "clip": {
-      "clearance": "The clip clearance can't be negative.",
-      "apertoNegative": "The clip interference can't be negative.",
+      "clearance": "The clip clearance can’t be negative.",
+      "apertoNegative": "The clip interference can’t be negative.",
       "apertoMax": "The clip interference must stay below {max}: above that the lip touches the baseplate rail neck and jams.",
       "size": "The clip needs at least {min} per side.",
       "tenon": "The clip rail leaves {tenon} of engagement in each baseplate piece (fixed), less than the {wall} minimum wall. Lower the minimum wall to {tenon} or choose another connection method.",
       "walls": {
-        "toe": "The clip would leave a {wall} wall at each leg's support, less than the {min} minimum: reduce the clip clearance.",
+        "toe": "The clip would leave a {wall} wall at each leg’s support, less than the {min} minimum: reduce the clip clearance.",
         "leg": "The clip would leave a {wall} wall on the flexible leg, less than the {min} minimum: reduce the clip clearance.",
         "roof": "The clip would leave a {wall} wall in the clip roof, less than the {min} minimum: reduce the clip clearance."
       },
       "roof": "With this clearance the clip roof comes down to the rail shoulder ({top}): reduce the clip clearance."
     },
     "mount": {
-      "frameCells": "The open cell of a Frame baseplate can't hold the screw head. Use holes in the padding or the Weighted baseplate.",
+      "frameCells": "The open cell of a Frame baseplate can’t hold the screw head. Use holes in the padding or the Weighted baseplate.",
       "head": "The screw head ({depth}) would go through the floor ({floor}).",
       "padding": "The hole needs padding wider than {min}.",
       "where": "Choose where the mounting holes go."
     },
     "split": {
       "mode": "Invalid split mode.",
-      "bed": "Enter the bed's usable area (X and Y greater than 0).",
+      "bed": "Enter the bed’s usable area (X and Y greater than 0).",
       "cutsRange": "The {axis} cuts must fall between cells (1 to {max}).",
       "cutsRepeated": "Repeated {axis} cuts.",
       "auto": {
@@ -1988,10 +1988,10 @@
         "magnetDepth": "Invalid value: magnet depth."
       },
       "flatTop": "The flat top must sit at least {wall} above the feet (z ≥ {z}) to join the feet into one piece.",
-      "profileStart": "The clearance below the profile can't be negative.",
-      "topTruncation": "The top cut must be between 0 (exclusive) and {max}, so it doesn't cut the receptacle's vertical section.",
+      "profileStart": "The clearance below the profile can’t be negative.",
+      "topTruncation": "The top cut must be between 0 (exclusive) and {max}, so it doesn’t cut the receptacle’s vertical section.",
       "floor": "The receptacle floor must sit above the lid bottom.",
-      "subFloor": "With subdivided feet the receptacle floor must sit at least {wall} above the feet (z ≥ {z}): a cell's receptacle passes over the gaps between the feet.",
+      "subFloor": "With subdivided feet the receptacle floor must sit at least {wall} above the feet (z ≥ {z}): a cell’s receptacle passes over the gaps between the feet.",
       "footWall": "With the receptacle floor at z = {floor} only {wall} of wall remains between the receptacle and the lid foot (minimum {min}, two lines of a 0.4 nozzle). Raise the floor.",
       "magnet": {
         "depth": "The magnet depth must be greater than 0.",
@@ -1999,7 +1999,7 @@
         "floor": "The magnet hole would leave only {bottom} of bottom under it (minimum {min}). Raise the floor or reduce the depth."
       },
       "summary": {
-        "feet": "Underneath, the spec feet: it seats on a bin's lip like a stacked bin, with any lip style (normal, reduced, minimum, notched, rounded top). On a bin without a lip it sinks into the cavity.",
+        "feet": "Underneath, the spec feet: it seats on a bin’s lip like a stacked bin, with any lip style (normal, reduced, minimum, notched, rounded top). On a bin without a lip it sinks into the cavity.",
         "flat": "Flat top {top} from the bottom: {above} above the top of the bin body below. Nothing locks a bin on top.",
         "receiver": "On top, one baseplate receptacle per cell (spec profile): a bin stacked on the lid rests its foot {seat} from the lid bottom, {above} above the top of the bin body below. Lid {top} tall.",
         "fraction": "The fractional cell (right / back) has a receptacle the size of the fraction.",
@@ -2016,12 +2016,12 @@
       "clearance": "The cabinet clearances are between 0 and {max}.",
       "stopRange": "The stop is between {stopMin} and {stopMax}, and the opening between {openMin} % and {openMax} % of the drawer.",
       "handleDepth": "The pull projection is between {min} and {max}.",
-      "handleWidthNegative": "The pull width can't be negative (0 = automatic).",
-      "railNegative": "The rail can't be negative (0 = full shelf).",
+      "handleWidthNegative": "The pull width can’t be negative (0 = automatic).",
+      "railNegative": "The rail can’t be negative (0 = full shelf).",
       "railRange": "{rail} rail: use 0 (full shelf) or {min} to {max}.",
       "stopCorner": "A {stop} stop cuts too far into the drawer corner: thicken the wall or reduce the stop (max {max}).",
       "stopShoulder": "In a drawer {depth} deep, a {open} % opening leaves no shoulder for the stop: at most {max} %.",
-      "handleWidth": "The pull ({width}) doesn't fit the drawer front (max {max}).",
+      "handleWidth": "The pull ({width}) doesn’t fit the drawer front (max {max}).",
       "handleHeight": "The pull tab ({height} tall) is taller than the {units} u drawer ({drawer}): reduce the projection."
     },
     "weighted": {
@@ -2078,7 +2078,7 @@
           "many": "The magnet chamfer breaks through the side of the baseplate at cell [{x}, {y}] and {more} more cells."
         },
         "receiver": "The magnet chamfer ({chamfer}) goes past the receptacle opening and cuts the base of the receptacle wall: it must be smaller than {limit}.",
-        "thin": "Between the magnet chamfer and the lightweight baseplate's void {wall} remains, under 2 perimeters with a 0.4 mm nozzle."
+        "thin": "Between the magnet chamfer and the lightweight baseplate’s void {wall} remains, under 2 perimeters with a 0.4 mm nozzle."
       },
       "oracle": {
         "opened": "the magnet hole opened into another cut or the side at cell {x}, {y} ({z} from the bottom).",
@@ -2276,7 +2276,7 @@
         "meshIndex": "Couldn’t generate “{name}”: the mesh has invalid indices.",
         "meshClosed": "Couldn’t generate “{name}”: the mesh is not closed.",
         "meshOrientation": "Couldn’t generate “{name}”: the mesh has no volume or its orientation is inverted.",
-        "meshVolume": "Couldn’t generate “{name}”: the mesh does not match the solid's volume.",
+        "meshVolume": "Couldn’t generate “{name}”: the mesh does not match the solid’s volume.",
         "meshWatertight": "Couldn’t generate “{name}”: the written mesh has open edges or overlapping surfaces.",
         "selfIntersection": "Couldn’t generate “{name}”: the mesh intersects itself."
       }
@@ -2478,7 +2478,7 @@
       "rotation": "Rotation",
       "floorCount": "{floor} floor holes",
       "floorCountCrop": "about {floor} floor holes",
-      "floorNote": "The holes go through the underside of each foot (the foot profile doesn't change) and avoid magnets, screws, text, dividers and pockets."
+      "floorNote": "The holes go through the underside of each foot (the foot profile doesn’t change) and avoid magnets, screws, text, dividers and pockets."
     },
     "diagnostics": {
       "blocking": "{count, plural, =1 {1 problem blocks} other {{formatted} problems block}} the export:",
@@ -2520,7 +2520,7 @@
       "pull": "Pull and stop",
       "pullWidthHint": "0 = half the front, up to 80 mm.",
       "projection": "Projection",
-      "stop": "Stop (the drawer doesn't slide out by itself)",
+      "stop": "Stop (the drawer doesn’t slide out by itself)",
       "stopHint": "To remove the drawer, lift it by this height.",
       "cabinet": "Cabinet",
       "wallsGroup": "Walls, clearances and rails",
@@ -2606,7 +2606,7 @@
         "clip": "{count, plural, =1 {{formatted} clip} other {{formatted} clips}} to print (in the same 3MF)"
       },
       "butterflyNote": "Print them flat; fit them from below with the baseplate flipped.",
-      "butterflyFrameNote": "Print them flat; fit them from below with the baseplate flipped. On the frame they only fit in the printed padding (the 4.3 mm walls can't hold a butterfly).",
+      "butterflyFrameNote": "Print them flat; fit them from below with the baseplate flipped. On the frame they only fit in the printed padding (the 4.3 mm walls can’t hold a butterfly).",
       "clipPrintNote": "The clips come out upright in the 3MF: the profile sits on the bed and the legs flex in the layer plane. Print them like that; press them in from above, over the seam, until they click.",
       "clipKit": "Clip calibration kit",
       "kitSingle": "The kit comes out in a single 3MF.",
@@ -2788,8 +2788,8 @@
     "hints": {
       "resize": "Drag a handle to change the size · Esc cancels",
       "resizeHeightMm": "Drag a handle to change the size · height in mm: edit it in the panel · Esc cancels",
-      "resizeTitle": "Drag handles to change the bin's width, depth and height",
-      "resizeTitleHeightMm": "Drag handles to change the bin's width and depth (height in mm: in the panel)",
+      "resizeTitle": "Drag handles to change the bin’s width, depth and height",
+      "resizeTitleHeightMm": "Drag handles to change the bin’s width and depth (height in mm: in the panel)",
       "select": "Click a compartment to edit its label tab, scoop, split or pocket · Esc closes",
       "dividers": "Click to split · Shift flips the axis · Alt turns off snapping · drag a wall · click it to edit · Del removes · Ctrl+Z undoes",
       "cutoutsVase": "Click an outer wall to turn on or select it · click outside to deselect · Del removes · Alt turns off snapping",
@@ -2813,13 +2813,13 @@
       "cellsTitle": "Switch baseplate cells on or off by clicking or dragging in 3D"
     },
     "pocketPlan": {
-      "noRoom": "There's no room for this pocket in this compartment.",
-      "vase": "Pockets aren't available in vase mode.",
-      "lite": "Pockets don't combine with the lite floor: under the floor the feet are hollow. Use the solid floor.",
+      "noRoom": "There’s no room for this pocket in this compartment.",
+      "vase": "Pockets aren’t available in vase mode.",
+      "lite": "Pockets don’t combine with the lite floor: under the floor the feet are hollow. Use the solid floor.",
       "limit": "Limit of {max} free pockets reached.",
       "budget": "The part is over the computation limit for adding pockets.",
       "bottom": "The pocket is {depth} deep and its bottom must stay at z ≥ {bottom}: the floor must be at least at {floor} (it is at {surface}).",
-      "lid": "The pocket's item would reach z = {top} and the sliding lid passes at z = {lid}: deepen the pocket or raise the bin height.",
+      "lid": "The pocket’s item would reach z = {top} and the sliding lid passes at z = {lid}: deepen the pocket or raise the bin height.",
       "andAdd": "and add"
     },
     "compartment": {
@@ -2914,8 +2914,8 @@
       "heightLow": "Lowered",
       "heightAbove": "Height above the floor",
       "fillet": "Corner fillet",
-      "maxLip": "Max. {max} mm above the floor, so it doesn't touch the foot of a stacked bin.",
-      "maxNoLip": "Max. {max} mm above the floor (top of the body). No lip: stacking isn't supported; a stacked bin would sink and touch the dividers.",
+      "maxLip": "Max. {max} mm above the floor, so it doesn’t touch the foot of a stacked bin.",
+      "maxNoLip": "Max. {max} mm above the floor (top of the body). No lip: stacking isn’t supported; a stacked bin would sink and touch the dividers.",
       "compartments": "Compartments ({count})",
       "sizeHeader": "width × depth (mm)",
       "compartment": "Compartment {number}",
@@ -2943,12 +2943,12 @@
       "axis": "Split axis",
       "equal": "equal",
       "selectHint": "Select a compartment in the list to split it or reach its walls with the keyboard.",
-      "removableNote": "Removable walls become separate plates (orange in the preview) that slide into rails. At a T joint with another removable wall, the rails sit on the face of the crossed plate (on one side only). The 3MF lays each plate flat beside the bin; the STL puts bin and plates in the same file. The fillet rounds the corner between each rail and the wall, outside the channel (the fit doesn't change), with the bin's corner radius or a fraction of it; where space runs short it gets smaller (a custom radius that doesn't fit is refused).",
+      "removableNote": "Removable walls become separate plates (orange in the preview) that slide into rails. At a T joint with another removable wall, the rails sit on the face of the crossed plate (on one side only). The 3MF lays each plate flat beside the bin; the STL puts bin and plates in the same file. The fillet rounds the corner between each rail and the wall, outside the channel (the fit doesn’t change), with the bin’s corner radius or a fraction of it; where space runs short it gets smaller (a custom radius that doesn’t fit is refused).",
       "railFillet": "Rail root fillet",
       "nubs": "Plate catches",
       "nubInterference": "Interference per face",
       "nubHeight": "Catch height above the floor",
-      "nubNote": "A rib on the rails and a groove at the plate's end: the plate passes the rib with this interference and catches in the groove. Tune it after printing a test.",
+      "nubNote": "A rib on the rails and a groove at the plate’s end: the plate passes the rib with this interference and catches in the groove. Tune it after printing a test.",
       "clear": "Clear dividers"
     },
     "bin": {
@@ -2970,7 +2970,7 @@
         "magnetScrew": "Magnet + screw"
       },
       "slidingLid": {
-        "track": "The lid slides in from the front along grooves in the sides and back, from z = {bottom} to {top} mm; it bears {bearing} mm on each side and the groove ceiling is a 45° chamfer (prints without supports). The outer wall isn't thinned.",
+        "track": "The lid slides in from the front along grooves in the sides and back, from z = {bottom} to {top} mm; it bears {bearing} mm on each side and the groove ceiling is a 45° chamfer (prints without supports). The outer wall isn’t thinned.",
         "frontLip": "The bin front ({depth} mm, side to side) comes off above the lid and goes with it, with the lip: closed, it meets the cut (flush with the bin), the lip is whole and a stacked bin seats as before. A catch near the back of each groove ({detent} interference) holds the lid closed, also with a bin on top. Open, the front lip is missing.",
         "front": "The bin front ({depth} mm, side to side) comes off above the lid and goes with it.",
         "stack": "With the lid closed, the stacked bin is held by the lid; a push forward can open the lid (the catch holds only by its fit).",
@@ -2983,7 +2983,7 @@
       "tabTextNone": "{count} without text",
       "tabTextBoth": "{own} with custom text, {none} without text",
       "subdivNote": "Feet of 1/{k} cell ({size} mm). Not in the spec; holes only in the 4 corners. On very small bins the holes can overlap and are refused.",
-      "subdivNote3": "Feet of 1/{k} cell ({size} mm). Not in the spec; holes only in the 4 corners, screw only (the magnet doesn't fit a ⅓ foot). On very small bins the holes can overlap and are refused.",
+      "subdivNote3": "Feet of 1/{k} cell ({size} mm). Not in the spec; holes only in the 4 corners, screw only (the magnet doesn’t fit a ⅓ foot). On very small bins the holes can overlap and are refused.",
       "subdivNote4": "Feet of 1/{k} cell ({size} mm). Not in the spec; holes only in the 4 corners, and no hole fits a ¼ foot. On very small bins the holes can overlap and are refused.",
       "heightMode": {
         "units": "Units",
@@ -3002,7 +3002,7 @@
       "vase": "Vase mode",
       "vaseSwitch": "Vase mode (spiral)",
       "vaseConfirm": "Turn on vase mode?",
-      "vaseBlocked": "Vase mode can't be turned on yet: first fix what it would refuse.",
+      "vaseBlocked": "Vase mode can’t be turned on yet: first fix what it would refuse.",
       "vaseChanges": "To use vase mode, these options change (undo reverts them all at once):",
       "vaseText": "Vase mode checks the bottom text before turning on.",
       "changes": "Changes",
@@ -3023,8 +3023,8 @@
       "slicer": "In the slicer",
       "slicerSettings": "Turn on vase/spiral mode for the body and use the same extrusion width ({width} mm), layer height ({layer} mm) and bottom layers ({bottom}) set here.",
       "slicerFine": "Set “Slice gap closing radius” to 0 (Orca/Bambu/Anycubic), otherwise the {slit} mm slit gets closed.",
-      "slicerVisible": "The {slit} mm slit survives the default gap closing radius ({closing} mm); don't raise it.",
-      "slicerDividers": "The dividers attach at one end per layer, alternating: the slicer's layer height must match this one.",
+      "slicerVisible": "The {slit} mm slit survives the default gap closing radius ({closing} mm); don’t raise it.",
+      "slicerDividers": "The dividers attach at one end per layer, alternating: the slicer’s layer height must match this one.",
       "slicerCheck": "Check in the slicer preview that each layer has a single path. The feet come out as separate parts: print them normally and glue them under the bin.",
       "slit": {
         "fine": "Fine (0.001)",
@@ -3050,7 +3050,7 @@
       "recessNote": "Each foot has a {depth} mm deep recess and a fixed {rim} mm band touching the bed. The 45° slopes leave a bridge of up to {span} mm.",
       "liteWall": "Horizontal shell thickness",
       "liteWallHint": "{size} mm on the chamfer",
-      "liteNote": "Not in the spec: the cavity goes down into the feet, the outside doesn't change. The holes get solid reinforcement; dividers and scoops go down to the bottom inside the feet, and removable dividers rest on solid blocks.",
+      "liteNote": "Not in the spec: the cavity goes down into the feet, the outside doesn’t change. The holes get solid reinforcement; dividers and scoops go down to the bottom inside the feet, and removable dividers rest on solid blocks.",
       "cutouts": "Cutouts",
       "wall": "Wall",
       "cutoutSide": {
@@ -3061,8 +3061,8 @@
       },
       "cutoutMarked": "{side} •",
       "cutoutOn": "U cutout on this wall",
-      "cutoutNote": "Not in the spec. It doesn't go below the floor and leaves both ends of the wall whole; it removes the lip along that stretch.",
-      "cutoutNoteVase": "Not in the spec. It doesn't go below the floor and leaves both ends of the wall whole; it removes the lip along that stretch. In vase mode: a single cutout, and the wall slit moves to its bottom (each layer keeps one path).",
+      "cutoutNote": "Not in the spec. It doesn’t go below the floor and leaves both ends of the wall whole; it removes the lip along that stretch.",
+      "cutoutNoteVase": "Not in the spec. It doesn’t go below the floor and leaves both ends of the wall whole; it removes the lip along that stretch. In vase mode: a single cutout, and the wall slit moves to its bottom (each layer keeps one path).",
       "cutoutAngle": "Side angle (all cutouts)",
       "dividerCutouts": "Cutouts on dividers: select the wall in the list or in the preview.",
       "tabTitle": "Label tab",
@@ -3135,7 +3135,7 @@
       "thumbscrewRange": "{min} to {max}",
       "headDiameter": "Head Ø",
       "slotWidth": "Head slot (coin/screwdriver)",
-      "thumbscrewNote": "Outside the spec: an M15 × 1.5 threaded hole in the cell center and one printed screw per hole in the 3MF. The head and the baseplate hole are printbench's design: the screw goes in from below a standard weighted baseplate with \"thumbscrew hole\", with the head in the weight pocket. The preview shows the screw smooth; the thread is generated on export.",
+      "thumbscrewNote": "Outside the spec: an M15 × 1.5 threaded hole in the cell center and one printed screw per hole in the 3MF. The head and the baseplate hole are printbench’s design: the screw goes in from below a standard weighted baseplate with \"thumbscrew hole\", with the head in the weight pocket. The preview shows the screw smooth; the thread is generated on export.",
       "bottomText": "Bottom text",
       "sizeLine": "Engrave the bin size",
       "freeText": "Free text",
@@ -3205,8 +3205,8 @@
       "qtyError": "Quantity must be a whole number from 1 to {max}.",
       "use": "Use {value}",
       "title": "Set",
-      "description": "Parts to export together (one drawer: the baseplate and the bins). Each item keeps the sizes it had when it was added. It's saved in this browser.",
-      "fixCurrent": "Fix the current part's parameters first",
+      "description": "Parts to export together (one drawer: the baseplate and the bins). Each item keeps the sizes it had when it was added. It’s saved in this browser.",
+      "fixCurrent": "Fix the current part’s parameters first",
       "addCurrent": "Add current part ({label})",
       "empty": "No parts yet. Build a bin or baseplate in the editor and add it here; adjust the quantities and export everything together.",
       "total": "Total",
@@ -3224,8 +3224,8 @@
       "open": "Open .json",
       "save": "Save .json",
       "replaceTitle": "Replace the current set?",
-      "replaceText": "The current set ({current, plural, =1 {1 item} other {{currentText} items}}) will be replaced by the file's. Save the current one as .json first if you want to keep it.",
-      "replaceTextBoth": "The current set ({current, plural, =1 {1 item} other {{currentText} items}}) will be replaced by the file's ({next, plural, =1 {1 item} other {{nextText} items}}). Save the current one as .json first if you want to keep it.",
+      "replaceText": "The current set ({current, plural, =1 {1 item} other {{currentText} items}}) will be replaced by the file’s. Save the current one as .json first if you want to keep it.",
+      "replaceTextBoth": "The current set ({current, plural, =1 {1 item} other {{currentText} items}}) will be replaced by the file’s ({next, plural, =1 {1 item} other {{nextText} items}}). Save the current one as .json first if you want to keep it.",
       "cancel": "Cancel",
       "replace": "Replace"
     },
@@ -3233,7 +3233,7 @@
       "notePart": "The file matches the part as it was when the export started.",
       "noteKit": "The kit matches the baseplate as it was when the export started.",
       "noteSet": "The file matches the set as it was when the export started.",
-      "badJson": "The file isn't valid JSON.",
+      "badJson": "The file isn’t valid JSON.",
       "emptyPlate": "Empty baseplate",
       "openSet": "Open the set",
       "openSetTitle": "Open the set ({count, plural, =1 {{formatted} piece} other {{formatted} pieces}} to print)",

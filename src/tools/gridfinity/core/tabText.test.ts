@@ -484,7 +484,7 @@ describe("tab text: validation", () => {
     const p = withWallMode(bin({ cellsY: 2, layout, tabText: "M3" }), w.id, true)
     expect(binTabs(p).onRemovable).toEqual([1])
     expect(messageText(binTabText(p).notes[0].message)).toBe("Compartimento 1: etiqueta omitida (a parede onde ela encosta é removível); o texto “M3” não aparece.")
-    expect(messageText(binTabText(p).notes[0].message, "en")).toBe("Compartment 1: label tab left out (the wall it rests against is removable); the text “M3” doesn't show.")
+    expect(messageText(binTabText(p).notes[0].message, "en")).toBe("Compartment 1: label tab left out (the wall it rests against is removable); the text “M3” doesn’t show.")
     expect(binAdvisories(p).filter((a) => a.rule === "bin.tabText").map((a) => a.severity)).toEqual(["warning"])
   })
 

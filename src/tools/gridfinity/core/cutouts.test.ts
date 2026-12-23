@@ -291,7 +291,7 @@ describe("cutout messages", () => {
     expect(messageText(cutoutErrors("back", deep, frame, 35)[0], "en")).toBe("Back wall cutout: it would go below the floor (bottom at z = -9 mm, floor at 7 mm).")
     const divider = notchErrors({ kind: "divider", axis: "X", pos: "12,5 mm" }, { ...deep, radius: -1 }, frame, 35)
     expect(divider.map((m) => messageText(m))).toEqual(["Recorte da divisória em X = 12,5 mm: o raio não pode ser negativo."])
-    expect(messageText(divider[0], "en")).toBe("Divider cutout at X = 12,5 mm: the radius can't be negative.")
+    expect(messageText(divider[0], "en")).toBe("Divider cutout at X = 12,5 mm: the radius can’t be negative.")
   })
 
   it("wall side labels follow the language", () => {

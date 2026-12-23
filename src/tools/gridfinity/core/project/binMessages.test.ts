@@ -38,18 +38,18 @@ describe("bin messages follow the language", () => {
   it("thumbscrew, magnets and the rounded floor", () => {
     expect(both(find(run({ thumbscrew: true, footDivision: 2 }), "bin.thumbscrew", "feet"))[1]).toBe("The thumbscrew needs whole feet: with subdivided feet the cell center falls between feet.")
     expect(both(find(run({ holes: "magnet", magnetStyle: "x" as BinParams["magnetStyle"] }), "bin.holes"))).toEqual(["Tipo de furo do ímã inválido.", "Invalid magnet hole type."])
-    expect(both(find(run({ floorFillet: -1 }), "bin.tray", "radius"))).toEqual(["O raio do fundo arredondado não pode ser negativo.", "The rounded floor radius can't be negative."])
+    expect(both(find(run({ floorFillet: -1 }), "bin.tray", "radius"))).toEqual(["O raio do fundo arredondado não pode ser negativo.", "The rounded floor radius can’t be negative."])
   })
 
   it("bottom text and label tab text", () => {
     expect(both(find(run({ textFree: "Parafusos", textDepth: 0 }), "bin.text"))).toEqual(["A profundidade do texto deve ser maior que 0.", "The text depth must be greater than 0."])
     const tab = find(run({ tabStyle: "full", tabText: "M3 ✓" }), "bin.tabText")
-    expect(messageText(tab.message, "en")).toMatch(/^Compartment 1: the Atkinson Hyperlegible Bold font doesn't have the character “✓”/)
+    expect(messageText(tab.message, "en")).toMatch(/^Compartment 1: the Atkinson Hyperlegible Bold font doesn’t have the character “✓”/)
   })
 
   it("vase mode: conflicts, repairs and dormant options", () => {
     const a = run({ vaseMode: true, solid: true })
-    expect(both(find(a, "bin.vase.mode", "solid"))).toEqual(["O modo vaso não combina com o modo sólido.", "Vase mode doesn't combine with solid mode."])
+    expect(both(find(a, "bin.vase.mode", "solid"))).toEqual(["O modo vaso não combina com o modo sólido.", "Vase mode doesn’t combine with solid mode."])
     expect(a.repairs.map((r) => [messageText(r.label), messageText(r.label, "en")])).toContainEqual(["Desligar o modo sólido", "Turn off solid mode"])
     const tab = run({ vaseMode: true, tabStyle: "full" }).availability["bin.tabStyle"]
     expect(tab?.state).toBe("dormant")

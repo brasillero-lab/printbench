@@ -67,8 +67,8 @@ describe("evaluator", () => {
     const internal = a.diagnostics.find((d) => d.rule === "project.internal")!
     expect(internal.blocks).toEqual(["export"])
     expect(messageText(internal.message)).toMatch(/Não foi possível verificar esta peça \(regra bin\.test\.thrower\)/)
-    expect(messageText(internal.message, "en")).toMatch(/^This part couldn't be checked \(rule bin\.test\.thrower\)/)
-    expect(messageText(internal.message, "en")).toMatch(/This part couldn't be checked \(rule bin\.test\.thrower\)/)
+    expect(messageText(internal.message, "en")).toMatch(/^This part couldn’t be checked \(rule bin\.test\.thrower\)/)
+    expect(messageText(internal.message, "en")).toMatch(/This part couldn’t be checked \(rule bin\.test\.thrower\)/)
     expect(a.readiness).toBe("failed")
     const clean = analyzePart(rules, bin(VASE), P)
     expect(refs(clean)).toEqual(["project.internal#bin.test.thrower"])
