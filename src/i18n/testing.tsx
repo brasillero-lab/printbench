@@ -2,7 +2,7 @@ import { createTranslator, NextIntlClientProvider, type Locale, type Messages } 
 import type { ReactNode } from "react"
 import en from "../../messages/en"
 import ptBR from "../../messages/pt-BR"
-import type { Message } from "@/shared/message"
+import type { Message, MessageTranslator } from "@/shared/message"
 import type { Namespace } from "./messages"
 
 export const catalogs: Record<Locale, Messages> = { "pt-BR": ptBR, en: en as Messages }
@@ -22,6 +22,6 @@ export function IntlProvider({ children, locale = "pt-BR" }: { children: ReactNo
 
 /** The text a `Message` shows, pt-BR unless told otherwise. */
 export function messageText(m: Message, locale: Locale = "pt-BR"): string {
-  const t = createTranslator({ locale, messages: catalogs[locale] })
-  return t(m.key, m.values as never)
+  const t = createTranslator({ locale, messages: catalogs[locale] }) as unknown as MessageTranslator
+  return t(m.key, m.values)
 }
