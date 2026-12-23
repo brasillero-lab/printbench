@@ -16,7 +16,6 @@ import {
   activeMask,
   changeCells,
   clearanceError,
-  diagnose,
   hasPlugs,
   isDefault,
   isGrid,
@@ -87,18 +86,17 @@ it("ignores the plugs and the clearance of removed cells", () => {
   expect(clearanceError(setOffCells(grid, []))).toMatch(/folga/)
 })
 
-it("refuses an empty grid, loose parts and cells that meet only at a corner", () => {
+it("refuses an empty grid and loose parts, even when they face each other across a corner", () => {
   const cases: [string[], RegExp][] = [
     [["..", ".."], /pelo menos uma/],
     [["#.#"], /2 partes/],
-    [["##.", "#.#", "###"], /canto/],
+    [["#.", ".#"], /2 partes/],
   ]
   for (const [rows, message] of cases) {
     const grid = draw(rows)
     expect(maskError(grid)).toMatch(message)
     expect(() => encode(wasm, grid, DEFAULT_BED_AREA, "3mf")).toThrow(message)
   }
-  expect(diagnose(draw(["##.", "#.#", "###"])).pinches).toEqual([[2, 2]])
   expect(maskError(draw(["##", "#."]))).toBeUndefined()
   expect(keepLargest(draw(["#.##"])).cells.map((c) => !!c.off)).toEqual([true, true, false, false])
 })
@@ -145,6 +143,26 @@ it.each(Object.entries(shapes))("builds a closed %s that matches the whole-outli
         expect(warning).toBeUndefined()
         expect(isClosedManifold(mesh)).toBe(true)
       }
+  })
+)
+
+it.each(["solid", "recessed"] as const)("exports one part whose cells face each other across an open corner (%s feet)", (footStyle) =>
+  scoped((s) => {
+    for (const grooves of [false, true]) {
+      const grid = draw(["oo.", "o.o", "ooo"], { grooves, footStyle })
+      expect(maskError(grid)).toBeUndefined()
+      const m = s.own(buildHolder(wasm, grid, EXPORT_RESOLUTION))
+      expect(m.status()).toBe("NoError")
+      expect(m.genus()).toBe(0)
+      expect(s.own(m.slice(16)).toPolygons()).toHaveLength(1)
+      // B1 and C2 round off 1.9 mm away from the grid corner between them.
+      const pin = (r: number) => s.own(s.own(wasm.Manifold.cylinder(30, r, r, 64)).translate([21, 21, 0]))
+      expect(Math.abs(s.own(m.intersect(pin(1.88))).volume())).toBeLessThan(1e-6)
+      expect(s.own(m.intersect(pin(2))).volume()).toBeGreaterThan(0.1)
+      const { items } = readThreeMf(encode(wasm, grid, DEFAULT_BED_AREA, "3mf").file.data)
+      expect(items).toHaveLength(1)
+      checkFinalMesh(items[0].mesh)
+    }
   })
 )
 

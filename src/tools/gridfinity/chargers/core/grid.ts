@@ -120,16 +120,17 @@ export function keepLargest(grid: Grid): Grid {
   )
 }
 
-export const diagnose = (grid: Grid) =>
-  maskDiagnosis(activeMask(grid), grid.columns, grid.rows)
+/** Cells that face each other across a corner are fine: their round corners stay 3.8 mm apart. */
+export const diagnose = (grid: Grid) => ({
+  ...maskDiagnosis(activeMask(grid), grid.columns, grid.rows),
+  pinches: [],
+})
 
 export function maskError(grid: Grid) {
-  const { active, componentCount, pinches } = diagnose(grid)
+  const { active, componentCount } = diagnose(grid)
   if (!active) return "Ligue pelo menos uma célula."
   if (componentCount > 1)
     return `Peça dividida em ${formatNumber(componentCount)} partes. Ligue as partes pelos lados ou mantenha só a maior.`
-  if (pinches.length)
-    return "Contato só pelo canto. Ligue uma célula vizinha ou desligue uma das duas."
 }
 
 export function isGrid(value: unknown): value is Grid {

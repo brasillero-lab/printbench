@@ -22,7 +22,7 @@ The editor at `/gridfinity/porta-carregadores/` makes one Gridfinity block for s
 
 ## Validation and export
 
-- Reject malformed grids and out-of-range active clearances. Refuse a grid with no cells, loose parts or cells that meet only at a corner. Loose parts and corner contacts still preview, so the scene can show the problem. Export centres what is left of the grid. A blank grid retains its inactive clearance. Warn on bed overflow and turn the holder 90° when needed to fit.
+- Reject malformed grids and out-of-range active clearances. Refuse a grid with no cells or with loose parts. Loose parts still preview, so the scene can show the problem. Two cells may face each other across an open corner when the rest of the block joins them, because their round corners never touch. Export centres what is left of the grid. A blank grid retains its inactive clearance. Warn on bed overflow and turn the holder 90° when needed to fit.
 - Certify one flat, closed object with `exportMesh` for both 3MF and STL. The block is for storage only. Physical fit is still in beta.
 
 ## Tests

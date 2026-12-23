@@ -824,6 +824,15 @@ export async function smokeChargers({
   await settled(() => click(square("E1")))
   await new Promise((r) => setTimeout(r, 500))
   check((await evaluate(loose)) === looseBefore, "removing the last charger keeps the camera still")
+  await load({ ...row(Array.from({ length: 9 }, (_, i) => (i === 2 || i === 4 ? { ...blank, off: true } : blank))), columns: 3, rows: 3 })
+  await waitFor(`${stats}?.dataset.traceId`)
+  await frames()
+  check(
+    await evaluate(
+      `!document.querySelector('[data-paint-alert]') && document.querySelector('#exportar').innerText.includes('Exportar 3MF')`
+    ),
+    "cells across an open corner export without an alert"
+  )
   await load(row(Array.from({ length: 6 }, () => ({ ...blank, off: true }))))
   await frames()
   const picture = async () =>
