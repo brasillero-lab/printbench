@@ -98,6 +98,10 @@ export const RECESS_RIM = 4
 export const RECESS_DEPTH = 4
 // The 45° slopes of a half foot meet at 3.3 mm.
 export const HALF_FOOT_RECESS_DEPTH = 3
+/** Thickest printed layer the bridged steps allow, in mm. */
+export const RECESS_STEP_MAX_LAYER = 0.3
+// Above the thickest layer, so every step gets at least one layer whatever the height of the first.
+export const RECESS_STEP_HEIGHT = 0.31
 
 /** Degrees from horizontal. */
 export const DEFAULT_WALL_CUTOUT_ANGLE = 70

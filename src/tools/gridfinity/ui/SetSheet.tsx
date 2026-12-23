@@ -108,6 +108,7 @@ function entryDetail(t: SetCopy, e: SetEntry, o: NonNullable<ReturnType<typeof e
     const p = e.part.params
     const parts = [t("detail.lid"), t(p.top === "flat" ? "detail.flatTop" : p.magnets ? "detail.receiverMagnets" : "detail.receiver")]
     if (p.footDivision > 1) parts.push(t("feature.feet", { k: String(p.footDivision) }))
+    if (p.footStyle === "recessed") parts.push(t("feature.recessedFeet"))
     return parts.join(" · ")
   }
   if (e.part.kind === "drawers") {

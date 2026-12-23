@@ -384,6 +384,13 @@ export const BENCH_CASES: readonly BenchCase[] = [
     edit: "piso do receptor 7 → 7,5",
   },
   {
+    id: "lid-recessed",
+    label: "A mesma tampa com pé econômico",
+    part: lid({ ...LID_4X3, footStyle: "recessed" }),
+    edited: lid({ ...LID_4X3, footStyle: "recessed", floorTop: 7.5 }),
+    edit: "piso do receptor 7 → 7,5",
+  },
+  {
     id: "drawers-heavy",
     label: "Gaveteiro 5×4 com gavetas de 2, 3, 4 e 6 u, grade, trava e trilhos (4 gavetas distintas, 80 receptores)",
     part: drawers(HEAVY_DRAWERS),

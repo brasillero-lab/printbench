@@ -180,9 +180,9 @@
   },
   "cellMask": {
     "title": "2D cell grid",
-    "cellOn": "Cell {x}, {y}: on",
-    "cellDetached": "Cell {x}, {y}: on (detached piece)",
-    "cellOff": "Cell {x}, {y}: off",
+    "cellOn": "Cell {cell}: on",
+    "cellDetached": "Cell {cell}: on (detached piece)",
+    "cellOff": "Cell {cell}: off",
     "hint": "Click or drag to turn cells on or off",
     "count": "{count} of {total} cells",
     "all": "All",
@@ -248,5 +248,11 @@
     "closed": "Geometry client closed.",
     "badRequest": "Unreadable request.",
     "unexpected": "Unexpected failure while generating the geometry."
+  },
+  "feet": {
+    "label": "Foot style",
+    "solid": "Solid",
+    "recessed": "Recessed",
+    "recessNote": "Each foot has a {depth} mm deep recess and a fixed {rim} mm band touching the bed. The 45° slopes leave a bridge of up to {span} mm."
   }
 }

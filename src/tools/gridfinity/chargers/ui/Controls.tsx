@@ -2,11 +2,19 @@ import { useTranslations } from "next-intl"
 import { formatCount, formatNumber, formatMm } from "@/shared/format"
 import { useMessage } from "@/shared/ui/useMessage"
 import { ModifiedMark } from "@/shared/ui/FieldReset"
+import { CellMaskGrid } from "@/shared/ui/CellMaskGrid"
 import { MeasureField } from "@/shared/ui/MeasureField"
+import { Segments } from "@/shared/ui/ChoiceField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
 import {
+  activeMask,
+  address,
   clearanceError,
+  diagnose,
+  GROOVE_DEPTH,
+  maskError,
+  setOffCells,
   UNITS,
   hasPlugs,
   CLEARANCE,
@@ -17,7 +25,11 @@ import {
   TYPES,
   type Plug,
 } from "../core/grid"
-import { binOuterSize } from "../../core/spec"
+import { BIN_GAP, binOuterSize } from "../../core/spec"
+import { SwitchField } from "../../ui/controls"
+import { useFootOptions, RecessNote } from "../../ui/RecessNote"
+import { RECESS_STEP_MAX_LAYER } from "../../core/conventions"
+import { opensIntoRecess } from "../core/plugs"
 import { requestSize, sizeError, type Axis, type Draft } from "../core/draft"
 
 export function PlugIcon({ type, large }: { type: Plug; large?: boolean }) {
@@ -82,11 +94,14 @@ function SizeField({ axis, history }: { axis: Axis; history: History<Draft> }) {
 
 export function Controls({ history }: { history: History<Draft> }) {
   const t = useTranslations("chargers")
+  const feet = useTranslations("shared.feet")
+  const footOptions = useFootOptions()
   const msg = useMessage()
   const { value: grid, set } = history
   const issue = clearanceError(grid)
   const error = issue && msg(issue)
   const active = hasPlugs(grid)
+  const cells = grid.cells.filter((c) => !c.off)
   return (
     <>
       <ParameterGroup
@@ -100,6 +115,50 @@ export function Controls({ history }: { history: History<Draft> }) {
         {(["columns", "rows"] as const).map((key) => (
           <SizeField key={key} axis={key} history={history} />
         ))}
+        <CellMaskGrid
+          columns={grid.columns}
+          rows={grid.rows}
+          mask={activeMask(grid)}
+          ariaLabel={t("controls.cells")}
+          cellName={(x, y) =>
+            address(grid, (grid.rows - 1 - y) * grid.columns + x)
+          }
+          detached={diagnose(grid).detached}
+          invalid={!!maskError(grid)}
+          onChange={(offCells) => set((g) => setOffCells(g, offCells))}
+        />
+        <SwitchField
+          label={t("controls.grooves")}
+          checked={grid.grooves}
+          defaultValue={DEFAULT_GRID.grooves}
+          describedBy="charger-grooves-hint"
+          onChange={(grooves) => set((g) => ({ ...g, grooves }))}
+        />
+        <p
+          id="charger-grooves-hint"
+          className="text-xs text-muted-foreground"
+        >
+          {t("controls.groovesHint", { width: formatNumber(BIN_GAP), depth: formatNumber(GROOVE_DEPTH) })}
+        </p>
+        <Segments
+          label={feet("label")}
+          options={footOptions}
+          value={grid.footStyle}
+          defaultValue={DEFAULT_GRID.footStyle}
+          onChange={(footStyle) => set((g) => ({ ...g, footStyle }), "footStyle")}
+        />
+        {grid.footStyle === "recessed" && (
+          <>
+            <RecessNote footDivision={1} />
+            {cells.some(
+              (c) => c.type !== "none" && opensIntoRecess(c.type)
+            ) && (
+              <p className="text-xs text-muted-foreground">
+                {t("controls.throughNote", { layer: formatNumber(RECESS_STEP_MAX_LAYER) })}
+              </p>
+            )}
+          </>
+        )}
       </ParameterGroup>
       <ParameterGroup title={t("controls.pins")} icon="size">
         <MeasureField
@@ -130,16 +189,16 @@ export function Controls({ history }: { history: History<Draft> }) {
         icon="connect"
         badge={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            {grid.cells.some(
+            {cells.some(
               (c) => c.type !== "br10" || c.turn !== DEFAULT_TURN
             ) && <ModifiedMark />}
-            {t("controls.cellCount", { count: grid.cells.length, formatted: formatCount(grid.cells.length) })}
+            {t("controls.cellCount", { count: cells.length, formatted: formatCount(cells.length) })}
           </span>
         }
       >
         <ul className="flex flex-col gap-1.5">
           {TYPES.map((type) => {
-            const count = grid.cells.filter((c) => c.type === type).length
+            const count = cells.filter((c) => c.type === type).length
             return (
               count > 0 && (
                 <li className="flex items-center gap-2 text-control" key={type}>

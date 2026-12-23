@@ -26,8 +26,9 @@ import type { DividerSelection } from "./DividerOverlay"
 import { DividerPanel } from "./DividerPanel"
 import { MagnetFields } from "./MagnetFields"
 import { PocketPanel, TrayFields, type PocketSelection } from "./PocketPanel"
-import { DEFAULT_MIN_WALL, RECESS_RIM } from "@/tools/gridfinity/core/conventions"
+import { DEFAULT_MIN_WALL } from "@/tools/gridfinity/core/conventions"
 import { NumberField } from "./NumberField"
+import { RecessNote } from "./RecessNote"
 import { useTextFont } from "./useTextFont"
 import { withFonts } from "@/shared/text/fonts"
 import { useCompartmentOptions } from "./options"
@@ -53,8 +54,6 @@ import {
   lipSummary,
   slidingLidPlanOf,
   snapCellsToFeet,
-  recessDepth,
-  recessSpan,
   vaseFloorTop,
   vaseSlit,
   vaseSlitWidth,
@@ -678,11 +677,7 @@ export function BinPanel({
               options={FLOOR_STYLES.filter((v) => !(params.solid && params.floorStyle !== "lite") || v !== "lite").map((value) => ({ value, label: t(`floor.${value}`) }))}
               onChange={(v) => set({ floorStyle: v })}
             />
-            {params.floorStyle === "recessed" && recessSpan(params) > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t("recessNote", { depth: num(recessDepth(params)), rim: num(RECESS_RIM), span: num(recessSpan(params)) })}
-              </p>
-            )}
+            {params.floorStyle === "recessed" && <RecessNote footDivision={params.footDivision} />}
             {!params.solid && params.floorStyle === "lite" && (
               <>
                 <NumberField

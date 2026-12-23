@@ -596,6 +596,11 @@ export type FloorStyle = "solid" | "lite" | "recessed"
 
 export const FLOOR_STYLES: readonly FloorStyle[] = ["solid", "lite", "recessed"]
 
+/** Parts without a cavity have no floor to hollow the feet from. */
+export type FootStyle = Exclude<FloorStyle, "lite">
+
+export const FOOT_STYLES: readonly FootStyle[] = ["solid", "recessed"]
+
 const isLite = (p: BinParams) => p.floorStyle === "lite"
 
 export const HEIGHT_MODES: readonly HeightMode[] = ["units", "external", "internal"]
@@ -4191,11 +4196,11 @@ function dividerCutoutChecks(p: BinParams): BinCheck[] {
   return errors
 }
 
-export function recessDepth(p: BinParams): number {
+export function recessDepth(p: Pick<BinParams, "footDivision">): number {
   return p.footDivision === 2 ? HALF_FOOT_RECESS_DEPTH : RECESS_DEPTH
 }
 
-export function recessSpan(p: BinParams, z = recessDepth(p)): number {
+export function recessSpan(p: Pick<BinParams, "footDivision">, z = recessDepth(p)): number {
   return 2 * (footBottomHalf(p.footDivision) - RECESS_RIM - z)
 }
 
@@ -4913,13 +4918,19 @@ function computeSeatOnBin(p: BinParams): number {
   )
 }
 
-function footRecesses(wasm: ManifoldToplevel, p: BinParams, centres: Vec2[], res: Resolution, s: Scope): Manifold {
+/** Centred on one foot. The caller owns it. */
+export function footRecess(wasm: ManifoldToplevel, res: Resolution, division = 1): Manifold {
+  const p = { footDivision: division }
   const section = (z: number) => {
     // Extend the 45° faces below the bed so the opening has the requested size at z = 0.
     const width = recessSpan(p, z)
     return { z, width, depth: width, radius: 0 }
   }
-  const template = s.own(loftSections(wasm, [section(-1), section(recessDepth(p))], res))
+  return loftSections(wasm, [section(-1), section(recessDepth(p))], res)
+}
+
+function footRecesses(wasm: ManifoldToplevel, p: BinParams, centres: Vec2[], res: Resolution, s: Scope): Manifold {
+  const template = s.own(footRecess(wasm, res, p.footDivision))
   const all = s.own(wasm.Manifold.union(centres.map(([x, y]) => s.own(template.translate([x, y, 0])))))
   // Keep full-height pads around the fasteners and the engraving so they still start at the bed.
   const pads = recessPads(p)

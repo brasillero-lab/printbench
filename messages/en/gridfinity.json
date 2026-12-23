@@ -182,7 +182,8 @@
       "profileStart": "Clearance below the profile",
       "topTruncation": "Top cut",
       "magnets": "Magnet holes",
-      "magnetDepth": "Magnet depth"
+      "magnetDepth": "Magnet depth",
+      "footStyle": "Foot style"
     },
     "drawers": {
       "cellsX": "Width",
@@ -467,6 +468,9 @@
       "lid": {
         "top": {
           "receiver": "Set lid top: receptacle"
+        },
+        "footStyle": {
+          "solid": "Use foot style: solid"
         }
       }
     },
@@ -524,7 +528,8 @@
       "tabDefault": "Use the default label tab (width and depth)",
       "liteShell": "Use a {shell} shell (2 perimeters on the chamfers)",
       "autoRadius": "Use the automatic radius"
-    }
+    },
+    "halfFeet": "Use half feet"
   },
   "project": {
     "preflight": {
@@ -1724,7 +1729,8 @@
       "magnet": {
         "depth": "The magnet depth must be greater than 0.",
         "gap": "The magnet hole sits over the gap between the subdivided feet: the hole bottom (z = {bottom}) needs {wall} of material above the feet (z ≥ {min}). Raise the floor or reduce the depth.",
-        "floor": "The magnet hole would leave only {bottom} of bottom under it (minimum {min}). Raise the floor or reduce the depth."
+        "floor": "The magnet hole would leave only {bottom} of bottom under it (minimum {min}). Raise the floor or reduce the depth.",
+        "recess": "The magnet hole comes too close to the recess in the foot: the hole bottom (z = {bottom}) must be at z ≥ {min}. Reduce the depth, raise the floor or use solid feet."
       },
       "summary": {
         "feet": "Underneath, the spec feet: it seats on a bin’s lip like a stacked bin, with any lip style (normal, reduced, minimum, notched, rounded top). On a bin without a lip it sinks into the cavity.",
@@ -1732,6 +1738,11 @@
         "receiver": "On top, one baseplate receptacle per cell (spec profile): a bin stacked on the lid rests its foot {seat} from the lid bottom, {above} above the top of the bin body below. Lid {top} tall.",
         "fraction": "The fractional cell (right / back) has a receptacle the size of the fraction.",
         "fractionNoMagnets": "The fractional cell (right / back) has a receptacle the size of the fraction, without magnets."
+      },
+      "footStyle": "Invalid foot style.",
+      "recess": {
+        "foot": "The fixed {rim} band of recessed feet doesn’t fit this foot. Use whole feet, half feet or solid feet.",
+        "roof": "With recessed feet, the receptacle floor must be at z ≥ {z}, to leave {wall} of material above the recess. Raise the floor or use solid feet."
       }
     },
     "drawers": {
@@ -2739,7 +2750,6 @@
       "solid": "Solid (no cavity)",
       "floorTop": "Floor top (z)",
       "floorTopHint": "Resulting usable height: {height} mm.",
-      "recessNote": "Each foot has a {depth} mm deep recess and a fixed {rim} mm band touching the bed. The 45° slopes leave a bridge of up to {span} mm.",
       "liteWall": "Horizontal shell thickness",
       "liteWallHint": "{size} mm on the chamfer",
       "liteNote": "Not in the spec: the cavity goes down into the feet, the outside doesn’t change. The holes get solid reinforcement; dividers and scoops go down to the bottom inside the feet, and removable dividers rest on solid blocks.",
@@ -2864,7 +2874,8 @@
         "lipMinimum": "minimum lip",
         "lipRounded": "rounded lip",
         "lipNotches": "lip notches",
-        "slidingLid": "sliding lid"
+        "slidingLid": "sliding lid",
+        "recessedFeet": "recessed feet"
       },
       "detail": {
         "baseplate": "Baseplate",

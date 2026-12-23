@@ -180,9 +180,9 @@
   },
   "cellMask": {
     "title": "Grade 2D de células",
-    "cellOn": "Célula {x}, {y}: ligada",
-    "cellDetached": "Célula {x}, {y}: ligada (parte solta)",
-    "cellOff": "Célula {x}, {y}: desligada",
+    "cellOn": "Célula {cell}: ligada",
+    "cellDetached": "Célula {cell}: ligada (parte solta)",
+    "cellOff": "Célula {cell}: desligada",
     "hint": "Clique ou arraste para ligar ou desligar células",
     "count": "{count} de {total} células",
     "all": "Tudo",
@@ -248,5 +248,11 @@
     "closed": "Cliente de geometria encerrado.",
     "badRequest": "Pedido ilegível.",
     "unexpected": "Falha inesperada ao gerar a geometria."
+  },
+  "feet": {
+    "label": "Tipo de pé",
+    "solid": "Maciço",
+    "recessed": "Econômico",
+    "recessNote": "Cada pé tem um rebaixo de {depth} mm de profundidade e uma faixa fixa de {rim} mm em contato com a mesa. As rampas de 45° deixam uma ponte de até {span} mm."
   }
 }

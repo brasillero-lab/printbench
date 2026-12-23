@@ -182,7 +182,8 @@
       "profileStart": "Folga abaixo do perfil",
       "topTruncation": "Corte do topo",
       "magnets": "Furos de ímã",
-      "magnetDepth": "Prof. do ímã"
+      "magnetDepth": "Prof. do ímã",
+      "footStyle": "Tipo de pé"
     },
     "drawers": {
       "cellsX": "Largura",
@@ -467,6 +468,9 @@
       "lid": {
         "top": {
           "receiver": "Usar topo da tampa: receptor"
+        },
+        "footStyle": {
+          "solid": "Usar tipo de pé: maciço"
         }
       }
     },
@@ -524,7 +528,8 @@
       "tabDefault": "Usar a etiqueta padrão (largura e profundidade)",
       "liteShell": "Usar casca de {shell} (2 perímetros nos chanfros)",
       "autoRadius": "Usar raio automático"
-    }
+    },
+    "halfFeet": "Usar meios pés"
   },
   "project": {
     "preflight": {
@@ -1724,7 +1729,8 @@
       "magnet": {
         "depth": "A profundidade do ímã deve ser maior que 0.",
         "gap": "O furo do ímã fica sobre o vão entre os pés subdivididos: o fundo do furo (z = {bottom}) precisa de {wall} de material acima dos pés (z ≥ {min}). Suba o piso ou reduza a profundidade.",
-        "floor": "O furo do ímã deixaria só {bottom} de fundo embaixo dele (mínimo {min}). Suba o piso ou reduza a profundidade."
+        "floor": "O furo do ímã deixaria só {bottom} de fundo embaixo dele (mínimo {min}). Suba o piso ou reduza a profundidade.",
+        "recess": "O furo do ímã chega perto demais do rebaixo do pé econômico: o fundo do furo (z = {bottom}) precisa ficar em z ≥ {min}. Reduza a profundidade, suba o piso ou use o pé maciço."
       },
       "summary": {
         "feet": "Embaixo, os pés da spec: assenta no lip de uma caixa como uma caixa empilhada, em qualquer estilo de lip (normal, reduzido, mínimo, com entalhes, topo arredondado). Numa caixa sem lip ela afunda na cavidade.",
@@ -1732,6 +1738,11 @@
         "receiver": "Em cima, um receptor de base por célula (perfil da especificação): uma caixa empilhada na tampa apoia o pé a {seat} do fundo da tampa, {above} acima do topo do corpo da caixa de baixo. Tampa com {top} de altura.",
         "fraction": "A fração de célula (à direita / atrás) tem um receptor do tamanho da fração.",
         "fractionNoMagnets": "A fração de célula (à direita / atrás) tem um receptor do tamanho da fração, sem ímãs."
+      },
+      "footStyle": "Tipo de pé inválido.",
+      "recess": {
+        "foot": "A faixa fixa de {rim} do pé econômico não cabe neste pé. Use pés inteiros, meios pés ou o pé maciço.",
+        "roof": "Com o pé econômico, o piso do receptor precisa ficar em z ≥ {z}, para sobrar {wall} de material acima do rebaixo. Suba o piso ou use o pé maciço."
       }
     },
     "drawers": {
@@ -2739,7 +2750,6 @@
       "solid": "Sólido (sem cavidade)",
       "floorTop": "Topo do piso (z)",
       "floorTopHint": "Altura útil resultante: {height} mm.",
-      "recessNote": "Cada pé tem um rebaixo de {depth} mm de profundidade e uma faixa fixa de {rim} mm em contato com a mesa. As rampas de 45° deixam uma ponte de até {span} mm.",
       "liteWall": "Espessura horizontal da casca",
       "liteWallHint": "{size} mm no chanfro",
       "liteNote": "Não é da spec: a cavidade desce para dentro dos pés, o exterior não muda. Os furos ganham reforço maciço; divisórias e conchas descem até o fundo dentro dos pés, e as divisórias removíveis apoiam em calços maciços.",
@@ -2864,7 +2874,8 @@
         "lipMinimum": "lip mínimo",
         "lipRounded": "lip arredondado",
         "lipNotches": "entalhes no lip",
-        "slidingLid": "tampa deslizante"
+        "slidingLid": "tampa deslizante",
+        "recessedFeet": "pé econômico"
       },
       "detail": {
         "baseplate": "Base",

@@ -40,6 +40,7 @@ test("Gridfinity separates basic parts from configurable objects", () => {
   expect(ids("essentials")).toEqual(["bin", "baseplate", "lid", "drawers"])
   expect(ids("configurable")).toEqual(["chargers"])
   expect(pt.group("configurable")).toBe("Modelos configuráveis")
+  expect(gridfinity.filter((piece) => piece.beta).map((piece) => piece.id)).toEqual(["drawers", "chargers"])
 })
 
 test("search by object, task or system goes directly to matching generators", () => {

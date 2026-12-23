@@ -171,6 +171,9 @@ const lids: [string, Partial<LidParams>][] = [
   ["sub-grid floor", { footDivision: 4, floorTop: 4 }],
   ["thin wall to the foot", { floorTop: 3 }],
   ["magnet floor", { magnetDepth: DEFAULT_LID.floorTop - 0.5 }],
+  ["recess on quarter feet", { footStyle: "recessed", footDivision: 4 }],
+  ["recess roof", { footStyle: "recessed", floorTop: 4 }],
+  ["magnet over the recess", { footStyle: "recessed", magnetDepth: 3 }],
   ["over the bed", { cellsX: 8 }],
 ]
 

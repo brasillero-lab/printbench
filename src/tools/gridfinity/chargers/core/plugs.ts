@@ -1,4 +1,4 @@
-import type { ManifoldToplevel, Vec3 } from "manifold-3d"
+import type { ManifoldToplevel, Vec2, Vec3 } from "manifold-3d"
 import { scoped } from "@/shared/geometry/scope"
 import {
   arcSteps,
@@ -6,6 +6,7 @@ import {
   roundedRectPoints,
   type Resolution,
 } from "@/shared/geometry/shapes"
+import { DEFAULT_MIN_WALL, RECESS_DEPTH } from "../../core/conventions"
 import { HEIGHT, type PlugType } from "./grid"
 
 interface RoundPin {
@@ -84,6 +85,14 @@ export const PROFILES: Record<PlugType, Profile> = {
 export const seat = (type: PlugType) => HEIGHT - (PROFILES[type].face ? 6 : 0)
 export const collarHeight = (type: PlugType) => (PROFILES[type].face ? 18 : 0)
 export const CHARGER_HEIGHT = 32
+
+const boreBottom = (type: PlugType, pin: Pin) =>
+  seat(type) - (pin.kind === "blade" ? 19 : pin.length > 19 ? 22 : 20)
+/** Bores that would leave less than a wall above the foot's recess open into it. */
+export const opensIntoRecess = (type: PlugType) =>
+  PROFILES[type].pins.some(
+    (pin) => boreBottom(type, pin) < RECESS_DEPTH + DEFAULT_MIN_WALL
+  )
 
 function sampleArc(
   x: number,
@@ -178,17 +187,25 @@ function pinRing(
   })
 }
 
+/** Outlines of the bores, centred on the cell. */
+export const boreOutlines = (type: PlugType, gap: number, res: Resolution) =>
+  PROFILES[type].pins.map((pin) =>
+    pinRing(pin, gap, 0, res).map(([x, y]): Vec2 => [x, y])
+  )
+
 export function plugCutter(
   wasm: ManifoldToplevel,
   type: PlugType,
   gap: number,
-  res: Resolution
+  res: Resolution,
+  recessed = false
 ) {
   const { face, pins } = PROFILES[type],
     top = seat(type)
+  // Down past the bed, so no sliver stays between a bore and the recess's slope.
+  const through = recessed && opensIntoRecess(type)
   return scoped((s) => {
     const pinSolids = pins.map((pin) => {
-      const depth = pin.kind === "blade" ? 19 : pin.length > 19 ? 22 : 20
       const steps =
         pin.kind === "round"
           ? pin.x !== pin.tipX
@@ -198,7 +215,7 @@ export function plugCutter(
       // Ring at z = top aligns the chamfer vertices with the face/holder plane without adding split quads.
       return s.own(
         loftConvex(wasm, [
-          pinRing(pin, gap, top - depth, res, steps),
+          pinRing(pin, gap, through ? -1 : boreBottom(type, pin), res, steps),
           pinRing(pin, gap, top - 0.8, res, steps),
           pinRing(pin, gap + 0.8, top, res, steps),
           pinRing(pin, gap + 1.1, top + 0.3, res, steps),

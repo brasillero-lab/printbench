@@ -14,7 +14,8 @@ for (const [path, label, first, second] of [
   ["/gridfinity/porta-carregadores/", "Linhas (Y) (u)", 2, 3],
   ["/gridfinity/porta-carregadores/", "Folga por lado (mm)", 0.4, 0.5],
 ]) {
-  await waitFor('window.next?.router && !!document.querySelector(".pb-posters")')
+  // .pb-section comes after hydration; before it, router.push is lost.
+  await waitFor('window.next?.router && !!document.querySelector(".pb-section")')
   await evaluate(`window.next.router.push("${path}")`)
   await waitFor(`location.pathname === "${path}" && ${stats}`)
   const name = path + " " + label

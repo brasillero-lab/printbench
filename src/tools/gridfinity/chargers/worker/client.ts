@@ -39,7 +39,7 @@ export class ChargerClient {
         needBody = this.exampleCache === null
         const seen = new Set<PlugType>()
         for (const cell of grid.cells) {
-          if (cell.type === "none" || seen.has(cell.type)) continue
+          if (cell.off || cell.type === "none" || seen.has(cell.type)) continue
           seen.add(cell.type)
           if (!this.exampleCache?.plugs[cell.type]) neededTypes.push(cell.type)
         }

@@ -1,3 +1,4 @@
+import { MessageError } from "@/shared/errors"
 import type { ManifoldToplevel } from "manifold-3d"
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { EncodedFile, ExportProgress } from "@/shared/export"
@@ -8,7 +9,7 @@ import { toBinaryStl, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
 import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "../../core/resolution"
 import { samplePlug, CHARGER_HEIGHT } from "../core/plugs"
-import { layout, type Grid, type PlugType } from "../core/grid"
+import { layout, maskError, type Grid, type PlugType } from "../core/grid"
 import {
   buildHolder,
   buildHolderRegion,
@@ -112,12 +113,15 @@ export function encode(
   format: Format,
   progress?: (p: ExportProgress) => void
 ) {
+  const error = maskError(grid)
+  if (error) throw new MessageError(error)
   progress?.({ phase: "build", done: 0, total: 1 })
   const { mesh, warning } = scoped((s) => {
+    const { at, turn } = layout(grid, bed)
     const holder = s.own(buildHolder(wasm, grid, EXPORT_RESOLUTION))
-    const placed = layout(grid, bed).turn
-      ? s.own(holder.rotate([0, 0, 90]))
-      : holder
+    const centred =
+      at[0] || at[1] ? s.own(holder.translate([-at[0], -at[1], 0])) : holder
+    const placed = turn ? s.own(centred.rotate([0, 0, 90])) : centred
     return exportMesh(placed, wasm, "operations")
   })
   progress?.({ phase: "encode" })

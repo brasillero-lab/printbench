@@ -35,7 +35,10 @@
     "clearance": "Use uma folga por lado entre {min} e {max} mm.",
     "grid": "Confira o tamanho da grade e o encaixe de cada célula.",
     "worker": "Falha ao gerar o porta-carregadores.",
-    "preview": "Falha ao gerar a prévia."
+    "preview": "Falha ao gerar a prévia.",
+    "empty": "Ligue pelo menos uma célula.",
+    "split": "Peça dividida em {count} partes. Ligue as partes pelos lados ou mantenha só a maior.",
+    "noSteps": "Sem degraus de ponte para {plug} a {angle}°."
   },
   "controls": {
     "columns": "Colunas (X)",
@@ -47,7 +50,11 @@
     "clearancePick": "Escolha um encaixe para ajustar",
     "storageNote": "Somente para guardar fontes desconectadas. Teste o encaixe em uma célula antes de imprimir a grade.",
     "plugs": "Encaixes na grade",
-    "cellCount": "{count, plural, =1 {# célula} other {{formatted} células}}"
+    "cellCount": "{count, plural, =1 {# célula} other {{formatted} células}}",
+    "cells": "Células do porta-carregadores (frente embaixo)",
+    "grooves": "Canal entre células",
+    "groovesHint": "Separa o topo das células com um canal de {width} mm de largura e {depth} mm de profundidade.",
+    "throughNote": "Os furos dos plugues do Brasil e da Europa atravessam até o rebaixo. O pino não encosta na mesa nem na base. Em volta deles, o teto fecha em degraus que imprimem sem suporte. Use camadas de até {layer} mm e deixe desligada a ponte para furos rebaixados do fatiador."
   },
   "hint": {
     "touch": "Toque {mode, select, multi {para adicionar ou remover células} part {na peça para editar o encaixe} other {em uma célula para editar}}",
@@ -92,6 +99,15 @@
     "chargersShow": "Mostrar fontes de exemplo apenas na prévia",
     "chargersPick": "Escolha um encaixe para exibir a fonte",
     "lift": "Levantar",
-    "liftLabel": "Levantar carregadores"
+    "liftLabel": "Levantar carregadores",
+    "fixEmpty": "Ligue uma célula para gerar a prévia.",
+    "keepLargest": "Manter só a maior",
+    "fixIn3d": "Corrigir no 3D",
+    "undo": "Desfazer",
+    "paintHint": "Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha",
+    "cells": "Células",
+    "cellsPaint": "Ligue ou desligue células clicando ou arrastando no 3D",
+    "cellsGrow": "Aumente a grade para desligar células",
+    "chargersPainting": "Feche o modo Células para ver as fontes"
   }
 }

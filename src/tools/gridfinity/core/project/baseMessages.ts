@@ -61,6 +61,7 @@ export const LID_LABELS: Partial<Record<keyof LidParams, MessageKey>> = {
   cellsX: "gridfinity.fields.lid.cellsX",
   cellsY: "gridfinity.fields.lid.cellsY",
   footDivision: "gridfinity.fields.lid.footDivision",
+  footStyle: "gridfinity.fields.lid.footStyle",
   top: "gridfinity.fields.lid.top",
   floorTop: "gridfinity.fields.lid.floorTop",
   profileStart: "gridfinity.fields.lid.profileStart",

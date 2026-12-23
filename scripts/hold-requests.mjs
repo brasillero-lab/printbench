@@ -1,10 +1,10 @@
-// Delay real worker calls so tests can reproduce a backlog independently of machine speed.
-export function holdPreviews(evaluate) {
+// Delay real worker calls so tests can observe a backlog or a pending export independently of machine speed.
+export function holdRequests(evaluate, type = "preview") {
   return evaluate(`(() => {
     const post = Worker.prototype.postMessage
     const held = []
     Worker.prototype.postMessage = function (message, ...args) {
-      if (message.type !== "preview") return post.call(this, message, ...args)
+      if (message.type !== ${JSON.stringify(type)}) return post.call(this, message, ...args)
       held.push({ message, send: () => post.call(this, message, ...args) })
     }
     window.backlog = {

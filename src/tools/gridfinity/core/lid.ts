@@ -7,13 +7,14 @@ import { formatMm } from "@/shared/format"
 import { scoped } from "@/shared/geometry/scope"
 import { roundedPrism, loftSections, type Resolution, type Section } from "@/shared/geometry/shapes"
 import { BASEPLATE_PROFILE_HEIGHT, receiverSections } from "./baseplate"
-import { FOOT_DIVISIONS, foot, footCentres, footSections } from "./bin"
+import { FOOT_DIVISIONS, FOOT_STYLES, foot, footCentres, footRecess, footSections, recessDepth, recessSpan, type FootStyle } from "./bin"
 import {
   DEFAULT_BASEPLATE_PROFILE_START,
   DEFAULT_LID_FLOOR,
   DEFAULT_LIP_TIP_TRUNCATION,
   DEFAULT_MAGNET_HOLE_DEPTH,
   DEFAULT_MIN_WALL,
+  RECESS_RIM,
 } from "./conventions"
 import { footProfile, interpolate, sectionsProfile, seatHeight } from "./seating"
 import {
@@ -39,6 +40,7 @@ export interface LidParams {
   cellsX: number
   cellsY: number
   footDivision: number
+  footStyle: FootStyle
   top: LidTop
   floorTop: number
   profileStart: number
@@ -51,6 +53,7 @@ export const DEFAULT_LID: LidParams = {
   cellsX: 2,
   cellsY: 1,
   footDivision: 1,
+  footStyle: "solid",
   top: "receiver",
   floorTop: DEFAULT_LID_FLOOR,
   profileStart: DEFAULT_BASEPLATE_PROFILE_START,
@@ -169,6 +172,7 @@ export function lidDimensionChecks(p: LidParams): LidCheck[] {
       ),
     ]
   }
+  if (!FOOT_STYLES.includes(p.footStyle)) return [check("footStyle", ["footStyle"], message("gridfinity.rules.lid.footStyle"))]
   if (!LID_TOPS.includes(p.top)) return [check("top", ["top"], message("gridfinity.rules.lid.top"))]
   const used: ("floorTop" | "profileStart" | "topTruncation" | "magnetDepth")[] = p.top === "flat" ? ["floorTop"] : ["floorTop", "profileStart", "topTruncation", ...(lidMagnetsActive(p) ? (["magnetDepth"] as const) : [])]
   for (const key of used) {
@@ -223,6 +227,24 @@ export function lidDimensionChecks(p: LidParams): LidCheck[] {
   return out
 }
 
+/** Independent of the other checks, so a repair for one never uncovers another. */
+export function lidRecessChecks(p: LidParams): LidCheck[] {
+  if (p.footStyle !== "recessed" || !FOOT_DIVISIONS.includes(p.footDivision)) return []
+  if (recessSpan(p) <= 1e-9) {
+    return [check("foot", ["footStyle", "footDivision"], message("gridfinity.rules.lid.recess.foot", { rim: fmt(RECESS_RIM) }))]
+  }
+  const roof = recessDepth(p) + DEFAULT_MIN_WALL
+  // A flat top and subdivided feet already need a higher floor.
+  if (p.top === "flat" || p.footDivision > 1 || !(p.floorTop > 0) || p.floorTop >= roof - 1e-9) return []
+  return [
+    check(
+      "roof",
+      ["floorTop", "footStyle"],
+      message("gridfinity.rules.lid.recess.roof", { z: fmt(roof), wall: fmt(DEFAULT_MIN_WALL) })
+    ),
+  ]
+}
+
 /** Constant time: no cell layout. */
 export function lidMagnetChecks(p: LidParams): LidCheck[] {
   if (!lidMagnetsActive(p)) return []
@@ -230,6 +252,15 @@ export function lidMagnetChecks(p: LidParams): LidCheck[] {
   const bottom = p.floorTop - p.magnetDepth
   const min = lidMagnetMinBottom(p)
   if (bottom >= min - 1e-9) return []
+  if (p.footStyle === "recessed" && lidMagnetMinBottom({ ...p, footStyle: "solid" }) < min - 1e-9) {
+    return [
+      check(
+        "recess",
+        ["magnetDepth", "floorTop", "footStyle"],
+        message("gridfinity.rules.lid.magnet.recess", { bottom: fmt(bottom), min: fmt(Math.ceil(min * 100 - 1e-6) / 100) })
+      ),
+    ]
+  }
   return [
     check(
       "floor",
@@ -246,7 +277,7 @@ export const lidMagnetErrors = (p: LidParams): Message[] => messagesOf(lidMagnet
 
 export function lidErrors(p: LidParams): Message[] {
   const dims = lidDimensionErrors(p)
-  return dims.length ? dims : lidMagnetErrors(p)
+  return [...dims, ...messagesOf(lidRecessChecks(p)), ...(dims.length ? [] : lidMagnetErrors(p))]
 }
 
 /**
@@ -254,11 +285,27 @@ export function lidErrors(p: LidParams): Message[] {
  * sub-grid feet (4.75 + 0.9). Holes are symmetric at (±13, ±13), so one check covers them all.
  */
 export function lidMagnetMinBottom(p: LidParams): number {
-  const k = p.footDivision
+  const solid = solidMagnetMinBottom(p)
+  return p.footStyle === "recessed" ? Math.max(solid, recessMagnetMinBottom(p)) : solid
+}
+
+/** Keeps 0.9 between the hole and the nearest foot's recess, at the hole's point closest to that foot's centre. */
+function recessMagnetMinBottom(p: LidParams): number {
+  const corner = Math.abs(HOLE_OFFSET - nearestFoot(p.footDivision)) - MAGNET_HOLE_DIAMETER / 2 / Math.SQRT2
+  const slope = recessSpan(p, 0) / 2 - corner
+  // Two 45° faces meet under that point: a vertical gap g leaves g·√(2/3) to their edge.
+  return Math.min(recessDepth(p) + DEFAULT_MIN_WALL, slope + DEFAULT_MIN_WALL * Math.sqrt(1.5))
+}
+
+function nearestFoot(k: number): number {
   const pitch = PITCH / k
   const centres = Array.from({ length: k }, (_, i) => -PITCH / 2 + (i + 0.5) * pitch)
-  const c = centres.reduce((a, b) => (Math.abs(b - HOLE_OFFSET) < Math.abs(a - HOLE_OFFSET) ? b : a))
-  const o = Math.abs(HOLE_OFFSET - c)
+  return centres.reduce((a, b) => (Math.abs(b - HOLE_OFFSET) < Math.abs(a - HOLE_OFFSET) ? b : a))
+}
+
+function solidMagnetMinBottom(p: LidParams): number {
+  const k = p.footDivision
+  const o = Math.abs(HOLE_OFFSET - nearestFoot(k))
   const r = MAGNET_HOLE_DIAMETER / 2
   const fits = (z: number) => {
     const half = interpolate(footSections(k).map((sec) => ({ z: sec.z, half: sec.width / 2 })), z)!
@@ -332,7 +379,8 @@ export function buildLid(wasm: ManifoldToplevel, p: LidParams, res: Resolution):
   if (errors.length) throw new PartValidationError(errors)
   const { Manifold } = wasm
   return scoped((s) => {
-    const oneFoot = s.own(foot(wasm, res, p.footDivision))
+    const plainFoot = s.own(foot(wasm, res, p.footDivision))
+    const oneFoot = p.footStyle === "recessed" ? s.own(plainFoot.subtract(s.own(footRecess(wasm, res, p.footDivision)))) : plainFoot
     const feet = footCentres(p).map(([x, y]) => s.own(oneFoot.translate([x, y, 0])))
     const env = lidEnvelope(p)
     const body = s.own(roundedPrism(wasm, env.x, env.y, BIN_OUTER_RADIUS, FOOT_HEIGHT, env.z, res))

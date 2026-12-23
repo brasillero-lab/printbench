@@ -102,6 +102,8 @@ export function CellPaintLayer({
   const { resolvedTheme } = useTheme()
   const palette = resolvedTheme === "dark" ? PALETTE.dark : PALETTE.light
   const invalidate = useThree((s) => s.invalidate)
+  // An Html mounted before the canvas connects its events loses its content when they do, as on a reload.
+  const connected = useThree((s) => !!s.events.connected)
   const z = grid.top
 
   const offRef = useRef<THREE.InstancedMesh>(null)
@@ -241,10 +243,10 @@ export function CellPaintLayer({
           <OverlayLine points={signs} segments color="#ffffff" lineWidth={3} depthTest={false} renderOrder={15} />
         </>
       )}
-      {islands.map((position) => (
+      {connected && islands.map((position) => (
         <PaintAlert key={position.join(",")} position={position} label={t("detached")} />
       ))}
-      {pinches.map(([x, y]) => (
+      {connected && pinches.map(([x, y]) => (
         <PaintAlert key={`pinch-${x}-${y}`} position={[grid.xs[x], grid.ys[y], z]} label={t("pinch")} />
       ))}
       {pinchLines.length > 0 && (

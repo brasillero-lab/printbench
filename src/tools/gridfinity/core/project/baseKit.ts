@@ -34,6 +34,7 @@ export const shownValue = (v: number, unit: "mm" | "") => (unit === "mm" ? forma
 
 // The option choices a repair can offer, one label each ("Usar tipo de furo do ímã: redondo").
 const CHOICES = [
+  "lid.footStyle.solid",
   "baseplate.magnetStyle.round",
   "baseplate.mountCells.none",
   "baseplate.mountCells.corners",

@@ -4,7 +4,7 @@ The Gridfinity tool at `/gridfinity/<part>/` generates bins, baseplates, lids an
 
 ## Parts
 
-- The parts are Caixa (`bin`), Base (`baseplate`), Tampa (`lid`) and Gaveteiro (`drawers`).
+- The parts are Caixa (`bin`), Base (`baseplate`), Tampa (`lid`) and Gaveteiro (`drawers`). The UI must identify Gaveteiro as beta until test prints confirm the fit.
 - [Porta-carregadores](chargers/AGENTS.md) (`chargers`) has a dedicated editor and uses the solid bin and its feet.
 - Conjunto (`PartSet` in `core/project/set.ts`) groups parts and quantities for export.
 
@@ -19,6 +19,8 @@ The Gridfinity tool at `/gridfinity/<part>/` generates bins, baseplates, lids an
 ## Construction
 
 - Compartment and wall settings follow stable IDs in `core/layout.ts`. Removing a wall or compartment removes its settings in the same undo step.
+- Recessed feet share `footRecess` in `core/bin.ts` across bins, lids and the charger holder. Lids and the holder have no hollow feet because they have no cavity. Vase mode refuses recessed feet.
+- A hole that opens into a recess needs `bridgeSteps` in `core/bridgeSteps.ts`. It closes the ceiling around the holes in steps. Each step is thicker than the thickest layer allowed, or the slicer can skip one. Every bridge must end on material of the layer below. `core/bridgeSteps.test.ts` checks that on the finished solid.
 - `bodyHeight()` is the single source of body height. All holes share one cutter system and footprint validation.
 - `seatedFootZOnBin` and `seatedFootZOnBaseplate` derive seating from the profiles.
 - Both sides of a baseplate seam have female joints. Neither side protrudes beyond the cut (`core/joints.ts`).

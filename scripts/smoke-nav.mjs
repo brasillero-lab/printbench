@@ -133,7 +133,7 @@ if (args.chargers) {
 }
 
 // 1. Home → system → part → breadcrumb back, all client-side links.
-await waitFor(`document.querySelector(".pb-posters") !== null`)
+await waitFor(`document.querySelector(".pb-section") !== null`)
 check((await evaluate(`document.title`)) === "printbench · Geradores 3D", "the home is the library", await evaluate(`document.title`))
 await evaluate(`window.__spa = true`)
 await click('.pb-posters a[href="/painel/"]')
@@ -709,6 +709,8 @@ check(true, "the choice survives a reload, on the 404 too")
 
 // Every page in English shows no Portuguese: a literal left in the code would.
 const portuguese = String.raw`/[ãõçáéíóúâêôà]|\b(de|da|do|para|com|sem|uma|peça|largura|altura|profundidade|parede|mesa|caixa|tampa|gaveta|placa|encaixe|folga|furo|parafuso|bandeja|gancho|exportar|restaurar|configurações|mostrar|ocultar)\b/i`
+// A page that lacks a namespace shows the message key instead.
+const rawKey = String.raw`/^(app|catalog|shared|ui|gridfinity|chargers|opengrid|skadis|furniture|sofa)(\.\w+)+$/`
 const paths = "gridfinity/caixa gridfinity/base gridfinity/tampa gridfinity/gaveteiro gridfinity/porta-carregadores opengrid/placa opengrid/snap opengrid/pino-de-borda opengrid/teste-de-encaixe painel/gancho painel/pote painel/prateleira painel/corpo-de-prova sofa/bandeja sofa/aba-articulada moveis/puxador-de-alca favoritos recentes gridfinity opengrid painel sofa moveis"
 for (const path of paths.split(" ")) {
   await send("Page.navigate", { url: `${base}/${path}/` }, page)
@@ -719,9 +721,9 @@ for (const path of paths.split(" ")) {
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     while (walk.nextNode()) if (!walk.currentNode.parentElement.closest("script, style")) texts.add(walk.currentNode.textContent.trim())
     for (const name of ["aria-label", "title", "placeholder", "alt"]) for (const el of document.querySelectorAll("[" + name + "]")) texts.add(el.getAttribute(name))
-    return [...texts].filter((text) => ${portuguese}.test(text)).slice(0, 5)
+    return [...texts].filter((text) => ${portuguese}.test(text) || ${rawKey}.test(text)).slice(0, 5)
   })()`)
-  check(found.length === 0, `/${path}/ shows no Portuguese in English`, found.join(" | "))
+  check(found.length === 0, `/${path}/ shows no Portuguese and no message keys in English`, found.join(" | "))
 }
 
 ws.close()

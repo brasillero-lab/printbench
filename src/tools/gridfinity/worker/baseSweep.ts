@@ -53,6 +53,7 @@ export function baseSweepCase(seed: number, i: number): SweepCase {
       topTruncation: pick([0, 0.2, 0.6, 1.9, 3]),
       magnets: r() < 0.7,
       magnetDepth: pick([0, 1, 2.4, 4, 6.5]),
+      footStyle: r() < 0.4 ? "recessed" : "solid",
     }
     return { part: { kind: "lid", params: lid }, bedArea }
   }

@@ -7,6 +7,7 @@ import { useState } from "react"
 import { Group, Segmented, SwitchField, num } from "./controls"
 import { AdvancedGroup, AvailabilityNote } from "./Diagnostics"
 import { NumberField } from "./NumberField"
+import { useFootOptions, RecessNote } from "./RecessNote"
 import { Button } from "@/components/ui/button"
 import { ParameterDisclosure } from "@/shared/ui/ParameterDisclosure"
 import { DEFAULT_LID, MAX_LID_TRUNCATION, hasWholeCell, lidEnvelope, lidSummary, type LidParams } from "@/tools/gridfinity/core/lid"
@@ -24,6 +25,7 @@ export function LidPanel({
   const t = useTranslations("gridfinity.ui.lid")
   const c = useTranslations("gridfinity.ui.common")
   const f = useTranslations("gridfinity.fields.lid")
+  const footOptions = useFootOptions()
   const d = DEFAULT_LID
   // The key merges rapid changes to the same fields into one undo step.
   const set = (patch: Partial<LidParams>) => onChange((p) => ({ ...p, ...patch }), Object.keys(patch).join())
@@ -52,6 +54,15 @@ export function LidPanel({
             onChange((p) => ({ ...p, footDivision: next, cellsX: fit(p.cellsX), cellsY: fit(p.cellsY) }), "footDivision")
           }}
         />
+        <Segmented
+          label={f("footStyle")}
+          field="lid.footStyle"
+          value={params.footStyle}
+          defaultValue={d.footStyle}
+          options={footOptions}
+          onChange={(v) => set({ footStyle: v })}
+        />
+        {params.footStyle === "recessed" && <RecessNote footDivision={k} />}
         <NumberField
           label={f("cellsX")}
           unit="u"
