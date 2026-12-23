@@ -4,7 +4,7 @@ These principles apply to every tool. The code and tests define each part's dime
 
 ## Product
 
-- All geometry runs in the browser, with no request to a server. The server only serves the pages and picks their language.
+- All geometry runs in the browser, with no request to a server. The server only serves the pages, picks their language and answers agents that search the list of generators.
 - Offline, the browser can use only the app files it has already downloaded.
 - Each system's official specification is the source of truth for compatibility. Keep dimensions fixed when consistency or compatibility depends on them. Use community defaults for adjustable dimensions that the specification does not fix.
 - We do not invent print tolerances. Mating parts use the nominal dimensions. Slicer tuning stays in the slicer.

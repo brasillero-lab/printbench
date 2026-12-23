@@ -4,7 +4,7 @@ printbench is a local-first workbench of 3D-printing tools. All geometry runs in
 
 ## Module layout and boundaries
 
-- `src/app/[locale]/` holds the site shell and routes. `[[...path]]/page.tsx` serves the library and every editor at `/<system>/<part>/`. In `_library/`, `library.ts` lists the parts and `Editor.tsx` loads each tool's `App` on demand. `_site/` holds the about, contact and legal pages and what crawlers and agents read: head tags, structured data, Markdown versions and WebMCP tools. The routes in `v1/`, `skadis/` and `editores/` only forward saved links.
+- `src/app/[locale]/` holds the site shell and routes. `[[...path]]/page.tsx` serves the library and every editor at `/<system>/<part>/`. In `_library/`, `library.ts` lists the parts and `Editor.tsx` loads each tool's `App` on demand. `_site/` holds the about, contact and legal pages and what crawlers and agents read: head tags, structured data, page dates, Markdown versions, WebMCP tools and the MCP server that `mcp/` and `.well-known/` publish. The routes in `v1/`, `skadis/` and `editores/` only forward saved links.
 - `src/i18n/` and `src/proxy.ts` set up the languages. `messages/<locale>/` holds the catalogs. Read [docs/i18n.md](docs/i18n.md) before adding or changing copy.
 - Each module in `src/tools/<tool>/` owns its domain core, workers, benchmarks and UI. Read the tool's `AGENTS.md` before working on it.
 - `src/shared/` holds common geometry, text, UI, worker, bed and test helpers. Site components and their helpers live in `src/components/`, `src/hooks/`, `src/lib/` and `src/types/`.
@@ -14,6 +14,7 @@ printbench is a local-first workbench of 3D-printing tools. All geometry runs in
 ## Designing a feature
 
 - Read [docs/principles.md](docs/principles.md) before you design a feature. When a feature changes a principle, update that item in place.
+- When a generator gains a feature, set its date in `src/app/[locale]/_site/pageDates.json` to that day. The sitemap publishes it. Fixes and refactors keep the date.
 - `references/` is local study material, read-only and gitignored. Use it for ideas and numbers. Write original code without copying or translating the source. For openGrid, SKÅDIS and every new tool, save what you consult under `references/fontes/<tool>/` with a `FONTES.md` for the user to review.
 - Code, comments, tests, UI copy, docs, commits and PR bodies explain things in our own words. They don't point at outside projects, files or links, which change and aren't in the repo. The one exception is the user's own sofa sketch, cited as `file:line`.
 - When two features can't combine, validation refuses the combination with a clear pt-BR message. Never clamp values silently.

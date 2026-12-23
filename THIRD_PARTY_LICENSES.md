@@ -24,6 +24,8 @@ Regenerate after dependency changes with `pnpm licenses:sync` and verify with `p
   - Copyright (c) 2025 Hugeicons
 - **[@hugeicons/react](https://github.com/hugeicons/hugeicons)** `1.1.10` — `MIT`
   - Copyright (c) 2025 Hugeicons
+- **[@modelcontextprotocol/server](https://github.com/modelcontextprotocol/typescript-sdk)** `2.6.0` — `Apache-2.0`
+  - Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
 - **[@react-three/drei](https://github.com/pmndrs/drei)** `10.7.9` — `MIT`
   - Copyright (c) 2020 react-spring
 - **[@react-three/fiber](https://github.com/pmndrs/react-three-fiber)** `9.8.2` — `MIT`

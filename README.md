@@ -1,6 +1,6 @@
 # printbench™
 
-printbench™ is a local-first workbench for parametric 3D printing, available at [printbench.dev](https://printbench.dev). It runs as a static web app with no account or server-side processing: your browser builds every part in a Web Worker using Manifold WASM and shows a live 3D preview.
+printbench™ is a local-first workbench for parametric 3D printing, available at [printbench.dev](https://printbench.dev). It has no accounts, and no part is ever built on a server: your browser builds every part in a Web Worker using Manifold WASM and shows a live 3D preview.
 
 The library at `/` includes five tools:
 
@@ -46,7 +46,7 @@ pnpm bench          # Check performance budgets in Node.
 pnpm licenses:check # Verify THIRD_PARTY_LICENSES.md matches bundled packages.
 ```
 
-The site runs as a Next.js server, because the language proxy picks pt-BR or English for each request. For Hostinger, deploy it as a Node.js app with the build command `pnpm run build:hostinger` and the output directory `.next`. This build uses Webpack so it can run with the WebAssembly version of SWC. The default build and development server use Turbopack.
+The site runs as a Next.js server, because the language proxy picks pt-BR or English for each request and `/mcp/` answers AI agents that search the generators. For Hostinger, deploy it as a Node.js app with the build command `pnpm run build:hostinger` and the output directory `.next`. This build uses Webpack so it can run with the WebAssembly version of SWC. The default build and development server use Turbopack.
 
 ## Contributing
 

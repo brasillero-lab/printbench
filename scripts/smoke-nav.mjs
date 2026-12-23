@@ -695,6 +695,8 @@ check((await request("/")).cache === "private, no-store" && (await request("/gen
 const prefixed = await request("/en/gridfinity/caixa/")
 check(prefixed.status === 307 && prefixed.to?.endsWith("/gridfinity/caixa/") && !prefixed.to.includes("/en/") && prefixed.cookie.includes("NEXT_LOCALE=en"), "an address with a language sets it and drops the prefix", JSON.stringify(prefixed))
 check((await request("/gridfinity/caixa/extra/")).status === 404, "an address past a part is a 404")
+const pastMcp = await request("/mcp/extra/")
+check(pastMcp.status === 404 && pastMcp.cache === "private, no-store", "an address past the MCP server is a 404 that no cache keeps", JSON.stringify(pastMcp))
 
 // What crawlers and agents read: every page in the sitemap has its own head tags and a Markdown version.
 const site = "https://printbench.dev"
@@ -704,8 +706,10 @@ const read = async (path, headers = {}) => {
 }
 const robots = await read("/robots.txt")
 check(robots.status === 200 && robots.text.includes(`Sitemap: ${site}/sitemap.xml`) && robots.text.includes("Content-Signal: search=yes, ai-input=yes, ai-train=no"), "robots.txt points to the sitemap and states how the content may be used")
-const addresses = [...(await read("/sitemap.xml")).text.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
+const sitemap = (await read("/sitemap.xml")).text
+const addresses = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
 check(addresses.length === 25 && addresses.every((url) => url.startsWith(`${site}/`)), "the sitemap lists the home, the systems, the parts and the site pages", String(addresses.length))
+check([...sitemap.matchAll(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/g)].length === addresses.length, "every page in the sitemap has the day it last changed")
 const broken = (await Promise.all(addresses.map(async (url) => {
   const path = url.slice(site.length)
   const [html, markdown] = await Promise.all([read(path), read(path, { accept: "text/markdown", "accept-language": "en" })])
@@ -723,6 +727,22 @@ const front = await read("/")
 check(front.link.includes('</llms.txt>; rel="describedby"') && front.link.includes('</md/>; rel="alternate"'), "the home's Link header points to llms.txt and its Markdown", front.link)
 const graph = JSON.parse(front.text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "{}")["@graph"] ?? []
 check(graph.map((node) => node["@type"]).join() === "Organization,WebSite,WebApplication,ItemList", "the home carries its structured data", graph.map((node) => node["@type"]).join())
+
+// An agent outside the browser goes from the domain to the MCP server and searches it.
+const catalog = await read("/.well-known/ai-catalog.json")
+const cardPath = JSON.parse(catalog.text).entries[0].url.slice(site.length)
+const [card, wellKnownCard] = await Promise.all([read(cardPath), read("/.well-known/mcp/server-card.json")])
+const mcpPath = JSON.parse(card.text).remotes[0].url.slice(site.length)
+check(catalog.type === "application/ai-catalog+json" && card.type === "application/mcp-server-card+json" && card.cache === "public, max-age=3600"
+  && wellKnownCard.status === 200 && JSON.parse(wellKnownCard.text).transport.endpoint === site + mcpPath, "the AI catalog leads to the MCP server card, also at its first address", `${cardPath} ${card.type} ${card.cache}`)
+const answer = await fetch(base + mcpPath, {
+  method: "POST",
+  redirect: "error",
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_generators", arguments: { query: "tomada 20A" } } }),
+})
+const remoteFound = JSON.parse((await answer.text()).match(/^data: (.+)$/m)?.[1] ?? "{}").result?.structuredContent.generators.map((g) => `${g.name} ${g.url}`).join()
+check(remoteFound === `Charger holder ${site}/gridfinity/porta-carregadores/`, "the MCP server finds a part and links to it", remoteFound)
 
 // An agent in the browser finds and opens a part. The page gets a stand-in for the browser's API, which needs a flag or a token.
 const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(document, "modelContext", { value: { tools: {}, registerTool(tool, { signal }) {
