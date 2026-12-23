@@ -4,7 +4,7 @@
     "generator": "{description}. Set the dimensions in your browser, check the part in 3D and export it as 3MF or STL."
   },
   "markdown": {
-    "agents": "Pages are served as Markdown under `/md/…`, as in the links below, or at their own address when the request sends `Accept: text/markdown`. To open a page in a browser, drop `/md` from its address. The language, pt-BR or en, follows `Accept-Language`. The generators need a browser: there is no API that builds parts.",
+    "agents": "Pages are served as Markdown under `/md/…`, as in the links below, or at their own address when the request sends `Accept: text/markdown`. To open a page in a browser, drop `/md` from its address. The language, pt-BR or en, follows `Accept-Language`. The MCP server at https://printbench.dev/mcp/ searches the generators and returns their links. The generators need a browser: there is no API that builds parts.",
     "open": "Open {url} in a browser to set the dimensions, check the part in 3D and export it as 3MF or STL.",
     "beta": "Beta: the fit is still being tested."
   },

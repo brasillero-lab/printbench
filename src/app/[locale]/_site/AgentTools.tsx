@@ -3,14 +3,15 @@
 import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { catalogText, isBeta, pathOf, pieces, search } from "../_library/library"
+import { catalogText, pathOf, pieces, search } from "../_library/library"
+import { describeGenerator, generatorProperties } from "./generators"
 import { registerTool, type AgentTool } from "./webmcp"
 
 const paths = pieces.map(pathOf)
 const generator = {
   type: "object",
-  properties: { name: { type: "string" }, system: { type: "string" }, description: { type: "string" }, path: { type: "string" }, beta: { type: "boolean", description: "The fit is still being tested." } },
-  required: ["name", "system", "description", "path", "beta"],
+  properties: { ...generatorProperties, path: { type: "string" } },
+  required: [...Object.keys(generatorProperties), "path"],
 }
 
 /** The library's search and links, offered as WebMCP tools to an agent running in the browser. */
@@ -18,7 +19,7 @@ export function AgentTools() {
   const t = useTranslations("catalog")
   const router = useRouter()
   useEffect(() => {
-    const { systemName, label, description, describe } = catalogText(t)
+    const text = catalogText(t)
     const tools: AgentTool[] = [
       {
         name: "list_generators",
@@ -27,13 +28,7 @@ export function AgentTools() {
         outputSchema: { type: "object", properties: { generators: { type: "array", items: generator } }, required: ["generators"] },
         annotations: { readOnlyHint: true },
         execute: ({ query }) => ({
-          generators: search(pieces, typeof query === "string" ? query : "", describe).map((piece) => ({
-            name: label(piece),
-            system: systemName(piece.tool),
-            description: description(piece),
-            path: pathOf(piece),
-            beta: isBeta(piece),
-          })),
+          generators: search(pieces, typeof query === "string" ? query : "", text.describe).map((piece) => ({ ...describeGenerator(piece, text), path: pathOf(piece) })),
         }),
       },
       {

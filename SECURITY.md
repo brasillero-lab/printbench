@@ -8,7 +8,7 @@ Please do not open public issues, discussions, or pull requests describing an un
 
 ## Security model
 
-printbench™ is a static client-side web application. All 3D geometry is constructed locally in the user's browser inside a Web Worker running Manifold WASM. There is no backend server, no user account system, no remote database, and no telemetry.
+printbench™ is a static client-side web application. All 3D geometry is constructed locally in the user's browser inside a Web Worker running Manifold WASM. The server sends the pages and answers `/mcp/`, a public read-only MCP endpoint that searches the list of generators and stores nothing. There is no user account system, no remote database, and no telemetry.
 
 ## What counts as a security vulnerability
 

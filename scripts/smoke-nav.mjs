@@ -726,6 +726,22 @@ check(front.link.includes('</llms.txt>; rel="describedby"') && front.link.includ
 const graph = JSON.parse(front.text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "{}")["@graph"] ?? []
 check(graph.map((node) => node["@type"]).join() === "Organization,WebSite,WebApplication,ItemList", "the home carries its structured data", graph.map((node) => node["@type"]).join())
 
+// An agent outside the browser goes from the domain to the MCP server and searches it.
+const catalog = await read("/.well-known/ai-catalog.json")
+const cardPath = JSON.parse(catalog.text).entries[0].url.slice(site.length)
+const [card, wellKnownCard] = await Promise.all([read(cardPath), read("/.well-known/mcp/server-card.json")])
+const mcpPath = JSON.parse(card.text).remotes[0].url.slice(site.length)
+check(catalog.type === "application/ai-catalog+json" && card.type === "application/mcp-server-card+json" && card.cache === "public, max-age=3600"
+  && wellKnownCard.status === 200 && JSON.parse(wellKnownCard.text).transport.endpoint === site + mcpPath, "the AI catalog leads to the MCP server card, also at its first address", `${cardPath} ${card.type} ${card.cache}`)
+const answer = await fetch(base + mcpPath, {
+  method: "POST",
+  redirect: "error",
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_generators", arguments: { query: "tomada 20A" } } }),
+})
+const remoteFound = JSON.parse((await answer.text()).match(/^data: (.+)$/m)?.[1] ?? "{}").result?.structuredContent.generators.map((g) => `${g.name} ${g.url}`).join()
+check(remoteFound === `Charger holder ${site}/gridfinity/porta-carregadores/`, "the MCP server finds a part and links to it", remoteFound)
+
 // An agent in the browser finds and opens a part. The page gets a stand-in for the browser's API, which needs a flag or a token.
 const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(document, "modelContext", { value: { tools: {}, registerTool(tool, { signal }) {
   this.tools[tool.name] = tool
