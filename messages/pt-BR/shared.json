@@ -180,9 +180,9 @@
   },
   "cellMask": {
     "title": "Grade 2D de células",
-    "cellOn": "Célula {x}, {y}: ligada",
-    "cellDetached": "Célula {x}, {y}: ligada (parte solta)",
-    "cellOff": "Célula {x}, {y}: desligada",
+    "cellOn": "Célula {cell}: ligada",
+    "cellDetached": "Célula {cell}: ligada (parte solta)",
+    "cellOff": "Célula {cell}: desligada",
     "hint": "Clique ou arraste para ligar ou desligar células",
     "count": "{count} de {total} células",
     "all": "Tudo",
