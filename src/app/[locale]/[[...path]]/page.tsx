@@ -23,7 +23,7 @@ type Props = { params: Promise<{ path?: string[] }> }
 
 // An editor's page carries its tool's messages besides the shell's.
 function editorNamespaces(piece: Piece): Namespace[] {
-  if (piece.id === "chargers") return ["gridfinity", "chargers"]
+  if (piece.id === "chargers") return ["chargers"]
   return [piece.tool === "moveis" ? "furniture" : piece.tool]
 }
 
@@ -36,10 +36,11 @@ function resolve(path: string[]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path = [] } = await params
-  const { section, piece } = resolve(path)
+  const { section, piece, missing } = resolve(path)
   // The locale comes from the root param through i18n/request.ts.
   const t = await getTranslations("app.metadata")
   const { systemName, label, collection } = catalogText(await getTranslations("catalog"))
+  if (missing && !retiredGridfinity.includes(path[1])) return { title: t("section", { name: (await getTranslations("app.error"))("missingTitle") }) }
   if (piece) return { title: t("piece", { piece: label(piece), system: systemName(piece.tool) }) }
   if (section && isSystem(section)) return { title: t("section", { name: systemName(section) }) }
   if (section) return { title: t("section", { name: collection(section) }) }

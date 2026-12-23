@@ -15,8 +15,6 @@ export default defineConfig({
     // Real WASM booleans; CI runners are ~2-3× slower than the dev host.
     testTimeout: 30_000,
     tags: [DEEP_TAG],
-    // next-intl imports `next/navigation` without an extension, which Node's ESM resolver refuses.
-    server: { deps: { inline: ["next-intl"] } },
   },
   resolve: {
     alias: {
