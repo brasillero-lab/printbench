@@ -52,7 +52,7 @@
       "gridfinity": "Bins, baseplates and accessories for drawers",
       "opengrid": "Boards and connectors for the wall",
       "skadis": "Hooks, cups and shelves for the pegboard",
-      "moveis": "Parts for drawers and doors",
+      "moveis": "Drawer pulls and cable holders",
       "sofa": "Tray and hinged flap for the sofa arm"
     },
     "description": {
@@ -62,7 +62,7 @@
       "opengridBy": "Created by {author}",
       "skadis": "That panel with the oval slots '<wink>'",
       "sofa": "One tray and two hinged flaps",
-      "moveis": "Parts for drawers and doors",
+      "moveis": "Drawer pulls and cable holders",
       "favoritos": "Generators you marked with the star",
       "recentes": "Generators opened in this browser"
     },
@@ -88,7 +88,7 @@
     }
   },
   "intro": {
-    "moveis": "To reuse the drawer’s holes, measure center to center on the inside. Adjust the pull to the room you want to leave for your fingers.",
+    "moveis": "To reuse the drawer’s holes, measure center to center on the inside. To organize cables, measure their outer diameters and choose how to mount the holder.",
     "gridfinity": "Gridfinity lets you rearrange the drawer without replacing the baseplate. On the {pitch} grid, one 2 × 2 bin takes the place of four 1 × 1 bins.",
     "opengrid": "With openGrid, you build a tool wall from boards and snaps. Three {pitch} cells take the same width as two Gridfinity cells.",
     "skadis": "Make hooks, cups and shelves for {width} × {height} slots, {pitch} apart center to center in the same row. The fit is still being tested.",

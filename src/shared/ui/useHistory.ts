@@ -142,6 +142,9 @@ export function historySlot<T>(codec?: DraftCodec<T>, storage = tabStorage): His
       try {
         const store = storage()
         if (!store) return
+        // A fresh mount can mean the stored draft was unreadable. Keep it until the first edit.
+        const fresh = saved === undefined && state.recovered === undefined && !state.past.length && !state.future.length
+        if (fresh && store.getItem(codec.key) !== null) return
         const migrating = saved === undefined && state.recovered !== undefined && codec.legacy && store.getItem(codec.key) === null
         store.setItem(codec.key, codec.encode(state.present))
         saved = state.present

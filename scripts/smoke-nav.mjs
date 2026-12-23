@@ -708,7 +708,7 @@ const robots = await read("/robots.txt")
 check(robots.status === 200 && robots.text.includes(`Sitemap: ${site}/sitemap.xml`) && robots.text.includes("Content-Signal: search=yes, ai-input=yes, ai-train=no"), "robots.txt points to the sitemap and states how the content may be used")
 const sitemap = (await read("/sitemap.xml")).text
 const addresses = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
-check(addresses.length === 25 && addresses.every((url) => url.startsWith(`${site}/`)), "the sitemap lists the home, the systems, the parts and the site pages", String(addresses.length))
+check(addresses.length === 26 && addresses.every((url) => url.startsWith(`${site}/`)), "the sitemap lists the home, the systems, the parts and the site pages", String(addresses.length))
 check([...sitemap.matchAll(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/g)].length === addresses.length, "every page in the sitemap has the day it last changed")
 const broken = (await Promise.all(addresses.map(async (url) => {
   const path = url.slice(site.length)
@@ -785,8 +785,8 @@ check(true, "the choice survives a reload, on the 404 too")
 // Every page in English shows no Portuguese: a literal left in the code would.
 const portuguese = String.raw`/[ãõçáéíóúâêôà]|\b(de|da|do|para|com|sem|uma|peça|largura|altura|profundidade|parede|mesa|caixa|tampa|gaveta|placa|encaixe|folga|furo|parafuso|bandeja|gancho|exportar|restaurar|configurações|mostrar|ocultar)\b/i`
 // A page that lacks a namespace shows the message key instead.
-const rawKey = String.raw`/^(app|catalog|shared|site|ui|gridfinity|chargers|opengrid|skadis|furniture|sofa)(\.\w+)+$/`
-const paths = "gridfinity/caixa gridfinity/base gridfinity/tampa gridfinity/gaveteiro gridfinity/porta-carregadores opengrid/placa opengrid/snap opengrid/pino-de-borda opengrid/teste-de-encaixe painel/gancho painel/pote painel/prateleira painel/corpo-de-prova sofa/bandeja sofa/aba-articulada moveis/puxador-de-alca favoritos recentes gridfinity opengrid painel sofa moveis sobre contato aviso-legal"
+const rawKey = String.raw`/^(app|catalog|shared|site|ui|gridfinity|chargers|opengrid|skadis|cables|furniture|sofa)(\.\w+)+$/`
+const paths = "gridfinity/caixa gridfinity/base gridfinity/tampa gridfinity/gaveteiro gridfinity/porta-carregadores opengrid/placa opengrid/snap opengrid/pino-de-borda opengrid/teste-de-encaixe painel/gancho painel/pote painel/prateleira painel/corpo-de-prova sofa/bandeja sofa/aba-articulada moveis/puxador-de-alca moveis/porta-cabos favoritos recentes gridfinity opengrid painel sofa moveis sobre contato aviso-legal"
 for (const path of paths.split(" ")) {
   await send("Page.navigate", { url: `${base}/${path}/` }, page)
   await waitFor(`location.pathname === "/${path}/" && document.documentElement?.lang === "en" && Boolean(document.querySelector('[data-slot="workbench"] canvas, .pb-title h1, .pb-info h1'))`)
