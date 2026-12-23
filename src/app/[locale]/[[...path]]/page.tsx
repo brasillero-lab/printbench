@@ -17,7 +17,8 @@ export function generateStaticParams() {
   ]
 }
 
-export const dynamicParams = false
+// Unknown paths must reach notFound() below: refusing them here would skip the translated 404 page.
+export const dynamicParams = true
 type Props = { params: Promise<{ path?: string[] }> }
 
 // An editor's page carries its tool's messages besides the shell's.

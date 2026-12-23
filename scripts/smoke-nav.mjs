@@ -682,6 +682,28 @@ await evaluate(`(() => {
 await waitFor(`location.pathname === "/opengrid/placa/" && ${editorOpen("Placa")}`)
 check(await evaluate(`${picker}.value === location.pathname && Boolean(${searchInput})`), "the part picker opens another system in the studio and follows the route")
 
+// The language: an unknown address and the switch, which must also reach pages visited before it.
+await send("Emulation.clearDeviceMetricsOverride", {}, page)
+const heading = (lang, text) => `document.documentElement.lang === "${lang}" && document.querySelector("h1")?.textContent.trim() === ${JSON.stringify(text)}`
+await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
+await waitFor(heading("pt-BR", "Página não encontrada"))
+check(true, "an unknown address shows the translated 404")
+await send("Page.navigate", { url: `${base}/painel/` }, page)
+await waitFor(heading("pt-BR", "Painel perfuradobeta"))
+await click('.pb-header a[aria-label^="printbench"]')
+await waitFor(`location.pathname === "/" && ${heading("pt-BR", "Geradores de peças 3D")}`)
+await evaluate(`document.querySelector('button[aria-label="Idioma"]').dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }))`)
+await waitFor(`document.querySelector('[role="menuitemradio"][lang="en"]') !== null`)
+await click('[role="menuitemradio"][lang="en"]')
+await waitFor(`location.pathname === "/" && ${heading("en", "3D part generators")}`)
+check(true, "the language switch translates the page and keeps the address")
+await click('.pb-posters a[href="/painel/"]')
+await waitFor(`location.pathname === "/painel/" && ${heading("en", "Pegboardbeta")}`)
+check(true, "a page visited before the switch opens in the new language")
+await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
+await waitFor(heading("en", "Page not found"))
+check(true, "the choice survives a reload, on the 404 too")
+
 ws.close()
 cleanup()
 if (failures.length) {

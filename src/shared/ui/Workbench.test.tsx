@@ -111,7 +111,7 @@ describe("Workbench header", () => {
     )
     expect(html).toContain('aria-label="Settings"')
     expect(html).toContain('aria-label="Bed 260 × 260 mm"')
-    expect(html).toContain('title="Restore this part&#x27;s default dimensions"')
+    expect(html).toContain('title="Restore this part’s default dimensions"')
     expect(html).toContain(">Skip to parameters</a>")
   })
 

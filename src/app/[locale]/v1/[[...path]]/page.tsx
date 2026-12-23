@@ -10,7 +10,6 @@ export function generateStaticParams() {
   ]
 }
 
-export const dynamicParams = false
 export const metadata = { robots: { index: false } }
 
 export default function Page() {
