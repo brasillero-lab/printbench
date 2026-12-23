@@ -215,7 +215,7 @@ export function PocketPanel({
   const target = sel ? `${sel.kind}:${sel.id}` : ""
 
   return (
-    <Group id={id} title={t("title")}>
+    <Group id={id} title={t("title")} icon="grid">
       <p className="text-xs text-muted-foreground">
         {t(built.solid ? "surfaceSolid" : "surface", { z: num(surface) })}
       </p>
@@ -315,7 +315,7 @@ export function TrayFields({ id, params, onChange }: { id?: string; params: BinP
   const on = params.floorFillet > 0
   const fallback = DEFAULT_BIN.floorFillet
   return (
-    <Group id={id} title={t("tray")}>
+    <Group id={id} title={t("tray")} icon="size">
       <SwitchField label={t("trayFillet")} checked={on} defaultValue={fallback > 0} onChange={(v) => onChange((p) => ({ ...p, floorFillet: v ? FLOOR_FILLET_ON : 0 }), "floorFillet")} />
       {on && (
         <NumberField label={t("radius")} unit="mm" value={params.floorFillet} defaultValue={fallback > 0 ? fallback : FLOOR_FILLET_ON} min={0.5} max={15} step={0.5} onChange={(v) => onChange((p) => ({ ...p, floorFillet: v }), "floorFillet")} />

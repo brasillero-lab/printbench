@@ -262,7 +262,7 @@ export function DividerPanel({
     }, `nudge:${id}`)
 
   return (
-    <Group id={id} title={t("title")}>
+    <Group id={id} title={t("title")} icon="grid">
       {onToggleEditing && !params.solid && (
         <div className="flex flex-col gap-1">
           <Button

@@ -16,7 +16,7 @@ export function Advanced({ flagged, modified = false, children }: { flagged: boo
   }
   const shown = open || flagged
   return (
-    <ParameterDisclosure title={t("advanced")} open={shown} onOpenChange={setOpen} section modified={modified} flagged={flagged}>
+    <ParameterDisclosure title={t("advanced")} icon="advanced" open={shown} onOpenChange={setOpen} section modified={modified} flagged={flagged}>
       {children}
     </ParameterDisclosure>
   )

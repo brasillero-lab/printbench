@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl"
 import { useState, type ReactNode } from "react"
 import { message } from "@/shared/message"
 import { ParameterDisclosure } from "@/shared/ui/ParameterDisclosure"
+import type { SectionIcon } from "@/shared/ui/studio/StudioIcon"
 import { fieldsChanged } from "./partDefaults"
 import { IssueBar } from "@/shared/ui/IssueBar"
 
@@ -185,6 +186,7 @@ export function useInactive(field: string): boolean {
 export function AdvancedGroup({
   id,
   title,
+  icon,
   fields,
   card = false,
   defaultOpen = false,
@@ -195,6 +197,7 @@ export function AdvancedGroup({
 }: {
   id?: string
   title: string
+  icon?: SectionIcon
   fields: readonly string[]
   card?: boolean
   defaultOpen?: boolean
@@ -219,6 +222,7 @@ export function AdvancedGroup({
   const disclosure = (
     <ParameterDisclosure
       title={title}
+      icon={icon}
       open={open}
       onOpenChange={setOpen}
       section={card}

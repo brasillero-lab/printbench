@@ -572,7 +572,7 @@ export function App() {
 
           {state.part === "tray" ? (
             <>
-              <ParameterGroup title={t("tray.title")}>
+              <ParameterGroup title={t("tray.title")} icon="size">
                 <NumberField
                   label={t("tray.width")}
                   value={state.tray.width}

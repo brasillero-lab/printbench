@@ -84,7 +84,7 @@ export function BaseplatePanelView({
   const sizing = <PlateSizingFields params={params} update={update} showMargins={showMargins} onShowMargins={onShowMargins} overBudget={overBudget} />
   if (overBudget) {
     return (
-      <Group id="sec-base-grade" title={c("dimensions")}>
+      <Group id="sec-base-grade" title={c("dimensions")} icon="size">
         {sizing}
         {activePruneNotice && <PruneNotice notice={activePruneNotice} onDismiss={() => onPruneNotice(null)} />}
         <FieldAnchor field="baseplate.offCells" className="gap-1 empty:hidden">
@@ -126,7 +126,7 @@ export function BaseplatePanelView({
 
   return (
     <>
-      <Group id="sec-base-grade" title={c("dimensions")}>
+      <Group id="sec-base-grade" title={c("dimensions")} icon="size">
         {sizing}
         <FieldAnchor field="baseplate.offCells" className="gap-1">
           <CellMaskEditor
@@ -140,7 +140,7 @@ export function BaseplatePanelView({
         {activePruneNotice && <PruneNotice notice={activePruneNotice} onDismiss={() => onPruneNotice(null)} />}
       </Group>
 
-      <Group id="sec-base-tipo" title={f("style")}>
+      <Group id="sec-base-tipo" title={f("style")} icon="layers">
         <Segmented
           label={f("style")}
           caption={t("structure")}
@@ -240,6 +240,7 @@ export function BaseplatePanelView({
             {!params.lightweight && (
               <AdvancedGroup
                 title={t("weightPocket")}
+                icon="weight"
                 fields={["baseplate.weightPocketSize", "baseplate.weightSlotWidth", "baseplate.weightSlotLength", "baseplate.weightSlotDepth", "baseplate.weightSlotOffset"]} compare={[params, d]}
               >
                 <NumberField label={t("pocketSide")} unit="mm" field="baseplate.weightPocketSize" value={params.weightPocketSize} defaultValue={d.weightPocketSize} min={5} max={40} step={0.1} onChange={(v) => set({ weightPocketSize: v })} />
@@ -275,7 +276,7 @@ export function BaseplatePanelView({
               step={0.1}
               onChange={(v) => set({ lightWall: v })}
             />
-            <AdvancedGroup title={t("lightMore")} fields={["baseplate.lightRadius", ...(params.style === "weighted" && params.magnetHoles ? ["baseplate.lightMinFloor"] : [])]} compare={[params, d]}>
+            <AdvancedGroup title={t("lightMore")} icon="size" fields={["baseplate.lightRadius", ...(params.style === "weighted" && params.magnetHoles ? ["baseplate.lightMinFloor"] : [])]} compare={[params, d]}>
                 <NumberField
                   label={t("cornerRadius")}
                   unit="mm"
@@ -307,7 +308,7 @@ export function BaseplatePanelView({
       </Group>
 
       <SplitPanel params={params} summary={summary} set={set} bedArea={bedArea} onExportClipKit={onExportClipKit} clipKitReady={clipKitReady} exporting={exporting} />
-      <AdvancedGroup card id="sec-base-perfil" title={c("advancedProfile")} fields={["baseplate.profileStart"]} compare={[params, d]}>
+      <AdvancedGroup card id="sec-base-perfil" title={c("advancedProfile")} icon="advanced" fields={["baseplate.profileStart"]} compare={[params, d]}>
         <NumberField
           label={f("profileStart")}
           unit="mm"

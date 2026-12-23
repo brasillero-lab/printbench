@@ -216,7 +216,7 @@ export function BinPanel({
   const usableHeight = !built.solid && Number.isFinite(nominal) && Number.isFinite(floorZ) ? Math.max(0, bodyHeight(built) - floorZ) : null
   if (overBudget) {
     return (
-      <Group id="sec-bin-dimensoes" title={c("dimensions")}>
+      <Group id="sec-bin-dimensoes" title={c("dimensions")} icon="size">
         <NumberField label={f("cellsX")} unit="u" field="bin.cellsX" value={params.cellsX} defaultValue={d.cellsX} min={1 / k} max={10} step={1 / k} onChange={(v) => set({ cellsX: snapCells(v) })} />
         <NumberField label={f("cellsY")} unit="u" field="bin.cellsY" value={params.cellsY} defaultValue={d.cellsY} min={1 / k} max={10} step={1 / k} onChange={(v) => set({ cellsY: snapCells(v) })} />
         <FieldAnchor field="bin.layout" className="gap-1 empty:hidden">
@@ -271,7 +271,7 @@ export function BinPanel({
 
   return (
     <>
-      <Group id="sec-bin-dimensoes" title={c("dimensions")}>
+      <Group id="sec-bin-dimensoes" title={c("dimensions")} icon="size">
         <Segmented
           label={f("footDivision")}
           field="bin.footDivision"
@@ -613,7 +613,7 @@ export function BinPanel({
 
       {params.vaseMode && (
         <>
-          <Group id="sec-bin-paredes" title={t("walls")}>
+          <Group id="sec-bin-paredes" title={t("walls")} icon="layers">
             {/* Imported or draft state: an option vase mode can't build stays reachable to turn off. */}
             {params.solid && <SwitchField label={t("solid")} field="bin.solid" checked={params.solid} defaultValue={d.solid} onChange={(v) => set({ solid: v })} />}
             {params.floorStyle !== "solid" && (
@@ -633,7 +633,7 @@ export function BinPanel({
       )}
       {!params.vaseMode && (
         <>
-          <Group id="sec-bin-paredes" title={t("walls")}>
+          <Group id="sec-bin-paredes" title={t("walls")} icon="layers">
             <SwitchField
               label={t("solid")}
               field="bin.solid"
@@ -745,7 +745,7 @@ export function BinPanel({
 
       {(!params.solid || params.vaseMode) && (
         <>
-          <Group id="sec-bin-recortes" title={t("cutouts")}>
+          <Group id="sec-bin-recortes" title={t("cutouts")} icon="cut">
             <Segmented
               label={t("wall")}
               field="bin.wallCutouts"
@@ -790,7 +790,7 @@ export function BinPanel({
 
       {(!params.solid || params.vaseMode) && (
         <>
-          <Group id="sec-bin-etiqueta" title={t("tabTitle")}>
+          <Group id="sec-bin-etiqueta" title={t("tabTitle")} icon="label">
             <Segmented
               label={t("tabDefault")}
               field="bin.tabStyle"
@@ -1053,7 +1053,7 @@ export function BinPanel({
         </FieldAnchor>
       )}
 
-      <Group id="sec-bin-lip" title={t("lipTitle")}>
+      <Group id="sec-bin-lip" title={t("lipTitle")} icon="layers">
         <Segmented
           label={t("style")}
           field="bin.lipStyle"
@@ -1119,7 +1119,7 @@ export function BinPanel({
 
       {(!params.solid || params.vaseMode || params.slidingLid) && (!params.vaseMode || params.slidingLid) && (
         <>
-          <Group id="sec-bin-tampa" title={t("slidingLidTitle")}>
+          <Group id="sec-bin-tampa" title={t("slidingLidTitle")} icon="layers">
             <SwitchField label={t("slidingLidTitle")} field="bin.slidingLid" checked={params.slidingLid} defaultValue={d.slidingLid} onChange={(v) => set({ slidingLid: v })} />
             {params.slidingLid && !params.vaseMode && !params.solid && (
               <>
@@ -1191,7 +1191,7 @@ export function BinPanel({
         </>
       )}
 
-      <Group id="sec-bin-fixacao" title={t("mounting")}>
+      <Group id="sec-bin-fixacao" title={t("mounting")} icon="mount">
         <Segmented
           label={f("holes")}
           field="bin.holes"
@@ -1431,7 +1431,7 @@ export function BinPanel({
         )}
       </Group>
 
-      <Group id="sec-bin-texto" title={t("bottomText")}>
+      <Group id="sec-bin-texto" title={t("bottomText")} icon="text">
         <SwitchField
           label={t("sizeLine")}
           checked={params.textSizeLine}

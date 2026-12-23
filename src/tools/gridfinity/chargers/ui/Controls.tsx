@@ -101,7 +101,7 @@ export function Controls({ history }: { history: History<Draft> }) {
           <SizeField key={key} axis={key} history={history} />
         ))}
       </ParameterGroup>
-      <ParameterGroup title={t("controls.pins")}>
+      <ParameterGroup title={t("controls.pins")} icon="size">
         <MeasureField
           id="charger-clearance"
           label={t("controls.clearance")}
@@ -127,6 +127,7 @@ export function Controls({ history }: { history: History<Draft> }) {
       </ParameterGroup>
       <ParameterGroup
         title={t("controls.plugs")}
+        icon="connect"
         badge={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             {grid.cells.some(

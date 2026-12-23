@@ -376,7 +376,7 @@ export function App() {
             </p>
           )}
 
-          <ParameterGroup title={t("groups.fit")}>
+          <ParameterGroup title={t("groups.fit")} icon="connect">
             <NumberField
               label={t("fields.thickness")}
               hint={t("fields.thicknessHint")}

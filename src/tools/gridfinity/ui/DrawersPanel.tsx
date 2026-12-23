@@ -229,6 +229,7 @@ export function DrawersPanel({
       <Group id="sec-drawers-movel" title={t("cabinet")}>
         <AdvancedGroup
           title={t("wallsGroup")}
+          icon="layers"
           fields={[
             "drawers.chestWall",
             "drawers.drawerWall",

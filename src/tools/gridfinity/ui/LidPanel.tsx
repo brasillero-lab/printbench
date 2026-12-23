@@ -34,7 +34,7 @@ export function LidPanel({
 
   return (
     <>
-      <Group id="sec-lid-dimensoes" title={c("dimensions")}>
+      <Group id="sec-lid-dimensoes" title={c("dimensions")} icon="size">
         <Segmented
           label={f("footDivision")}
           field="lid.footDivision"
@@ -122,7 +122,7 @@ export function LidPanel({
                 onChange={(v) => set({ magnetDepth: v })}
               />
             )}
-            <AdvancedGroup title={c("advancedProfile")} fields={["lid.profileStart", "lid.topTruncation"]} compare={[params, d]}>
+            <AdvancedGroup title={c("advancedProfile")} icon="advanced" fields={["lid.profileStart", "lid.topTruncation"]} compare={[params, d]}>
               <NumberField
                 label={f("profileStart")}
                 unit="mm"

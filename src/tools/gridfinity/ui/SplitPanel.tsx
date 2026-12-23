@@ -131,7 +131,7 @@ export function SplitPanel({
 
   return (
     <>
-      <Group id="sec-base-divisao" title={t("title")}>
+      <Group id="sec-base-divisao" title={t("title")} icon="cut">
         <SwitchField
           label={f("splitMode")}
           field="baseplate.splitMode"
@@ -178,7 +178,7 @@ export function SplitPanel({
         )}
       </Group>
 
-      <Group id="sec-base-conexao" title={t("connection")}>
+      <Group id="sec-base-conexao" title={t("connection")} icon="connect">
         {!showJoinControls ? (
           <p className="text-xs text-muted-foreground">{t("onlySplit")}</p>
         ) : (
@@ -224,7 +224,7 @@ export function SplitPanel({
           </p>
         )}
         {method !== "none" && (
-          <AdvancedGroup title={t("fitGroup")} fields={fitFields(method)} compare={[params, d]}>
+          <AdvancedGroup title={t("fitGroup")} icon="size" fields={fitFields(method)} compare={[params, d]}>
               {method === "butterfly" && (
                 <NumberField
                   label={t("tolerance")}
@@ -341,7 +341,7 @@ export function SplitPanel({
         )}
       </Group>
 
-      <Group id="sec-base-fixacao" title={t("mountTitle")}>
+      <Group id="sec-base-fixacao" title={t("mountTitle")} icon="mount">
         <Segmented<MountStyle>
           label={f("mountStyle")}
           field="baseplate.mountStyle"

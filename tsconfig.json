@@ -44,7 +44,9 @@
     "src",
     "*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "out-hostinger/types/**/*.ts",
+    "out-hostinger/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -866,25 +866,25 @@
           "right": "Right wall cutout: the top opening ({top} + radii) would reach the corners; the wall must stay whole at both ends (straight run of {straight}). Reduce the width, depth or offset, or increase the angle."
         },
         "rails": {
-          "front": "front wall cutout: it would cut the rails of a removable divider; move the cutout.",
-          "back": "back wall cutout: it would cut the rails of a removable divider; move the cutout.",
-          "left": "left wall cutout: it would cut the rails of a removable divider; move the cutout.",
-          "right": "right wall cutout: it would cut the rails of a removable divider; move the cutout."
+          "front": "Front wall cutout: it would cut the rails of a removable divider; move the cutout.",
+          "back": "Back wall cutout: it would cut the rails of a removable divider; move the cutout.",
+          "left": "Left wall cutout: it would cut the rails of a removable divider; move the cutout.",
+          "right": "Right wall cutout: it would cut the rails of a removable divider; move the cutout."
         },
         "structure": "Invalid wall cutouts.",
         "angle": "The cutout angle must be between 0° (exclusive) and 90°.",
         "occupied": {
           "tab": {
-            "front": "front wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "back": "back wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "left": "left wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "right": "right wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there."
+            "front": "Front wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+            "back": "Back wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+            "left": "Left wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+            "right": "Right wall cutout: it touches the label tab of compartment {n}; move the cutout or turn off the label tab/scoop there."
           },
           "scoop": {
-            "front": "front wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "back": "back wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "left": "left wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
-            "right": "right wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there."
+            "front": "Front wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+            "back": "Back wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+            "left": "Left wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there.",
+            "right": "Right wall cutout: it touches the scoop of compartment {n}; move the cutout or turn off the label tab/scoop there."
           }
         },
         "dividers": "Invalid divider cutouts.",
@@ -947,10 +947,10 @@
         "topReach": "The floor (z = {floor}) reaches the top of the body (7·N = {body}). Increase the height, lower the floor or use solid mode."
       },
       "thin": {
-        "wall": "The wall is {size}, under 2 perimeters with a 0.4 mm nozzle ({min}).",
-        "divider": "The divider is {size}, under 2 perimeters with a 0.4 mm nozzle ({min}).",
-        "liteShell": "The usable lite floor shell (perpendicular to the chamfers) is {size}, under 2 perimeters with a 0.4 mm nozzle ({min}).",
-        "liteBottom": "The bottom inside the foot is {size}, under 2 perimeters with a 0.4 mm nozzle ({min})."
+        "wall": "The wall is {size}, under 2 perimeters with a 0,4 mm nozzle ({min}).",
+        "divider": "The divider is {size}, under 2 perimeters with a 0,4 mm nozzle ({min}).",
+        "liteShell": "The usable lite floor shell (perpendicular to the chamfers) is {size}, under 2 perimeters with a 0,4 mm nozzle ({min}).",
+        "liteBottom": "The bottom inside the foot is {size}, under 2 perimeters with a 0,4 mm nozzle ({min})."
       },
       "grid": {
         "footDivision": "Invalid foot subdivision (use 1, ½, ⅓ or ¼).",
@@ -1103,18 +1103,18 @@
         "cutouts": {
           "count": "In vase mode only one wall can have a cutout (there are {count}): with two, the layers above them split in two and the slicer can’t make a single path. Keep the cutout on one wall.",
           "parallel": {
-            "front": "front wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
-            "back": "back wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
-            "left": "left wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
-            "right": "right wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout."
+            "front": "Front wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
+            "back": "Back wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
+            "left": "Left wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout.",
+            "right": "Right wall cutout: a parallel divider is less than {inset} from the outer face along the cutout; in vase mode the cutout and the slit would cut it loose. Move the divider away or move the cutout."
           }
         },
         "slit": {
           "notch": {
-            "front": "front wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
-            "back": "back wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
-            "left": "left wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
-            "right": "right wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers."
+            "front": "Front wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
+            "back": "Back wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
+            "left": "Left wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers.",
+            "right": "Right wall cutout: in vase mode the slit goes at the bottom of the cutout, and no point of the bottom is left clear of the dividers that touch this wall. Widen the cutout, reduce the radius or move the cutout or the dividers."
           },
           "band": {
             "cutout": {
@@ -1196,7 +1196,7 @@
         },
         "noFoot": "The text doesn’t fit on any foot: the chosen spot is too close to the edge, a hole or a release (keep {margin} from the foot edge, the holes and the releases). Adjust the offset, use bigger feet or change the holes.",
         "tooBig": "A {size} text doesn’t fit on any foot (keeping {margin} from the foot edge, the holes and the releases); the maximum with this text is {max}. Use 0 (automatic), a smaller size or less text.",
-        "stroke": "Bottom text: letter stroke ≈ {stroke}, less than one perimeter ({min} with a 0.4 nozzle); it may not show in the print. Increase the size or shorten the text.",
+        "stroke": "Bottom text: letter stroke ≈ {stroke}, less than one perimeter ({min} with a 0,4 nozzle); it may not show in the print. Increase the size or shorten the text.",
         "foot": "col {col}, row {row}",
         "pending": "The text font ({font}) hasn’t loaded yet."
       },
@@ -1219,7 +1219,7 @@
         "area": "Compartment {n}: the label tab has no free area for the text ({wall} from the edge, the lip and the plates). Remove the text or make the label tab bigger.",
         "fit": "Compartment {n}: the text doesn’t fit on the label tab. Shorten the text or use up to {max}.",
         "fitMin": "Compartment {n}: the text doesn’t fit on the label tab even with {min} letters. Shorten the text or use the automatic size.",
-        "stroke": "Compartment {n}: label letter stroke ≈ {stroke}, less than one perimeter ({min} with a 0.4 nozzle); it may not show in the print. Shorten the text or make the label tab bigger.",
+        "stroke": "Compartment {n}: label letter stroke ≈ {stroke}, less than one perimeter ({min} with a 0,4 nozzle); it may not show in the print. Shorten the text or make the label tab bigger.",
         "depth": {
           "tab": {
             "max": "Compartment {n}: a {depth} engraving on the label tab would leave less than {wall} of material between the letters and the front edge or the sloped support of the label tab; use up to {max}.",
@@ -1543,8 +1543,8 @@
           "floor": "Invalid hole style in the floor."
         },
         "size": {
-          "walls": "The hole in the walls ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0.4 nozzle a hole like that doesn’t come out clean.",
-          "floor": "The hole in the floor ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0.4 nozzle a hole like that doesn’t come out clean."
+          "walls": "The hole in the walls ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0,4 nozzle a hole like that doesn’t come out clean.",
+          "floor": "The hole in the floor ({size}) is smaller than the minimum of {min} (four extrusion lines): with a 0,4 nozzle a hole like that doesn’t come out clean."
         },
         "strength": {
           "walls": "The wall between the holes in the walls ({strength}) is thinner than the minimum wall ({min}, two extrusion lines).",
@@ -1992,7 +1992,7 @@
       "topTruncation": "The top cut must be between 0 (exclusive) and {max}, so it doesn’t cut the receptacle’s vertical section.",
       "floor": "The receptacle floor must sit above the lid bottom.",
       "subFloor": "With subdivided feet the receptacle floor must sit at least {wall} above the feet (z ≥ {z}): a cell’s receptacle passes over the gaps between the feet.",
-      "footWall": "With the receptacle floor at z = {floor} only {wall} of wall remains between the receptacle and the lid foot (minimum {min}, two lines of a 0.4 nozzle). Raise the floor.",
+      "footWall": "With the receptacle floor at z = {floor} only {wall} of wall remains between the receptacle and the lid foot (minimum {min}, two lines of a 0,4 nozzle). Raise the floor.",
       "magnet": {
         "depth": "The magnet depth must be greater than 0.",
         "gap": "The magnet hole sits over the gap between the subdivided feet: the hole bottom (z = {bottom}) needs {wall} of material above the feet (z ≥ {min}). Raise the floor or reduce the depth.",
@@ -2051,22 +2051,22 @@
         "thin": {
           "slot": {
             "under": {
-              "one": "The bottom of {count} magnet hole over the weight pocket slots measures {thickness}, under 2 perimeters with a 0.4 mm nozzle.",
-              "many": "The bottom of {count} magnet holes over the weight pocket slots measures {thickness}, under 2 perimeters with a 0.4 mm nozzle."
+              "one": "The bottom of {count} magnet hole over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
+              "many": "The bottom of {count} magnet holes over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
             },
             "wall": {
-              "one": "The wall of {count} magnet hole over the weight pocket slots measures {thickness}, under 2 perimeters with a 0.4 mm nozzle.",
-              "many": "The wall of {count} magnet holes over the weight pocket slots measures {thickness}, under 2 perimeters with a 0.4 mm nozzle."
+              "one": "The wall of {count} magnet hole over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
+              "many": "The wall of {count} magnet holes over the weight pocket slots measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
             }
           },
           "pocket": {
             "under": {
-              "one": "The bottom of {count} magnet hole over the weight pocket measures {thickness}, under 2 perimeters with a 0.4 mm nozzle.",
-              "many": "The bottom of {count} magnet holes over the weight pocket measures {thickness}, under 2 perimeters with a 0.4 mm nozzle."
+              "one": "The bottom of {count} magnet hole over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
+              "many": "The bottom of {count} magnet holes over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
             },
             "wall": {
-              "one": "The wall of {count} magnet hole over the weight pocket measures {thickness}, under 2 perimeters with a 0.4 mm nozzle.",
-              "many": "The wall of {count} magnet holes over the weight pocket measures {thickness}, under 2 perimeters with a 0.4 mm nozzle."
+              "one": "The wall of {count} magnet hole over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle.",
+              "many": "The wall of {count} magnet holes over the weight pocket measures {thickness}, under 2 perimeters with a 0,4 mm nozzle."
             }
           }
         }
@@ -2078,7 +2078,7 @@
           "many": "The magnet chamfer breaks through the side of the baseplate at cell [{x}, {y}] and {more} more cells."
         },
         "receiver": "The magnet chamfer ({chamfer}) goes past the receptacle opening and cuts the base of the receptacle wall: it must be smaller than {limit}.",
-        "thin": "Between the magnet chamfer and the lightweight baseplate’s void {wall} remains, under 2 perimeters with a 0.4 mm nozzle."
+        "thin": "Between the magnet chamfer and the lightweight baseplate’s void {wall} remains, under 2 perimeters with a 0,4 mm nozzle."
       },
       "oracle": {
         "opened": "the magnet hole opened into another cut or the side at cell {x}, {y} ({z} from the bottom).",
@@ -2425,7 +2425,7 @@
         "refined": "Side insert",
         "captive": "Captive"
       },
-      "ribNote": "Outside the spec (Ø6.5 hole): crush ribs (Ø5.9 × 8). Interference on a Ø6 magnet: {interference} mm on the radius. Tune it for your material after printing a test.",
+      "ribNote": "Outside the spec (Ø6,5 hole): crush ribs (Ø5,9 × 8). Interference on a Ø6 magnet: {interference} mm on the radius. Tune it for your material after printing a test.",
       "chamferSwitch": "Entry chamfer ({size} mm, 45°)",
       "chamfer": "Chamfer (extra on the radius)"
     },
@@ -2489,7 +2489,7 @@
     "common": {
       "dimensions": "Dimensions",
       "advancedProfile": "Advanced profile",
-      "magnetHoles": "Magnet holes (Ø6.5)",
+      "magnetHoles": "Magnet holes (Ø6,5)",
       "technicalNotes": "Technical notes",
       "wholeFoot": "Whole foot",
       "quoted": "“{label}”",
@@ -2569,7 +2569,7 @@
         "auto": "Automatic",
         "butterfly": "Butterfly (fits from below)",
         "clip": "Clip (fits from above)",
-        "pins": "1.75 filament pins",
+        "pins": "1,75 filament pins",
         "screws": "M3 screws",
         "none": "No connection"
       },
@@ -2599,14 +2599,14 @@
       "interferenceHint": "per leg",
       "clipNote": "Only the clip changes; the baseplate pocket is fixed. Clearance: side gap at the shoulder. Interference: how far each leg opens to hug the baseplate shoulder.",
       "hole": "Hole",
-      "minWallNote": "Minimum wall: 2 perimeters of a 0.4 nozzle, around every joint.",
-      "toleranceNote": "Tolerance: how much smaller the piece comes out than its slot. Minimum wall: 2 perimeters of a 0.4 nozzle, around every joint.",
+      "minWallNote": "Minimum wall: 2 perimeters of a 0,4 nozzle, around every joint.",
+      "toleranceNote": "Tolerance: how much smaller the piece comes out than its slot. Minimum wall: 2 perimeters of a 0,4 nozzle, around every joint.",
       "printed": {
         "butterfly": "{count, plural, =1 {{formatted} butterfly} other {{formatted} butterflies}} to print (in the same 3MF)",
         "clip": "{count, plural, =1 {{formatted} clip} other {{formatted} clips}} to print (in the same 3MF)"
       },
       "butterflyNote": "Print them flat; fit them from below with the baseplate flipped.",
-      "butterflyFrameNote": "Print them flat; fit them from below with the baseplate flipped. On the frame they only fit in the printed padding (the 4.3 mm walls can’t hold a butterfly).",
+      "butterflyFrameNote": "Print them flat; fit them from below with the baseplate flipped. On the frame they only fit in the printed padding (the 4,3 mm walls can’t hold a butterfly).",
       "clipPrintNote": "The clips come out upright in the 3MF: the profile sits on the bed and the legs flex in the layer plane. Print them like that; press them in from above, over the seam, until they click.",
       "clipKit": "Clip calibration kit",
       "kitSingle": "The kit comes out in a single 3MF.",
@@ -2736,7 +2736,7 @@
       "countY": "Count Y",
       "countTitle": "0 = as many as fit",
       "spacing": "Spacing",
-      "spacingTitle": "Wall between pocket openings (min. 0.9)",
+      "spacingTitle": "Wall between pocket openings (min. 0,9)",
       "rotation": "Rotation °",
       "alignX": "X alignment",
       "alignY": "Y alignment",
@@ -2929,14 +2929,14 @@
       "scoopLabel": "Scoop of compartment {number}",
       "scoopSideLabel": "Scoop side of compartment {number}",
       "walls": "Compartment walls",
-      "nudge": "Arrows move 1 mm (Shift: 0.1 mm)",
+      "nudge": "Arrows move 1 mm (Shift: 0,1 mm)",
       "wallButton": "{side} · {position} mm",
       "wallButtonCut": "{side} · {position} mm · U",
       "modeLabel": "Wall mode {side}: {mode}",
       "modeTitle": "Fixed, removable (a separate plate that slides into rails) or tall (rises above the rim)",
       "cutout": "U cutout on the selected divider",
       "gapFraction": "Gap fraction",
-      "cutoutNote": "Same profile as the wall cutouts (the side angle is under Cutouts). It leaves a full divider thickness at each end and around the joints; on a removable plate, the seated ends stay whole and at least 0.9 mm of plate remains under the cutout.",
+      "cutoutNote": "Same profile as the wall cutouts (the side angle is under Cutouts). It leaves a full divider thickness at each end and around the joints; on a removable plate, the seated ends stay whole and at least 0,9 mm of plate remains under the cutout.",
       "splitInto": "Split into",
       "splitNumberInto": "Split no. {number} into",
       "parts": "Number of equal parts",
@@ -3027,7 +3027,7 @@
       "slicerDividers": "The dividers attach at one end per layer, alternating: the slicer’s layer height must match this one.",
       "slicerCheck": "Check in the slicer preview that each layer has a single path. The feet come out as separate parts: print them normally and glue them under the bin.",
       "slit": {
-        "fine": "Fine (0.001)",
+        "fine": "Fine (0,001)",
         "visible": "Visible"
       },
       "slitVisibleNote": "The slit becomes a thin visible opening in the {side} wall ({slit} mm), but works with the slicer on default settings.",
@@ -3118,13 +3118,13 @@
       "pocketDiameter": "Pocket Ø",
       "pocketHeight": "Pocket height",
       "pocketFloor": "Floor under the pocket",
-      "refinedNote": "Outside the spec (Ø6.5 hole from below): a Ø5.86 × 1.9 side pocket inside the foot, {floor} mm above the bottom. The magnet presses in from the side of the foot, at the edge of the bin; a hole from below lets you push it back out.",
-      "captiveHeight": "Pocket height (Ø6.5)",
-      "captiveNote": "Outside the spec (Ø6.5 hole open from below): a captive magnet in a closed Ø6.5 pocket inside the foot, {floor} mm above the bottom. It drops in from the side of the foot, at the edge of the bin; with the bin on the baseplate, the baseplate wall closes the slot. No glue. A hole from below to push it out.",
+      "refinedNote": "Outside the spec (Ø6,5 hole from below): a Ø5,86 × 1,9 side pocket inside the foot, {floor} mm above the bottom. The magnet presses in from the side of the foot, at the edge of the bin; a hole from below lets you push it back out.",
+      "captiveHeight": "Pocket height (Ø6,5)",
+      "captiveNote": "Outside the spec (Ø6,5 hole open from below): a captive magnet in a closed Ø6,5 pocket inside the foot, {floor} mm above the bottom. It drops in from the side of the foot, at the edge of the bin; with the bin on the baseplate, the baseplate wall closes the slot. No glue. A hole from below to push it out.",
       "bridges": "Supportless hole ceiling (bridges)",
-      "magnetDepth": "Magnet depth (Ø6.5)",
+      "magnetDepth": "Magnet depth (Ø6,5)",
       "screwDepth": "Screw depth (Ø3)",
-      "thumbscrewCentral": "Central thumbscrew (M15 × 1.5)",
+      "thumbscrewCentral": "Central thumbscrew (M15 × 1,5)",
       "thumbscrewCells": {
         "all": "All",
         "corners": "Only the 4 corner ones"
@@ -3135,7 +3135,7 @@
       "thumbscrewRange": "{min} to {max}",
       "headDiameter": "Head Ø",
       "slotWidth": "Head slot (coin/screwdriver)",
-      "thumbscrewNote": "Outside the spec: an M15 × 1.5 threaded hole in the cell center and one printed screw per hole in the 3MF. The head and the baseplate hole are printbench’s design: the screw goes in from below a standard weighted baseplate with \"thumbscrew hole\", with the head in the weight pocket. The preview shows the screw smooth; the thread is generated on export.",
+      "thumbscrewNote": "Outside the spec: an M15 × 1,5 threaded hole in the cell center and one printed screw per hole in the 3MF. The head and the baseplate hole are printbench’s design: the screw goes in from below a standard weighted baseplate with \"thumbscrew hole\", with the head in the weight pocket. The preview shows the screw smooth; the thread is generated on export.",
       "bottomText": "Bottom text",
       "sizeLine": "Engrave the bin size",
       "freeText": "Free text",

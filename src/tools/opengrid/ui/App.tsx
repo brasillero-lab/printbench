@@ -607,7 +607,7 @@ export function App() {
           )}
           {state.part === "board" && (
             <>
-              <ParameterGroup title={t("groups.board")}>
+              <ParameterGroup title={t("groups.board")} icon="grid">
                 {variantChoice}
                 <CountField
                   label={t("fields.columns")}
@@ -650,7 +650,7 @@ export function App() {
                   </p>
                 )}
               </ParameterGroup>
-              <ParameterGroup title={t("groups.details")}>
+              <ParameterGroup title={t("groups.details")} icon="advanced">
                 <Choice label={t("screws.label")} value={board.screws} options={screwOptions} error={fieldError("screws")} defaultValue={DEFAULT_SCREWS[board.variant]} onChange={onScrews} />
                 <ToggleField
                   label={t("fields.connectorSlots.label")}
@@ -661,7 +661,7 @@ export function App() {
                 />
                 <ToggleField label={t("fields.chamfers.label")} title={t("fields.chamfers.title")} checked={board.cornerChamfers} defaultValue={DEFAULT_STATE.board.cornerChamfers} onChange={onChamfers} />
               </ParameterGroup>
-              <ParameterGroup title={t("groups.split")}>
+              <ParameterGroup title={t("groups.split")} icon="cut">
                 <ToggleField
                   label={t("fields.autoSplit.label")}
                   title={t("fields.autoSplit.title")}
@@ -791,7 +791,7 @@ export function App() {
             </ParameterGroup>
           )}
           {state.part === "peg" && (
-            <ParameterGroup title={t("groups.pegs")}>
+            <ParameterGroup title={t("groups.pegs")} icon="layers">
               <CountField
                 label={t("fields.count")}
                 value={state.peg.count}
@@ -808,7 +808,7 @@ export function App() {
           )}
           {state.part === "kit" && (
             <>
-              <ParameterGroup title={t("groups.kit")}>
+              <ParameterGroup title={t("groups.kit")} icon="connect">
                 {variantChoice}
                 <p className="text-xs leading-snug text-muted-foreground">
                   {t("notes.kit")}
@@ -850,7 +850,7 @@ export function App() {
                 )}
               </ParameterGroup>
               {state.kit.peg && (
-                <ParameterGroup title={t("groups.peg")}>
+                <ParameterGroup title={t("groups.peg")} icon="layers">
                   {offsetField}
                 </ParameterGroup>
               )}

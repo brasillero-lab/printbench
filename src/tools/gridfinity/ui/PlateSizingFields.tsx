@@ -76,6 +76,7 @@ function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
   return (
     <AdvancedGroup
       title={t("outer")}
+      icon="size"
       fields={["baseplate.fitWidth", "baseplate.fitDepth", "baseplate.alignX", "baseplate.alignY"]}
       defaultOpen={fitted}
       modified={fitted}
