@@ -34,5 +34,5 @@ export type WorkerMessage =
   | { id: number; type: "previewed"; mesh: MeshData; stats: BuildStats; warning?: Message; timing?: WorkerClock }
   | { id: number; type: "pieces"; meshes: PieceMeshes; ms: number; timing?: WorkerClock }
   | { id: number; type: "exported"; file: EncodedFile; triangles: number; warning?: Message }
-  // A string is a foreign error's own text (kernel or shared code), shown as is.
+  // A string is a foreign error's own text (the kernel's), shown as is.
   | { id: number; type: "error"; message: Message | string }

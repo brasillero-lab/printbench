@@ -40,7 +40,7 @@
       "export": "Export the 4 widths (3MF)"
     },
     "clearance": {
-      "question": "Does the back seat?",
+      "question": "Does the back sit flush?",
       "varies": "Clearance {clearances}, tongue fixed at {width} mm.",
       "observe": "Once in, the piece sits flush with the pegboard and doesn’t come out with a straight pull. Keep the smallest clearance where that happens.",
       "showTitle": "Show the four pieces of the clearance series on the bed",

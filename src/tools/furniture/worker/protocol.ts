@@ -22,5 +22,5 @@ export type Reply =
     }
   | { id: number; type: "progress"; progress: ExportProgress }
   | { id: number; type: "export"; file: EncodedFile }
-  // A string is a foreign error's own text (kernel or shared code), shown as is.
+  // A string is a foreign error's own text (the kernel's), shown as is.
   | { id: number; type: "error"; message: Message | string }

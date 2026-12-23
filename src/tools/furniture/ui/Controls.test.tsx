@@ -40,5 +40,5 @@ it("follows the language", () => {
 it("shows the insert wall warning in each language", () => {
   const low = { ...defaults, mounting: "insert", insertThread: "M5", socketDiameter: 6.5, insertLength: 22, thickness: 14, height: 9.5 } as const
   expect(render(low)).toContain("Para a parede mínima deste inserto, use pelo menos 12 mm de altura.")
-  expect(render(low, "en")).toContain("For the minimum wall of this insert, use at least 12 mm of height.")
+  expect(render(low, "en")).toContain("For the minimum wall of this insert, use a height of at least 12 mm.")
 })

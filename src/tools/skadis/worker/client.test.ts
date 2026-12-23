@@ -1,3 +1,4 @@
+import { MessageError } from "@/shared/errors"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
@@ -130,5 +131,7 @@ describe("SkadisClient failures", () => {
 
   it("passes a foreign error's text through unchanged", () => {
     expect(failureMessages(new Error("kernel exploded")).map((m) => messageText(m, "en"))).toEqual(["kernel exploded"])
+    const shared = new MessageError(message("shared.fonts.notLoaded", { font: "Barlow" }))
+    expect(failureMessages(shared).map((m) => messageText(m, "en"))).toEqual(["The font Barlow has not loaded yet."])
   })
 })
