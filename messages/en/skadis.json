@@ -9,7 +9,7 @@
   },
   "fields": {
     "thickness": "Pegboard thickness",
-    "thicknessHint": "painted ≈5.2 · wood ≈4.8: measure yours",
+    "thicknessHint": "painted ≈5,2 · wood ≈4,8: measure yours",
     "tongueWidth": "Tongue width",
     "clearance": "Foot clearance",
     "clearanceHint": "behind the pegboard; not the distance to the wall",
@@ -59,7 +59,7 @@
   },
   "previewNote": {
     "part": "The preview shows the piece mounted on the pegboard.",
-    "series": "The preview shows the piece mounted on the pegboard; the series shows as it prints on the bed."
+    "series": "The preview shows the piece mounted on the pegboard; the series is shown as it prints on the bed."
   },
   "summary": {
     "series": "4 pieces side by side",

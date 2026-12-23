@@ -36,6 +36,20 @@ function placeholders(message: string): string[] {
   return [...found].sort()
 }
 
+// A select branch missing from a translation would silently fall to `other`.
+function selectBranches(message: string): string[] {
+  const found: string[] = []
+  const walk = (elements: MessageFormatElement[]) => {
+    for (const el of elements) {
+      if (el.type === TYPE.tag) walk(el.children)
+      if (el.type === TYPE.select) found.push(`${el.value}: ${Object.keys(el.options).sort().join("|")}`)
+      if (el.type === TYPE.plural || el.type === TYPE.select) for (const option of Object.values(el.options)) walk(option.value)
+    }
+  }
+  walk(parse(message))
+  return [...new Set(found)].sort()
+}
+
 const source = flatten(catalogs["pt-BR"] as unknown as Tree)
 
 describe("message catalogs", () => {
@@ -47,10 +61,13 @@ describe("message catalogs", () => {
   })
 
   for (const locale of routing.locales.filter((l) => l !== routing.defaultLocale)) {
-    it(`${locale} has exactly the pt-BR keys, with the same arguments and tags`, () => {
+    it(`${locale} has exactly the pt-BR keys, with the same arguments, tags and select branches`, () => {
       const target = flatten(catalogs[locale] as unknown as Tree)
       expect([...target.keys()].sort()).toEqual([...source.keys()].sort())
-      for (const [key, message] of source) expect(placeholders(target.get(key)!), key).toEqual(placeholders(message))
+      for (const [key, message] of source) {
+        expect(placeholders(target.get(key)!), key).toEqual(placeholders(message))
+        expect(selectBranches(target.get(key)!), key).toEqual(selectBranches(message))
+      }
     })
   }
 

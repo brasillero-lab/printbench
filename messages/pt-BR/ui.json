@@ -1,11 +1,13 @@
 {
   "close": "Fechar",
+  "loading": "Carregando",
   "toast": {
     "region": "Notificações",
     "close": "Fechar notificação"
   },
   "breadcrumb": {
-    "label": "Trilha de navegação"
+    "label": "Trilha de navegação",
+    "more": "Mais"
   },
   "pagination": {
     "label": "Paginação",

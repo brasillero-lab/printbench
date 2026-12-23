@@ -10,7 +10,7 @@
     "bin": { "label": "Bin", "description": "Bin with dividers and labels", "keywords": "box organizer" },
     "baseplate": { "label": "Baseplate", "description": "Custom-fit grid for the drawer", "keywords": "base grid" },
     "lid": { "label": "Lid", "description": "Flat or stackable lid", "keywords": "" },
-    "drawers": { "label": "Drawer unit", "description": "Drawers with rails and pulls", "keywords": "" },
+    "drawers": { "label": "Drawers", "description": "Cabinet of drawers with rails and pulls", "keywords": "" },
     "chargers": {
       "label": "Charger holder",
       "description": "Per-cell slots for power adapters and plugs",
@@ -26,7 +26,7 @@
     "cup": { "label": "Cup", "description": "Cup for pens and tools", "keywords": "" },
     "shelf": { "label": "Shelf", "description": "Shelf with an optional lip", "keywords": "" },
     "test": { "label": "Test piece", "description": "Sample to check the fit clearance", "keywords": "" },
-    "pull": { "label": "Bar pull", "description": "Drawer pull with two screws", "keywords": "" }
+    "pull": { "label": "Drawer pull", "description": "Handle fixed with two screws", "keywords": "" }
   },
   "groups": {
     "essentials": "Essentials",

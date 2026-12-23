@@ -13,7 +13,7 @@
       "outside": "Cells turned off outside the {columns} × {rows} grid: {cells}.",
       "none": "Turn on at least one cell of the board.",
       "disconnected": "The cells that are on must form a single piece, joined along their sides (cells touching only at a corner don’t count).",
-      "pinch": "Two cells that are on touch only at a corner; turn on a neighbouring cell or turn one of them off."
+      "pinch": "Two cells that are on touch only at a corner; turn on a neighboring cell or turn one of them off."
     },
     "screws": {
       "corners": {
@@ -149,7 +149,7 @@
     },
     "kitSnaps": {
       "label": "Engraved snaps (4×)",
-      "title": "Four snaps with clearances of 0,10, 0,06, 0,04 and 0,02 mm engraved on top"
+      "title": "Four snaps with clearances of 0,10 / 0,06 / 0,04 / 0,02 mm engraved on top"
     },
     "kitPeg": {
       "label": "Peg (1×)",
@@ -168,7 +168,7 @@
   },
   "notes": {
     "peg": "The same peg joins Full and Lite boards: the edge slots are 2,4 mm tall on both.",
-    "kit": "Choose what goes into the test 3MF. The 4 snaps come engraved with their clearance per side (0,10, 0,06, 0,04 and 0,02 mm)."
+    "kit": "Choose what goes into the test 3MF. The 4 snaps come engraved with their clearance per side (0,10 / 0,06 / 0,04 / 0,02 mm)."
   },
   "summary": {
     "cells": "{columns} × {rows} cells of {pitch} mm",
@@ -217,7 +217,7 @@
     "noneOnGrid": "No cells on — click the grid to turn them on.",
     "noneInPanel": "No cells on — turn cells on in the grid beside or under Cells.",
     "disconnected": "Board split into {count} parts. Join the parts along their sides or keep only the largest.",
-    "pinch": "Corner-only contact. Turn on a neighbouring cell or turn one of the two off.",
+    "pinch": "Corner-only contact. Turn on a neighboring cell or turn one of the two off.",
     "stale": "Invalid parameters: showing the last valid part."
   },
   "tools": {
@@ -229,7 +229,7 @@
       "label": "Cuts",
       "ready": "Click to add or remove a cut. Drag to move.",
       "fixCells": "Fix the cells before cutting",
-      "needTwo": "Turn on two neighbouring cells to cut"
+      "needTwo": "Turn on two neighboring cells to cut"
     }
   }
 }
