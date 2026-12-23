@@ -67,8 +67,8 @@ export function Editor({ piece }: { piece: Piece }) {
   const compatNote =
     piece.tool === "skadis"
       ? t("compat.skadis")
-      : piece.id === "chargers"
-        ? t("compat.chargers")
+      : piece.beta
+        ? t("compat.unprinted")
         : undefined
   const navigation = (
     <div className="flex min-w-0 items-center gap-1">

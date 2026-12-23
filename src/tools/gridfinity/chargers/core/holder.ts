@@ -1,12 +1,23 @@
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { verifySeamPairing } from "@/shared/geometry/mesh"
 import { rawManifold } from "@/shared/geometry/raw"
-import { scoped } from "@/shared/geometry/scope"
+import { scoped, type Scope } from "@/shared/geometry/scope"
 import {
   loftSections,
   type Resolution,
 } from "@/shared/geometry/shapes"
-import { footSections } from "../../core/bin"
+import {
+  footRecess,
+  footSections,
+  recessSpan,
+  type FootStyle,
+} from "../../core/bin"
+import { bridgeSteps } from "../../core/bridgeSteps"
+import {
+  RECESS_DEPTH,
+  RECESS_STEP_HEIGHT,
+} from "../../core/conventions"
+import { PREVIEW_RESOLUTION } from "../../core/resolution"
 import {
   BIN_GAP,
   BIN_OUTER_RADIUS,
@@ -21,7 +32,7 @@ import {
   type Grid,
   type PlugType,
 } from "./grid"
-import { plugCutter } from "./plugs"
+import { boreOutlines, opensIntoRecess, plugCutter } from "./plugs"
 
 export interface HolderRegion {
   c0: number
@@ -117,22 +128,96 @@ const SEAM_EPS = 1e-4
 const FOOT_OVERLAP = 0.5
 
 /** One 1 × 1 foot extended 0.5 mm upward inside the body footprint so the union joins by volume overlap. */
-export function holderFoot(wasm: ManifoldToplevel, res: Resolution): Manifold {
+export function holderFoot(
+  wasm: ManifoldToplevel,
+  res: Resolution,
+  style: FootStyle = "solid"
+): Manifold {
   const base = footSections(1)
   const top = base[base.length - 1]
   // Float64 loftSections matches the Float64 body prism along z = FOOT_HEIGHT with zero sub-ulp slivers.
-  return loftSections(
+  return scoped((s) => {
+    const solid = s.own(
+      loftSections(
+        wasm,
+        [
+          ...base,
+          {
+            z: top.z + FOOT_OVERLAP,
+            width: top.width - 2 * FOOT_OVERLAP,
+            depth: top.depth - 2 * FOOT_OVERLAP,
+            radius: top.radius - FOOT_OVERLAP,
+          },
+        ],
+        res
+      )
+    )
+    return style === "recessed"
+      ? solid.subtract(s.own(footRecess(wasm, res)))
+      : s.keep(solid)
+  })
+}
+
+/** Cutter for one cell, turned about its centre. Bores that open into the recess get bridged steps in its ceiling. */
+function cellCutters(
+  wasm: ManifoldToplevel,
+  grid: Grid,
+  res: Resolution,
+  s: Scope
+): (type: PlugType, turn: number) => Manifold {
+  const recessed = grid.footStyle === "recessed"
+  const templates = new Map<string, Manifold>()
+  const template = (key: string, build: () => Manifold) => {
+    let m = templates.get(key)
+    if (!m) templates.set(key, (m = s.own(build())))
+    return m
+  }
+  const turned = (m: Manifold, turn: number) =>
+    turn ? s.own(m.rotate([0, 0, 90 * turn])) : m
+  return (type, turn) => {
+    const plug = template(type, () =>
+      plugCutter(wasm, type, grid.clearance, res, recessed)
+    )
+    if (!recessed || !opensIntoRecess(type)) return turned(plug, turn)
+    // The square ceiling repeats every quarter turn.
+    const part = turn % 1
+    const stepped = template(`${type}:${part}`, () => {
+      const steps = recessSteps(wasm, type, grid.clearance, part, s)
+      if (!steps.length)
+        throw new Error(`Sem degraus de ponte para ${type} a ${90 * part}°.`)
+      // The few triangles of the steps join first: a batch with the plug costs about half as much again.
+      return turned(plug, part).add(s.own(wasm.Manifold.union(steps)))
+    })
+    return turned(stepped, turn - part)
+  }
+}
+
+function recessSteps(
+  wasm: ManifoldToplevel,
+  type: PlugType,
+  clearance: number,
+  turn: number,
+  scope: Scope
+) {
+  const half = recessSpan({ footDivision: 1 }) / 2
+  const c = Math.cos((turn * Math.PI) / 2)
+  const s = Math.sin((turn * Math.PI) / 2)
+  // One resolution, so preview and export take the same plan.
+  const holes = boreOutlines(type, clearance, PREVIEW_RESOLUTION).map((loop) =>
+    loop.map(([x, y]): Vec2 => [c * x - s * y, s * x + c * y])
+  )
+  return bridgeSteps(
     wasm,
     [
-      ...base,
-      {
-        z: top.z + FOOT_OVERLAP,
-        width: top.width - 2 * FOOT_OVERLAP,
-        depth: top.depth - 2 * FOOT_OVERLAP,
-        radius: top.radius - FOOT_OVERLAP,
-      },
+      [-half, -half],
+      [half, -half],
+      [half, half],
+      [-half, half],
     ],
-    res
+    holes,
+    RECESS_DEPTH,
+    RECESS_STEP_HEIGHT,
+    scope
   )
 }
 
@@ -150,7 +235,7 @@ function buildHolderRegionDirect(
   const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
   const rad = BIN_OUTER_RADIUS
   return scoped((s) => {
-    const oneFoot = s.own(holderFoot(wasm, res))
+    const oneFoot = s.own(holderFoot(wasm, res, grid.footStyle))
     const x0 = (c0 - cols / 2) * PITCH + (c0 === 0 ? BIN_GAP / 2 : 0)
     const x1 = (c1 - cols / 2) * PITCH - (c1 === cols ? BIN_GAP / 2 : 0)
     const y0 = (rows / 2 - r1) * PITCH + (r1 === rows ? BIN_GAP / 2 : 0)
@@ -179,7 +264,7 @@ function buildHolderRegionDirect(
       s.own(cs.extrude(HEIGHT - FOOT_HEIGHT)).translate([0, 0, FOOT_HEIGHT])
     )
     const feet: Manifold[] = []
-    const plugs = new Map<PlugType, Manifold>()
+    const cutter = cellCutters(wasm, grid, res, s)
     const cuts: Manifold[] = []
     for (let r = r0; r < r1; r++) {
       for (let c = c0; c < c1; c++) {
@@ -188,13 +273,7 @@ function buildHolderRegionDirect(
         feet.push(s.own(oneFoot.translate([tx, ty, 0])))
         const { type, turn } = grid.cells[i]
         if (type === "none") continue
-        let p = plugs.get(type)
-        if (!p) {
-          p = s.own(plugCutter(wasm, type, grid.clearance, res))
-          plugs.set(type, p)
-        }
-        const oriented = turn ? s.own(p.rotate([0, 0, 90 * turn])) : p
-        cuts.push(s.own(oriented.translate([tx, ty, 0])))
+        cuts.push(s.own(cutter(type, turn).translate([tx, ty, 0])))
       }
     }
     const stock = s.own(wasm.Manifold.union([body, ...feet]))
@@ -221,7 +300,7 @@ export function buildHolderRegion(
   const r0 = region?.r0 ?? 0
   const r1 = region?.r1 ?? rows
 
-  const scopeKey = `${grid.clearance}|${res.arcStepDeg}|${res.minSegment ?? 0}`
+  const scopeKey = `${grid.footStyle}|${grid.clearance}|${res.arcStepDeg}|${res.minSegment ?? 0}`
   if (cache && cache.scopeKey !== scopeKey) {
     cache.entries.clear()
     cache.scopeKey = scopeKey
@@ -230,7 +309,7 @@ export function buildHolderRegion(
   const stitched = scoped((s): Manifold | null => {
     let oneFoot: Manifold | null = null
     const getFoot = () => {
-      if (!oneFoot) oneFoot = s.own(holderFoot(wasm, res))
+      if (!oneFoot) oneFoot = s.own(holderFoot(wasm, res, grid.footStyle))
       return oneFoot
     }
     const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
@@ -273,15 +352,7 @@ export function buildHolderRegion(
       return st
     }
 
-    const plugTemplates = new Map<PlugType, Manifold>()
-    const getPlug = (type: PlugType) => {
-      let p = plugTemplates.get(type)
-      if (!p) {
-        p = s.own(plugCutter(wasm, type, grid.clearance, res))
-        plugTemplates.set(type, p)
-      }
-      return p
-    }
+    const cutter = cellCutters(wasm, grid, res, s)
 
     // Single-cell grids need no seam stitching.
     if (c1 - c0 === 1 && r1 - r0 === 1) {
@@ -296,11 +367,7 @@ export function buildHolderRegion(
       const cut =
         type === "none"
           ? st
-          : s.own(
-              st.subtract(
-                turn ? s.own(getPlug(type).rotate([0, 0, 90 * turn])) : getPlug(type)
-              )
-            )
+          : s.own(st.subtract(cutter(type, turn)))
       const at = center(grid, i)
       return at[0] === 0 && at[1] === 0
         ? s.keep(cut)
@@ -315,9 +382,7 @@ export function buildHolderRegion(
       const st = getStock(outerMask)
       let solid = st
       if (type !== "none") {
-        const tool = getPlug(type)
-        const oriented = localTurn ? s.own(tool.rotate([0, 0, 90 * localTurn])) : tool
-        solid = s.own(st.subtract(oriented))
+        solid = s.own(st.subtract(cutter(type, localTurn)))
       }
       mesh = solid.getMesh()
       solidCache.set(key, mesh)

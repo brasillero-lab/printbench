@@ -34,6 +34,7 @@ import {
   type PlugType,
   type Grid,
 } from "./grid"
+import { unsupported } from "../../core/bridgeSteps.fixtures"
 import { PROFILES, plugCutter, samplePlug, seat } from "./plugs"
 import {
   buildHolder,
@@ -67,6 +68,7 @@ const mixed: Grid = {
   columns: 3,
   rows: 2,
   clearance: 0.35,
+  footStyle: "solid",
   cells: [
     { type: "br10", turn: 0 },
     { type: "br20", turn: 1 },
@@ -502,6 +504,7 @@ it.each<[string, Resolution]>([
         columns: 3,
         rows: 3,
         clearance: 0.35,
+        footStyle: "solid",
         cells: [
           { type: "br10", turn: 0 },
           { type: "br20", turn: 0.5 },
@@ -520,34 +523,183 @@ it.each<[string, Resolution]>([
       expect(fast.genus()).toBe(ref.genus())
       // Float32 seam stitching matches the reference within Float32 coordinate precision (~1e-6 relative).
       expect(xorVolume(fast, ref) / ref.volume()).toBeLessThan(1e-6)
+
+      const recessed = s.own(
+        buildHolder(wasm, { ...sample, footStyle: "recessed" }, res)
+      )
+      const square = (half: number, z: number) =>
+        [-1, 1].flatMap((x) =>
+          [-1, 1].map((y): [number, number, number] => [x * half, y * half, z])
+        )
+      // 27.6 mm wide at the bed, 19.6 mm at 4 mm.
+      const frustum = s.own(
+        wasm.Manifold.hull([...square(14.8, -1), ...square(9.8, 4)])
+      )
+      const cuts = sample.cells.flatMap(({ type, turn }, i) => {
+        const at = [...center(sample, i), 0] as [number, number, number]
+        const recess = s.own(frustum.translate(at))
+        if (!["br10", "br20", "eu"].includes(type)) return [recess]
+        const cutter = s.own(
+          s.own(referencePlugCutter(type as PlugType, 0.35, res)).rotate([
+            0,
+            0,
+            90 * turn,
+          ])
+        )
+        const bores = s.own(s.own(cutter.slice(10)).extrude(13))
+        return [recess, s.own(bores.translate([at[0], at[1], -1]))]
+      })
+      const opened = s.own(ref.subtract(s.own(wasm.Manifold.union(cuts))))
+      expect(recessed.status()).toBe("NoError")
+      expect(recessed.genus()).toBe(opened.genus())
+      // The bridged steps sit between 4 and 5.24 mm and have their own test.
+      const slab = s.own(
+        s.own(wasm.Manifold.cube([200, 200, 1.28], true)).translate([0, 0, 4.62])
+      )
+      const [a, b] = [recessed, opened].map((m) => s.own(m.subtract(slab)))
+      expect(xorVolume(a, b) / opened.volume()).toBeLessThan(1e-6)
+      expect(s.own(recessed.subtract(opened)).volume()).toBeLessThan(0.01)
     })
 )
 
-it("preview strips match the whole holder with zero gap at the seams", () =>
+it.each<[PlugType, number, number]>([
+  // Holes through the block, loops at 5.3 mm.
+  ["br10", 3, 4],
+  ["br20", 3, 4],
+  ["eu", 2, 3],
+  ["us", 0, 1],
+  ["b", 0, 1],
+  ["jp", 0, 1],
+])(
+  "recessed foot under %s: long pins open into it, the bed band stays whole",
+  (type, genus, aboveRecess) =>
+    scoped((s) => {
+      for (const clearance of [0.25, 0.35, 0.6])
+        for (const turn of [0, 0.5]) {
+          const m = s.own(
+            buildHolder(
+              wasm,
+              {
+                ...DEFAULT_GRID,
+                clearance,
+                footStyle: "recessed",
+                cells: [{ type, turn }],
+              },
+              EXPORT_RESOLUTION
+            )
+          )
+          expect(m.status()).toBe("NoError")
+          expect(m.genus()).toBe(genus)
+          expect(slice(s, m, 0.001).sort((a, b) => a[2] - b[2])).toEqual([
+            [0, 0, 27.598, 27.598],
+            [0, 0, 35.602, 35.602],
+          ])
+          expect(slice(s, m, 5.3)).toHaveLength(aboveRecess)
+          const { mesh, warning } = exportMesh(m, wasm, "operations")
+          expect(warning).toBeUndefined()
+          expect(isClosedManifold(mesh)).toBe(true)
+          if (!genus) continue
+          const { loose, longest, layers } = unsupported(m, 4, 0.31)
+          expect(loose).toEqual([])
+          expect(longest).toBeLessThan(16.2)
+          expect(layers).toBe(turn ? 3 : 4)
+        }
+      // The lowest pin tip stays 3 mm above the bed.
+      const { metal, collar } = samplePlug(wasm, type, PREVIEW_RESOLUTION)
+      s.own(metal)
+      if (collar) s.own(collar)
+      expect(metal.boundingBox().min[2] + seat(type)).toBeGreaterThan(2.999)
+    })
+)
+
+it("leaves no lip where the widest bores cross the recess's slope", () =>
   scoped((s) => {
-    const grid: Grid = {
-      columns: 5,
-      rows: 4,
-      clearance: 0.35,
-      cells: Array.from({ length: 20 }, (_, i) => ({
-        type: (["br10", "br20", "eu", "us", "b", "jp", "none"] as const)[i % 7],
-        turn: i % 7 === 6 ? 0 : ((i % 8) / 2),
-      })),
-    }
-    const regions = previewRegions(grid, 4)
-    expect(regions.length).toBeGreaterThan(1)
-    const strips = regions.map((r) =>
-      s.own(buildHolderRegion(wasm, grid, PREVIEW_RESOLUTION, r))
+    const m = s.own(
+      buildHolder(
+        wasm,
+        {
+          ...DEFAULT_GRID,
+          clearance: 0.6,
+          footStyle: "recessed",
+          cells: [{ type: "br20", turn: 0 }],
+        },
+        EXPORT_RESOLUTION
+      )
     )
-    for (const st of strips) {
-      expect(st.status()).toBe("NoError")
-      expect(st.genus()).toBe(0)
-    }
-    const joined = s.own(wasm.Manifold.union(strips))
-    const whole = s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION))
-    expect(joined.genus()).toBe(whole.genus())
-    expect(xorVolume(joined, whole) / whole.volume()).toBeLessThan(1e-6)
+    // The slope alone is 24.6 mm wide here; the bores reach 9.5 + 3 mm from the centre.
+    expect(slice(s, m, 1.5)).toContainEqual([0, 0, 25, 24.6])
   }))
+
+it("seats recessed feet in a baseplate and collides 0.05 mm lower", () =>
+  scoped((s) => {
+    const grid: Grid = { ...resize(DEFAULT_GRID, 2, 1), footStyle: "recessed" }
+    const m = s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION))
+    const p = { ...DEFAULT_BASEPLATE_BUILD, cellsX: 2, cellsY: 1 }
+    const plate = s.own(buildBaseplate(wasm, p, PREVIEW_RESOLUTION))
+    const height = seatedFootZOnBaseplate(p, p)
+    const overlap = (dz: number) =>
+      s.own(plate.intersect(s.own(m.translate([0, 0, height + dz])))).volume()
+    expect(Math.abs(overlap(0))).toBeLessThan(0.001)
+    expect(overlap(-0.05)).toBeGreaterThan(0.1)
+  }))
+
+it("rebuilds cached cells when the foot changes", () =>
+  scoped((s) => {
+    const cache = createHolderCellCache()
+    const solid = resize(DEFAULT_GRID, 3, 2)
+    const recessed: Grid = { ...solid, footStyle: "recessed" }
+    const volume = (grid: Grid, cells?: typeof cache) =>
+      s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION, cells)).volume()
+    const before = volume(solid, cache)
+    expect(volume(recessed, cache)).toBe(volume(recessed))
+    expect(before - volume(recessed)).toBeGreaterThan(12000)
+    expect(volume(solid, cache)).toBe(before)
+    expect(isGrid({ ...solid, footStyle: "lite" })).toBe(false)
+  }))
+
+it.each<Grid["footStyle"]>(["solid", "recessed"])(
+  "preview strips match the whole holder with zero gap at the seams (%s feet)",
+  (footStyle) =>
+    scoped((s) => {
+      const grid: Grid = {
+        columns: 5,
+        rows: 4,
+        clearance: 0.35,
+        footStyle,
+        cells: Array.from({ length: 20 }, (_, i) => ({
+          type: (["br10", "br20", "eu", "us", "b", "jp", "none"] as const)[i % 7],
+          turn: i % 7 === 6 ? 0 : ((i % 8) / 2),
+        })),
+      }
+      const regions = previewRegions(grid, 4)
+      expect(regions.length).toBeGreaterThan(1)
+      const strips = regions.map((r) =>
+        s.own(buildHolderRegion(wasm, grid, PREVIEW_RESOLUTION, r))
+      )
+      for (const st of strips) {
+        expect(st.status()).toBe("NoError")
+        if (footStyle === "solid") expect(st.genus()).toBe(0)
+      }
+      const joined = s.own(wasm.Manifold.union(strips))
+      const whole = s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION))
+      expect(joined.genus()).toBe(whole.genus())
+      if (footStyle === "recessed") expect(whole.genus()).toBe(24)
+      expect(xorVolume(joined, whole) / whole.volume()).toBeLessThan(1e-6)
+
+      const cache = createHolderCellCache()
+      const cached = toMeshData(
+        s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION, cache))
+      )
+      const second = toMeshData(
+        s.own(buildHolder(wasm, grid, PREVIEW_RESOLUTION, cache))
+      )
+      const fresh = toMeshData(whole)
+      expect(Array.from(cached.positions)).toEqual(Array.from(fresh.positions))
+      expect(Array.from(cached.indices)).toEqual(Array.from(fresh.indices))
+      expect(Array.from(second.positions)).toEqual(Array.from(fresh.positions))
+      expect(Array.from(second.indices)).toEqual(Array.from(fresh.indices))
+    })
+)
 
 it("joins holder foot and body by volume overlap rather than face contact", () =>
   scoped((s) => {
@@ -571,6 +723,7 @@ it("cell cache reproduces byte-identical preview meshes and evicts when clearanc
       columns: 4,
       rows: 3,
       clearance: 0.35,
+      footStyle: "solid",
       cells: Array.from({ length: 12 }, (_, i) => ({
         type: (["br10", "br20", "eu", "us", "b", "jp"] as const)[i % 6],
         turn: (i % 4),

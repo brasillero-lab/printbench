@@ -13,6 +13,7 @@ export interface Piece {
   slug: string
   group: Group
   image: string
+  beta?: boolean
 }
 export type PieceId = (typeof catalog)[number]["parts"][number]["id"] | "chargers"
 
@@ -33,11 +34,12 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
     tool,
     id,
     slug,
+    beta: id === "drawers",
     group: id === "kit" || id === "test" ? "fitTests" : tool === "skadis" || id === "peg" || id === "snap" ? "accessories" : "essentials",
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
   }))
   if (tool === "gridfinity") {
-    items.push({ tool, id: "chargers", slug: "porta-carregadores", group: "configurable", image: "/generators/chargers.webp" })
+    items.push({ tool, id: "chargers", slug: "porta-carregadores", beta: true, group: "configurable", image: "/generators/chargers.webp" })
   }
   return items
 })

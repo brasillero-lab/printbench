@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Group, Segmented, SwitchField, num } from "./controls"
 import { AdvancedGroup, AvailabilityNote } from "./Diagnostics"
 import { NumberField } from "./NumberField"
+import { FOOT_OPTIONS, RecessNote } from "./RecessNote"
 import { Button } from "@/components/ui/button"
 import { ParameterDisclosure } from "@/shared/ui/ParameterDisclosure"
 import { DEFAULT_LID, MAX_LID_TRUNCATION, hasWholeCell, lidEnvelope, lidSummary, type LidParams } from "@/tools/gridfinity/core/lid"
@@ -46,6 +47,15 @@ export function LidPanel({
             onChange((p) => ({ ...p, footDivision: next, cellsX: fit(p.cellsX), cellsY: fit(p.cellsY) }), "footDivision")
           }}
         />
+        <Segmented
+          label="Tipo de pé"
+          field="lid.footStyle"
+          value={params.footStyle}
+          defaultValue={d.footStyle}
+          options={FOOT_OPTIONS}
+          onChange={(v) => set({ footStyle: v })}
+        />
+        {params.footStyle === "recessed" && <RecessNote footDivision={k} />}
         <NumberField
           label="Largura"
           unit="u"

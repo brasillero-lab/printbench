@@ -3,6 +3,7 @@ import { DEFAULT_BASEPLATE, ALIGNS, BASEPLATE_STYLES, DRAWER_FILLS, PLATE_SIZING
 import {
   DEFAULT_BIN,
   FLOOR_STYLES,
+  FOOT_STYLES,
   HEIGHT_MODES,
   HOLE_MODES,
   LIP_STYLES,
@@ -320,6 +321,7 @@ export const LID_FIELDS: Fields<LidParams> = {
   cellsX: N,
   cellsY: N,
   footDivision: N,
+  footStyle: enumOf(FOOT_STYLES),
   top: enumOf(LID_TOPS),
   floorTop: N,
   profileStart: N,

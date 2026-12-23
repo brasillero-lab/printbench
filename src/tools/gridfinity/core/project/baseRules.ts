@@ -97,7 +97,7 @@ const bedRule: Rule = {
   kinds: ["bin", "baseplate", "lid", "drawers"],
   scopes: ["beds"],
   // The plate's split plan and the drawers' layout need valid parameters.
-  requires: ["project.preflight", PLATE_VALID, "baseplate.joints", "lid.magnets", "drawers.dimensions"],
+  requires: ["project.preflight", PLATE_VALID, "baseplate.joints", "lid.recess", "lid.magnets", "drawers.dimensions"],
   evaluate: (i) => {
     const feet = partFootprints(i.spec).filter((f) => Number.isFinite(f.w) && Number.isFinite(f.d) && f.w > 0 && f.d > 0)
     const out = misfits(feet, i.bedArea)

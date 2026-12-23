@@ -3,7 +3,7 @@ import { checkPreviewControls } from "./check-preview-controls.mjs"
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs"
 import { join } from "node:path"
 import { strFromU8, unzipSync } from "fflate"
-import { holdPreviews } from "./hold-previews.mjs"
+import { holdRequests } from "./hold-requests.mjs"
 
 export async function smokeChargers({
   evaluate,
@@ -107,6 +107,14 @@ export async function smokeChargers({
     ),
     "default Brazilian holder"
   )
+  await settled(() => press("Econômico"))
+  check(
+    await evaluate(
+      `${grid}.footStyle === "recessed" && /atravessam até o rebaixo/.test(document.querySelector("aside").textContent)`
+    ),
+    "recessed feet rebuild the holder and explain the open pin holes"
+  )
+  await settled(() => press("Maciço"))
   const picker = 'select[aria-label="Selecionar pelo endereço"]'
   const pickerVisible = `document.querySelector('${picker}').checkVisibility() && document.querySelector('${picker}').closest('[data-slot="native-select-wrapper"]').parentElement.getBoundingClientRect().width > 120`
   const hint = `document.querySelector('[data-slot="edit-hint"]')`
@@ -428,9 +436,11 @@ export async function smokeChargers({
   await waitFor("!document.querySelector('[role=\"menu\"]')")
   const save = async (dims) => {
     const file = join(userDir, "porta-carregadores-" + dims + ".3mf")
-    const start = performance.now()
+    if (dims === "3x2") await holdRequests(evaluate, "export")
+    let start = performance.now()
     await press("Exportar 3MF")
     if (dims === "3x2") {
+      await waitFor("backlog.held.length === 1")
       await evaluate(
         `document.querySelector('button[aria-label="Outros formatos"]').closest('[data-slot="tooltip-trigger"]')?.focus()`
       )
@@ -441,6 +451,8 @@ export async function smokeChargers({
         ),
         "the disabled format menu explains the export in progress"
       )
+      start = performance.now()
+      await evaluate("backlog.resume()")
     }
     while (!existsSync(file) && performance.now() - start < 20000)
       await new Promise((r) => setTimeout(r, 25))
@@ -543,7 +555,7 @@ export async function smokeChargers({
       JSON.parse(sessionStorage.getItem("printbench:gridfinity:chargers:1")).columns===3`),
     "the preview shrinks before release without overwriting the saved grid"
   )
-  await holdPreviews(evaluate)
+  await holdRequests(evaluate)
   for (const n of [4, 6, 8]) {
     await drag("mouseMoved", track.left + ((track.right - track.left) * (n - 1)) / 9)
     await waitFor(`document.querySelector('${field(columns)}').value==="${n}"`)
