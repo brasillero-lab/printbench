@@ -14,7 +14,7 @@
       "redoTitle": "Redo (Ctrl+Shift+Z)",
       "reset": "Restore defaults",
       "resetShort": "Restore",
-      "resetTitle": "Restore this part's default dimensions",
+      "resetTitle": "Restore this part’s default dimensions",
       "resetTitleWithFit": "Restore the default dimensions of this part and its fit"
     },
     "settings": "Settings",
@@ -74,7 +74,7 @@
     "progress": "Generating parts: {done} of {total}",
     "busy": "An export is already running.",
     "done": "File generated",
-    "cancelled": "Export cancelled",
+    "cancelled": "Export canceled",
     "cancel": "Cancel"
   },
   "stats": {
@@ -151,7 +151,7 @@
   },
   "draft": {
     "label": "Draft recovered",
-    "question": "Resume this tab's draft?",
+    "question": "Resume this tab’s draft?",
     "resume": "Resume draft",
     "discard": "Start over",
     "discardTitle": "You can undo and get the draft back"
@@ -215,7 +215,7 @@
     "meshIndex": "the mesh has invalid indices",
     "meshClosed": "the mesh is not closed",
     "meshOrientation": "the mesh has no volume or its orientation is inverted",
-    "meshVolume": "the mesh does not match the solid's volume",
+    "meshVolume": "the mesh does not match the solid’s volume",
     "meshWatertight": "the written mesh has open edges or overlapping surfaces",
     "selfIntersection": "the mesh intersects itself",
     "degenerate": "Exported mesh has degenerate triangles."
@@ -228,7 +228,7 @@
     "notLoaded": "The font {font} has not loaded yet."
   },
   "worker": {
-    "cancelled": "Operation cancelled.",
+    "cancelled": "Operation canceled.",
     "disposed": "Worker pool shut down."
   }
 }
