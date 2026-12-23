@@ -1,5 +1,9 @@
-import { useEffect, useLayoutEffect, useState, useRef } from "react"
-import { ArrowDown01Icon, PlugSocketIcon } from "@hugeicons/core-free-icons"
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react"
+import {
+  ArrowDown01Icon,
+  Grid2X2Icon,
+  PlugSocketIcon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
@@ -13,6 +17,8 @@ import { Slider } from "@/components/ui/slider"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import { formatNumber, formatMm } from "@/shared/format"
 import type { Trace } from "@/shared/timing/previewTimer"
+import { CellPaintOverlay } from "@/shared/ui/CellPaintOverlay"
+import { uniformCellGrid } from "@/shared/ui/cellPaintGrid"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
 import { usePreviewSequence } from "@/shared/ui/previewSequence"
 import { DraftNotice } from "@/shared/ui/DraftNotice"
@@ -41,7 +47,13 @@ import {
 import {
   DEFAULT_GRID,
   HEIGHT,
+  MAX_SIDE,
+  activeMask,
   clearanceError,
+  diagnose,
+  keepLargest,
+  maskError,
+  setOffCells,
   UNITS,
   hasPlugs,
   layout,
@@ -50,7 +62,7 @@ import {
 import { CHARGER_HEIGHT, collarHeight, seat } from "../core/plugs"
 import { ChargerClient } from "../worker/client"
 import type { Format } from "../worker/build"
-import { HEIGHT_UNIT, PITCH } from "../../core/spec"
+import { binOuterSize, HEIGHT_UNIT, PITCH } from "../../core/spec"
 import { Cells } from "./Cells"
 import { Controls } from "./Controls"
 import { isDraft, isDefaultDraft, sizeError, type Draft } from "../core/draft"
@@ -62,6 +74,8 @@ import {
 } from "./CellEditor"
 
 const MAX_LIFT = 44
+// Clears the label and outline drawn just above the block.
+const PAINT_Z = HEIGHT + 0.15
 const session = historySlot<Draft>({
   key: "printbench:gridfinity:chargers:1",
   encode: JSON.stringify,
@@ -150,22 +164,33 @@ export function App() {
   const [show, setShow] = useState(false)
   const [lift, setLift] = useState(0)
   const selection = useSelection(grid)
+  const [paintMode, setPaintMode] = useState(false)
+  const [stroking, setStroking] = useState(false)
   const reset = () => {
     history.set(() => DEFAULT_GRID)
     selection.close()
   }
-  const issues = [
+  const fieldIssues = [
     sizeError(grid, "columns"),
     sizeError(grid, "rows"),
     clearanceError(grid),
   ].filter((message) => message !== undefined)
+  const mask = useMemo(() => activeMask(grid), [grid])
+  const diag = useMemo(() => diagnose(grid), [grid])
+  const maskIssue = maskError(grid)
+  const issues = maskIssue ? [...fieldIssues, maskIssue] : fieldIssues
   const issue = issues.length > 0
+  // Loose parts still build, so the scene shows what the message is about.
+  const unbuildable = fieldIssues.length > 0 || !diag.active
+  // The only cell of a block can't go, but one left removed by a resize must be able to come back.
+  const canPaint = grid.cells.length > 1 || !diag.active
+  const painting = paintMode && canPaint
   const plugged = hasPlugs(grid)
   const examples = show && plugged
   const { shown, drag, client, timer, error, onRetry } = useHolder(
     grid,
     examples,
-    issue
+    unbuildable
   )
   const runner = useExportRunner()
   const [exportError, setExportError] = useState<string | null>(null)
@@ -173,6 +198,10 @@ export function App() {
   const displayed = shown?.grid ?? grid
   const { width, depth, turn } = layout(displayed, bedArea)
   const requested = layout(grid, bedArea)
+  const paintGrid = useMemo(
+    () => uniformCellGrid(grid.columns, grid.rows, PITCH, PAINT_Z),
+    [grid.columns, grid.rows]
+  )
   const { overflows } = requested
   const ready = !issue && !runner.exporting
   const exportHint = runner.exporting
@@ -194,6 +223,7 @@ export function App() {
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setPaintMode(false)
       if (
         !(e.ctrlKey || e.metaKey) ||
         e.defaultPrevented ||
@@ -221,17 +251,55 @@ export function App() {
   const tallest =
     extra && shown
       ? Math.max(
-          ...shown.grid.cells.map(({ type }) =>
-            type === "none"
+          ...shown.grid.cells.map(({ type, off }) =>
+            off || type === "none"
               ? HEIGHT
               : seat(type) + collarHeight(type) + CHARGER_HEIGHT
           )
         )
       : HEIGHT
+  // The whole grid, so painting cells never moves the camera.
+  const [frameX, frameY] = [displayed.columns, displayed.rows].map(
+    (n) => binOuterSize(n) / 2
+  )
   const total = extra ? tallest + MAX_LIFT : HEIGHT
-  const stale = !!shown && (issue || error)
+  const stale = !!shown && (unbuildable || error)
   const canPick =
     shown?.grid.columns === grid.columns && shown.grid.rows === grid.rows
+  const shownMask = useMemo(
+    () => (shown && canPick ? activeMask(shown.grid) : null),
+    [shown, canPick]
+  )
+  const maskActions = maskIssue && !fieldIssues.length && (
+    <div className="flex flex-wrap gap-1.5">
+      {diag.componentCount > 1 && (
+        <Button
+          size="xs"
+          variant="outline"
+          onClick={() => history.set(keepLargest)}
+        >
+          Manter só a maior
+        </Button>
+      )}
+      {!painting && (
+        <Button
+          size="xs"
+          variant="outline"
+          onClick={() => {
+            selection.close()
+            setPaintMode(true)
+          }}
+        >
+          Corrigir no 3D
+        </Button>
+      )}
+      {history.canUndo && (
+        <Button size="xs" variant="ghost" onClick={undo}>
+          Desfazer
+        </Button>
+      )}
+    </div>
+  )
   return (
     <Workbench
       tool="gridfinity"
@@ -293,7 +361,10 @@ export function App() {
             </p>
           )}
           {issue ? (
-            <ExportBlocker messages={issues} />
+            <ExportBlocker
+              messages={issues}
+              actions={maskActions || undefined}
+            />
           ) : (
             <ButtonGroup className="w-full">
               <ActionTooltip
@@ -356,7 +427,9 @@ export function App() {
               (issue
                 ? grid.invalid
                   ? "Corrija o tamanho da grade para gerar a prévia."
-                  : "Corrija a folga para gerar a prévia."
+                  : fieldIssues.length
+                    ? "Corrija a folga para gerar a prévia."
+                    : "Ligue uma célula para gerar a prévia."
                 : "Carregando motor de geometria…")}
           </PreviewStatus>
         </ExportDock>
@@ -380,8 +453,8 @@ export function App() {
             frame={
               shown && extra
                 ? {
-                    min: [-width / 2, -depth / 2, 0],
-                    max: [width / 2, depth / 2, total],
+                    min: [-frameX, -frameY, 0],
+                    max: [frameX, frameY, total],
                   }
                 : undefined
             }
@@ -397,8 +470,24 @@ export function App() {
                 pick={(name, mode) => {
                   if (canPick) selection.pick(name, mode)
                 }}
-                examples={extra}
+                examples={painting ? undefined : extra}
                 lift={lift}
+                interactive={!painting}
+              />
+            )}
+            {(painting || maskIssue) && (
+              <CellPaintOverlay
+                grid={paintGrid}
+                mask={mask}
+                capacity={MAX_SIDE * MAX_SIDE}
+                shownMask={shownMask}
+                diag={diag}
+                interactive={painting}
+                showRequestOn={!shown && diag.active > 0}
+                onPainting={setStroking}
+                onPaint={(offCells) =>
+                  history.set((g) => setOffCells(g, offCells))
+                }
               />
             )}
           </Viewport>
@@ -410,9 +499,22 @@ export function App() {
         </PreviewStage>
         <PreviewGuidance>
           <PreviewHint>
-            <SelectionHint selection={canPick ? selection : null} />
+            {painting ? (
+              "Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha"
+            ) : (
+              <SelectionHint selection={canPick ? selection : null} />
+            )}
           </PreviewHint>
           <PreviewNotice>
+            {maskIssue && !fieldIssues.length && (
+              <p
+                role="status"
+                aria-hidden={stroking}
+                className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm aria-hidden:invisible"
+              >
+                {maskIssue}
+              </p>
+            )}
             {stale && (
               <p
                 role="status"
@@ -421,13 +523,38 @@ export function App() {
                 Mostrando a última peça válida.
               </p>
             )}
-            <CellPicker grid={grid} selection={selection} />
+            {!painting && <CellPicker grid={grid} selection={selection} />}
           </PreviewNotice>
         </PreviewGuidance>
         <ViewportControls
           setView={setView}
           showDimensions={dimensions}
           setShowDimensions={setDimensions}
+          editTools={
+            <ActionTooltip
+              label="Células"
+              description={
+                canPaint
+                  ? "Ligue ou desligue células clicando ou arrastando no 3D"
+                  : "Aumente a grade para desligar células"
+              }
+              shortcut={canPaint ? "Esc" : undefined}
+              disabled={!canPaint}
+            >
+              <Button
+                size="sm"
+                variant={painting ? "default" : "ghost"}
+                aria-pressed={painting}
+                disabled={!canPaint}
+                onClick={() => {
+                  selection.close()
+                  setPaintMode(!painting)
+                }}
+              >
+                <HugeiconsIcon icon={Grid2X2Icon} /> Células
+              </Button>
+            </ActionTooltip>
+          }
           viewTools={
             <ActionTooltip
               label="Carregadores"

@@ -66,6 +66,7 @@ The English column gives the community term used in discussion and references. T
 | Floor | Piso | The inner bottom of a bin, above the feet. |
 | Lite floor | Leve (pés ocos) | Hollow feet that use less material. |
 | Recessed feet | Econômico | Feet with a recess underneath, 4 mm deep on whole feet and 3 mm on half feet. Both keep a 4 mm contact band, 45° slopes and the same interior. Available on bins, lids and the charger holder. |
+| Cell groove | Canal entre células | A groove in the top of the charger holder that outlines each cell as a separate bin. |
 | Bridged steps | Degraus | Thin steps in the ceiling of a recess, for printed layers up to 0.3 mm. They carry the edge of a hole above the recess without supports. |
 | Solid bin | Sólido (sem cavidade) | A filled bin with no cavity, where items go into pockets. |
 | Vase mode | Modo vaso | A bin printed as one continuous wall in the slicer's spiral mode. |

@@ -13,6 +13,7 @@ import { formatCount, formatNumber } from "@/shared/format"
 import { FieldReset, FieldResetContext } from "@/shared/ui/FieldReset"
 import type { History } from "@/shared/ui/useHistory"
 import {
+  activeMask,
   address,
   changeCells,
   PLUGS,
@@ -33,14 +34,15 @@ export function useSelection(grid: Grid) {
     names: string[]
     multi: boolean
   }>({ names: [], multi: false })
-  // A resize ends the selection, so undo or a later resize can't revive it.
-  const size = grid.columns + "x" + grid.rows
+  // Resizing or removing cells ends the selection, so undo or a later resize can't revive it.
+  const size = `${grid.columns}x${grid.rows}:${activeMask(grid).map(Number).join("")}`
   const [shape, setShape] = useState(size)
   if (shape !== size) {
     setShape(size)
     update({ names: [], multi: false })
   }
   const all = grid.cells.map((_, i) => address(grid, i))
+  const active = all.filter((_, i) => !grid.cells[i].off)
   const close = () => update({ names: [], multi: false })
   const pick = (name: string, mode: PickMode = "single") => {
     update(({ names, multi }) => {
@@ -50,7 +52,7 @@ export function useSelection(grid: Grid) {
         names,
         name,
         multi && mode === "single" ? "toggle" : mode
-      )
+      ).filter((cell) => active.includes(cell))
       return { names: selected, multi: multi && selected.length > 0 }
     })
   }
@@ -58,12 +60,13 @@ export function useSelection(grid: Grid) {
     anchor,
     picker,
     all,
+    active,
     selected: names,
     pick,
     multi,
     setMulti: (multi: boolean) => update((state) => ({ ...state, multi })),
     close,
-    selectAll: () => update((state) => ({ ...state, names: all })),
+    selectAll: () => update((state) => ({ ...state, names: active })),
   }
 }
 
@@ -71,16 +74,16 @@ type Selection = ReturnType<typeof useSelection>
 
 export function SelectionHint({ selection }: { selection: Selection | null }) {
   if (!selection) return null
-  const { selected, multi, all } = selection
+  const { selected, multi, active } = selection
   const action = multi
     ? "para adicionar ou remover células"
-    : all.length === 1
+    : active.length === 1
       ? "na peça para editar o encaixe"
       : "em uma célula para editar"
   return (
     <>
       <span className="hidden pointer-coarse:inline">Toque {action}</span>
-      {all.length > 1 && selected.length > 0 && !multi ? (
+      {active.length > 1 && selected.length > 0 && !multi ? (
         <>
           <span className="pointer-coarse:hidden">
             <strong className="font-medium">Ctrl/⌘ + clique</strong> para
@@ -105,7 +108,7 @@ export function CellPicker({
   grid: Grid
   selection: Selection
 }) {
-  const { all, pick, selectAll, picker } = selection
+  const { all, active, pick, selectAll, picker } = selection
   return (
     <div className="pointer-events-auto sr-only focus-within:not-sr-only focus-within:rounded-md focus-within:bg-card focus-within:p-1">
       <NativeSelect
@@ -121,12 +124,12 @@ export function CellPicker({
         <NativeSelectOption value="" disabled>
           Selecionar pelo endereço
         </NativeSelectOption>
-        {all.length > 1 && (
+        {active.length > 1 && (
           <NativeSelectOption value="all">Todas as células</NativeSelectOption>
         )}
-        {all.map((name, i) => (
+        {active.map((name) => (
           <NativeSelectOption key={name} value={name}>
-            {name} · {PLUGS[grid.cells[i].type].label}
+            {name} · {PLUGS[grid.cells[all.indexOf(name)].type].label}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -156,7 +159,7 @@ export function CellEditor({
   }, [])
   const id = useId()
   const { value: grid, set } = history
-  const { anchor, selected, all, multi, setMulti, close, selectAll } = selection
+  const { anchor, selected, all, active, multi, setMulti, close, selectAll } = selection
   const chosen = grid.cells.filter((_, i) => selected.includes(all[i]))
   const same =
     chosen.length && chosen.every((c) => c.type === chosen[0].type)
@@ -336,7 +339,7 @@ export function CellEditor({
               onReset={() => apply("resetRotation")}
             />
           </div>
-          {all.length > 1 && (
+          {active.length > 1 && (
             <div className="flex gap-1.5 border-t pt-1.5">
               <Button
                 className="flex-1"

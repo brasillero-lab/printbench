@@ -129,12 +129,12 @@ export async function smokeChargers({
       const box = ${hint}.getBoundingClientRect()
       const summary = document.querySelector('[data-slot="part-summary"]').getBoundingClientRect()
       const x = box.x + box.width / 2, y = box.y + box.height / 2
-      return !document.querySelector('[aria-label="Modo do 3D"]') &&
+      return document.querySelector('[aria-label="Modo do 3D"] button').disabled &&
         Math.abs(x - document.querySelector('main').getBoundingClientRect().width / 2) < 1 &&
         Math.abs(y - summary.y - summary.height / 2) < 1 &&
         document.elementFromPoint(x, y) === document.querySelector('canvas')
     })()`),
-    "the hint aligns with the summary and lets pointer events reach the scene"
+    "the hint aligns with the summary, lets pointer events reach the scene and a single cell can't be removed"
   )
   await evaluate(`document.querySelector('${picker}').focus()`)
   check(
@@ -683,6 +683,107 @@ export async function smokeChargers({
     ),
     "the corrected preview and summary show the requested size"
   )
+  await size(rows, 1)
+  await size(columns, 3)
+  await press("Vista de cima")
+  await frames()
+  const off = `${grid}.cells.map(c=>c.off?".":"#").join("")`
+  const requestedOff = `JSON.parse(sessionStorage.getItem("printbench:gridfinity:chargers:1")).cells.map(c=>c.off?".":"#").join("")`
+  const pointer = (type, pos) =>
+    send(
+      "Input.dispatchMouseEvent",
+      {
+        type,
+        ...pos,
+        button: "left",
+        buttons: type === "mouseReleased" ? 0 : 1,
+        clickCount: 1,
+      },
+      page
+    )
+  await press("Células")
+  await frames()
+  await mouse(center)
+  await waitFor(`document.querySelectorAll('[data-paint-alert][aria-label="Parte solta"]').length === 1`)
+  await waitFor(`${off} === "#.#"`)
+  await frames()
+  await shot("detached")
+  check(
+    await evaluate(
+      `!${editor} && !document.querySelector('#exportar').innerText.includes('Exportar 3MF') &&
+        document.querySelector('main').innerText.includes("Peça dividida em 2 partes")`
+    ),
+    "removing the middle cell shows the loose part, blocks the export and opens no cell editor"
+  )
+  await evaluate(`document.querySelector('[data-slot=issue-trigger]').click()`)
+  await waitFor(`[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==="Manter só a maior")`)
+  await settled(() => press("Manter só a maior"))
+  check(await evaluate(`${off} === "#.."`), "the repair keeps one part")
+  await settled(() => press("Desfazer"))
+  await settled(() => press("Desfazer"))
+  check(await evaluate(`${off} === "###"`), "the repair and the stroke undo separately")
+  await pointer("mousePressed", center)
+  await pointer("mouseMoved", { x: center.x + 200, y: center.y })
+  await pointer("mouseMoved", right)
+  await frames()
+  check(
+    await evaluate(`${off} === "###" && ${requestedOff} === "###"`),
+    "a stroke builds nothing before release"
+  )
+  await settled(() => pointer("mouseReleased", right))
+  check(await evaluate(`${off} === "#.."`), "one drag removes every cell on its way")
+  await settled(() => press("Desfazer"))
+  check(await evaluate(`${off} === "###"`), "one undo restores the whole stroke")
+  await pointer("mousePressed", right)
+  await frames()
+  await key("Escape", "Escape", 27)
+  await pointer("mouseReleased", right)
+  await frames()
+  check(
+    await evaluate(
+      `${off} === "###" && [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==="Células").getAttribute("aria-pressed")==="true"`
+    ),
+    "Esc cancels the stroke and stays in the mode"
+  )
+  await key("Escape", "Escape", 27)
+  await waitFor(
+    `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==="Células").getAttribute("aria-pressed")==="false"`
+  )
+  await click('[data-slot="cell-mask-toggle"]')
+  const square = (name) => `[role=gridcell][title="${name}"]`
+  await waitFor(`!!document.querySelector('${square("A1")}')`)
+  await settled(() => click(square("A1")))
+  check(await evaluate(`${off} === ".##"`), "the 2D grid removes a cell by its address")
+  check(
+    await evaluate(
+      `![...document.querySelectorAll('${picker} option')].some(o=>o.value==="A1") &&
+        document.querySelector('[data-slot="part-summary"]').textContent.includes("83,5 × 41,5 × 28 mm")`
+    ),
+    "a removed cell leaves the address list and the size"
+  )
+  await mouse(left)
+  await frames()
+  check(await evaluate(`!${editor}`), "a removed cell can't be selected")
+  const groove = await evaluate(
+    `document.querySelector('[role=switch][aria-describedby="charger-grooves-hint"]').id`
+  )
+  await settled(() => click(`[id="${groove}"]`))
+  check(await evaluate(`${grid}.grooves === true`), "the groove switch rebuilds the block")
+  if (shots) {
+    await size(rows, 3)
+    await settled(() => click(square("C1")))
+    await press("Enquadrar em 3D")
+    await frames()
+    await new Promise((r) => setTimeout(r, 500))
+    await shot("grooves")
+    await press("Vista de cima")
+    await frames()
+    await shot("grooves-top")
+    await settled(() => press("Desfazer"))
+    await settled(() => press("Desfazer"))
+  }
+  await settled(() => press("Desfazer"))
+  await settled(() => press("Desfazer"))
   if (!process.env.CHARGER_BENCH) return
   const { chargerGrid } =
     await import("../src/tools/gridfinity/bench/chargerGrid.ts")
