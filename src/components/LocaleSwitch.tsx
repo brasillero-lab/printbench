@@ -44,7 +44,7 @@ export function LocaleSwitch({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("app.language")
   const { locale, setLocale, pending } = useLocaleSwitch()
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size={compact ? "icon" : "icon-lg"} aria-label={t("label")} title={t("label")} aria-busy={pending}>
           <HugeiconsIcon icon={TranslateIcon} className={compact ? "size-4.5" : "size-5"} />

@@ -1,4 +1,4 @@
-html:has(.pb-demo) {scrollbar-gutter:stable}
+html:has(.pb-demo) {scrollbar-gutter:stable; background:var(--card)}
 .pb-demo {
   --gut: calc(10 * var(--spacing));
   --section-gap: calc(8 * var(--spacing));
