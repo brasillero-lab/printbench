@@ -4,6 +4,8 @@ import { rawManifold } from "@/shared/geometry/raw"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import {
   loftSections,
+  roundedPrism,
+  roundedRectPoints,
   type Resolution,
 } from "@/shared/geometry/shapes"
 import {
@@ -21,12 +23,14 @@ import { PREVIEW_RESOLUTION } from "../../core/resolution"
 import {
   BIN_GAP,
   BIN_OUTER_RADIUS,
+  binOuterSize,
   FOOT_HEIGHT,
   PITCH,
 } from "../../core/spec"
 import {
   center,
   clearanceError,
+  GROOVE_DEPTH,
   HEIGHT,
   isGrid,
   type Grid,
@@ -44,19 +48,30 @@ export interface HolderRegion {
 /** Below this cell count one worker beats messaging and keeps single-job drag backlogs simple. */
 export const STRIP_MIN_CELLS = 20
 
-/** Splits larger grids along their longer axis into balanced strips for parallel preview builds. */
+const cellOn = (grid: Grid, c: number, r: number) =>
+  c >= 0 &&
+  r >= 0 &&
+  c < grid.columns &&
+  r < grid.rows &&
+  !grid.cells[r * grid.columns + c].off
+
+/** Splits larger grids along their longer axis into balanced strips for parallel preview builds. Every strip has a cell. */
 export function previewRegions(grid: Grid, workers: number): HolderRegion[] {
   const whole: HolderRegion = { c0: 0, c1: grid.columns, r0: 0, r1: grid.rows }
-  const cells = grid.columns * grid.rows
+  const cells = grid.cells.filter((c) => !c.off).length
   if (workers < 2 || cells < STRIP_MIN_CELLS) return [whole]
   const alongRows = grid.rows >= grid.columns
   const span = alongRows ? grid.rows : grid.columns
   const count = Math.min(workers, span)
   if (count < 2) return [whole]
+  const across = alongRows ? grid.columns : grid.rows
   // Outer rows/columns carry extra edge/corner cell templates, so weight them slightly heavier.
-  const weights = Array.from({ length: span }, (_, i) =>
-    i === 0 || i === span - 1 ? 1.35 : 1
-  )
+  const weights = Array.from({ length: span }, (_, i) => {
+    let on = 0
+    for (let j = 0; j < across; j++)
+      if (alongRows ? cellOn(grid, j, i) : cellOn(grid, i, j)) on++
+    return ((i === 0 || i === span - 1 ? 1.35 : 1) * on) / across
+  })
   const total = weights.reduce((a, b) => a + b, 0)
   const cuts = [0]
   let acc = 0
@@ -74,31 +89,102 @@ export function previewRegions(grid: Grid, workers: number): HolderRegion[] {
     alongRows
       ? { c0: 0, c1: grid.columns, r0: cuts[i], r1: cuts[i + 1] }
       : { c0: cuts[i], c1: cuts[i + 1], r0: 0, r1: grid.rows }
-  )
+  ).filter(({ c0, c1, r0, r1 }) => {
+    for (let r = r0; r < r1; r++)
+      for (let c = c0; c < c1; c++) if (cellOn(grid, c, r)) return true
+    return false
+  })
 }
 
-// Outer/seam edge bitmask in a cell's local frame: L = -X (1), F = -Y (2), R = +X (4), B = +Y (8).
-// A 90° CCW turn maps -X → -Y → +X → +Y → -X (left shift by 1 mod 4).
+// Edge bitmask in a cell's local frame: L = -X (1), F = -Y (2), R = +X (4), B = +Y (8).
+// Corner bitmask: each corner takes the bit of the edge before it, so LF (1), FR (2), RB (4), BL (8).
+// A 90° CCW turn maps -X → -Y → +X → +Y → -X (left shift by 1 mod 4) in both.
 const rotMask = (mask: number, q: number) => {
   let m = mask
   for (let i = 0; i < q; i++) m = ((m << 1) | (m >> 3)) & 15
   return m
 }
 
-function canonicalMasks(outerMask: number, seamMask: number): [number, number, number] {
-  let bestO = outerMask
-  let bestS = seamMask
+interface CellShape {
+  /** Edges on the outside of the block. */
+  outer: number
+  /** Inner corners: both neighbours are there and the diagonal cell is not. */
+  notch: number
+  /** Edges shared with a cell of the same region. */
+  seam: number
+}
+
+function cellShape(grid: Grid, c: number, r: number, region: HolderRegion): CellShape {
+  const on = (dc: number, dr: number) => cellOn(grid, c + dc, r + dr)
+  const near = [on(-1, 0), on(0, 1), on(1, 0), on(0, -1)]
+  const diagonal = [on(-1, 1), on(1, 1), on(1, -1), on(-1, -1)]
+  const inside = [c > region.c0, r < region.r1 - 1, c < region.c1 - 1, r > region.r0]
+  const shape: CellShape = { outer: 0, notch: 0, seam: 0 }
+  for (let i = 0; i < 4; i++) {
+    const bit = 1 << i
+    if (!near[i]) shape.outer |= bit
+    else if (inside[i]) shape.seam |= bit
+    if (near[i] && near[(i + 1) % 4] && !diagonal[i]) shape.notch |= bit
+  }
+  return shape
+}
+
+/** The same shape turned to the orientation all its rotations share, and the quarter turns back. */
+function canonicalShape(shape: CellShape): [CellShape, number] {
+  const order = (s: CellShape) => (s.outer << 8) | (s.notch << 4) | s.seam
+  let best = shape
   let bestQ = 0
   for (let q = 1; q < 4; q++) {
-    const candO = rotMask(outerMask, (4 - q) % 4)
-    const candS = rotMask(seamMask, (4 - q) % 4)
-    if (candO < bestO || (candO === bestO && candS < bestS)) {
-      bestO = candO
-      bestS = candS
+    const back = (4 - q) % 4
+    const candidate = {
+      outer: rotMask(shape.outer, back),
+      notch: rotMask(shape.notch, back),
+      seam: rotMask(shape.seam, back),
+    }
+    if (order(candidate) < order(best)) {
+      best = candidate
       bestQ = q
     }
   }
-  return [bestO, bestS, bestQ]
+  return [best, bestQ]
+}
+
+/**
+ * Body outline of one cell. Outside edges sit half the bin gap inside the cell. Outer corners are round.
+ * An inner corner gives up the gap's square, so its walls line up with the neighbours'.
+ */
+function cellOutline({ outer, notch }: CellShape, res: Resolution): Vec2[] {
+  const half = PITCH / 2
+  const gap = BIN_GAP / 2
+  const rad = BIN_OUTER_RADIUS
+  const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
+  const has = (mask: number, i: number) => !!(mask & (1 << (i % 4)))
+  const x0 = -half + (has(outer, 0) ? gap : 0)
+  const y0 = -half + (has(outer, 1) ? gap : 0)
+  const x1 = half - (has(outer, 2) ? gap : 0)
+  const y1 = half - (has(outer, 3) ? gap : 0)
+  // Counter-clockwise from LF. The signs point out of the cell.
+  const corners: [number, number, number, number][] = [
+    [x0, y0, -1, -1],
+    [x1, y0, 1, -1],
+    [x1, y1, 1, 1],
+    [x0, y1, -1, 1],
+  ]
+  return corners.flatMap(([x, y, sx, sy], i): Vec2[] => {
+    if (has(outer, i) && has(outer, i + 1))
+      return Array.from({ length: steps + 1 }, (_, k): Vec2 => {
+        const a = ((180 + 90 * i + (90 * k) / steps) * Math.PI) / 180
+        return [
+          x - sx * rad + rad * Math.cos(a),
+          y - sy * rad + rad * Math.sin(a),
+        ]
+      })
+    if (!has(notch, i)) return [[x, y]]
+    const alongX: Vec2 = [x - sx * gap, y]
+    const alongY: Vec2 = [x, y - sy * gap]
+    const inner: Vec2 = [x - sx * gap, y - sy * gap]
+    return sx === sy ? [alongY, inner, alongX] : [alongX, inner, alongY]
+  })
 }
 
 interface CellMesh {
@@ -221,57 +307,90 @@ function recessSteps(
   )
 }
 
+/** Top of one cell as a separate bin, sunk into the body so they join by volume overlap. */
+const groovedTop = (wasm: ManifoldToplevel, res: Resolution) =>
+  roundedPrism(
+    wasm,
+    binOuterSize(1),
+    binOuterSize(1),
+    BIN_OUTER_RADIUS,
+    HEIGHT - GROOVE_DEPTH - 0.5,
+    HEIGHT,
+    res
+  )
+
+const bodyTop = (grid: Grid) => HEIGHT - (grid.grooves ? GROOVE_DEPTH : 0)
+
 /** Direct kernel fallback for a region if the seam-stitching proof ever rejects a mesh. */
-function buildHolderRegionDirect(
+export function buildHolderRegionDirect(
   wasm: ManifoldToplevel,
   grid: Grid,
   res: Resolution,
-  c0: number,
-  c1: number,
-  r0: number,
-  r1: number
+  { c0, c1, r0, r1 }: HolderRegion
 ): Manifold {
-  const { columns: cols, rows } = grid
-  const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
-  const rad = BIN_OUTER_RADIUS
+  const { columns: cols } = grid
   return scoped((s) => {
     const oneFoot = s.own(holderFoot(wasm, res, grid.footStyle))
-    const x0 = (c0 - cols / 2) * PITCH + (c0 === 0 ? BIN_GAP / 2 : 0)
-    const x1 = (c1 - cols / 2) * PITCH - (c1 === cols ? BIN_GAP / 2 : 0)
-    const y0 = (rows / 2 - r1) * PITCH + (r1 === rows ? BIN_GAP / 2 : 0)
-    const y1 = (rows / 2 - r0) * PITCH - (r0 === 0 ? BIN_GAP / 2 : 0)
-    const L = c0 === 0
-    const R = c1 === cols
-    const F = r1 === rows
-    const B = r0 === 0
-    const pts: Vec2[] = []
-    const corner = (cx: number, cy: number, a0: number, rounded: boolean) => {
-      if (!rounded) {
-        pts.push([cx, cy])
-        return
-      }
-      for (let i = 0; i <= steps; i++) {
-        const a = ((a0 + (90 * i) / steps) * Math.PI) / 180
-        pts.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)])
-      }
-    }
-    corner(R && F ? x1 - rad : x1, R && F ? y0 + rad : y0, -90, R && F)
-    corner(R && B ? x1 - rad : x1, R && B ? y1 - rad : y1, 0, R && B)
-    corner(L && B ? x0 + rad : x0, L && B ? y1 - rad : y1, 90, L && B)
-    corner(L && F ? x0 + rad : x0, L && F ? y0 + rad : y0, 180, L && F)
-    const cs = s.own(new wasm.CrossSection([pts]))
-    const body = s.own(
-      s.own(cs.extrude(HEIGHT - FOOT_HEIGHT)).translate([0, 0, FOOT_HEIGHT])
+    const box = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ]
+    // One bin outline per cell, bridged across every shared edge and every corner with four cells.
+    const size = binOuterSize(1)
+    const half = PITCH / 2
+    const outline = roundedRectPoints(size, size, BIN_OUTER_RADIUS, res)
+    const pieces: Vec2[][] = []
+    grid.cells.forEach((cell, i) => {
+      if (cell.off) return
+      const c = i % cols
+      const r = Math.floor(i / cols)
+      const [x, y] = center(grid, i)
+      pieces.push(outline.map(([px, py]) => [x + px, y + py]))
+      const right = cellOn(grid, c + 1, r)
+      const front = cellOn(grid, c, r + 1)
+      if (right) pieces.push(box(x, y - size / 2, x + PITCH, y + size / 2))
+      if (front) pieces.push(box(x - size / 2, y - PITCH, x + size / 2, y))
+      if (right && front && cellOn(grid, c + 1, r + 1))
+        pieces.push(box(x, y - PITCH, x + PITCH, y))
+    })
+    const whole = s.own(
+      wasm.CrossSection.union(
+        pieces.map((points) => s.own(new wasm.CrossSection([points])))
+      )
     )
+    const [left, back] = center(grid, r0 * cols + c0)
+    const strip = s.own(
+      new wasm.CrossSection([
+        box(
+          left - half,
+          back + half - (r1 - r0) * PITCH,
+          left - half + (c1 - c0) * PITCH,
+          back + half
+        ),
+      ])
+    )
+    const cs = s.own(whole.intersect(strip))
+    const body = s.own(
+      s.own(cs.extrude(bodyTop(grid) - FOOT_HEIGHT)).translate([
+        0,
+        0,
+        FOOT_HEIGHT,
+      ])
+    )
+    const top = grid.grooves ? s.own(groovedTop(wasm, res)) : null
     const feet: Manifold[] = []
     const cutter = cellCutters(wasm, grid, res, s)
     const cuts: Manifold[] = []
     for (let r = r0; r < r1; r++) {
       for (let c = c0; c < c1; c++) {
         const i = r * cols + c
+        const { type, turn, off } = grid.cells[i]
+        if (off) continue
         const [tx, ty] = center(grid, i)
         feet.push(s.own(oneFoot.translate([tx, ty, 0])))
-        const { type, turn } = grid.cells[i]
+        if (top) feet.push(s.own(top.translate([tx, ty, 0])))
         if (type === "none") continue
         cuts.push(s.own(cutter(type, turn).translate([tx, ty, 0])))
       }
@@ -294,13 +413,13 @@ export function buildHolderRegion(
     throw new Error("Confira o tamanho da grade e o encaixe de cada célula.")
   const error = clearanceError(grid)
   if (error) throw new Error(error)
+  if (grid.cells.every((c) => c.off))
+    throw new Error("Ligue pelo menos uma célula.")
   const { columns: cols, rows } = grid
-  const c0 = region?.c0 ?? 0
-  const c1 = region?.c1 ?? cols
-  const r0 = region?.r0 ?? 0
-  const r1 = region?.r1 ?? rows
+  const area = region ?? { c0: 0, c1: cols, r0: 0, r1: rows }
+  const { c0, c1, r0, r1 } = area
 
-  const scopeKey = `${grid.footStyle}|${grid.clearance}|${res.arcStepDeg}|${res.minSegment ?? 0}`
+  const scopeKey = `${grid.grooves}|${grid.footStyle}|${grid.clearance}|${res.arcStepDeg}|${res.minSegment ?? 0}`
   if (cache && cache.scopeKey !== scopeKey) {
     cache.entries.clear()
     cache.scopeKey = scopeKey
@@ -312,74 +431,44 @@ export function buildHolderRegion(
       if (!oneFoot) oneFoot = s.own(holderFoot(wasm, res, grid.footStyle))
       return oneFoot
     }
-    const steps = Math.max(1, Math.ceil(90 / res.arcStepDeg))
-    const rad = BIN_OUTER_RADIUS
+    let oneTop: Manifold | null = null
+    const getTop = () => (oneTop ??= s.own(groovedTop(wasm, res)))
     const half = PITCH / 2
 
-    const stockCache = new Map<number, Manifold>()
-    const getStock = (outerMask: number) => {
-      let st = stockCache.get(outerMask)
+    const stockCache = new Map<string, Manifold>()
+    const getStock = (shape: CellShape) => {
+      const key = `${shape.outer}:${shape.notch}`
+      let st = stockCache.get(key)
       if (st) return st
-      const L = !!(outerMask & 1)
-      const F = !!(outerMask & 2)
-      const R = !!(outerMask & 4)
-      const B = !!(outerMask & 8)
-      const x0 = -half + (L ? BIN_GAP / 2 : 0)
-      const x1 = half - (R ? BIN_GAP / 2 : 0)
-      const y0 = -half + (F ? BIN_GAP / 2 : 0)
-      const y1 = half - (B ? BIN_GAP / 2 : 0)
-      const pts: Vec2[] = []
-      const corner = (cx: number, cy: number, a0: number, rounded: boolean) => {
-        if (!rounded) {
-          pts.push([cx, cy])
-          return
-        }
-        for (let i = 0; i <= steps; i++) {
-          const a = ((a0 + (90 * i) / steps) * Math.PI) / 180
-          pts.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)])
-        }
-      }
-      corner(R && F ? x1 - rad : x1, R && F ? y0 + rad : y0, -90, R && F)
-      corner(R && B ? x1 - rad : x1, R && B ? y1 - rad : y1, 0, R && B)
-      corner(L && B ? x0 + rad : x0, L && B ? y1 - rad : y1, 90, L && B)
-      corner(L && F ? x0 + rad : x0, L && F ? y0 + rad : y0, 180, L && F)
-      const cs = s.own(new wasm.CrossSection([pts]))
+      const cs = s.own(new wasm.CrossSection([cellOutline(shape, res)]))
       const prism = s.own(
-        s.own(cs.extrude(HEIGHT - FOOT_HEIGHT)).translate([0, 0, FOOT_HEIGHT])
+        s.own(cs.extrude(bodyTop(grid) - FOOT_HEIGHT)).translate([
+          0,
+          0,
+          FOOT_HEIGHT,
+        ])
       )
       st = s.own(prism.add(getFoot()))
-      stockCache.set(outerMask, st)
+      if (grid.grooves) st = s.own(st.add(getTop()))
+      stockCache.set(key, st)
       return st
     }
 
     const cutter = cellCutters(wasm, grid, res, s)
 
     // Single-cell grids need no seam stitching.
-    if (c1 - c0 === 1 && r1 - r0 === 1) {
-      const i = r0 * cols + c0
-      const { type, turn } = grid.cells[i]
-      const outerMask =
-        (c0 === 0 ? 1 : 0) |
-        (r0 === rows - 1 ? 2 : 0) |
-        (c0 === cols - 1 ? 4 : 0) |
-        (r0 === 0 ? 8 : 0)
-      const st = getStock(outerMask)
-      const cut =
-        type === "none"
-          ? st
-          : s.own(st.subtract(cutter(type, turn)))
-      const at = center(grid, i)
-      return at[0] === 0 && at[1] === 0
-        ? s.keep(cut)
-        : cut.translate([at[0], at[1], 0])
+    if (grid.cells.length === 1) {
+      const { type, turn } = grid.cells[0]
+      const st = getStock(cellShape(grid, c0, r0, area))
+      return type === "none" ? s.keep(st) : st.subtract(cutter(type, turn))
     }
 
     const solidCache = new Map<string, ReturnType<Manifold["getMesh"]>>()
-    const getSolidMesh = (outerMask: number, type: Grid["cells"][number]["type"], localTurn: number) => {
-      const key = `${outerMask}:${type}:${localTurn}`
+    const getSolidMesh = (shape: CellShape, type: Grid["cells"][number]["type"], localTurn: number) => {
+      const key = `${shape.outer}:${shape.notch}:${type}:${localTurn}`
       let mesh = solidCache.get(key)
       if (mesh) return mesh
-      const st = getStock(outerMask)
+      const st = getStock(shape)
       let solid = st
       if (type !== "none") {
         solid = s.own(st.subtract(cutter(type, localTurn)))
@@ -395,40 +484,27 @@ export function buildHolderRegion(
     for (let r = r0; r < r1; r++) {
       for (let c = c0; c < c1; c++) {
         const i = r * cols + c
-        const { type, turn } = grid.cells[i]
-        const outerMask =
-          (c === 0 ? 1 : 0) |
-          (r === rows - 1 ? 2 : 0) |
-          (c === cols - 1 ? 4 : 0) |
-          (r === 0 ? 8 : 0)
-        const seamMask =
-          (c > c0 ? 1 : 0) |
-          (r < r1 - 1 ? 2 : 0) |
-          (c < c1 - 1 ? 4 : 0) |
-          (r > r0 ? 8 : 0)
-        let cOuter: number
-        let cSeam: number
-        let q: number
-        if (outerMask === 0 && seamMask === 15) {
-          cOuter = 0
-          cSeam = 15
-          q = type === "none" ? 0 : Math.floor(turn)
-        } else {
-          ;[cOuter, cSeam, q] = canonicalMasks(outerMask, seamMask)
-        }
+        const { type, turn, off } = grid.cells[i]
+        if (off) continue
+        const own = cellShape(grid, c, r, area)
+        // An inner cell fits any turn, so its plug picks the one that shares most templates.
+        const [shape, q] =
+          !own.outer && !own.notch && own.seam === 15
+            ? [own, type === "none" ? 0 : Math.floor(turn)]
+            : canonicalShape(own)
         const localTurn = type === "none" ? 0 : (turn - q + 4) % 4
-        const key = `${cOuter}:${cSeam}:${type}:${localTurn}`
+        const key = `${shape.outer}:${shape.notch}:${shape.seam}:${type}:${localTurn}`
         let entry = cache?.entries.get(key) ?? localCache.get(key)
         if (!entry) {
-          const mesh = getSolidMesh(cOuter, type, localTurn)
+          const mesh = getSolidMesh(shape, type, localTurn)
           const stride = mesh.numProp
           const vp = new Float32Array(mesh.vertProperties)
           const tv = mesh.triVerts
           const nVerts = vp.length / stride
-          const hasL = !!(cSeam & 1)
-          const hasF = !!(cSeam & 2)
-          const hasR = !!(cSeam & 4)
-          const hasB = !!(cSeam & 8)
+          const hasL = !!(shape.seam & 1)
+          const hasF = !!(shape.seam & 2)
+          const hasR = !!(shape.seam & 4)
+          const hasB = !!(shape.seam & 8)
           const seamVerts = new Uint8Array(nVerts)
           for (let v = 0; v < nVerts; v++) {
             const x = vp[stride * v]
@@ -542,7 +618,7 @@ export function buildHolderRegion(
     const positions = posBuf.subarray(0, 3 * outVerts)
     return rawManifold(wasm, { positions, indices }, "embedded", false)
   })
-  return stitched ?? buildHolderRegionDirect(wasm, grid, res, c0, c1, r0, r1)
+  return stitched ?? buildHolderRegionDirect(wasm, grid, res, area)
 }
 
 export function buildHolder(

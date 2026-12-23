@@ -69,6 +69,7 @@ const mixed: Grid = {
   rows: 2,
   clearance: 0.35,
   footStyle: "solid",
+  grooves: false,
   cells: [
     { type: "br10", turn: 0 },
     { type: "br20", turn: 1 },
@@ -505,6 +506,7 @@ it.each<[string, Resolution]>([
         rows: 3,
         clearance: 0.35,
         footStyle: "solid",
+        grooves: false,
         cells: [
           { type: "br10", turn: 0 },
           { type: "br20", turn: 0.5 },
@@ -666,6 +668,7 @@ it.each<Grid["footStyle"]>(["solid", "recessed"])(
         rows: 4,
         clearance: 0.35,
         footStyle,
+        grooves: false,
         cells: Array.from({ length: 20 }, (_, i) => ({
           type: (["br10", "br20", "eu", "us", "b", "jp", "none"] as const)[i % 7],
           turn: i % 7 === 6 ? 0 : ((i % 8) / 2),
@@ -724,6 +727,7 @@ it("cell cache reproduces byte-identical preview meshes and evicts when clearanc
       rows: 3,
       clearance: 0.35,
       footStyle: "solid",
+      grooves: false,
       cells: Array.from({ length: 12 }, (_, i) => ({
         type: (["br10", "br20", "eu", "us", "b", "jp"] as const)[i % 6],
         turn: (i % 4),
