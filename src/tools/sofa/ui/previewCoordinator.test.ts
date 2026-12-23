@@ -1,3 +1,4 @@
+import type { Message } from "@/shared/message"
 import { describe, expect, it } from "vitest"
 
 import type { MeshData } from "@/shared/geometry/stl"
@@ -77,7 +78,7 @@ describe("sofa preview coordinator", () => {
     const fake = makeControllableWorkers()
     const client = new SofaClient({ createWorker: fake.createWorker })
     const commits: number[] = []
-    const errors: string[] = []
+    const errors: (Message | string)[] = []
     const coord = new PreviewCoordinator(client, {
       onCommit: (c) => commits.push(c.result.stats.triangles),
       onError: (m) => errors.push(m),
@@ -109,7 +110,7 @@ describe("sofa preview coordinator", () => {
     const fake = makeControllableWorkers()
     const client = new SofaClient({ createWorker: fake.createWorker })
     const commits: number[] = []
-    const errors: string[] = []
+    const errors: (Message | string)[] = []
     const coord = new PreviewCoordinator(client, {
       onCommit: (c) => commits.push(c.result.stats.triangles),
       onError: (m) => errors.push(m),

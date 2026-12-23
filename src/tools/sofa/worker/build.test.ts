@@ -10,6 +10,7 @@ import { scoped } from "@/shared/geometry/scope"
 import { buildChain } from "../core/chain"
 import { buildTray } from "../core/tray"
 import { buildAndEncodeExport, buildPartMesh } from "./build"
+import { thrown } from "../core/testText"
 
 /** Placed pieces are rounded to Float32 twice, so a sliver a few ulps across can collapse or fold and draws nothing; a real crack is no zero-area triangle and stays a bad edge. */
 const seamDefects = (mesh: MeshData) => meshDefects(cleanMesh(mesh))
@@ -205,37 +206,37 @@ describe("sofa worker build & export encoding", () => {
   })
 
   it("refuses fractional link and cup counts before building or exporting", () => {
-    expect(() =>
-      buildAndEncodeExport(wasm, { kind: "chain", params: { ...DEFAULT_CHAIN, linkCount: 2.0000001 }, format: "3mf" })
-    ).toThrow(/inteiro/)
-    expect(() =>
-      buildAndEncodeExport(wasm, { kind: "chain", params: { ...DEFAULT_CHAIN, linkCount: 1.9999999 }, format: "3mf" })
-    ).toThrow(/inteiro/)
-    expect(() =>
-      buildAndEncodeExport(wasm, { kind: "tray", params: { ...DEFAULT_TRAY, cupCount: 0.9999999 }, format: "3mf" })
-    ).toThrow(/inteiro/)
-    expect(() =>
-      buildAndEncodeExport(wasm, { kind: "tray", params: { ...DEFAULT_TRAY, cupCount: 1.0000001 }, format: "3mf" })
-    ).toThrow(/inteiro/)
+    expect(
+      thrown(() => buildAndEncodeExport(wasm, { kind: "chain", params: { ...DEFAULT_CHAIN, linkCount: 2.0000001 }, format: "3mf" }))
+    ).toMatch(/inteiro/)
+    expect(
+      thrown(() => buildAndEncodeExport(wasm, { kind: "chain", params: { ...DEFAULT_CHAIN, linkCount: 1.9999999 }, format: "3mf" }))
+    ).toMatch(/inteiro/)
+    expect(
+      thrown(() => buildAndEncodeExport(wasm, { kind: "tray", params: { ...DEFAULT_TRAY, cupCount: 0.9999999 }, format: "3mf" }))
+    ).toMatch(/inteiro/)
+    expect(
+      thrown(() => buildAndEncodeExport(wasm, { kind: "tray", params: { ...DEFAULT_TRAY, cupCount: 1.0000001 }, format: "3mf" }))
+    ).toMatch(/inteiro/)
   })
 
   it("refuses Conjunto export when chain is longer than tray or plate overflows bed", () => {
-    expect(() =>
-      buildAndEncodeExport(wasm, {
+    expect(
+      thrown(() => buildAndEncodeExport(wasm, {
         kind: "set",
         tray: DEFAULT_TRAY,
         chain: { ...DEFAULT_CHAIN, length: 220 },
         bed: [260, 260],
-      })
-    ).toThrow(/mais comprido que o canal da bandeja/)
+      }))
+    ).toMatch(/mais comprido que o canal da bandeja/)
 
-    expect(() =>
-      buildAndEncodeExport(wasm, {
+    expect(
+      thrown(() => buildAndEncodeExport(wasm, {
         kind: "set",
         tray: { ...DEFAULT_TRAY, width: 250, length: 250 },
         chain: DEFAULT_CHAIN,
         bed: [260, 260],
-      })
-    ).toThrow(/não cabe na mesa/)
+      }))
+    ).toMatch(/não cabe na mesa/)
   })
 })

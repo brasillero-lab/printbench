@@ -1,14 +1,17 @@
 import type { EncodedFile, ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
+import { message, type Message } from "@/shared/message"
 import type { JobTiming } from "@/shared/timing/trace"
 import { WorkerPool, type WorkerFactory } from "@/shared/worker/pool"
+import { WorkerFailure } from "./failure"
 import { previewJobs, type Offset } from "./jobs"
 import type { ExportTarget, PreviewTarget, WorkerMessage, WorkerRequest } from "./protocol"
 
 const skadisWorker: WorkerFactory = () => new Worker(new URL("./skadis.worker.ts", import.meta.url), { type: "module" })
 
-const WORKER_FAILED = "O motor de geometria foi interrompido. Tente novamente."
-const DISPOSED = "Cliente de geometria encerrado."
+const WORKER_FAILED = message("skadis.errors.workerFailed")
+const workerFailed = () => new WorkerFailure([WORKER_FAILED])
+const disposed = () => new WorkerFailure([message("skadis.errors.disposed")])
 
 export interface PreviewResult {
   /** The part, or each test piece of a series at its spot on the bed. */
@@ -16,7 +19,7 @@ export interface PreviewResult {
   board?: MeshData
   /** Over `meshes`; the board patch is not part of the model. */
   triangles: number
-  warning?: string
+  warning?: Message
   /** One per job, page clock, with the worker's own timing. */
   timings: JobTiming[]
 }
@@ -40,10 +43,9 @@ export class SkadisClient {
       createWorker: options.createWorker ?? skadisWorker,
       protocol: {
         parseProgress: (m) => (m.type === "progress" ? m.progress : undefined),
-        parseError: (m) => (m.type === "error" ? new Error(m.message || WORKER_FAILED) : null),
-        transportError: () => new Error(WORKER_FAILED),
-        abortError: () => new DOMException("Exportação cancelada.", "AbortError"),
-        disposedError: () => new Error(DISPOSED),
+        parseError: (m) => (m.type === "error" ? new WorkerFailure(m.messages.length ? m.messages : [WORKER_FAILED]) : null),
+        transportError: workerFailed,
+        disposedError: disposed,
         warmRequest: (id) => ({ id, type: "warm" }),
       },
     })
@@ -60,7 +62,7 @@ export class SkadisClient {
   }
 
   preview(target: PreviewTarget): Promise<PreviewResult | null> {
-    if (this.workers.disposed) return Promise.reject(new Error(DISPOSED))
+    if (this.workers.disposed) return Promise.reject(disposed())
     return new Promise((resolve, reject) => {
       this.waiting?.resolve(null)
       this.waiting = { target, resolve, reject }
@@ -77,7 +79,7 @@ export class SkadisClient {
         try {
           job.resolve(await this.run(job.target))
         } catch (err) {
-          job.reject(err instanceof Error ? err : new Error(WORKER_FAILED))
+          job.reject(err instanceof Error ? err : workerFailed())
         }
         this.warmPreviewWorkers()
       }
@@ -89,7 +91,7 @@ export class SkadisClient {
   private async run(target: PreviewTarget): Promise<PreviewResult> {
     const planned = previewJobs(target)
     const handles = this.workers.poolOf(Math.min(planned.length, this.workers.size))
-    const replies: { mesh: MeshData; warning?: string }[] = new Array(planned.length)
+    const replies: { mesh: MeshData; warning?: Message }[] = new Array(planned.length)
     // One timing per worker: jobs sharing a worker run back to back, so their span is one step of the trace.
     const timings = await Promise.all(
       handles.map(async (handle, h) => {
@@ -97,7 +99,7 @@ export class SkadisClient {
         let worker: JobTiming["worker"]
         for (let k = h; k < planned.length; k += handles.length) {
           const reply = await handle.call({ id: this.workers.allocId(), ...planned[k].job })
-          if (reply.type !== "previewed") throw new Error(WORKER_FAILED)
+          if (reply.type !== "previewed") throw workerFailed()
           replies[k] = { mesh: reply.mesh, ...(reply.warning ? { warning: reply.warning } : {}) }
           if (reply.timing) worker = worker ? { ...worker, end: reply.timing.end } : reply.timing
         }
@@ -120,10 +122,10 @@ export class SkadisClient {
   exportFile(
     target: ExportTarget,
     options: { signal?: AbortSignal; onProgress?: (p: ExportProgress) => void } = {}
-  ): Promise<{ file: EncodedFile; triangles: number; warning?: string }> {
+  ): Promise<{ file: EncodedFile; triangles: number; warning?: Message }> {
     return this.workers.withExportWorkers(async (_workers, exporter) => {
       const reply = await exporter.call({ id: this.workers.allocId(), type: "export", target }, [], options.onProgress)
-      if (reply.type !== "exported") throw new Error(WORKER_FAILED)
+      if (reply.type !== "exported") throw workerFailed()
       return { file: reply.file, triangles: reply.triangles, ...(reply.warning ? { warning: reply.warning } : {}) }
     }, options.signal)
   }

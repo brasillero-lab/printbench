@@ -1,12 +1,13 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { ExportProgress } from "@/shared/export"
+import { message } from "@/shared/message"
 import { PreviewQueue } from "@/shared/worker/previewQueue"
 import { WorkerPool } from "@/shared/worker/pool"
+import { MessageError } from "@/shared/errors"
 import type { Pull } from "../core/params"
 import type { Request, Reply } from "./protocol"
 
-const failed = () =>
-  new Error("O motor de geometria foi interrompido. Tente novamente.")
+const failed = () => new MessageError(message("furniture.errors.engineStopped"))
 
 export class PullClient {
   private pool = new WorkerPool<Request, Reply, ExportProgress>({
@@ -18,7 +19,12 @@ export class PullClient {
     protocol: {
       warmRequest: (id) => ({ id, type: "warm" }),
       parseProgress: (r) => (r.type === "progress" ? r.progress : undefined),
-      parseError: (r) => (r.type === "error" ? new Error(r.message) : null),
+      parseError: (r) =>
+        r.type !== "error"
+          ? null
+          : typeof r.message === "string"
+            ? new Error(r.message)
+            : new MessageError(r.message),
       transportError: failed,
     },
   })

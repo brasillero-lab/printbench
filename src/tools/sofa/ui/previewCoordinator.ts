@@ -1,3 +1,5 @@
+import { message, type Message } from "@/shared/message"
+import { errorMessage } from "@/shared/errors"
 import type { ChainParams, SofaPartKind, TrayParams } from "../core/params"
 import { validateChain, validateTray } from "../core/validation"
 import type { PreviewResult } from "../worker/client"
@@ -17,7 +19,7 @@ export interface PreviewCommit {
 
 export interface PreviewCoordinatorCallbacks {
   onCommit: (commit: PreviewCommit) => void
-  onError: (message: string, target: PreviewTarget) => void
+  onError: (message: Message | string, target: PreviewTarget) => void
 }
 
 /** Every state change, invalid ones included, advances the generation, so a late reply for a superseded state never commits. */
@@ -64,7 +66,7 @@ export class PreviewCoordinator {
       })
       .catch((err: unknown) => {
         if (!this.activeValid || token !== this.generation) return
-        this.callbacks.onError(err instanceof Error ? err.message : "Não foi possível gerar a prévia.", target)
+        this.callbacks.onError(errorMessage(err, message("sofa.editor.previewFailed")), target)
       })
   }
 }

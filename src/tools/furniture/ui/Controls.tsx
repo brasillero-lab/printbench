@@ -1,4 +1,7 @@
+import { useTranslations } from "next-intl"
 import { formatMm, formatNumber } from "@/shared/format"
+import type { Message } from "@/shared/message"
+import { useMessage } from "@/shared/ui/useMessage"
 import { ScrewDialog } from "./ScrewDialog"
 import { MeasureField } from "@/shared/ui/MeasureField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
@@ -21,10 +24,13 @@ export function Controls({
   history: History<Pull>
   issues: Issues
 }) {
+  const t = useTranslations("furniture.controls")
+  const msg = useMessage()
   const { value: p, set } = history
   const { thread, insert, boreDepth } = drillInfo(p)
   const wallNote = insertWallNote(p)
   const field = (key: Measure, label: string, hint?: string) => {
+    const error = issues[key]
     const [min, max, step] = ranges[key]
     return (
       <MeasureField
@@ -39,67 +45,57 @@ export function Controls({
         disabled={key === "fillet" && p.chamfer === 0}
         value={p[key]}
         defaultValue={defaults[key]}
-        error={issues[key]}
+        error={error && msg(error)}
         onChange={(value) => set((prev) => ({ ...prev, [key]: value }), key)}
       />
     )
   }
   return (
     <>
-      <ParameterGroup title="Medidas">
-        {field("spacing", "Distância entre furos", "De centro a centro")}
-        {field("height", "Altura", "Vista de frente")}
-        {field("depth", "Profundidade", "Da gaveta até a face externa")}
-        {field("thickness", "Espessura", "Nos braços e nas pontas da barra")}
+      <ParameterGroup title={t("groups.measures")}>
+        {field("spacing", t("spacing.label"), t("spacing.hint"))}
+        {field("height", t("height.label"), t("height.hint"))}
+        {field("depth", t("depth.label"), t("depth.hint"))}
+        {field("thickness", t("thickness.label"), t("thickness.hint"))}
       </ParameterGroup>
-      <ParameterGroup title="Perfil da alça">
-        {field(
-          "taper",
-          "Afinamento central",
-          "Quanto retirar do lado de dentro"
-        )}
-        {field(
-          "angle",
-          "Inclinação dos braços",
-          "Zero deixa os braços perpendiculares à gaveta"
-        )}
-        {field("radius", "Raio interno dos cantos")}
+      <ParameterGroup title={t("groups.profile")}>
+        {field("taper", t("taper.label"), t("taper.hint"))}
+        {field("angle", t("angle.label"), t("angle.hint"))}
+        {field("radius", t("radius.label"))}
       </ParameterGroup>
-      <ParameterGroup title="Bordas">
-        {field(
-          "chamfer",
-          "Chanfro a 45°",
-          "Por dentro e por fora, em cima e embaixo"
-        )}
+      <ParameterGroup title={t("groups.edges")}>
+        {field("chamfer", t("chamfer.label"), t("chamfer.hint"))}
         {field(
           "fillet",
-          "Raio do filete",
-          p.chamfer === 0
-            ? "Ative o chanfro para usar o filete"
-            : "Na transição do chanfro para as laterais"
+          t("fillet.label"),
+          p.chamfer === 0 ? t("fillet.disabledHint") : t("fillet.hint")
         )}
       </ParameterGroup>
-      <ParameterGroup title="Fixação">
+      <ParameterGroup title={t("groups.mounting")}>
         <ScrewDialog
           p={p}
           errors={[issues.boreDepth, issues[boreKey(p)]].filter(
-            (m): m is string => !!m
+            (m): m is Message => !!m
           )}
           apply={(next) => set(() => next)}
         />
         <p className="text-xs text-muted-foreground">
-          {!thread && "Furo personalizado. "}
+          {!thread && <>{t("fastening.custom")} </>}
           {insert && boreDepth >= insert.length
-            ? `Inserto de Ø ${formatNumber(insert.diameter)} × ${formatMm(insert.length)}. ${formatMm(boreDepth - insert.length, 4)} livres no fundo.`
+            ? t("fastening.insert", {
+                diameter: formatNumber(insert.diameter),
+                length: formatMm(insert.length),
+                free: formatMm(boreDepth - insert.length, 4),
+              })
             : insert
-              ? "Confira a profundidade do alojamento."
+              ? t("fastening.checkSocket")
               : screws[p.directThread].auto
-                ? "Confira o pré-furo com o fabricante do parafuso."
-                : "Abra a rosca no pré-furo com um macho."}
+                ? t("fastening.checkPilot")
+                : t("fastening.tapPilot")}
         </p>
         {wallNote && (
           <p role="note" className="text-xs text-warning">
-            {wallNote}
+            {msg(wallNote)}
           </p>
         )}
       </ParameterGroup>

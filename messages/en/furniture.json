@@ -1,1 +1,154 @@
-{}
+{
+  "editor": {
+    "summaryGap": "{gap} clear in the center",
+    "bedOverflow": "The pull takes {width} × {depth}. Reduce the dimensions or choose a larger bed.",
+    "bedTurned": "The pull fits the bed turned 90°.",
+    "turnedNote": "The pull will be turned 90° to fit the bed.",
+    "printHint": "Print the pull lying flat, as in the preview. Check the top of the horizontal holes in the slicer.",
+    "export": "Export 3MF",
+    "exporting": "Generating…",
+    "exportBusy": "Generating the file…",
+    "exportHint": "A pull lying flat, with horizontal holes.",
+    "loading": "Loading geometry kernel…",
+    "fixToPreview": "Fix the dimensions to see the preview.",
+    "lastValid": "Showing the last valid pull.",
+    "previewFailed": "The preview could not be generated."
+  },
+  "controls": {
+    "groups": {
+      "measures": "Dimensions",
+      "profile": "Pull profile",
+      "edges": "Edges",
+      "mounting": "Mounting"
+    },
+    "spacing": { "label": "Hole spacing", "hint": "Center to center" },
+    "height": { "label": "Height", "hint": "Seen from the front" },
+    "depth": { "label": "Depth", "hint": "From the drawer to the outer face" },
+    "thickness": { "label": "Thickness", "hint": "At the arms and the ends of the bar" },
+    "taper": { "label": "Center taper", "hint": "How much to remove from the inside" },
+    "angle": { "label": "Arm angle", "hint": "Zero keeps the arms perpendicular to the drawer" },
+    "radius": { "label": "Inner corner radius" },
+    "chamfer": { "label": "45° chamfer", "hint": "Inside and outside, top and bottom" },
+    "fillet": {
+      "label": "Fillet radius",
+      "hint": "Where the chamfer meets the sides",
+      "disabledHint": "Turn on the chamfer to use the fillet"
+    },
+    "fastening": {
+      "custom": "Custom hole.",
+      "insert": "Insert Ø {diameter} × {length}. {free} clear at the bottom.",
+      "checkSocket": "Check the socket depth.",
+      "checkPilot": "Check the pilot hole with the screw maker.",
+      "tapPilot": "Cut the thread in the pilot hole with a tap."
+    }
+  },
+  "assembly": {
+    "panel": "Substrate",
+    "panelUnavailable": "Set its thickness under Mounting.",
+    "screws": "Screws",
+    "inserts": "Inserts",
+    "insertsUnavailable": "Choose insert mounting.",
+    "note": "The dimensions and the 3MF include only the pull."
+  },
+  "screw": {
+    "configure": "Configure screw",
+    "configureHint": "Edit the mounting, the screw and the substrate",
+    "description": "The screw goes in from inside the drawer. Both holes of the pull use the same dimensions.",
+    "panel": "Substrate",
+    "noPanel": "No substrate",
+    "socket": "Socket",
+    "pilot": "Pilot hole",
+    "mounting": {
+      "label": "Mounting",
+      "direct": "Straight into plastic",
+      "insert": "Heat-set insert",
+      "insertHint": "Uses a machine screw"
+    },
+    "type": {
+      "label": "Screw type",
+      "machine": "Machine",
+      "auto": "Self-tapping"
+    },
+    "machineScrew": "Machine screw",
+    "machineScrewHint": "The thread must match the heat-set insert.",
+    "system": {
+      "label": "Screw system",
+      "mm": "Millimeters",
+      "inch": "Inches"
+    },
+    "size": {
+      "inchAuto": "Gauge and threads per inch",
+      "inchMachine": "Unified thread · UNC",
+      "metricAuto": "Diameter in mm",
+      "metricMachine": "Metric thread",
+      "option": "Ø {diameter} · {pitch} pitch"
+    },
+    "specInch": "Ø {diameter} · {tpi} TPI · {length}",
+    "specMetric": "{pitch} pitch",
+    "assembly": "Assembly",
+    "assemblyHint": "Show the substrate and the hole in section",
+    "dragScrewOrPanel": "Drag the screw or the substrate",
+    "dragDimensions": "Drag the dimensions",
+    "fit": "{entry} in the pull · {gap} clearance at the bottom",
+    "length": "Length under the head",
+    "inchUnit": "in",
+    "lengthRangeInch": "Use 1/8″ to 2″ in 1/16″ steps.",
+    "lengthRangeMm": "Use 2 to 50 mm.",
+    "panelThickness": "Substrate thickness",
+    "panelThicknessHint": "0 mm turns off the substrate",
+    "panelRange": "Use 0 to 40 mm. Zero removes the substrate.",
+    "pilotDiameter": "Pilot hole diameter",
+    "socketDiameter": "Socket diameter",
+    "boreDepth": "Hole depth",
+    "boreDepthInsert": "Automatic. Leaves at least 2 mm under the insert and 1 mm past the tip.",
+    "boreDepthDirect": "Automatic. Leaves 2 mm past the screw tip.",
+    "thickerArms": "Increase the arm thickness to {thickness} or choose a smaller insert.",
+    "guide": {
+      "insert": "Insert Ø {diameter} × {length}. Check the dimensions of your insert.",
+      "auto": "Suggested pilot hole for plastic. Check the diameter with the maker and test on a sample.",
+      "machine": "Plain pilot hole for cutting the thread with a tap."
+    },
+    "oversized": "The hole may be too wide for the chosen mounting. Check the dimensions before printing.",
+    "holes": "2 holes Ø {diameter} × {depth}",
+    "suggest": "Use {length}",
+    "suggestHint": "Fit the length to the substrate and the hole",
+    "cancel": "Cancel",
+    "cancelHint": "Discard changes",
+    "apply": "Apply",
+    "applyHint": "Update the pull"
+  },
+  "profile": {
+    "length": "Length",
+    "diameter": "Diameter",
+    "panelThickness": "Substrate thickness",
+    "dragPanel": "Drag to change the substrate thickness",
+    "panel": "Substrate",
+    "plastic": "Plastic"
+  },
+  "validation": {
+    "rangeMm": "Use a value between {min} and {max} mm.",
+    "rangeDegrees": "Use a value between {min} and {max}°.",
+    "boreTooDeep": "The hole can be up to 40 mm deep. Choose a shorter screw.",
+    "socketNarrow": "The socket must be wider than the screw, which passes through the insert.",
+    "chamferMin": "Use at least 0.1 mm, or zero to remove the chamfer.",
+    "filletMin": "Use at least 0.1 mm, or zero to remove the fillet.",
+    "filletTooLarge": "Reduce the fillet radius or increase the chamfer to keep the straight 45° part.",
+    "taperCentre": "Reduce the taper to keep at least 3 mm in the center.",
+    "spacingStraight": "Increase the hole spacing or reduce the arm angle and the corner radius to leave 8 mm of straight bar.",
+    "boreReachesBend": "The hole reaches the bend of the pull. Use a shorter screw or increase the pull depth.",
+    "heightForBore": "Increase the height to fit the hole between the rounded edges.",
+    "boreNearSide": "The hole is too close to the side. Increase the thickness or reduce the screw length, the hole diameter or the arm angle.",
+    "screwShort": "The screw does not pass through the substrate. Increase its length.",
+    "screwBeforeInsertEnd": "The screw does not reach the end of the insert.",
+    "insertNeedsMachineThread": "The insert needs a machine thread.",
+    "insertWall": {
+      "thickness": "For the minimum wall of this insert, use at least {thickness} of thickness.",
+      "height": "For the minimum wall of this insert, use at least {height} of height.",
+      "both": "For the minimum wall of this insert, use at least {thickness} of thickness and {height} of height."
+    }
+  },
+  "errors": {
+    "build": "The pull could not be generated.",
+    "engineStopped": "The geometry kernel stopped. Try again."
+  }
+}
