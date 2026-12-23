@@ -33,7 +33,7 @@ it("follows the language", () => {
   expect(html).toContain("Hole spacing")
   expect(html).toContain("Configure screw")
   expect(html).toContain("Straight into plastic")
-  expect(html).toContain("Reduce the taper to keep at least 3 mm in the centre.")
+  expect(html).toContain("Reduce the taper to keep at least 3 mm in the center.")
   expect(html).not.toContain("Distância entre furos")
 })
 
