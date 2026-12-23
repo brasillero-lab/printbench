@@ -12,7 +12,7 @@
     "offCells": {
       "outside": "Cells turned off outside the {columns} × {rows} grid: {cells}.",
       "none": "Turn on at least one cell of the board.",
-      "disconnected": "The cells that are on must form a single piece, joined along their sides (cells touching only at a corner don't count).",
+      "disconnected": "The cells that are on must form a single piece, joined along their sides (cells touching only at a corner don’t count).",
       "pinch": "Two cells that are on touch only at a corner; turn on a neighbouring cell or turn one of them off."
     },
     "screws": {
@@ -39,9 +39,9 @@
     "disposed": "Geometry client closed.",
     "unreadable": "Unreadable request.",
     "unexpected": "Unexpected failure while building the geometry.",
-    "preview": "Couldn't build the preview.",
+    "preview": "Couldn’t build the preview.",
     "detail": "{detail}",
-    "bedsOverflow": "Not every sub-board fits the configured bed, so they can't be split into one 3MF per bed."
+    "bedsOverflow": "Not every sub-board fits the configured bed, so they can’t be split into one 3MF per bed."
   },
   "draft": {
     "integer": "{label}: use a whole number from {min} to {max}.",
@@ -102,7 +102,7 @@
       "tag": "Strong",
       "description": "A much stronger lock — for extra retention with calibrated filament."
     },
-    "untested": "Haven't tested it with your filament yet? <kit>Print all 4 in the fit test</kit>."
+    "untested": "Haven’t tested it with your filament yet? <kit>Print all 4 in the fit test</kit>."
   },
   "groups": {
     "board": "Board",
@@ -124,7 +124,7 @@
     },
     "chamfers": {
       "label": "Chamfered corners",
-      "title": "4,2 mm chamfer on the board's outer corners"
+      "title": "4,2 mm chamfer on the board’s outer corners"
     },
     "autoSplit": {
       "label": "Split automatically",
