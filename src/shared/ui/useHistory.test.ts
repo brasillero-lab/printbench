@@ -96,6 +96,21 @@ describe("draft slot", () => {
     expect(again.recover()).toBe(2)
   })
 
+  it("preserves an unreadable draft on mount until an edit replaces it", () => {
+    const store = new MemoryStorage()
+    store.data.set("draft", "unknown")
+    const slot = historySlot(codec, () => store)
+    expect(slot.recover()).toBeUndefined()
+    slot.write(start)
+    slot.write(start)
+    expect(store.data.get("draft")).toBe("unknown")
+    expect(slot.read()?.present).toBe(0)
+    slot.write(run([set(3)]))
+    expect(store.data.get("draft")).toBe("3")
+    slot.write(run([set(3), { type: "undo" }]))
+    expect(store.data.get("draft")).toBe("0")
+  })
+
   it("drops what it cannot read and survives storage that throws", () => {
     const store = new MemoryStorage(["draft"])
     store.data.set("draft", "x")
