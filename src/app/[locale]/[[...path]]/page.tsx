@@ -3,10 +3,12 @@ import { NextIntlClientProvider } from "next-intl"
 import { getMessages, getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
 import { SHELL_NAMESPACES, pickMessages, type Namespace } from "@/i18n/messages"
-import { catalogText, isSystem, pieces, retiredGridfinity, sections, sectionSlug, type Piece } from "../_library/library"
+import { catalogText, isSystem, pieces, pathOf, retiredGridfinity, sections, sectionSlug, type Piece } from "../_library/library"
 import { Forward } from "../_library/Forward"
 import { Library } from "../_library/Library"
 import { Editor } from "../_library/Editor"
+import { alternates } from "../_site/site"
+import { StructuredData } from "../_site/StructuredData"
 import "../_library/library.css"
 
 export function generateStaticParams() {
@@ -39,12 +41,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { section, piece, missing } = resolve(path)
   // The locale comes from the root param through i18n/request.ts.
   const t = await getTranslations("app.metadata")
-  const { systemName, label, collection } = catalogText(await getTranslations("catalog"))
+  const { systemName, label, description, collection } = catalogText(await getTranslations("catalog"))
   if (missing && !retiredGridfinity.includes(path[1])) return { title: t("section", { name: (await getTranslations("app.error"))("missingTitle") }) }
-  if (piece) return { title: t("piece", { piece: label(piece), system: systemName(piece.tool) }) }
-  if (section && isSystem(section)) return { title: t("section", { name: systemName(section) }) }
+  const about = await getTranslations("site.description")
+  if (piece) {
+    return {
+      title: t("piece", { piece: label(piece), system: systemName(piece.tool) }),
+      description: about("generator", { description: description(piece) }),
+      alternates: alternates(pathOf(piece)),
+    }
+  }
+  if (section && isSystem(section)) {
+    const subtitle = (await getTranslations("app.library"))(`subtitle.${section}`)
+    return {
+      title: t("section", { name: systemName(section) }),
+      description: about("generator", { description: subtitle }),
+      alternates: alternates(pathOf(section)),
+    }
+  }
   if (section) return { title: t("section", { name: collection(section) }) }
-  return { title: t("home") }
+  return { title: t("home"), description: about("home"), alternates: alternates("/") }
 }
 
 export default async function Page({ params }: Props) {
@@ -60,5 +76,10 @@ export default async function Page({ params }: Props) {
       </NextIntlClientProvider>
     )
   }
-  return <Library section={section} key={section} />
+  return (
+    <>
+      {section === "" && <StructuredData />}
+      <Library section={section} key={section} />
+    </>
+  )
 }

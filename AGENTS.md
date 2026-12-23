@@ -4,7 +4,7 @@ printbench is a local-first workbench of 3D-printing tools. All geometry runs in
 
 ## Module layout and boundaries
 
-- `src/app/[locale]/` holds the site shell and routes. `[[...path]]/page.tsx` serves the library and every editor at `/<system>/<part>/`. In `_library/`, `library.ts` lists the parts and `Editor.tsx` loads each tool's `App` on demand. The routes in `v1/`, `skadis/` and `editores/` only forward saved links.
+- `src/app/[locale]/` holds the site shell and routes. `[[...path]]/page.tsx` serves the library and every editor at `/<system>/<part>/`. In `_library/`, `library.ts` lists the parts and `Editor.tsx` loads each tool's `App` on demand. `_site/` holds the about, contact and legal pages and what crawlers and agents read: head tags, structured data, Markdown versions and WebMCP tools. The routes in `v1/`, `skadis/` and `editores/` only forward saved links.
 - `src/i18n/` and `src/proxy.ts` set up the languages. `messages/<locale>/` holds the catalogs. Read [docs/i18n.md](docs/i18n.md) before adding or changing copy.
 - Each module in `src/tools/<tool>/` owns its domain core, workers, benchmarks and UI. Read the tool's `AGENTS.md` before working on it.
 - `src/shared/` holds common geometry, text, UI, worker, bed and test helpers. Site components and their helpers live in `src/components/`, `src/hooks/`, `src/lib/` and `src/types/`.

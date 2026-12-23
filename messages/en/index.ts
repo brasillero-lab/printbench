@@ -5,9 +5,10 @@ import furniture from "./furniture.json"
 import gridfinity from "./gridfinity.json"
 import opengrid from "./opengrid.json"
 import shared from "./shared.json"
+import site from "./site.json"
 import skadis from "./skadis.json"
 import sofa from "./sofa.json"
 import ui from "./ui.json"
 
 // One file per namespace; the file name is the top-level key.
-export default { app, catalog, chargers, furniture, gridfinity, opengrid, shared, skadis, sofa, ui }
+export default { app, catalog, chargers, furniture, gridfinity, opengrid, shared, site, skadis, sofa, ui }

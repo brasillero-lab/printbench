@@ -1,0 +1,93 @@
+{
+  "description": {
+    "home": "Geradores de peças para impressão 3D que rodam no seu navegador, sem conta. Escolha as medidas, veja a peça em 3D e exporte em 3MF ou STL.",
+    "generator": "{description}. Ajuste as medidas no navegador, veja a peça em 3D e exporte em 3MF ou STL."
+  },
+  "markdown": {
+    "agents": "Para agentes",
+    "agentsBody": "As páginas saem em Markdown quando o pedido traz `Accept: text/markdown`. O idioma, pt-BR ou en, segue `Accept-Language`. Os geradores precisam de um navegador: não há API que gere peças.",
+    "open": "Abra {url} no navegador para ajustar as medidas, ver a peça em 3D e exportar em 3MF ou STL.",
+    "beta": "Beta: o encaixe ainda está em teste."
+  },
+  "pages": {
+    "sobre": {
+      "title": "Sobre o printbench",
+      "lead": "O printbench é uma bancada de geradores de peças para impressão 3D. Você escolhe as medidas, vê a peça em 3D e exporta o arquivo para o fatiador."
+    },
+    "contato": {
+      "title": "Contato",
+      "lead": "O contato é feito pelo GitHub, onde o projeto é mantido. É preciso ter uma conta lá."
+    },
+    "aviso-legal": {
+      "title": "Aviso legal",
+      "lead": "Um resumo da licença, da marca e dos dados. Os textos completos estão no GitHub."
+    }
+  },
+  "sections": {
+    "generators": {
+      "heading": "O que dá para gerar",
+      "body": "Peças para Gridfinity, openGrid e painel perfurado, puxadores de gaveta e uma bandeja para o braço do sofá. A exportação sai em 3MF ou STL.",
+      "link": "Ver todos os geradores"
+    },
+    "local": {
+      "heading": "Tudo no seu navegador",
+      "body": "A geometria é calculada no seu computador ou celular. Não há conta, e as medidas da peça não são enviadas a um servidor.",
+      "link": "Ver o que fica salvo"
+    },
+    "beta": {
+      "heading": "Peças em beta",
+      "body": "Alguns encaixes ainda não foram confirmados com impressões de teste. Eles aparecem com o selo beta. Se você imprimir um deles, conte como ficou.",
+      "link": "Relatar uma impressão"
+    },
+    "source": {
+      "heading": "Código aberto",
+      "body": "O código tem licença MIT e é mantido pela brasillero-lab no GitHub.",
+      "link": "Ver o código"
+    },
+    "bugs": {
+      "heading": "Erros",
+      "body": "Uma peça saiu errada ou algo não funcionou? Descreva as medidas que você usou para o erro poder ser repetido.",
+      "link": "Relatar um erro"
+    },
+    "ideas": {
+      "heading": "Ideias",
+      "body": "Sugestões de peças e ferramentas novas ficam nas discussões. Medidas reais e fotos do objeto ajudam muito.",
+      "link": "Sugerir uma ideia"
+    },
+    "security": {
+      "heading": "Segurança",
+      "body": "Falhas de segurança devem ser relatadas em particular, sem abrir um relato público.",
+      "link": "Relatar uma falha em particular"
+    },
+    "brand": {
+      "heading": "Uso da marca",
+      "body": "Para pedir permissão de uso da marca ou avisar sobre um uso indevido, fale com o mantenedor pelo repositório.",
+      "link": "Ir para o repositório"
+    },
+    "license": {
+      "heading": "Licença",
+      "body": "O código-fonte é distribuído sob a licença MIT, sem garantias.",
+      "link": "Ler a licença MIT"
+    },
+    "trademark": {
+      "heading": "Marca",
+      "body": "A licença MIT não cobre o nome printbench™, o ícone nem o domínio. O registro da marca foi pedido ao INPI, processo 946371660, classe 42. Versões públicas feitas por outras pessoas precisam ter marca própria e dizer que não são oficiais.",
+      "link": "Ler a política de marca"
+    },
+    "compatibility": {
+      "heading": "Marcas de terceiros",
+      "body": "Gridfinity, openGrid e SKÅDIS pertencem aos seus donos. Os nomes só indicam compatibilidade. O printbench não é afiliado a eles nem endossado por eles.",
+      "link": "Ler sobre compatibilidade"
+    },
+    "notices": {
+      "heading": "Componentes de terceiros",
+      "body": "O site inclui bibliotecas e fontes com licenças próprias.",
+      "link": "Ver as licenças de terceiros"
+    },
+    "data": {
+      "heading": "Seus dados",
+      "body": "O site não tem contas nem código de rastreamento. Rascunhos, conjuntos, favoritos e preferências ficam no seu navegador, e um cookie guarda o idioma. Como em qualquer site, a hospedagem recebe os dados de acesso, como o endereço IP.",
+      "link": "Ler o modelo de segurança"
+    }
+  }
+}
