@@ -133,7 +133,7 @@ if (args.chargers) {
 }
 
 // 1. Home → system → part → breadcrumb back, all client-side links.
-await waitFor(`document.querySelector(".pb-posters") !== null`)
+await waitFor(`document.querySelector(".pb-section") !== null`)
 check((await evaluate(`document.title`)) === "printbench · Geradores 3D", "the home is the library", await evaluate(`document.title`))
 await evaluate(`window.__spa = true`)
 await click('.pb-posters a[href="/painel/"]')
