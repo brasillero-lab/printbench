@@ -39,7 +39,8 @@ export async function smokeChargers({
     page
   )
   await waitFor(
-    'window.next?.router && !!document.querySelector(".pb-posters")'
+    // .pb-section comes after hydration; before it, router.push is lost.
+    'window.next?.router && !!document.querySelector(".pb-section")'
   )
   await evaluate('window.next.router.push("/gridfinity/")')
   const tile = '.pb-tile a[href="/gridfinity/porta-carregadores/"]'
