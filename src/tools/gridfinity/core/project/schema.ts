@@ -39,22 +39,8 @@ import { TAB_TEXT_MODES } from "@/tools/gridfinity/core/tabText"
 import { FONT_IDS } from "@/shared/text/fonts"
 import { TEXT_ALIGNS } from "@/shared/text/layout"
 import { message, type Message } from "@/shared/message"
-import { MessageError, type MessageList } from "@/tools/gridfinity/core/errors"
+import { BudgetError, DecodeError } from "@/tools/gridfinity/core/errors"
 import { MAX_AXIS_FEET, MAX_DRAWER_ROWS, MAX_FEET, MAX_LAYOUT_DEPTH, MAX_LAYOUT_NODES, MAX_POCKETS } from "./preflight"
-
-/** Refused input; `messages` is the text, `message` keys and values for logs. */
-export class DecodeError extends MessageError {
-  override name = "DecodeError"
-  constructor(messages: MessageList) {
-    super(messages)
-    this.message = messages.map((m) => (m.values ? `${m.key} ${JSON.stringify(m.values)}` : m.key)).join(" ")
-  }
-}
-
-/** Over the computation budget: not an older format. */
-export class BudgetError extends DecodeError {
-  override name = "BudgetError"
-}
 
 /** Where a decoded value sits: a translated root ("peça", "trabalho", "Item 2, peça") and a data path after it. */
 export interface DecodePath {

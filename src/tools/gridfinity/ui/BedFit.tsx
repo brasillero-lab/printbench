@@ -1,9 +1,11 @@
+import { useTranslations } from "next-intl"
 import { useDiagnostics } from "./diagnosticsContext"
 import { Button } from "@/components/ui/button"
 import { diagnosticText, useMessageText } from "./messageText"
 
 /** `zip`: the export menu offers one 3MF per bed for this part. */
 export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; onExportPlain: () => void; exporting: boolean }) {
+  const t = useTranslations("gridfinity.ui.bedFit")
   const ui = useDiagnostics()
   const text = useMessageText()
   const a = ui.analysis
@@ -13,7 +15,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
     <div
       className="flex max-h-36 flex-col gap-1.5 overflow-y-auto rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning"
       role="note"
-      aria-label="Encaixe na mesa"
+      aria-label={t("label")}
     >
       {ds.map((d) => {
         const repairs = (d.repairs ?? []).map((id) => a!.repairs.find((r) => r.id === id)).filter((r) => !!r)
@@ -21,7 +23,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
           <div key={`${d.rule}#${d.instance}`} className="flex flex-col gap-1.5">
             <span>
               {text(diagnosticText(d))}
-              {zip && " “Um 3MF por mesa” fica indisponível."}
+              {zip && ` ${t("zipUnavailable")}`}
             </span>
             <span className="flex flex-wrap gap-1.5">
               {repairs.map((r, index) => (
@@ -41,7 +43,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
               ))}
               {zip && (
                 <Button size="xs" variant="outline" className="bg-background text-foreground" disabled={exporting} onClick={onExportPlain}>
-                  Exportar sem separar por mesa
+                  {t("exportPlain")}
                 </Button>
               )}
             </span>

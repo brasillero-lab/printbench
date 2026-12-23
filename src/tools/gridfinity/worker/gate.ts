@@ -2,7 +2,8 @@
 import { message, type Message } from "@/shared/message"
 import type { StoredPart } from "@/tools/gridfinity/core/project/part"
 import { preflightDiagnostics } from "@/tools/gridfinity/core/project/rules"
-import { BASEPLATE_SCHEMA, BIN_SCHEMA, DRAWERS_SCHEMA, DecodeError, LID_SCHEMA, decodeError, decodeWith, type DecodePath } from "@/tools/gridfinity/core/project/schema"
+import { DecodeError } from "@/tools/gridfinity/core/errors"
+import { BASEPLATE_SCHEMA, BIN_SCHEMA, DRAWERS_SCHEMA, LID_SCHEMA, decodeError, decodeWith, type DecodePath } from "@/tools/gridfinity/core/project/schema"
 import type { BuildJob, WorkerRequest } from "./protocol"
 
 const part = (rest = ""): DecodePath => ({ root: "part", rest })

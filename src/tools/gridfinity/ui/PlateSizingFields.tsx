@@ -1,6 +1,7 @@
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons"
 import { useMessageText } from "./messageText"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import { useId } from "react"
 import { Button } from "@/components/ui/button"
 import { formatMm } from "@/shared/format"
@@ -37,16 +38,7 @@ interface Props {
   onShowMargins?: (visible: boolean) => void
 }
 
-const alignX = [
-  { value: "start", label: "Esquerda" },
-  { value: "center", label: "Centro" },
-  { value: "end", label: "Direita" },
-] as const
-const alignY = [
-  { value: "start", label: "Frente" },
-  { value: "center", label: "Centro" },
-  { value: "end", label: "Trás" },
-] as const
+const ALIGNS: readonly Align[] = ["start", "center", "end"]
 
 function Alignment({
   params,
@@ -54,18 +46,20 @@ function Alignment({
   horizontal,
   drawer = false,
 }: Pick<Props, "params" | "update"> & { horizontal: boolean; drawer?: boolean }) {
+  const t = useTranslations("gridfinity.ui.plateSize")
+  const f = useTranslations("gridfinity.fields.baseplate")
   const key = horizontal ? "alignX" : "alignY"
   const field = "baseplate." + key
-  const label = horizontal ? "Largura" : "Profundidade"
-  const position = horizontal ? "Posição na largura" : "Posição na profundidade"
+  const label = horizontal ? t("width") : t("depth")
+  const position = horizontal ? t("positionX") : t("positionY")
   return (
     <div className="flex flex-col gap-1.5">
       <Segmented<Align>
-        label={horizontal ? "Alinhamento em X" : "Alinhamento em Y"}
+        label={f(key)}
         caption={drawer ? label : position}
         field={field}
         value={params[key]}
-        options={horizontal ? alignX : alignY}
+        options={ALIGNS.map((value) => ({ value, label: t(`${key}.${value}`) }))}
         defaultValue={defaults[key]}
         describeAvailability
         onChange={(value) => update((p) => ({ ...p, [key]: value }), key)}
@@ -78,13 +72,14 @@ function Alignment({
 function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
   const fitted = !!(params.fitWidth || params.fitDepth)
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.plateSize")
   return (
     <AdvancedGroup
-      title="Medidas externas por eixo"
+      title={t("outer")}
       fields={["baseplate.fitWidth", "baseplate.fitDepth", "baseplate.alignX", "baseplate.alignY"]}
       defaultOpen={fitted}
       modified={fitted}
-      searchTerms="Ajustar largura externa Ajustar profundidade externa"
+      searchTerms={t("outerSearch")}
     >
       {(["fitWidth", "fitDepth"] as const).map((key) => {
         const x = key === "fitWidth"
@@ -92,7 +87,7 @@ function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
         return (
           <div key={key} className="flex flex-col gap-2">
             <SwitchField
-              label={x ? "Ajustar largura" : "Ajustar profundidade"}
+              label={x ? t("fitWidth") : t("fitDepth")}
               checked={on}
               defaultValue={false}
               onChange={(v) => update((p) => ({ ...p, [key]: v ? gridSize(x ? p.cellsX : p.cellsY) : 0 }))}
@@ -123,7 +118,7 @@ function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
             update((p) => ({ ...p, fitWidth: 0, fitDepth: 0, alignX: defaults.alignX, alignY: defaults.alignY }))
           }
         >
-          Usar só a grade
+          {t("gridOnly")}
         </Button>
       )}
     </AdvancedGroup>
@@ -131,6 +126,7 @@ function GridMargins({ params, update }: Pick<Props, "params" | "update">) {
 }
 
 function DrawerSummary({ plan }: { plan: PlateSizingSummary }) {
+  const t = useTranslations("gridfinity.ui.plateSize")
   const { base, grid, cells, leftover, capped } = plan
   return (
     <div
@@ -139,23 +135,23 @@ function DrawerSummary({ plan }: { plan: PlateSizingSummary }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <strong className="text-sm font-semibold text-primary">
-          {num(cells.x)} × {num(cells.y)} células
+          {t("cells", { x: num(cells.x), y: num(cells.y) })}
         </strong>
         <span>
           {num(grid.width)} × {formatMm(grid.depth)}
         </span>
       </div>
       <div className="flex justify-between gap-1">
-        <span>Base pronta</span>
+        <span>{t("ready")}</span>
         <span>
           {num(base.width)} × {formatMm(base.depth)}
         </span>
       </div>
       {leftover.x <= 0 && leftover.y <= 0 && (
-        <span className="text-muted-foreground">A grade ocupa toda a base.</span>
+        <span className="text-muted-foreground">{t("fullGrid")}</span>
       )}
       {(capped.x || capped.y) && (
-        <p className="text-warning">O preenchimento automático usa até {MAX_PLATE_CELLS} células por eixo.</p>
+        <p className="text-warning">{t("capped", { max: String(MAX_PLATE_CELLS) })}</p>
       )}
     </div>
   )
@@ -168,6 +164,7 @@ function PrintedMargins({
   showMargins,
   onShowMargins,
 }: Pick<Props, "params" | "update" | "showMargins" | "onShowMargins"> & { plan: PlateSizingSummary }) {
+  const t = useTranslations("gridfinity.ui.plateSize")
   const titleId = useId()
   const { leftover } = plan
   const x = leftover.x > 0 || params.alignX !== defaults.alignX
@@ -177,23 +174,23 @@ function PrintedMargins({
   return (
     <section
       data-slot="plate-margins"
-      data-search-terms="margem margens borda bordas alinhamento"
+      data-search-terms={t("marginsSearch")}
       aria-labelledby={titleId}
       data-parameter-subgroup=""
       className="flex flex-col gap-3 p-3"
     >
       <div className="flex min-h-6 items-center justify-between gap-2">
         <h3 id={titleId} className="text-control font-medium">
-          Margens impressas
+          {t("margins")}
         </h3>
         {margins && onShowMargins && (
           <Button
             variant="outline"
             size="xs"
             className="aria-pressed:border-primary/25 aria-pressed:bg-selection aria-pressed:text-selection-foreground"
-            aria-label="Realçar margens no 3D"
+            aria-label={t("highlight")}
             aria-pressed={showMargins}
-            title={showMargins ? "Ocultar hachuras" : "Realçar margens no 3D"}
+            title={showMargins ? t("hideHatching") : t("highlight")}
             onClick={() => onShowMargins(!showMargins)}
           >
             <HugeiconsIcon icon={showMargins ? ViewIcon : ViewOffIcon} className="size-3.5" />
@@ -210,6 +207,8 @@ function PrintedMargins({
 export function PlateSizingFields({ params, update, overBudget, showMargins, onShowMargins }: Props) {
   const plan = plateSizingSummary(params)
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.plateSize")
+  const f = useTranslations("gridfinity.fields.baseplate")
   const { interior, fill, cells, clearance, base } = plan
   const protect = !!(params.offCells.length || params.cutsX.length || params.cutsY.length)
   const manual = !interior || fill === "manual"
@@ -234,13 +233,13 @@ export function PlateSizingFields({ params, update, overBudget, showMargins, onS
   return (
     <>
       <Segmented
-        label="Dimensionamento"
+        label={t("sizing")}
         field="baseplate.sizing"
         value={plan.sizing}
         defaultValue={DEFAULT_PLATE_SIZING.sizing}
         options={[
-          { value: "grid", label: "Por grade" },
-          { value: "drawer", label: "Por gaveta" },
+          { value: "grid", label: t("byGrid") },
+          { value: "drawer", label: t("byDrawer") },
         ]}
         onChange={(v) => update(v === "grid" ? exitDrawerSizing : enterDrawerSizing)}
       />
@@ -269,7 +268,7 @@ export function PlateSizingFields({ params, update, overBudget, showMargins, onS
             onChange={(depth) => update((p) => setDrawerInterior(p, { depth }), "fitDepth")}
           />
           <NumberField
-            label="Folga por lado"
+            label={f("drawerClearance")}
             field="baseplate.drawerClearance"
             value={clearance}
             defaultValue={DEFAULT_PLATE_SIZING.drawerClearance}
@@ -281,14 +280,14 @@ export function PlateSizingFields({ params, update, overBudget, showMargins, onS
             onChange={(v) => update((p) => setDrawerClearance(p, v), "drawerClearance")}
           />
           <Segmented
-            label="Preenchimento"
-            caption="Preenchimento da grade"
+            label={f("drawerFill")}
+            caption={t("fillCaption")}
             field="baseplate.drawerFill"
             value={fill}
             defaultValue={DEFAULT_PLATE_SIZING.drawerFill}
             options={[
-              { value: "auto", label: "Automático" },
-              { value: "manual", label: "Manual" },
+              { value: "auto", label: t("auto") },
+              { value: "manual", label: t("manual") },
             ]}
             onChange={(v) => update((p) => setDrawerFill(p, v))}
           />

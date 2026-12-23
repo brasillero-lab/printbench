@@ -5,7 +5,8 @@ import { CLIP_COUPON_TITLE } from "@/tools/gridfinity/core/clipCoupon"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatNumber } from "@/shared/format"
 import { message } from "@/shared/message"
-import { MessageError, type MessageList } from "@/tools/gridfinity/core/errors"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
+import { MessageError } from "@/shared/errors"
 import { placedExtent, type EncodedFile, type ExportFormat } from "./encode"
 import { gatherParts, objectManifest, planJobs } from "./jobs"
 import { BuildError, WORKER_FAILED, entryMessages, failureOf, toFailure, transportFailure } from "./failure"
@@ -35,7 +36,7 @@ const aborted = () => new DOMException("gridfinity.worker.cancelled", "AbortErro
 export { WORKER_FAILED }
 /** The message of the error a disposed client rejects with. */
 export const CLIENT_DISPOSED = "gridfinity.worker.disposed"
-const disposed = () => new MessageError([message(CLIENT_DISPOSED)])
+const disposed = () => new MessageError(message(CLIENT_DISPOSED))
 
 /** One list; `distinct` drops a list equal to an earlier one (shares of a split plate repeat their warnings). */
 function joinWarnings(lists: (MessageList | undefined)[], distinct = false): MessageList {
@@ -250,7 +251,7 @@ export class GeometryClient {
     options: { onProgress?: (p: ExportProgress) => void; signal?: AbortSignal; revision?: Revision } = {}
   ): Promise<{ file: EncodedFile; warning?: MessageList; stats: BuildSuccess["stats"] }> {
     const { onProgress, signal } = options
-    if (part.kind !== "baseplate") return Promise.reject(new MessageError([message("gridfinity.worker.couponNeedsBaseplate")]))
+    if (part.kind !== "baseplate") return Promise.reject(new MessageError(message("gridfinity.worker.couponNeedsBaseplate")))
     const bed: [number, number] = [part.params.bedWidth, part.params.bedDepth]
     const id = this.workers.allocId()
     return this.workers.withExportWorkers(async (_, exporter) => {

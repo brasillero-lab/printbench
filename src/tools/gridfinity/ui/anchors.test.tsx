@@ -129,6 +129,7 @@ describe("the live announcement", () => {
   it("says the count and the first problem, or what is loading; holds during a drag and catches up after", () => {
     const bad = analyze({ kind: "bin", params: { ...V, layout: CENTRE, vaseDividerGap: 50 } }, DEFAULT_BED_AREA)
     expect(announcementOf(bad, shownText)).toMatch(/^1 problema impede a exportação: A folga de 50 mm/)
+    expect(announcementOf(bad, (m) => shownText(m, "en"))).toMatch(/^1 problem blocks the export: /)
     expect(announcementOf(analyze({ kind: "bin", params: DEFAULT_BIN }, DEFAULT_BED_AREA), shownText)).toBe("")
     let said = ""
     for (const gap of [10, 20, 30, 50]) said = nextAnnouncement(said, announcementOf(analyze({ kind: "bin", params: { ...V, layout: CENTRE, vaseDividerGap: gap } }, DEFAULT_BED_AREA), shownText), true)

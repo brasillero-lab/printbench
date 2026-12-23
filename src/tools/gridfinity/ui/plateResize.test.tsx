@@ -1,5 +1,5 @@
 import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
-import { IntlProvider } from "@/i18n/testing"
+import { IntlProvider, messageText } from "@/i18n/testing"
 import { shownText } from "@/tools/gridfinity/core/textTesting"
 import * as THREE from "three"
 import { describe, expect, it } from "vitest"
@@ -8,6 +8,9 @@ import { BaseplatePanelView } from "./BaseplatePanel"
 import { DiagnosticsContext, type DiagnosticsUI } from "./diagnosticsContext"
 import { DragController } from "@/shared/ui/dragSession"
 import { activePruneNotice, reconcilePruneNotice, type PruneNoticeState } from "./platePrune"
+import type { Message } from "@/shared/message"
+
+const shown = (m: Message | null) => m && messageText(m)
 import { pickResizeHandle, resizeHandleShown } from "./ResizeOverlay"
 import {
   RESIZE_DRAG_POLICY,
@@ -78,7 +81,7 @@ describe("baseplate handles: where they sit and how they snap", () => {
     // spec: 0,35 + 4,65 = 5 mm.
     expect(resizeTop(m)).toBeCloseTo(5, 9)
     expect(m.fields).toEqual(["cellsX", "cellsY", null])
-    expect(resizeHandles(m).map((h) => [h.key, h.position, h.label])).toEqual([
+    expect(resizeHandles(m).map((h) => [h.key, h.position, shown(h.label)])).toEqual([
       ["x+", [63, 0], "Redimensionar largura"],
       ["x-", [-63, 0], "Redimensionar largura"],
       ["y+", [0, 42], "Redimensionar profundidade"],
@@ -106,10 +109,10 @@ describe("baseplate handles: where they sit and how they snap", () => {
 
   it("the readout: cells and the grid in mm (42n), singular for one cell, 'grade' with a drawer fit", () => {
     const m = plateResizeModel(PLATE)
-    expect(m.readout([3, 2, 5], 0)).toBe("3 × 2 células · 126 × 84 mm")
-    expect(m.readout([10, 8, 5], 1)).toBe("10 × 8 células · 420 × 336 mm")
-    expect(formatPlateResizeReadout([1, 1])).toBe("1 × 1 célula · 42 × 42 mm")
-    expect(plateResizeModel({ ...PLATE, fitDepth: 100 }).readout([4, 2, 5], 0)).toBe("4 × 2 células · grade 168 × 84 mm")
+    expect(shown(m.readout([3, 2, 5], 0))).toBe("3 × 2 células · 126 × 84 mm")
+    expect(shown(m.readout([10, 8, 5], 1))).toBe("10 × 8 células · 420 × 336 mm")
+    expect(shown(formatPlateResizeReadout([1, 1]))).toBe("1 × 1 célula · 42 × 42 mm")
+    expect(shown(plateResizeModel({ ...PLATE, fitDepth: 100 }).readout([4, 2, 5], 0))).toBe("4 × 2 células · grade 168 × 84 mm")
   })
 })
 
@@ -133,14 +136,14 @@ describe("baseplate handles: drawer fit", () => {
 
   it("the hint and the tooltip say a fitted axis is edited in the panel", () => {
     expect(plateViewportModeHint("resize", { fit: { x: false, y: false } })).toBe(PLATE_RESIZE_HINT)
-    expect(PLATE_RESIZE_HINT).toBe("Arraste uma alça: as células entram ou saem do lado arrastado · Esc cancela")
-    expect(plateResizeModeTitle({ fit: { x: false, y: false } })).toBe(
+    expect(shown(PLATE_RESIZE_HINT)).toBe("Arraste uma alça: as células entram ou saem do lado arrastado · Esc cancela")
+    expect(shown(plateResizeModeTitle({ fit: { x: false, y: false } }))).toBe(
       "Arrastar alças para mudar a largura e a profundidade da base em células. A alça muda as células do lado arrastado; os campos do painel mudam pela direita e pelo fundo."
     )
-    expect(plateViewportModeHint("resize", { fit: { x: true, y: false } })).toBe("Arraste uma alça: as células entram ou saem do lado arrastado · largura ajustada à gaveta: no painel · Esc cancela")
-    expect(plateViewportModeHint("resize", { fit: { x: false, y: true } })).toMatch(/profundidade ajustada à gaveta: no painel/)
-    expect(plateViewportModeHint("resize", { fit: { x: true, y: true } })).toBe("Largura e profundidade ajustadas à gaveta: mude as células no painel")
-    expect(plateResizeModeTitle({ fit: { x: true, y: false } })).toMatch(/largura ajustada à gaveta: no painel/)
+    expect(shown(plateViewportModeHint("resize", { fit: { x: true, y: false } }))).toBe("Arraste uma alça: as células entram ou saem do lado arrastado · largura ajustada à gaveta: no painel · Esc cancela")
+    expect(shown(plateViewportModeHint("resize", { fit: { x: false, y: true } }))).toMatch(/profundidade ajustada à gaveta: no painel/)
+    expect(shown(plateViewportModeHint("resize", { fit: { x: true, y: true } }))).toBe("Largura e profundidade ajustadas à gaveta: mude as células no painel")
+    expect(shown(plateResizeModeTitle({ fit: { x: true, y: false } }))).toMatch(/largura ajustada à gaveta: no painel/)
     expect(plateViewportModeHint("none", { fit: { x: true, y: true } })).toBeNull()
   })
 })
@@ -163,7 +166,7 @@ function editor(params: BaseplateParams) {
     set,
     history: { begin: () => dispatch({ type: "begin" }), commit: () => dispatch({ type: "commit" }) },
     notify: (n: PruneNoticeState | null) => (notice = n),
-    notice: () => (render(), { viewport: activePruneNotice(notice, h.present, "viewport"), panel: activePruneNotice(notice, h.present, "panel"), state: notice }),
+    notice: () => (render(), { viewport: shown(activePruneNotice(notice, h.present, "viewport")), panel: shown(activePruneNotice(notice, h.present, "panel")), state: notice }),
     undo: () => dispatch({ type: "undo" }),
     redo: () => dispatch({ type: "redo" }),
   }
@@ -363,8 +366,8 @@ describe("baseplate modes: cut editor and handles", () => {
     expect(shouldMountDividerOverlay({ kind: "baseplate", solid: false, binOver: false, hasBinPreview: false, valid: true, dividerDragging: false, mode: "dividers" })).toBe(false)
     expect(shouldMountCompartmentOverlay({ kind: "baseplate", solid: false, binOver: false, hasBinPreview: false, valid: true, mode: "select" })).toBe(false)
     expect(shouldMountCutOverlay({ kind: "baseplate", hasPlatePreview: true, valid: true, hasSummary: true, canCut: false, maskIssue: false, split: false, mode: "cuts" })).toBe(false)
-    expect(plateCutsModeTitle({ canCut: false })).toBe("Ligue duas células vizinhas para cortar")
-    expect(plateCutsModeTitle({ canCut: false, maskIssue: true })).toBe("Corrija as células antes de cortar")
+    expect(shown(plateCutsModeTitle({ canCut: false }))).toBe("Ligue duas células vizinhas para cortar")
+    expect(shown(plateCutsModeTitle({ canCut: false, maskIssue: true }))).toBe("Corrija as células antes de cortar")
   })
 })
 
@@ -379,15 +382,15 @@ describe("resize mode with no usable handle in the view", () => {
     const usable = resizeHandles(m).map((h) => resizeHandleUsable(project, h, 5, m.step(h.axis), DOWN))
     expect(usable).toEqual([false, false, false, false])
     expect(resizeModeHint(PLATE_RESIZE_HINT, { handlesSeen: usable.some(Boolean), editable: true })).toBe(RESIZE_NO_HANDLE_HINT)
-    expect(RESIZE_NO_HANDLE_HINT).toBe("Nenhuma alça visível nesta vista · use Desfazer ou o painel")
+    expect(shown(RESIZE_NO_HANDLE_HINT)).toBe("Nenhuma alça visível nesta vista · use Desfazer ou o painel")
   })
 
   it("the mode's own hint while a handle is seen, and for a plate with no handle at all (both axes fitted to the drawer)", () => {
     expect(resizeModeHint(PLATE_RESIZE_HINT, { handlesSeen: true, editable: true })).toBe(PLATE_RESIZE_HINT)
     expect(resizeModeHint(RESIZE_HINT, { handlesSeen: false, editable: true })).toBe(RESIZE_NO_HANDLE_HINT)
     expect(resizeModeHint(RESIZE_HINT, { handlesSeen: true, editable: true })).toBe(RESIZE_HINT)
-    const fitted = "Largura e profundidade ajustadas à gaveta: mude as células no painel"
-    expect(resizeModeHint(fitted, { handlesSeen: false, editable: false })).toBe(fitted)
+    const fitted = plateResizeModeTitle({ fit: { x: true, y: true } })
+    expect(shown(resizeModeHint(fitted, { handlesSeen: false, editable: false }))).toBe("Largura e profundidade ajustadas à gaveta: mude as células no painel")
   })
 })
 

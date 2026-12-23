@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { NumberField } from "./NumberField"
 import { useMessageText } from "./messageText"
 import { FieldAnchor } from "./Diagnostics"
@@ -13,6 +14,7 @@ import { HEIGHT_UNIT } from "@/tools/gridfinity/core/spec"
 type Change = (f: (p: BinParams) => BinParams, mergeKey?: string) => void
 
 export function TallFields({ params, onChange }: { params: BinParams; onChange: Change }) {
+  const t = useTranslations("gridfinity.ui.tall")
   const tm = useMessageText()
   const o = tallOf(params)
   const od = tallOf(DEFAULT_BIN)
@@ -33,22 +35,22 @@ export function TallFields({ params, onChange }: { params: BinParams; onChange: 
           size="sm"
           variant="outline"
           disabled={issue !== null}
-          title="Divide em Y, uma fenda por célula; divisórias altas de 3 mm e frente e trás altas"
+          title={t("fileSorterTitle")}
           onClick={() => onChange(withFileSorter)}
         >
-          Organizador de pastas
+          {t("fileSorter")}
         </Button>
-        {issue && <p className="text-xs text-muted-foreground">Organizador de pastas indisponível: {tm(issue)}</p>}
+        {issue && <p className="text-xs text-muted-foreground">{t("fileSorterUnavailable", { reason: tm(issue) })}</p>}
       </div>
     )
   }
   const rim = binEnvelope(params).z
   return (
     <div className="flex flex-col gap-1.5 rounded border p-1.5">
-      <span className="text-xs font-medium">Divisórias altas</span>
+      <span className="text-xs font-medium">{t("title")}</span>
       <FieldAnchor field="bin.tall" className="gap-1 empty:hidden" />
       <NumberField
-        label="Altura"
+        label={t("height")}
         unit="mm"
         hint={`${num(o.top / HEIGHT_UNIT)} u`}
         value={o.top}
@@ -58,8 +60,8 @@ export function TallFields({ params, onChange }: { params: BinParams; onChange: 
         step={1}
         onChange={(top) => setTall({ top })}
       />
-      <div className="flex flex-wrap items-center gap-1 text-xs" aria-label="Paredes externas altas">
-        <span className="text-muted-foreground">Paredes altas:</span>
+      <div className="flex flex-wrap items-center gap-1 text-xs" aria-label={t("outerLabel")}>
+        <span className="text-muted-foreground">{t("outer")}</span>
         {WALL_SIDES.map((side) => (
           <button
             key={side}
@@ -75,19 +77,17 @@ export function TallFields({ params, onChange }: { params: BinParams; onChange: 
           </button>
         ))}
       </div>
-      <NumberField label="Inclinação" unit="°" value={o.tilt} defaultValue={od.tilt} min={-MAX_TALL_TILT} max={MAX_TALL_TILT} step={1} onChange={(tilt) => setTall({ tilt })} />
-      <NumberField label="Recuo do topo" unit="mm" value={o.topInset} defaultValue={od.topInset} min={0} max={60} step={1} onChange={(topInset) => setTall({ topInset })} />
-      <NumberField label="Ângulo do topo" unit="°" value={o.topAngle} defaultValue={od.topAngle} min={5} max={85} step={1} onChange={(topAngle) => setTall({ topAngle })} />
-      <NumberField label="Raio do topo" unit="mm" value={o.topRadius} defaultValue={od.topRadius} min={0} max={20} step={0.5} onChange={(topRadius) => setTall({ topRadius })} />
+      <NumberField label={t("tilt")} unit="°" value={o.tilt} defaultValue={od.tilt} min={-MAX_TALL_TILT} max={MAX_TALL_TILT} step={1} onChange={(tilt) => setTall({ tilt })} />
+      <NumberField label={t("topInset")} unit="mm" value={o.topInset} defaultValue={od.topInset} min={0} max={60} step={1} onChange={(topInset) => setTall({ topInset })} />
+      <NumberField label={t("topAngle")} unit="°" value={o.topAngle} defaultValue={od.topAngle} min={5} max={85} step={1} onChange={(topAngle) => setTall({ topAngle })} />
+      <NumberField label={t("topRadius")} unit="mm" value={o.topRadius} defaultValue={od.topRadius} min={0} max={20} step={0.5} onChange={(topRadius) => setTall({ topRadius })} />
       {fixed.length > 0 && (
         <Button size="xs" variant="outline" onClick={() => onChange(withAllTall)}>
-          Tornar todas altas
+          {t("allTall")}
         </Button>
       )}
       <p className="text-xs text-muted-foreground">
-        Placas da espessura das divisórias, presas à divisória dentro do copo e inclinadas a partir da borda (positivo:
-        o topo vai para trás ou para a direita). Nada empilha sobre a caixa. Solta numa gaveta, uma caixa alta e
-        estreita pode tombar carregada: use a base.
+        {t("note")}
       </p>
     </div>
   )

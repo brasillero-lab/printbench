@@ -1,7 +1,6 @@
 import type { ManifoldToplevel } from "manifold-3d"
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { sourceText } from "@/shared/errors"
 import { exportMesh, toMeshData } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import { loftRings, roundedPrism } from "@/shared/geometry/shapes"
@@ -131,5 +130,5 @@ export function encode(
     filename: `porta-carregadores-${grid.columns}x${grid.rows}.${format}`,
     mime: format === "3mf" ? "model/3mf" : "model/stl",
   }
-  return { file, warning: warning && sourceText(warning), triangles: mesh.indices.length / 3 }
+  return { file, warning, triangles: mesh.indices.length / 3 }
 }

@@ -1,5 +1,6 @@
 import { jumpToSection } from "./workbench"
-import { formatMm } from "@/shared/format"
+import { formatCount, formatMm } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { binPockets, limitFloorToHeight, pocketContext, type BinParams } from "@/tools/gridfinity/core/bin"
 import { splitEqual, type Axis, type Compartment, type Layout, type LayoutContext, type Path, type Rect } from "@/tools/gridfinity/core/layout"
 import {
@@ -45,39 +46,39 @@ export function resolveViewportMode(mode: ViewportMode, p: Pick<BinParams, "soli
   return mode
 }
 
-export const RESIZE_HINT = "Arraste uma alça para mudar a medida · Esc cancela"
-export const RESIZE_HINT_HEIGHT_MM = "Arraste uma alça para mudar a medida · altura em mm: edite no painel · Esc cancela"
+export const RESIZE_HINT = message("gridfinity.ui.hints.resize")
+export const RESIZE_HINT_HEIGHT_MM = message("gridfinity.ui.hints.resizeHeightMm")
 
-export function resizeModeTitle(heightInMm: boolean): string {
-  return heightInMm ? "Arrastar alças para mudar a largura e a profundidade da caixa (altura em mm: no painel)" : "Arrastar alças para mudar a largura, a profundidade e a altura da caixa"
+export function resizeModeTitle(heightInMm: boolean): Message {
+  return message(heightInMm ? "gridfinity.ui.hints.resizeTitleHeightMm" : "gridfinity.ui.hints.resizeTitle")
 }
 
 export function viewportModeHint(
   mode: ViewportMode,
   opts: { solid: boolean; vaseMode: boolean; pocketCount: number; canEditDividers: boolean; canEditCutouts?: boolean; heightInMm?: boolean }
-): string | null {
+): Message | null {
   if (mode === "resize") return opts.heightInMm ? RESIZE_HINT_HEIGHT_MM : RESIZE_HINT
   if (mode === "select") {
     if (opts.solid || !opts.canEditDividers) return null
-    return "Clique em um compartimento para editar etiqueta, concha, divisão ou bolsão · Esc fecha"
+    return message("gridfinity.ui.hints.select")
   }
   if (mode === "dividers") {
     if (opts.solid || !opts.canEditDividers) return null
-    return "Clique para dividir · Shift inverte o eixo · Alt desliga o encaixe · arraste uma parede · clique nela para editar · Del remove · Ctrl+Z desfaz"
+    return message("gridfinity.ui.hints.dividers")
   }
   if (mode === "cutouts") {
     const canEdit = opts.canEditCutouts ?? opts.canEditDividers
     if (opts.solid || !canEdit) return null
     if (opts.vaseMode) {
-      return "Clique em uma parede externa para ativar ou selecionar · clique fora para desselecionar · Del remove · Alt desliga o encaixe"
+      return message("gridfinity.ui.hints.cutoutsVase")
     }
-    return "Clique em uma parede externa ou divisória para ativar ou selecionar · clique fora para desselecionar · Del remove · Alt desliga o encaixe"
+    return message("gridfinity.ui.hints.cutouts")
   }
   if (opts.vaseMode) return null
   if (opts.pocketCount > 0) {
-    return "Clique para editar medidas · arraste o bolsão livre para mover ou as alças para redimensionar · Esc cancela · Ctrl+Z desfaz"
+    return message("gridfinity.ui.hints.pockets")
   }
-  return "Nenhum bolsão ainda · adicione no painel Bolsões ou clique em um compartimento no modo Selecionar"
+  return message("gridfinity.ui.hints.noPockets")
 }
 
 export function shouldMountDividerOverlay(opts: {
@@ -116,50 +117,48 @@ export function shouldMountResizeOverlay(opts: { kind: PartKind; hasBinPreview: 
 /** "none": a clean preview; clicking the active mode or Esc returns to it. */
 export type PlateViewportMode = "none" | "cuts" | "resize" | "cells"
 
-export const PLATE_RESIZE_HINT = "Arraste uma alça: as células entram ou saem do lado arrastado · Esc cancela"
+export const PLATE_RESIZE_HINT = message("gridfinity.ui.hints.plateResize")
 
-export function plateResizeHint(fit: { x: boolean; y: boolean }): string {
-  if (fit.x && fit.y) return "Largura e profundidade ajustadas à gaveta: mude as células no painel"
-  if (fit.x) return "Arraste uma alça: as células entram ou saem do lado arrastado · largura ajustada à gaveta: no painel · Esc cancela"
-  if (fit.y) return "Arraste uma alça: as células entram ou saem do lado arrastado · profundidade ajustada à gaveta: no painel · Esc cancela"
+export function plateResizeHint(fit: { x: boolean; y: boolean }): Message {
+  if (fit.x && fit.y) return message("gridfinity.ui.hints.plateFitBoth")
+  if (fit.x) return message("gridfinity.ui.hints.plateFitX")
+  if (fit.y) return message("gridfinity.ui.hints.plateFitY")
   return PLATE_RESIZE_HINT
 }
 
-const PLATE_RESIZE_SIDES = "A alça muda as células do lado arrastado; os campos do painel mudam pela direita e pelo fundo."
-
-export function plateResizeModeTitle(opts: { fit: { x: boolean; y: boolean } }): string {
+export function plateResizeModeTitle(opts: { fit: { x: boolean; y: boolean } }): Message {
   const { x, y } = opts.fit
-  if (x && y) return "Largura e profundidade ajustadas à gaveta: mude as células no painel"
-  if (x) return `Arrastar alças para mudar a profundidade da base em células (largura ajustada à gaveta: no painel). ${PLATE_RESIZE_SIDES}`
-  if (y) return `Arrastar alças para mudar a largura da base em células (profundidade ajustada à gaveta: no painel). ${PLATE_RESIZE_SIDES}`
-  return `Arrastar alças para mudar a largura e a profundidade da base em células. ${PLATE_RESIZE_SIDES}`
+  if (x && y) return message("gridfinity.ui.hints.plateFitBoth")
+  if (x) return message("gridfinity.ui.hints.plateTitleFitX")
+  if (y) return message("gridfinity.ui.hints.plateTitleFitY")
+  return message("gridfinity.ui.hints.plateTitle")
 }
 
-export const RESIZE_NO_HANDLE_HINT = "Nenhuma alça visível nesta vista · use Desfazer ou o painel"
+export const RESIZE_NO_HANDLE_HINT = message("gridfinity.ui.hints.noHandle")
 
-export function resizeModeHint(hint: string | null, opts: { handlesSeen: boolean; editable: boolean }): string | null {
+export function resizeModeHint(hint: Message | null, opts: { handlesSeen: boolean; editable: boolean }): Message | null {
   return !opts.handlesSeen && opts.editable ? RESIZE_NO_HANDLE_HINT : hint
 }
 
-export function plateCutsModeTitle(opts: { canCut: boolean; maskIssue?: boolean }): string {
-  if (opts.maskIssue) return "Corrija as células antes de cortar"
-  if (!opts.canCut) return "Ligue duas células vizinhas para cortar"
-  return "Clique para criar ou remover um corte. Arraste para mover."
+export function plateCutsModeTitle(opts: { canCut: boolean; maskIssue?: boolean }): Message {
+  if (opts.maskIssue) return message("gridfinity.ui.hints.cutsMask")
+  if (!opts.canCut) return message("gridfinity.ui.hints.cutsNeedCells")
+  return message("gridfinity.ui.hints.cutsTitle")
 }
 
-export const PLATE_CUTS_HINT = "Clique no tracejado para cortar ou na linha contínua para remover · Arraste para mover · Esc fecha"
-export const PLATE_PAINT_HINT = "Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha"
-export const PLATE_PAINT_OVER_BUDGET_HINT = "Acima do limite de cálculo: ajuste a grade no painel"
+export const PLATE_CUTS_HINT = message("gridfinity.ui.hints.cuts")
+export const PLATE_PAINT_HINT = message("gridfinity.ui.hints.paint")
+export const PLATE_PAINT_OVER_BUDGET_HINT = message("gridfinity.ui.hints.paintOverBudget")
 
-export function plateCellsModeTitle(): string {
-  return "Ligue ou desligue células da base clicando ou arrastando no 3D"
+export function plateCellsModeTitle(): Message {
+  return message("gridfinity.ui.hints.cellsTitle")
 }
 
 /** With broken cells the toolbar's alert replaces the paint hint, as in openGrid. */
 export function plateViewportModeHint(
   mode: PlateViewportMode,
   opts: { fit: { x: boolean; y: boolean }; overBudget?: boolean; canCut?: boolean; maskIssue?: boolean }
-): string | null {
+): Message | null {
   if (mode === "cells") return opts.overBudget ? PLATE_PAINT_OVER_BUDGET_HINT : opts.maskIssue ? null : PLATE_PAINT_HINT
   if (mode === "cuts") return opts.canCut === false ? null : PLATE_CUTS_HINT
   return mode === "resize" ? plateResizeHint(opts.fit) : null
@@ -242,7 +241,7 @@ export function nextFreePocketId(items: readonly Pick<PocketItem, "id">[]): stri
 
 export const COMPARTMENT_POCKET_PROBES = 400
 
-export const NO_ROOM_REASON = "Não há espaço para este bolsão neste compartimento."
+export const NO_ROOM_REASON = message("gridfinity.ui.pocketPlan.noRoom")
 
 export type CompartmentPocketPlan = { ok: true; spot: [number, number] } | { ok: false; reason: string; everywhere?: true }
 
@@ -266,25 +265,26 @@ export function* compartmentCandidates(rect: Rect, cap = COMPARTMENT_POCKET_PROB
 
 /** Worded about the pocket being added: it does not exist, so it never gets a pocket's name or number. */
 export function planCompartmentPocket(built: BinParams, rect: Rect, shape: PocketShape, text: Translate, rotation = 0): CompartmentPocketPlan {
-  if (built.vaseMode) return { ok: false, reason: "Os bolsões não estão disponíveis no modo vaso." }
-  if (built.floorStyle === "lite") return { ok: false, reason: "Os bolsões não combinam com o piso leve: embaixo do piso os pés são ocos. Use o piso maciço." }
+  if (built.vaseMode) return { ok: false, reason: text(message("gridfinity.ui.pocketPlan.vase")) }
+  if (built.floorStyle === "lite") return { ok: false, reason: text(message("gridfinity.ui.pocketPlan.lite")) }
   const shapeError = shapeErrors(shape)[0]
   if (shapeError) return { ok: false, reason: text(shapeError) }
   const items = built.pocketItems ?? []
   const budget = preflight({ kind: "bin", params: { ...built, pocketItems: [...items, { ...shape, id: nextFreePocketId(items), x: 0, y: 0, rotation }] } })
-  if (budget.some((i) => i.instance === "pockets")) return { ok: false, reason: `Limite de ${MAX_POCKETS.toLocaleString("pt-BR")} bolsões livres atingido.` }
-  if (budget.length) return { ok: false, reason: "A peça está acima do limite de cálculo para adicionar bolsões." }
+  if (budget.some((i) => i.instance === "pockets")) return { ok: false, reason: text(message("gridfinity.ui.pocketPlan.limit", { max: formatCount(MAX_POCKETS) })) }
+  if (budget.length) return { ok: false, reason: text(message("gridfinity.ui.pocketPlan.budget")) }
   const ctx = pocketContext(built)
   const spot = firstFittingSpot(shape, binPockets(built), ctx, compartmentCandidates(rect), rotation, rect)
   if (spot) return { ok: true, spot: [spot[0], spot[1]] }
   const centre: PlacedPocket = { shape, x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2, rotation, source: { kind: "item", id: "", index: items.length } }
   const issue = placedIssues([centre], ctx).find((i) => i.kind === "bottom" || i.kind === "itemLid")
-  if (!issue) return { ok: false, reason: NO_ROOM_REASON }
+  if (!issue) return { ok: false, reason: text(NO_ROOM_REASON) }
   const at = (key: string) => issue.measured?.find((m) => m.key === key)?.value ?? Number.NaN
-  const reason =
+  const reason = text(
     issue.kind === "bottom"
-      ? `O bolsão tem ${formatMm(shape.depth)} de profundidade e o fundo precisa ficar em z ≥ ${formatMm(at("bottom"))}: o piso precisa estar em pelo menos ${formatMm(at("bottom") + shape.depth)} (está em ${formatMm(ctx.surface)}).`
-      : `O item do bolsão chegaria a z = ${formatMm(at("itemTop"))} e a tampa deslizante passa em z = ${formatMm(at("lid"))}: aprofunde o bolsão ou aumente a altura da caixa.`
+      ? message("gridfinity.ui.pocketPlan.bottom", { depth: formatMm(shape.depth), bottom: formatMm(at("bottom")), floor: formatMm(at("bottom") + shape.depth), surface: formatMm(ctx.surface) })
+      : message("gridfinity.ui.pocketPlan.lid", { top: formatMm(at("itemTop")), lid: formatMm(at("lid")) })
+  )
   return { ok: false, reason, everywhere: true }
 }
 
@@ -325,7 +325,7 @@ function tryAdd(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedAr
   // Suppress diagnostics that would name a pocket the planner did not add.
   if (error && !error.entities.some((e) => e.kind === "pocket" && e.id === item.id)) return { reason: text(diagnosticText(error)) }
   if (!error && analysis.pending[0]) return { reason: text(analysis.pending[0].reason) }
-  return { reason: NO_ROOM_REASON }
+  return { reason: text(NO_ROOM_REASON) }
 }
 
 function pocketFixes(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, bedArea: BedArea, template: PocketTemplate, text: Translate): PocketFix[] {
@@ -348,7 +348,7 @@ function pocketFixes(stored: BinParams, comp: Pick<Compartment, "id" | "rect">, 
       const e = edits[0]
       if (e.kind === "pocket" && e.pocketId === id && typeof e.patch.depth === "number" && Object.keys(e.patch).length === 1) res = tryAdd(stored, comp, bedArea, { ...template, depth: e.patch.depth }, text)
     }
-    if (res && "item" in res) fixes.push({ label: `${text(r.label)} e adicionar`, ...res })
+    if (res && "item" in res) fixes.push({ label: text([r.label, message("gridfinity.ui.pocketPlan.andAdd")]), ...res })
   }
   return fixes
 }
@@ -357,7 +357,7 @@ export function revealPocketEditor(doc: Document = document): boolean {
   const jumped = jumpToSection("sec-bin-bolsoes", doc)
   if (!jumped) return false
   const focusControl = () => {
-    const control = doc.querySelector<HTMLElement>('#sec-bin-bolsoes [aria-label="Bolsões a editar"]')
+    const control = doc.querySelector<HTMLElement>("#sec-bin-bolsoes [data-pocket-select]")
     control?.focus({ preventScroll: true })
   }
   focusControl()

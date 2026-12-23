@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { useId, useState } from "react"
 import { useMessageText } from "./messageText"
 
@@ -9,7 +10,7 @@ import { anchorId } from "./diagnosticsContext"
 import { NumberField } from "./NumberField"
 import { FieldReset } from "@/shared/ui/FieldReset"
 import { TallFields } from "./TallFields"
-import { SCOOP_OPTIONS, TAB_OPTIONS, WALL_SIDE_OPTIONS } from "./options"
+import { useCompartmentOptions } from "./options"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -30,7 +31,7 @@ import {
   type WallMode,
   type FilletMode,
 } from "@/tools/gridfinity/core/bin"
-import { DEFAULT_WALL_CUTOUT, WALL_SIDES } from "@/tools/gridfinity/core/cutouts"
+import { DEFAULT_WALL_CUTOUT, WALL_SIDES, type WallSide } from "@/tools/gridfinity/core/cutouts"
 import {
   LEAF,
   boundingWalls,
@@ -50,7 +51,6 @@ import {
   type Wall,
 } from "@/tools/gridfinity/core/layout"
 
-const MODE_LABELS: Record<WallMode, string> = { fixed: "fixa", removable: "removível", tall: "alta" }
 const NEXT_MODE: Record<WallMode, WallMode> = { fixed: "removable", removable: "tall", tall: "fixed" }
 
 function resizable(layout: Layout, path: Path, axis: Axis): boolean {
@@ -63,10 +63,10 @@ function resizable(layout: Layout, path: Path, axis: Axis): boolean {
   return false
 }
 
-function side(w: Wall, rect: Rect): string {
+function side(w: Wall, rect: Rect): WallSide {
   const [a0] = span(rect, w.axis)
-  if (w.axis === "x") return w.pos < a0 ? "Esquerda" : "Direita"
-  return w.pos < a0 ? "Frente" : "Trás"
+  if (w.axis === "x") return w.pos < a0 ? "left" : "right"
+  return w.pos < a0 ? "front" : "back"
 }
 
 function setOverride<T>(map: Record<string, T>, id: string, v: T | undefined): Record<string, T> {
@@ -89,6 +89,7 @@ function OverrideSelect<T extends string>({
   options: readonly { value: T; label: string }[]
   onChange: (v: T | undefined) => void
 }) {
+  const c = useTranslations("gridfinity.ui.common")
   return (
     <label className="flex items-center gap-1 text-xs text-muted-foreground">
       {label}
@@ -98,7 +99,7 @@ function OverrideSelect<T extends string>({
         value={value ?? ""}
         onChange={(e) => onChange((e.currentTarget.value || undefined) as T | undefined)}
       >
-        <NativeSelectOption value="">Padrão ({options.find((o) => o.value === fallback)?.label})</NativeSelectOption>
+        <NativeSelectOption value="">{c("default", { label: options.find((o) => o.value === fallback)?.label ?? fallback })}</NativeSelectOption>
         {options.map((o) => (
           <NativeSelectOption key={o.value} value={o.value}>
             {o.label}
@@ -120,6 +121,7 @@ function SizeInput({
   label: string
   onCommit: (v: number) => void
 }) {
+  const t = useTranslations("gridfinity.ui.dividers")
   const shown = mm(value)
   const [text, setText] = useState(num(shown))
   const [last, setLast] = useState(shown)
@@ -136,7 +138,7 @@ function SizeInput({
   return (
     <Input
       aria-label={label}
-      title={disabled ? "Tamanho da cavidade inteira neste eixo" : label}
+      title={disabled ? t("wholeCavity") : label}
       className="h-6 w-14 px-1 text-right tabular-nums"
       value={text}
       disabled={disabled}
@@ -176,6 +178,8 @@ function FilletField({
 }) {
   const selectId = useId()
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.dividers")
+  const c = useTranslations("gridfinity.ui.common")
   return (
     <>
       <FieldAnchor field={modeField} className="gap-1">
@@ -188,17 +192,17 @@ function FilletField({
             const text = name.charAt(0).toUpperCase() + name.slice(1)
             return (
               <NativeSelectOption key={m} value={m}>
-                {m === "full" || m === "half" || m === "quarter" ? `${text} (${num(mmOf(m))} mm)` : text}
+                {m === "full" || m === "half" || m === "quarter" ? t("filletOption", { name: text, size: num(mmOf(m)) }) : text}
               </NativeSelectOption>
             )
           })}
         </NativeSelect>
-        <FieldReset label={label} to={`“${tm({ key: FILLET_LABELS[defaultMode] })}”`} modified={mode !== defaultMode} focusId={selectId} onReset={() => onMode(defaultMode)} />
+        <FieldReset label={label} to={c("quoted", { label: tm({ key: FILLET_LABELS[defaultMode] }) })} modified={mode !== defaultMode} focusId={selectId} onReset={() => onMode(defaultMode)} />
         </span>
       </label>
       <FieldNotes field={modeField} />
       </FieldAnchor>
-      {mode === "custom" && <NumberField label="Raio do filete" unit="mm" field={radiusField} value={radius} defaultValue={defaultRadius} min={0} max={5} step={0.1} onChange={onRadius} />}
+      {mode === "custom" && <NumberField label={t("filletRadius")} unit="mm" field={radiusField} value={radius} defaultValue={defaultRadius} min={0} max={5} step={0.1} onChange={onRadius} />}
     </>
   )
 }
@@ -220,6 +224,10 @@ export function DividerPanel({
   editing?: boolean
   onToggleEditing?: () => void
 }) {
+  const t = useTranslations("gridfinity.ui.dividers")
+  const sideName = useTranslations("gridfinity.ui.options.side")
+  const wallMode = useTranslations("gridfinity.options.wallMode")
+  const options = useCompartmentOptions()
   const filletInactive = useInactive("bin.dividerFilletMode")
   const d = DEFAULT_BIN
   const [parts, setParts] = useState(2)
@@ -254,7 +262,7 @@ export function DividerPanel({
     }, `nudge:${id}`)
 
   return (
-    <Group id={id} title="Divisórias">
+    <Group id={id} title={t("title")}>
       {onToggleEditing && !params.solid && (
         <div className="flex flex-col gap-1">
           <Button
@@ -264,11 +272,11 @@ export function DividerPanel({
             className="w-full"
             onClick={onToggleEditing}
           >
-            Editar divisórias no 3D
+            {t("edit3d")}
           </Button>
           {editing && (
             <p className="text-xs leading-snug text-muted-foreground">
-              Use a vista de cima para arrastar paredes com precisão.
+              {t("topView")}
             </p>
           )}
         </div>
@@ -280,11 +288,11 @@ export function DividerPanel({
       <FieldAnchor field="bin.scoopSideOverrides" className="gap-1 empty:hidden" />
       {params.vaseMode ? (
         <p className="text-xs text-muted-foreground tabular-nums">
-          Espessura: {num(ctx.thickness)} mm (duas passadas de extrusão no modo vaso).
+          {t("vaseThickness", { thickness: num(ctx.thickness) })}
         </p>
       ) : (
         <NumberField
-          label="Espessura"
+          label={t("thickness")}
           unit="mm"
           field="bin.dividerThickness"
           value={params.dividerThickness}
@@ -296,18 +304,18 @@ export function DividerPanel({
         />
       )}
       <Segmented
-        label="Altura das divisórias"
+        label={t("height")}
         value={params.dividerLowered ? "low" : "max"}
         defaultValue={d.dividerLowered ? "low" : "max"}
         options={[
-          { value: "max", label: "Altura máxima" },
-          { value: "low", label: "Rebaixada" },
+          { value: "max", label: t("heightMax") },
+          { value: "low", label: t("heightLow") },
         ]}
         onChange={(v) => set({ dividerLowered: v === "low" })}
       />
       {params.dividerLowered && (
         <NumberField
-          label="Altura acima do piso"
+          label={t("heightAbove")}
           unit="mm"
           field="bin.dividerHeight"
           value={params.dividerHeight}
@@ -320,7 +328,7 @@ export function DividerPanel({
       )}
       <fieldset disabled={filletInactive} className="flex min-w-0 flex-col gap-3 disabled:opacity-60" aria-describedby={filletInactive ? `${anchorId("bin.dividerFilletMode")}-estado` : undefined}>
         <FilletField
-          label="Filete nos cantos"
+          label={t("fillet")}
           mode={params.dividerFilletMode}
           radius={params.dividerFilletRadius}
           mmOf={(m) => dividerFilletFor(params, m)}
@@ -335,19 +343,18 @@ export function DividerPanel({
       <AvailabilityNote field="bin.dividerFilletMode" action={false} />
       {params.lip ? (
         <p className="text-xs text-muted-foreground tabular-nums">
-          Máx. {num(maxAbove)} mm acima do piso, para não tocar o pé de uma caixa empilhada.
+          {t("maxLip", { max: num(maxAbove) })}
         </p>
       ) : (
         <p className="text-xs text-muted-foreground tabular-nums">
-          Máx. {num(maxAbove)} mm acima do piso (topo do corpo). Sem lip: empilhamento não suportado; um bin
-          empilhado afundaria e tocaria as divisórias.
+          {t("maxNoLip", { max: num(maxAbove) })}
         </p>
       )}
 
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Compartimentos ({comps.length})</span>
-          <span>largura × prof. (mm)</span>
+          <span>{t("compartments", { count: String(comps.length) })}</span>
+          <span>{t("sizeHeader")}</span>
         </div>
         <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
           {comps.map((c, i) => {
@@ -366,21 +373,21 @@ export function DividerPanel({
                   <button
                     type="button"
                     aria-pressed={isSelected}
-                    aria-label={`Compartimento ${i + 1}`}
+                    aria-label={t("compartment", { number: String(i + 1) })}
                     className="w-6 rounded text-left text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     onClick={() => onSelect(explicitlySelected ? null : { kind: "compartment", id: c.id })}
                   >
                     {i + 1}
                   </button>
                   <SizeInput
-                    label={`Largura do compartimento ${i + 1}`}
+                    label={t("compWidth", { number: String(i + 1) })}
                     value={c.rect.x1 - c.rect.x0}
                     disabled={!resizable(layout, c.path, "x")}
                     onCommit={(v) => edit((l, p) => setCompartmentSize(l, c.path, "x", v, cavityContext(p)))}
                   />
                   <span className="text-muted-foreground">×</span>
                   <SizeInput
-                    label={`Profundidade do compartimento ${i + 1}`}
+                    label={t("compDepth", { number: String(i + 1) })}
                     value={c.rect.y1 - c.rect.y0}
                     disabled={!resizable(layout, c.path, "y")}
                     onCommit={(v) => edit((l, p) => setCompartmentSize(l, c.path, "y", v, cavityContext(p)))}
@@ -390,22 +397,22 @@ export function DividerPanel({
                   <div className="flex flex-col gap-1 pl-6">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <OverrideSelect
-                        label="Etiqueta"
-                        ariaLabel={`Etiqueta do compartimento ${i + 1}`}
+                        label={t("tab")}
+                        ariaLabel={t("tabLabel", { number: String(i + 1) })}
                         value={params.tabOverrides?.[c.id]}
                         fallback={params.tabStyle}
-                        options={TAB_OPTIONS}
+                        options={options.tab}
                         onChange={(v) =>
                           onChange((p) => ({ ...p, layout: withIds(p.layout), tabOverrides: setOverride(p.tabOverrides ?? {}, c.id, v) }))
                         }
                       />
                       {((params.tabOverrides?.[c.id] ?? params.tabStyle) !== "none" || (params.tabSideOverrides?.[c.id] !== undefined && !WALL_SIDES.includes(params.tabSideOverrides[c.id]))) && (
                         <OverrideSelect
-                          label="Lado"
-                          ariaLabel={`Lado da etiqueta do compartimento ${i + 1}`}
+                          label={t("side")}
+                          ariaLabel={t("tabSideLabel", { number: String(i + 1) })}
                           value={params.tabSideOverrides?.[c.id]}
                           fallback={params.tabSide}
-                          options={WALL_SIDE_OPTIONS}
+                          options={options.side}
                           onChange={(v) =>
                             onChange((p) => ({ ...p, layout: withIds(p.layout), tabSideOverrides: setOverride(p.tabSideOverrides ?? {}, c.id, v) }))
                           }
@@ -414,22 +421,22 @@ export function DividerPanel({
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <OverrideSelect
-                        label="Concha"
-                        ariaLabel={`Concha do compartimento ${i + 1}`}
+                        label={t("scoop")}
+                        ariaLabel={t("scoopLabel", { number: String(i + 1) })}
                         value={params.scoopOverrides?.[c.id]}
                         fallback={params.scoopStyle}
-                        options={SCOOP_OPTIONS}
+                        options={options.scoop}
                         onChange={(v) =>
                           onChange((p) => ({ ...p, layout: withIds(p.layout), scoopOverrides: setOverride(p.scoopOverrides ?? {}, c.id, v) }))
                         }
                       />
                       {((params.scoopOverrides?.[c.id] ?? params.scoopStyle) !== "none" || (params.scoopSideOverrides?.[c.id] !== undefined && !WALL_SIDES.includes(params.scoopSideOverrides[c.id]))) && (
                         <OverrideSelect
-                          label="Lado"
-                          ariaLabel={`Lado da concha do compartimento ${i + 1}`}
+                          label={t("side")}
+                          ariaLabel={t("scoopSideLabel", { number: String(i + 1) })}
                           value={params.scoopSideOverrides?.[c.id]}
                           fallback={params.scoopSide}
-                          options={WALL_SIDE_OPTIONS}
+                          options={options.side}
                           onChange={(v) =>
                             onChange((p) => ({ ...p, layout: withIds(p.layout), scoopSideOverrides: setOverride(p.scoopSideOverrides ?? {}, c.id, v) }))
                           }
@@ -439,7 +446,7 @@ export function DividerPanel({
                   </div>
                 )}
                 {bounds.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pl-6" aria-label="Paredes do compartimento">
+                  <div className="flex flex-wrap gap-1 pl-6" aria-label={t("walls")}>
                     {bounds.map((w) => {
                       const wallSelected = selection?.kind === "wall" && selection.id === w.id
                       const mode: WallMode = removable.has(w.id) ? "removable" : wallModeOf(params, w.id) === "tall" ? "tall" : "fixed"
@@ -448,7 +455,7 @@ export function DividerPanel({
                           <button
                             type="button"
                             aria-pressed={wallSelected}
-                            title="Setas movem 1 mm (Shift: 0,1 mm)"
+                            title={t("nudge")}
                             className={
                               "rounded border px-1.5 text-xs leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 " +
                               (wallSelected ? "border-primary bg-primary/10" : "hover:bg-muted")
@@ -463,20 +470,20 @@ export function DividerPanel({
                               nudge(w.id, minus ? -step : step)
                             }}
                           >
-                            {side(w, c.rect)} · {num(w.pos - span(ctx.rect, w.axis)[0])} mm{hasCut(w.id) && !params.vaseMode ? " · U" : ""}
+                            {t(hasCut(w.id) && !params.vaseMode ? "wallButtonCut" : "wallButton", { side: sideName(side(w, c.rect)), position: num(w.pos - span(ctx.rect, w.axis)[0]) })}
                           </button>
                           {!params.vaseMode && (
                             <button
                               type="button"
-                              aria-label={`Modo da parede ${side(w, c.rect)}: ${MODE_LABELS[mode]}`}
-                              title="Fixa, removível (placa separada, encaixada em trilhos) ou alta (sobe acima da borda)"
+                              aria-label={t("modeLabel", { side: sideName(side(w, c.rect)), mode: wallMode(mode) })}
+                              title={t("modeTitle")}
                               className={
                                 "rounded border px-1 text-(length:--text-caption)/4 leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 " +
                                 (mode === "removable" ? "border-warning bg-warning/15" : mode === "tall" ? "border-primary bg-primary/15" : "text-muted-foreground hover:bg-muted")
                               }
                               onClick={() => onChange((p) => setWallMode(p, w.id, NEXT_MODE[mode]), `wallMode:${w.id}`)}
                             >
-                              {MODE_LABELS[mode]}
+                              {wallMode(mode)}
                             </button>
                           )}
                         </span>
@@ -493,7 +500,7 @@ export function DividerPanel({
       {selectedWall && wallCut && !params.vaseMode && (
         <div className="flex flex-col gap-1.5 rounded border p-1.5">
           <SwitchField
-            label="Recorte em U na divisória selecionada"
+            label={t("cutout")}
             checked={wallCut.enabled}
             defaultValue={DEFAULT_WALL_CUTOUT.enabled}
             onChange={(v) => onChange((p) => withDividerCutout(p, selectedWall.id, { enabled: v }), `dividerCutouts.${selectedWall.id}.enabled`)}
@@ -502,15 +509,13 @@ export function DividerPanel({
             <>
               <CutoutFields
                 cutout={wallCut}
-                widthLabel="Fração do vão"
+                widthLabel={t("gapFraction")}
                 onChange={(patch) =>
                   onChange((p) => withDividerCutout(p, selectedWall.id, patch), `dividerCutouts.${selectedWall.id}.${Object.keys(patch).join()}`)
                 }
               />
               <p className="text-xs text-muted-foreground">
-                Mesmo perfil dos recortes nas paredes (o ângulo das laterais fica em Recortes). Deixa uma espessura de
-                divisória inteira em cada ponta e em volta das junções; numa placa removível, as pontas encaixadas
-                ficam inteiras e sobram pelo menos 0,9 mm de placa embaixo do recorte.
+                {t("cutoutNote")}
               </p>
             </>
           )}
@@ -518,9 +523,9 @@ export function DividerPanel({
       )}
 
       <div className="flex items-center gap-1 text-xs">
-        <span className="text-muted-foreground">Dividir {selected ? `nº ${selectedIndex + 1}` : ""} em</span>
+        <span className="text-muted-foreground">{selected ? t("splitNumberInto", { number: String(selectedIndex + 1) }) : t("splitInto")}</span>
         <Input
-          aria-label="Número de partes iguais"
+          aria-label={t("parts")}
           className="h-6 w-10 px-1 text-right tabular-nums"
           type="number"
           min={2}
@@ -533,7 +538,7 @@ export function DividerPanel({
         />
         <div className="w-16">
           <Segmented
-            label="Eixo da divisão"
+            label={t("axis")}
             value={axis}
             options={[
               { value: "x", label: "X" },
@@ -552,26 +557,22 @@ export function DividerPanel({
             onSelect(null)
           }}
         >
-          iguais
+          {t("equal")}
         </Button>
       </div>
       {!selected && comps.length > 1 && (
         <p className="text-xs text-muted-foreground">
-          Selecione um compartimento na lista para dividi-lo ou chegar às paredes dele pelo teclado.
+          {t("selectHint")}
         </p>
       )}
 
       {removable.size > 0 && (
         <>
           <p className="text-xs text-muted-foreground">
-            Paredes removíveis viram placas separadas (em laranja na prévia), encaixadas em trilhos. Numa junção em
-            T com outra removível, os trilhos ficam na face da placa atravessada (só de um lado dela). O 3MF traz
-            cada placa deitada ao lado da caixa; o STL junta caixa e placas no mesmo arquivo. O filete arredonda o
-            canto entre cada trilho e a parede, por fora do canal (o encaixe não muda), com o raio do canto da caixa
-            ou uma fração dele; onde falta espaço ele fica menor (um raio personalizado que não cabe é recusado).
+            {t("removableNote")}
           </p>
           <FilletField
-            label="Filete na raiz dos trilhos"
+            label={t("railFillet")}
             mode={params.railFilletMode}
             radius={params.railFilletRadius}
             mmOf={(m) => railFilletFor(params, m)}
@@ -582,11 +583,11 @@ export function DividerPanel({
             onMode={(railFilletMode) => set({ railFilletMode })}
             onRadius={(railFilletRadius) => set({ railFilletRadius })}
           />
-          <SwitchField label="Travas nas placas" checked={params.plateNubs} defaultValue={d.plateNubs} onChange={(v) => set({ plateNubs: v })} />
+          <SwitchField label={t("nubs")} checked={params.plateNubs} defaultValue={d.plateNubs} onChange={(v) => set({ plateNubs: v })} />
           {params.plateNubs && (
             <>
               <NumberField
-                label="Interferência por face"
+                label={t("nubInterference")}
                 unit="mm"
                 field="bin.plateNubInterference"
                 value={params.plateNubInterference}
@@ -597,7 +598,7 @@ export function DividerPanel({
                 onChange={(v) => set({ plateNubInterference: v })}
               />
               <NumberField
-                label="Altura da trava acima do piso"
+                label={t("nubHeight")}
                 unit="mm"
                 field="bin.plateNubHeight"
                 value={params.plateNubHeight}
@@ -608,8 +609,7 @@ export function DividerPanel({
                 onChange={(v) => set({ plateNubHeight: v })}
               />
               <p className="text-xs text-muted-foreground">
-                Nervura nos trilhos e sulco na ponta da placa: a placa passa pela nervura
-                com essa interferência e fica presa no sulco. Ajuste depois de imprimir um teste.
+                {t("nubNote")}
               </p>
             </>
           )}
@@ -625,7 +625,7 @@ export function DividerPanel({
           onSelect(null)
         }}
       >
-        Limpar divisórias
+        {t("clear")}
       </Button>
     </Group>
   )

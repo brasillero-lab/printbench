@@ -1,4 +1,6 @@
+import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
+import { message, type Message } from "@/shared/message"
 
 import { AdvancedGroup, AvailabilityNote, FieldAnchor, FieldNotes, useInactive } from "./Diagnostics"
 import { anchorId, useDiagnostics } from "./diagnosticsContext"
@@ -28,7 +30,7 @@ import { DEFAULT_MIN_WALL, RECESS_RIM } from "@/tools/gridfinity/core/convention
 import { NumberField } from "./NumberField"
 import { useTextFont } from "./useTextFont"
 import { withFonts } from "@/shared/text/fonts"
-import { SCOOP_OPTIONS, TAB_OPTIONS, WALL_SIDE_OPTIONS } from "./options"
+import { useCompartmentOptions } from "./options"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -69,43 +71,33 @@ import {
   binOuterSize,
 } from "@/tools/gridfinity/core/spec"
 
-const LIP_STYLE_OPTIONS: { value: LipStyle | "none"; label: string }[] = [
-  { value: "normal", label: "Normal" },
-  { value: "reduced", label: "Reduzido" },
-  { value: "minimum", label: "Mínimo" },
-  { value: "none", label: "Sem lip" },
+const LIP_STYLES: readonly (LipStyle | "none")[] = ["normal", "reduced", "minimum", "none"]
+const FLOOR_STYLES = ["solid", "lite", "recessed"] as const
+const HOLE_MODES: readonly { value: HoleMode; key: "none" | "magnet" | "screw" | "magnetScrew" }[] = [
+  { value: "none", key: "none" },
+  { value: "magnet", key: "magnet" },
+  { value: "screw", key: "screw" },
+  { value: "magnet+screw", key: "magnetScrew" },
 ]
+const VASE_UNAVAILABLE = ["solid", "floorStyle", "slidingLid", "thumbscrew", "pocketFills", "floorFillet"] as const
 
-const FLOOR_OPTIONS = [
-  { value: "solid", label: "Maciço" },
-  { value: "lite", label: "Leve (pés ocos)" },
-  { value: "recessed", label: "Econômico" },
-] as const
-
-const HOLE_OPTIONS: { value: HoleMode; label: string }[] = [
-  { value: "none", label: "Nenhum" },
-  { value: "magnet", label: "Ímã" },
-  { value: "screw", label: "Parafuso" },
-  { value: "magnet+screw", label: "Ímã + paraf." },
-]
-
-function slidingLidLines(p: BinParams): string[] {
+function slidingLidLines(p: BinParams): Message[] {
   const plan = slidingLidPlanOf(p)
   if (!plan) return []
   return [
-    `A tampa entra pela frente e corre em ranhuras nas laterais e no fundo, de z = ${num(plan.zBottom)} a ${num(plan.zTop)} mm; ` +
-      `apoia ${num(plan.bearing)} mm de cada lado e o teto da ranhura é um chanfro de 45° (imprime sem suporte). A parede externa não é afinada.`,
+    message("gridfinity.ui.bin.slidingLid.track", { bottom: num(plan.zBottom), top: num(plan.zTop), bearing: num(plan.bearing) }),
     p.lip
-      ? `A frente da caixa (${num(plan.frontDepth)} mm, de lado a lado) sai acima da tampa e vai com ela, com o lip: fechada, ela encosta no corte (rente à caixa), o lip fica inteiro e uma caixa empilhada assenta como antes. Uma trava perto do fundo de cada ranhura (${num(p.slidingLidDetent)} de interferência) segura a tampa fechada, também com uma caixa em cima. Aberta, falta o lip da frente.`
-      : `A frente da caixa (${num(plan.frontDepth)} mm, de lado a lado) sai acima da tampa e vai com ela.`,
-    "Com a tampa fechada, a caixa empilhada fica presa pela tampa; um empurrão para a frente pode abrir a tampa (a trava segura só por encaixe).",
-    "Divisórias, etiquetas e conchas param embaixo da tampa; as guias têm um rasgo onde passa uma divisória removível. Imprima a tampa deitada (a frente para cima). Fora da spec.",
+      ? message("gridfinity.ui.bin.slidingLid.frontLip", { depth: num(plan.frontDepth), detent: num(p.slidingLidDetent) })
+      : message("gridfinity.ui.bin.slidingLid.front", { depth: num(plan.frontDepth) }),
+    message("gridfinity.ui.bin.slidingLid.stack"),
+    message("gridfinity.ui.bin.slidingLid.inside"),
   ]
 }
 
 function SolidDormant() {
   const ui = useDiagnostics()
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.bin")
   const keys = ["bin.dividers", "bin.wallCutouts", "bin.tabStyle", "bin.scoopStyle"].filter((k) => ui.analysis?.availability[k]?.state === "dormant")
   if (!keys.length) return null
   return (
@@ -124,7 +116,7 @@ function SolidDormant() {
           ui.requestFocus("bin.solid")
         }}
       >
-        Desativar modo sólido
+        {t("leaveSolid")}
       </Button>
     </div>
   )
@@ -155,6 +147,10 @@ export function BinPanel({
 }) {
   const ui = useDiagnostics()
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.bin")
+  const f = useTranslations("gridfinity.fields.bin")
+  const c = useTranslations("gridfinity.ui.common")
+  const options = useCompartmentOptions()
   const d = DEFAULT_BIN
   // The confirmation recomputes its list when a field is edited inside it, and from the very parameters it applies to.
   const [confirming, setConfirming] = useState(false)
@@ -220,20 +216,20 @@ export function BinPanel({
   const usableHeight = !built.solid && Number.isFinite(nominal) && Number.isFinite(floorZ) ? Math.max(0, bodyHeight(built) - floorZ) : null
   if (overBudget) {
     return (
-      <Group id="sec-bin-dimensoes" title="Dimensões">
-        <NumberField label="Largura" unit="u" field="bin.cellsX" value={params.cellsX} defaultValue={d.cellsX} min={1 / k} max={10} step={1 / k} onChange={(v) => set({ cellsX: snapCells(v) })} />
-        <NumberField label="Profundidade" unit="u" field="bin.cellsY" value={params.cellsY} defaultValue={d.cellsY} min={1 / k} max={10} step={1 / k} onChange={(v) => set({ cellsY: snapCells(v) })} />
+      <Group id="sec-bin-dimensoes" title={c("dimensions")}>
+        <NumberField label={f("cellsX")} unit="u" field="bin.cellsX" value={params.cellsX} defaultValue={d.cellsX} min={1 / k} max={10} step={1 / k} onChange={(v) => set({ cellsX: snapCells(v) })} />
+        <NumberField label={f("cellsY")} unit="u" field="bin.cellsY" value={params.cellsY} defaultValue={d.cellsY} min={1 / k} max={10} step={1 / k} onChange={(v) => set({ cellsY: snapCells(v) })} />
         <FieldAnchor field="bin.layout" className="gap-1 empty:hidden">
           {ui.analysis?.diagnostics.some((d) => d.rule === "project.preflight" && d.instance === "layout") && (
             <Button size="xs" variant="outline" className="self-start" onClick={() => onChange((p) => ({ ...p, layout: LEAF }))}>
-              Limpar divisórias
+              {t("clearDividers")}
             </Button>
           )}
         </FieldAnchor>
         <FieldAnchor field="bin.pocketFills" className="gap-1 empty:hidden">
           {ui.analysis?.diagnostics.some((d) => d.rule === "project.preflight" && d.instance === "pockets") && (
             <Button size="xs" variant="outline" className="self-start" onClick={() => onChange((p) => ({ ...p, pocketFills: {}, pocketItems: [] }))}>
-              Remover bolsões
+              {t("removePockets")}
             </Button>
           )}
         </FieldAnchor>
@@ -246,7 +242,14 @@ export function BinPanel({
   const tabTextOverrides = Object.values(params.tabTextOverrides ?? {}).filter((v) => typeof v === "string")
   const tabTextOwn = tabTextOverrides.filter((v) => v.trim() !== "").length
   const tabTextNone = tabTextOverrides.length - tabTextOwn
-  const tabTextHint = [tabTextOwn ? `${tabTextOwn} com texto próprio` : "", tabTextNone ? `${tabTextNone} sem texto` : ""].filter(Boolean).join(", ")
+  const tabTextHint =
+    tabTextOwn && tabTextNone
+      ? t("tabTextBoth", { own: String(tabTextOwn), none: String(tabTextNone) })
+      : tabTextOwn
+        ? t("tabTextOwn", { count: String(tabTextOwn) })
+        : tabTextNone
+          ? t("tabTextNone", { count: String(tabTextNone) })
+          : ""
   const hasTabText = (params.tabText ?? "").trim() !== "" || Object.values(params.tabTextOverrides ?? {}).some((v) => typeof v === "string" && v.trim() !== "")
   const tabText = (() => {
     try {
@@ -268,14 +271,14 @@ export function BinPanel({
 
   return (
     <>
-      <Group id="sec-bin-dimensoes" title="Dimensões">
+      <Group id="sec-bin-dimensoes" title={c("dimensions")}>
         <Segmented
-          label="Subdivisão do pé"
+          label={f("footDivision")}
           field="bin.footDivision"
           value={String(k)}
           defaultValue={String(d.footDivision ?? 1)}
           options={[
-            { value: "1", label: "Pé inteiro" },
+            { value: "1", label: c("wholeFoot") },
             { value: "2", label: "½" },
             { value: "3", label: "⅓" },
             { value: "4", label: "¼" },
@@ -288,14 +291,11 @@ export function BinPanel({
         />
         {k > 1 && (
           <p className="text-xs text-muted-foreground">
-            Pés de 1/{k} de célula ({num(42 / k)} mm). Não é da spec; furos só nos 4 cantos
-            {k === 3 ? ", só de parafuso (o ímã não cabe no pé de ⅓)" : ""}
-            {k === 4 ? ", e nenhum furo cabe no pé de ¼" : ""}. Em caixas muito pequenas os furos podem se
-            sobrepor e são recusados.
+            {t(k === 3 ? "subdivNote3" : k === 4 ? "subdivNote4" : "subdivNote", { k: String(k), size: num(42 / k) })}
           </p>
         )}
         <NumberField
-          label="Largura"
+          label={f("cellsX")}
           unit="u"
           field="bin.cellsX"
           hint={`${num(binOuterSize(params.cellsX))} mm`}
@@ -307,7 +307,7 @@ export function BinPanel({
           onChange={(v) => set({ cellsX: snapCells(v) })}
         />
         <NumberField
-          label="Profundidade"
+          label={f("cellsY")}
           unit="u"
           field="bin.cellsY"
           hint={`${num(binOuterSize(params.cellsY))} mm`}
@@ -319,20 +319,20 @@ export function BinPanel({
           onChange={(v) => set({ cellsY: snapCells(v) })}
         />
         <Segmented
-          label="Como medir a altura"
+          label={f("heightMode")}
           field="bin.heightMode"
           value={params.heightMode}
           defaultValue={d.heightMode}
           options={[
-            { value: "units", label: "Unidades" },
-            { value: "external", label: "Externa mm" },
-            { value: "internal", label: "Interna mm" },
+            { value: "units", label: t("heightMode.units") },
+            { value: "external", label: t("heightMode.external") },
+            { value: "internal", label: t("heightMode.internal") },
           ]}
           onChange={(m) => onChange((p) => withHeightMode(p, m), "heightMode")}
         />
         {params.heightMode === "units" ? (
           <NumberField
-            label="Altura"
+            label={f("heightUnits")}
             unit="u"
             hint={`${num(nominal)} mm`}
             field="bin.heightUnits"
@@ -345,7 +345,7 @@ export function BinPanel({
         ) : (
           <>
             <NumberField
-              label={params.heightMode === "external" ? "Altura externa" : "Altura interna"}
+              label={params.heightMode === "external" ? t("heightExternal") : t("heightInternal")}
               unit="mm"
               field="bin.heightMm"
               value={params.heightMm}
@@ -356,14 +356,14 @@ export function BinPanel({
               onChange={(v) => set({ heightMm: v })}
             />
             <p className="text-xs text-muted-foreground tabular-nums">
-              {params.heightMode === "external"
-                ? "Do fundo do pé ao topo do corpo, sem o lip."
-                : "Do topo do piso ao topo do corpo, sem o lip."}{" "}
-              Corpo: {num(nominal)} mm ({num(nominal / 7)} u)
-              {params.lip ? `; total com lip: ${num(nominal + lipHeight(params))} mm` : ""}.
+              {t(params.heightMode === "external" ? (params.lip ? "bodyExternalLip" : "bodyExternal") : params.lip ? "bodyInternalLip" : "bodyInternal", {
+                body: num(nominal),
+                units: num(nominal / 7),
+                total: num(nominal + lipHeight(params)),
+              })}
             </p>
             <SwitchField
-              label="Arredondar para unidade (7 mm, para cima)"
+              label={t("heightSnap")}
               checked={params.heightSnap}
               defaultValue={d.heightSnap}
               onChange={(v) => set({ heightSnap: v })}
@@ -375,31 +375,31 @@ export function BinPanel({
           {params.lip && (
             <>
               {" "}
-              (corpo {num(nominal)} + lip {num(lipHeight(params))})
+              {t("envelopeLip", { body: num(nominal), lip: num(lipHeight(params)) })}
             </>
           )}
           {usableHeight !== null && (
-            <span className="block">altura útil: {num(usableHeight)} mm</span>
+            <span className="block">{t("usable", { height: num(usableHeight) })}</span>
           )}
         </p>
       </Group>
 
-      <Group id="sec-bin-vaso" title="Modo vaso">
-        <SwitchField label="Modo vaso (espiral)" field="bin.vaseMode" checked={params.vaseMode} defaultValue={d.vaseMode} onChange={turnVase} />
+      <Group id="sec-bin-vaso" title={t("vase")}>
+        <SwitchField label={t("vaseSwitch")} field="bin.vaseMode" checked={params.vaseMode} defaultValue={d.vaseMode} onChange={turnVase} />
         <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Ativar o modo vaso?</AlertDialogTitle>
+              <AlertDialogTitle>{t("vaseConfirm")}</AlertDialogTitle>
               <AlertDialogDescription>
                 {confirm?.activation.blockers.length
-                  ? "O modo vaso não pode ser ativado ainda: corrija antes o que ele recusaria."
+                  ? t("vaseBlocked")
                   : confirm?.activation.changes.length
-                    ? "Para usar o modo vaso, estas opções mudam (desfazer volta tudo de uma vez):"
-                    : "O modo vaso confere o texto do fundo antes de ativar."}
+                    ? t("vaseChanges")
+                    : t("vaseText")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             {!!confirm?.activation.changes.length && (
-              <ul className="flex flex-col gap-1 text-sm" aria-label="Mudanças">
+              <ul className="flex flex-col gap-1 text-sm" aria-label={t("changes")}>
                 {confirm.activation.changes.map((c) => (
                   <li key={tm(c.label)} className="tabular-nums">
                     <span className="font-medium">{tm(c.label)}:</span> {tm(c.from)} → {tm(c.to)}
@@ -430,12 +430,12 @@ export function BinPanel({
             })}
             {!confirm?.activation.blockers.length && vaseTextPending && (
               <p className="text-sm text-muted-foreground" role="status">
-                Carregando a fonte do texto do fundo para conferir a gravação…
+                {t("vaseFontLoading")}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">Etiqueta, concha e filetes ficam inativos e guardam os valores.</p>
+            <p className="text-xs text-muted-foreground">{t("vaseInactive")}</p>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
               {confirm?.activation.blockers.length ? (
                 pointer && (
                   <Button
@@ -444,12 +444,12 @@ export function BinPanel({
                       ui.requestFocus(fieldKey(pointer))
                     }}
                   >
-                    Ir para {tm(fieldLabel(pointer)).toLowerCase()}
+                    {t("goTo", { field: tm(fieldLabel(pointer)).toLowerCase() })}
                   </Button>
                 )
               ) : (
                 <AlertDialogAction onClick={accept} disabled={vaseTextPending}>
-                  Aplicar e ativar modo vaso
+                  {t("applyVase")}
                 </AlertDialogAction>
               )}
             </AlertDialogFooter>
@@ -459,69 +459,49 @@ export function BinPanel({
           <>
             {unavailable.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Indisponível no modo vaso:{" "}
-                {unavailable.map((k) => ({ "bin.solid": "sólido", "bin.floorStyle": "pisos leve e econômico", "bin.slidingLid": "tampa deslizante", "bin.thumbscrew": "thumbscrew", "bin.pocketFills": "bolsões", "bin.floorFillet": "fundo arredondado" })[k]).join(", ")}
-                .
+                {t("vaseUnavailable", {
+                  list: VASE_UNAVAILABLE.filter((k) => unavailable.includes(`bin.${k}`))
+                    .map((k) => t(`vaseUnavailableItem.${k}`))
+                    .join(", "),
+                })}
               </p>
             )}
             <Alert>
-              <AlertTitle>No fatiador</AlertTitle>
+              <AlertTitle>{t("slicer")}</AlertTitle>
               <AlertDescription className="text-xs">
                 <p>
-                  Ative o modo vaso/espiral para o corpo e use a mesma largura
-                  de extrusão ({num(params.vaseExtrusionWidth)} mm), altura de
-                  camada ({num(params.vaseLayerHeight)} mm) e camadas de fundo (
-                  {params.vaseBottomLayers}) configuradas aqui.
+                  {t("slicerSettings", { width: num(params.vaseExtrusionWidth), layer: num(params.vaseLayerHeight), bottom: String(params.vaseBottomLayers) })}
                 </p>
                 {params.vaseSlit === "fine" ? (
-                  <p>
-                    Defina &ldquo;Slice gap closing radius&rdquo;
-                    (Orca/Bambu/Anycubic: &ldquo;Raio de fechamento de
-                    lacunas&rdquo;) como 0, senão a fenda de{" "}
-                    {num(vaseSlitWidth(params), 3)} mm é fechada.
-                  </p>
+                  <p>{t("slicerFine", { slit: num(vaseSlitWidth(params), 3) })}</p>
                 ) : (
-                  <p>
-                    A fenda de {num(vaseSlitWidth(params), 3)} mm resiste ao
-                    raio de fechamento de lacunas padrão (
-                    {num(params.vaseSlicerGapClosing, 3)} mm); não o aumente.
-                  </p>
+                  <p>{t("slicerVisible", { slit: num(vaseSlitWidth(params), 3), closing: num(params.vaseSlicerGapClosing, 3) })}</p>
                 )}
-                <p>
-                  As divisórias se prendem numa ponta por camada, alternando: a
-                  altura de camada do fatiador deve ser a mesma daqui.
-                </p>
-                <p>
-                  Confira na pré-visualização do fatiador que cada camada tem um
-                  único caminho. Os pés saem como peças separadas: imprima-os
-                  normalmente e cole-os sob a caixa.
-                </p>
+                <p>{t("slicerDividers")}</p>
+                <p>{t("slicerCheck")}</p>
               </AlertDescription>
             </Alert>
             <Segmented
-              label="Fenda"
+              label={f("vaseSlit")}
               field="bin.vaseSlit"
               value={params.vaseSlit}
               defaultValue={d.vaseSlit}
               options={[
-                { value: "fine", label: "Fina (0,001)" },
-                { value: "visible", label: "Visível" },
+                { value: "fine", label: t("slit.fine") },
+                { value: "visible", label: t("slit.visible") },
               ]}
               onChange={(v) => set({ vaseSlit: v })}
             />
             {params.vaseSlit === "visible" && (
               <p className="text-xs text-muted-foreground">
-                A fenda vira uma abertura fina visível na parede{" "}
-                {tm({ key: WALL_SIDE_LABELS[vaseSlit(params)?.side ?? "front"] })} (
-                {num(vaseSlitWidth(params), 3)} mm), mas funciona com o fatiador
-                nas configurações padrão.
+                {t("slitVisibleNote", { side: tm({ key: WALL_SIDE_LABELS[vaseSlit(params)?.side ?? "front"] }), slit: num(vaseSlitWidth(params), 3) })}
               </p>
             )}
             <NumberField
-              label="Largura de extrusão"
+              label={f("vaseExtrusionWidth")}
               unit="mm"
               field="bin.vaseExtrusionWidth"
-              hint={`paredes ${num(2 * params.vaseExtrusionWidth)} mm`}
+              hint={t("extrusionHint", { wall: num(2 * params.vaseExtrusionWidth) })}
               value={params.vaseExtrusionWidth}
               defaultValue={d.vaseExtrusionWidth}
               min={0.3}
@@ -530,7 +510,7 @@ export function BinPanel({
               onChange={(v) => set({ vaseExtrusionWidth: v })}
             />
             <NumberField
-              label="Altura de camada"
+              label={f("vaseLayerHeight")}
               unit="mm"
               field="bin.vaseLayerHeight"
               value={params.vaseLayerHeight}
@@ -541,7 +521,7 @@ export function BinPanel({
               onChange={(v) => set({ vaseLayerHeight: v })}
             />
             <NumberField
-              label="Camadas de fundo"
+              label={f("vaseBottomLayers")}
               field="bin.vaseBottomLayers"
               value={params.vaseBottomLayers}
               defaultValue={d.vaseBottomLayers}
@@ -551,37 +531,35 @@ export function BinPanel({
             />
             {params.lip && (
               <>
-                <SwitchField label="Lip reforçado" field="bin.vasePinch" checked={params.vasePinch} defaultValue={d.vasePinch} onChange={(v) => set({ vasePinch: v })} />
+                <SwitchField label={f("vasePinch")} field="bin.vasePinch" checked={params.vasePinch} defaultValue={d.vasePinch} onChange={(v) => set({ vasePinch: v })} />
                 <p className="text-xs text-muted-foreground">
-                  {params.vasePinch
-                    ? `A face de fora segue o lip a ${num(2 * params.vaseExtrusionWidth)} mm: as duas linhas ficam coladas.`
-                    : "O lip sai como duas peles de uma linha, com ar entre elas."}
+                  {params.vasePinch ? t("pinchOn", { wall: num(2 * params.vaseExtrusionWidth) }) : t("pinchOff")}
                 </p>
               </>
             )}
             <Segmented
-              label="Pés"
+              label={f("vaseInserts")}
               field="bin.vaseInserts"
               value={params.vaseInserts}
               defaultValue={d.vaseInserts}
               options={[
-                { value: "all", label: "Todos" },
-                { value: "corners", label: "Cantos" },
-                { value: "edges", label: "Bordas" },
-                { value: "auto", label: "Auto" },
+                { value: "all", label: t("inserts.all") },
+                { value: "corners", label: t("inserts.corners") },
+                { value: "edges", label: t("inserts.edges") },
+                { value: "auto", label: t("inserts.auto") },
               ]}
               onChange={(v) => set({ vaseInserts: v })}
             />
-            {params.vaseInserts === "auto" && <p className="text-xs text-muted-foreground">Cantos e um pé sim, um não.</p>}
+            {params.vaseInserts === "auto" && <p className="text-xs text-muted-foreground">{t("insertsAuto")}</p>}
             <AdvancedGroup
-              title="Fenda e folgas"
+              title={t("slitGroup")}
               // A request for a hidden alternative must not claim a target.
               fields={["bin.vaseDividerGap", ...(params.vaseSlit === "visible" ? ["bin.vaseVisibleSlitWidth", "bin.vaseSlicerGapClosing"] : ["bin.vaseSliceWidth"])]} compare={[params, d]}
             >
               <NumberField
-                label="Folga das divisórias"
+                label={f("vaseDividerGap")}
                 unit="mm"
-                hint="nas pontas, alternando a cada camada"
+                hint={t("dividerGapHint")}
                 field="bin.vaseDividerGap"
                 value={params.vaseDividerGap}
                 defaultValue={d.vaseDividerGap}
@@ -593,7 +571,7 @@ export function BinPanel({
               {params.vaseSlit === "visible" ? (
                 <>
                   <NumberField
-                    label="Largura da fenda visível"
+                    label={f("vaseVisibleSlitWidth")}
                     unit="mm"
                     field="bin.vaseVisibleSlitWidth"
                     value={params.vaseVisibleSlitWidth}
@@ -604,7 +582,7 @@ export function BinPanel({
                     onChange={(v) => set({ vaseVisibleSlitWidth: v })}
                   />
                   <NumberField
-                    label="Fechamento de lacunas do fatiador"
+                    label={f("vaseSlicerGapClosing")}
                     unit="mm"
                     field="bin.vaseSlicerGapClosing"
                     value={params.vaseSlicerGapClosing}
@@ -617,7 +595,7 @@ export function BinPanel({
                 </>
               ) : (
                 <NumberField
-                  label="Largura da fenda fina"
+                  label={f("vaseSliceWidth")}
                   unit="mm"
                   field="bin.vaseSliceWidth"
                   value={params.vaseSliceWidth}
@@ -635,16 +613,16 @@ export function BinPanel({
 
       {params.vaseMode && (
         <>
-          <Group id="sec-bin-paredes" title="Paredes e piso">
+          <Group id="sec-bin-paredes" title={t("walls")}>
             {/* Imported or draft state: an option vase mode can't build stays reachable to turn off. */}
-            {params.solid && <SwitchField label="Sólido (sem cavidade)" field="bin.solid" checked={params.solid} defaultValue={d.solid} onChange={(v) => set({ solid: v })} />}
+            {params.solid && <SwitchField label={t("solid")} field="bin.solid" checked={params.solid} defaultValue={d.solid} onChange={(v) => set({ solid: v })} />}
             {params.floorStyle !== "solid" && (
               <Segmented
-                label="Piso"
+                label={f("floorStyle")}
                 field="bin.floorStyle"
                 value={params.floorStyle}
                 defaultValue={d.floorStyle}
-                options={FLOOR_OPTIONS.filter((o) => o.value === "solid" || o.value === params.floorStyle)}
+                options={FLOOR_STYLES.filter((v) => v === "solid" || v === params.floorStyle).map((value) => ({ value, label: t(`floor.${value}`) }))}
                 onChange={(v) => set({ floorStyle: v })}
               />
             )}
@@ -655,9 +633,9 @@ export function BinPanel({
       )}
       {!params.vaseMode && (
         <>
-          <Group id="sec-bin-paredes" title="Paredes e piso">
+          <Group id="sec-bin-paredes" title={t("walls")}>
             <SwitchField
-              label="Sólido (sem cavidade)"
+              label={t("solid")}
               field="bin.solid"
               describedBy={solidDormant ? `${anchorId("bin.solid")}-estado` : undefined}
               checked={params.solid}
@@ -667,7 +645,7 @@ export function BinPanel({
             {!params.solid && (
               <>
                 <NumberField
-                  label="Espessura da parede"
+                  label={f("wallThickness")}
                   unit="mm"
                   field="bin.wallThickness"
                   value={params.wallThickness}
@@ -678,10 +656,10 @@ export function BinPanel({
                   onChange={(v) => set({ wallThickness: v })}
                 />
                 <NumberField
-                  label="Topo do piso (z)"
+                  label={t("floorTop")}
                   unit="mm"
                   field="bin.floorTop"
-                  description={usableHeight !== null ? `Altura útil resultante: ${num(usableHeight)} mm.` : undefined}
+                  description={usableHeight !== null ? t("floorTopHint", { height: num(usableHeight) }) : undefined}
                   value={params.floorTop}
                   defaultValue={d.floorTop}
                   min={Math.min(5, nominal)}
@@ -693,23 +671,22 @@ export function BinPanel({
               </>
             )}
             <Segmented
-              label="Piso"
+              label={f("floorStyle")}
               field="bin.floorStyle"
               value={params.floorStyle}
               defaultValue={d.floorStyle}
-              options={params.solid && params.floorStyle !== "lite" ? FLOOR_OPTIONS.filter((o) => o.value !== "lite") : FLOOR_OPTIONS}
+              options={FLOOR_STYLES.filter((v) => !(params.solid && params.floorStyle !== "lite") || v !== "lite").map((value) => ({ value, label: t(`floor.${value}`) }))}
               onChange={(v) => set({ floorStyle: v })}
             />
             {params.floorStyle === "recessed" && recessSpan(params) > 0 && (
               <p className="text-xs text-muted-foreground">
-                Cada pé tem um rebaixo de {num(recessDepth(params))} mm de profundidade e uma faixa fixa de {num(RECESS_RIM)} mm em contato com a mesa.{" "}
-                As rampas de 45° deixam uma ponte de até {num(recessSpan(params))} mm.
+                {t("recessNote", { depth: num(recessDepth(params)), rim: num(RECESS_RIM), span: num(recessSpan(params)) })}
               </p>
             )}
             {!params.solid && params.floorStyle === "lite" && (
               <>
                 <NumberField
-                  label="Fundo dentro do pé"
+                  label={f("liteBottom")}
                   unit="mm"
                   field="bin.liteBottom"
                   value={params.liteBottom}
@@ -720,9 +697,9 @@ export function BinPanel({
                   onChange={(v) => set({ liteBottom: v })}
                 />
                 <NumberField
-                  label="Espessura horizontal da casca"
+                  label={t("liteWall")}
                   unit="mm"
-                  hint={`${num(params.liteWall / Math.SQRT2)} mm no chanfro`}
+                  hint={t("liteWallHint", { size: num(params.liteWall / Math.SQRT2) })}
                   field="bin.liteWall"
                   value={params.liteWall}
                   defaultValue={d.liteWall}
@@ -732,9 +709,7 @@ export function BinPanel({
                   onChange={(v) => set({ liteWall: v })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Não é da spec: a cavidade desce para dentro dos pés, o
-                  exterior não muda. Os furos ganham reforço maciço; divisórias e conchas descem até o
-                  fundo dentro dos pés, e as divisórias removíveis apoiam em calços maciços.
+                  {t("liteNote")}
                 </p>
               </>
             )}
@@ -770,34 +745,29 @@ export function BinPanel({
 
       {(!params.solid || params.vaseMode) && (
         <>
-          <Group id="sec-bin-recortes" title="Recortes">
+          <Group id="sec-bin-recortes" title={t("cutouts")}>
             <Segmented
-              label="Parede"
+              label={t("wall")}
               field="bin.wallCutouts"
               value={cutoutSide}
-              options={[
-                { value: "front", label: `Frente${params.wallCutouts?.front?.enabled ? " •" : ""}` },
-                { value: "back", label: `Trás${params.wallCutouts?.back?.enabled ? " •" : ""}` },
-                { value: "left", label: `Esq.${params.wallCutouts?.left?.enabled ? " •" : ""}` },
-                { value: "right", label: `Dir.${params.wallCutouts?.right?.enabled ? " •" : ""}` },
-              ]}
+              options={WALL_SIDES.map((value) => {
+                const name = t(`cutoutSide.${value}`)
+                return { value, label: params.wallCutouts?.[value]?.enabled ? t("cutoutMarked", { side: name }) : name }
+              })}
               onChange={setCutoutSide}
             />
-            <SwitchField label="Recorte em U nesta parede" checked={cutout.enabled} defaultValue={(d.wallCutouts?.[cutoutSide] ?? DEFAULT_WALL_CUTOUT).enabled} onChange={(v) => setCutout({ enabled: v })} />
+            <SwitchField label={t("cutoutOn")} checked={cutout.enabled} defaultValue={(d.wallCutouts?.[cutoutSide] ?? DEFAULT_WALL_CUTOUT).enabled} onChange={(v) => setCutout({ enabled: v })} />
             {cutout.enabled && (
               <>
                 <CutoutFields cutout={cutout} defaults={d.wallCutouts?.[cutoutSide] ?? DEFAULT_WALL_CUTOUT} onChange={setCutout} />
                 <p className="text-xs text-muted-foreground">
-                  Não é da spec. Não desce abaixo do piso e deixa as duas pontas da
-                  parede inteiras; tira o lip naquele trecho.
-                  {params.vaseMode &&
-                    " No modo vaso: um recorte só, e a fenda da parede vai para o fundo dele (cada camada continua com um caminho)."}
+                  {t(params.vaseMode ? "cutoutNoteVase" : "cutoutNote")}
                 </p>
               </>
             )}
             {(cutout.enabled || Object.values(params.dividerCutouts ?? {}).some((c) => c.enabled)) && (
               <NumberField
-                label="Ângulo das laterais (todos os recortes)"
+                label={t("cutoutAngle")}
                 unit="°"
                 field="bin.wallCutoutAngle"
                 value={params.wallCutoutAngle}
@@ -810,7 +780,7 @@ export function BinPanel({
             )}
             <FieldNotes field="bin.wallCutouts" />
             {params.layout.kind === "split" && !params.vaseMode && (
-              <p className="text-xs text-muted-foreground">Recortes nas divisórias: selecione a parede na lista ou na prévia.</p>
+              <p className="text-xs text-muted-foreground">{t("dividerCutouts")}</p>
             )}
           </Group>
         </>
@@ -820,15 +790,15 @@ export function BinPanel({
 
       {(!params.solid || params.vaseMode) && (
         <>
-          <Group id="sec-bin-etiqueta" title="Etiqueta">
+          <Group id="sec-bin-etiqueta" title={t("tabTitle")}>
             <Segmented
-              label="Etiqueta (padrão de todos os compartimentos)"
+              label={t("tabDefault")}
               field="bin.tabStyle"
               disabled={tabsInactive}
               describedBy={tabsInactive ? `${anchorId("bin.tabStyle")}-estado` : undefined}
               value={params.tabStyle}
               defaultValue={d.tabStyle}
-              options={TAB_OPTIONS}
+              options={options.tab}
               onChange={(v) => set({ tabStyle: v })}
             />
             <AvailabilityNote field="bin.tabStyle" />
@@ -836,19 +806,18 @@ export function BinPanel({
               Object.keys(params.tabOverrides ?? {}).length > 0) ? (
               <>
                 <Segmented
-                  label="Lado da etiqueta"
+                  label={f("tabSide")}
                   field="bin.tabSide"
                   value={params.tabSide}
                   defaultValue={d.tabSide}
-                  options={WALL_SIDE_OPTIONS}
+                  options={options.side}
                   onChange={(v) => set({ tabSide: v })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Aba para fita de 12 mm,
-                  encostada na parede escolhida de cada compartimento.
+                  {t("tabNote")}
                 </p>
                 <NumberField
-                  label="Largura máx."
+                  label={t("tabWidth")}
                   unit="mm"
                   field="bin.tabWidth"
                   value={params.tabWidth}
@@ -860,7 +829,7 @@ export function BinPanel({
                 />
                 <FieldNotes field="bin.tabWidth" />
                 <NumberField
-                  label="Profundidade"
+                  label={t("depth")}
                   unit="mm"
                   field="bin.tabDepth"
                   value={params.tabDepth}
@@ -871,7 +840,7 @@ export function BinPanel({
                   onChange={(v) => set({ tabDepth: v })}
                 />
                 <NumberField
-                  label="Ângulo do apoio"
+                  label={f("tabAngle")}
                   unit="°"
                   field="bin.tabAngle"
                   value={params.tabAngle}
@@ -882,7 +851,7 @@ export function BinPanel({
                   onChange={(v) => set({ tabAngle: v })}
                 />
                 <NumberField
-                  label="Borda frontal"
+                  label={f("tabEdge")}
                   unit="mm"
                   field="bin.tabEdge"
                   value={params.tabEdge}
@@ -893,17 +862,17 @@ export function BinPanel({
                   onChange={(v) => set({ tabEdge: v })}
                 />
                 <TextField
-                  label="Texto padrão"
+                  label={t("tabText")}
                   field="bin.tabText"
                   value={params.tabText ?? ""}
-                  placeholder="ex.: Parafusos M3"
-                  hint={tabTextHint || (params.tabTextMode === "raised" ? "em relevo em cada etiqueta" : "gravado em cada etiqueta")}
+                  placeholder={t("textPlaceholder")}
+                  hint={tabTextHint || (params.tabTextMode === "raised" ? t("tabTextRaised") : t("tabTextEngraved"))}
                   onChange={(v) => set({ tabText: v })}
                 />
                 {hasTabText && (
                   <>
                     <Segmented
-                      label="Fonte"
+                      label={f("textFont")}
                       field="bin.tabTextFont"
                       value={params.tabTextFont}
                       defaultValue={d.tabTextFont}
@@ -914,19 +883,19 @@ export function BinPanel({
                       onChange={(v) => set({ tabTextFont: v })}
                     />
                     <Segmented
-                      label="Altura das letras"
+                      label={t("letterHeight")}
                       field={params.tabTextSize > 0 ? undefined : "bin.tabTextSize"}
                       value={params.tabTextSize > 0 ? "mm" : "auto"}
                       defaultValue={d.tabTextSize > 0 ? "mm" : "auto"}
                       options={[
-                        { value: "auto", label: "Automático" },
+                        { value: "auto", label: t("auto") },
                         { value: "mm", label: "mm" },
                       ]}
                       onChange={(v) => set({ tabTextSize: v === "auto" ? 0 : fixedStart })}
                     />
                     {params.tabTextSize > 0 ? (
                       <NumberField
-                        label="Altura"
+                        label={t("height")}
                         unit="mm"
                         field="bin.tabTextSize"
                         value={params.tabTextSize}
@@ -939,20 +908,19 @@ export function BinPanel({
                       autoSizes.length > 0 && (
                         <p className="text-xs text-muted-foreground tabular-nums">
                           {Math.min(...autoSizes) === Math.max(...autoSizes)
-                            ? `Automático: ${num(autoSizes[0], 1)} mm`
-                            : `Automático: de ${num(Math.min(...autoSizes), 1)} a ${num(Math.max(...autoSizes), 1)} mm`}
-                          , o maior que cabe em cada etiqueta.
+                            ? t("autoSize", { size: num(autoSizes[0], 1) })
+                            : t("autoSizeRange", { min: num(Math.min(...autoSizes), 1), max: num(Math.max(...autoSizes), 1) })}
                         </p>
                       )
                     )}
                     <Segmented
-                      label="Estilo do texto"
+                      label={t("textStyle")}
                       field="bin.tabTextMode"
                       value={params.tabTextMode}
                       defaultValue={d.tabTextMode}
                       options={[
-                        { value: "engraved", label: "Gravado" },
-                        { value: "raised", label: "Em relevo" },
+                        { value: "engraved", label: t("engraved") },
+                        { value: "raised", label: t("raised") },
                       ]}
                       onChange={(v) => set({ tabTextMode: v })}
                     />
@@ -960,7 +928,7 @@ export function BinPanel({
                       <>
                         <NumberField
                           key="relief"
-                          label="Altura do relevo"
+                          label={t("reliefHeight")}
                           unit="mm"
                           field="bin.tabTextRelief"
                           value={params.tabTextRelief}
@@ -972,7 +940,7 @@ export function BinPanel({
                         />
                         <NumberField
                           key="gap"
-                          label="Folga em volta das letras"
+                          label={t("reliefGap")}
                           unit="mm"
                           field="bin.tabTextReliefGap"
                           value={params.tabTextReliefGap}
@@ -986,7 +954,7 @@ export function BinPanel({
                     ) : (
                       <NumberField
                         key="depth"
-                        label="Profundidade da gravação"
+                        label={t("engraveDepth")}
                         unit="mm"
                         field="bin.tabTextDepth"
                         value={params.tabTextDepth}
@@ -997,33 +965,33 @@ export function BinPanel({
                         onChange={(v) => set({ tabTextDepth: v })}
                       />
                     )}
-                    {tabText.pending && <p className="text-xs text-muted-foreground">Carregando a fonte…</p>}
-                    <p className="text-xs text-muted-foreground">Texto de cada compartimento: modo Selecionar, clique no compartimento.</p>
+                    {tabText.pending && <p className="text-xs text-muted-foreground">{t("fontLoading")}</p>}
+                    <p className="text-xs text-muted-foreground">{t("tabTextEach")}</p>
                   </>
                 )}
               </>
             ) : !tabsInactive && !WALL_SIDES.includes(params.tabSide) ? (
               <Segmented
-                label="Lado da etiqueta"
+                label={f("tabSide")}
                 field="bin.tabSide"
                 value={params.tabSide}
                 defaultValue={d.tabSide}
-                options={WALL_SIDE_OPTIONS}
+                options={options.side}
                 onChange={(v) => set({ tabSide: v })}
               />
             ) : (
               <FieldAnchor field="bin.tabSide" className="gap-1 empty:hidden" />
             )}
           </Group>
-          <Group id="sec-bin-concha" title="Concha">
+          <Group id="sec-bin-concha" title={t("scoopTitle")}>
             <Segmented
-              label="Concha (padrão de todos os compartimentos)"
+              label={t("scoopDefault")}
               field="bin.scoopStyle"
               disabled={scoopsInactive}
               describedBy={scoopsInactive ? `${anchorId("bin.scoopStyle")}-estado` : undefined}
               value={params.scoopStyle}
               defaultValue={d.scoopStyle}
-              options={SCOOP_OPTIONS}
+              options={options.scoop}
               onChange={(v) => set({ scoopStyle: v })}
             />
             <AvailabilityNote field="bin.scoopStyle" />
@@ -1031,17 +999,17 @@ export function BinPanel({
               Object.keys(params.scoopOverrides ?? {}).length > 0) ? (
               <>
                 <Segmented
-                  label="Lado da concha"
+                  label={f("scoopSide")}
                   field="bin.scoopSide"
                   value={params.scoopSide}
                   defaultValue={d.scoopSide}
-                  options={WALL_SIDE_OPTIONS}
+                  options={options.side}
                   onChange={(v) => set({ scoopSide: v })}
                 />
                 <NumberField
-                  label="Raio"
+                  label={t("radius")}
                   unit="mm"
-                  hint="0 usa metade da altura"
+                  hint={t("scoopRadiusHint")}
                   field="bin.scoopRadius"
                   value={params.scoopRadius}
                   defaultValue={d.scoopRadius}
@@ -1053,11 +1021,11 @@ export function BinPanel({
               </>
             ) : !scoopsInactive && !WALL_SIDES.includes(params.scoopSide) ? (
               <Segmented
-                label="Lado da concha"
+                label={f("scoopSide")}
                 field="bin.scoopSide"
                 value={params.scoopSide}
                 defaultValue={d.scoopSide}
-                options={WALL_SIDE_OPTIONS}
+                options={options.side}
                 onChange={(v) => set({ scoopSide: v })}
               />
             ) : (
@@ -1085,31 +1053,31 @@ export function BinPanel({
         </FieldAnchor>
       )}
 
-      <Group id="sec-bin-lip" title="Borda de empilhamento (lip)">
+      <Group id="sec-bin-lip" title={t("lipTitle")}>
         <Segmented
-          label="Estilo"
+          label={t("style")}
           field="bin.lipStyle"
           value={params.lip ? params.lipStyle : "none"}
           defaultValue={d.lip ? d.lipStyle : "none"}
-          options={LIP_STYLE_OPTIONS}
+          options={LIP_STYLES.map((value) => ({ value, label: t(`lip.${value}`) }))}
           onChange={(v) => set(v === "none" ? { lip: false } : { lip: true, lipStyle: v })}
         />
         {params.lip && (
           <>
             <Segmented
-              label="Topo do lip"
+              label={f("lipTop")}
               field="bin.lipTop"
               value={params.lipTop}
               defaultValue={d.lipTop}
               options={[
-                { value: "flat", label: "Plano" },
-                { value: "rounded", label: "Arredondado" },
+                { value: "flat", label: t("lipTop.flat") },
+                { value: "rounded", label: t("lipTop.rounded") },
               ]}
               onChange={(v) => set({ lipTop: v })}
             />
             {params.lipTop === "flat" ? (
               <NumberField
-                label="Truncamento do topo"
+                label={f("lipTipTruncation")}
                 unit="mm"
                 field="bin.lipTipTruncation"
                 value={params.lipTipTruncation}
@@ -1121,7 +1089,7 @@ export function BinPanel({
               />
             ) : (
               <NumberField
-                label="Raio do topo"
+                label={f("lipFilletRadius")}
                 unit="mm"
                 field="bin.lipFilletRadius"
                 value={params.lipFilletRadius}
@@ -1133,7 +1101,7 @@ export function BinPanel({
               />
             )}
             <SwitchField
-              label="Entalhes por célula"
+              label={f("lipNotches")}
               field="bin.lipNotches"
               checked={params.lipNotches}
               defaultValue={d.lipNotches}
@@ -1151,12 +1119,12 @@ export function BinPanel({
 
       {(!params.solid || params.vaseMode || params.slidingLid) && (!params.vaseMode || params.slidingLid) && (
         <>
-          <Group id="sec-bin-tampa" title="Tampa deslizante">
-            <SwitchField label="Tampa deslizante" field="bin.slidingLid" checked={params.slidingLid} defaultValue={d.slidingLid} onChange={(v) => set({ slidingLid: v })} />
+          <Group id="sec-bin-tampa" title={t("slidingLidTitle")}>
+            <SwitchField label={t("slidingLidTitle")} field="bin.slidingLid" checked={params.slidingLid} defaultValue={d.slidingLid} onChange={(v) => set({ slidingLid: v })} />
             {params.slidingLid && !params.vaseMode && !params.solid && (
               <>
                 <NumberField
-                  label="Espessura"
+                  label={t("thickness")}
                   unit="mm"
                   field="bin.slidingLidThickness"
                   value={params.slidingLidThickness}
@@ -1167,7 +1135,7 @@ export function BinPanel({
                   onChange={(v) => set({ slidingLidThickness: v })}
                 />
                 <NumberField
-                  label="Folga na ranhura"
+                  label={f("slidingLidClearance")}
                   unit="mm"
                   field="bin.slidingLidClearance"
                   value={params.slidingLidClearance}
@@ -1178,9 +1146,9 @@ export function BinPanel({
                   onChange={(v) => set({ slidingLidClearance: v })}
                 />
                 <NumberField
-                  label="Trava (interferência)"
+                  label={t("detent")}
                   unit="mm"
-                  hint="por lado, ao abrir"
+                  hint={t("detentHint")}
                   field="bin.slidingLidDetent"
                   value={params.slidingLidDetent}
                   defaultValue={d.slidingLidDetent}
@@ -1190,9 +1158,9 @@ export function BinPanel({
                   onChange={(v) => set({ slidingLidDetent: v })}
                 />
                 <NumberField
-                  label="Folga acima da tampa"
+                  label={t("headroom")}
                   unit="mm"
-                  hint="até o topo do corpo"
+                  hint={t("headroomHint")}
                   field="bin.slidingLidHeadroom"
                   value={params.slidingLidHeadroom}
                   defaultValue={d.slidingLidHeadroom}
@@ -1202,19 +1170,19 @@ export function BinPanel({
                   onChange={(v) => set({ slidingLidHeadroom: v })}
                 />
                 <Segmented
-                  label="Puxador"
+                  label={f("slidingLidPull")}
                   field="bin.slidingLidPull"
                   value={params.slidingLidPull}
                   defaultValue={d.slidingLidPull}
                   options={[
-                    { value: "none", label: "Nenhum" },
-                    { value: "notch", label: "Entalhe para o dedo" },
+                    { value: "none", label: t("pull.none") },
+                    { value: "notch", label: t("pull.notch") },
                   ]}
                   onChange={(v) => set({ slidingLidPull: v })}
                 />
                 {slidingLidLines(built).map((line) => (
-                  <p key={line} className="text-xs text-muted-foreground">
-                    {line}
+                  <p key={line.key} className="text-xs text-muted-foreground">
+                    {tm(line)}
                   </p>
                 ))}
               </>
@@ -1223,38 +1191,38 @@ export function BinPanel({
         </>
       )}
 
-      <Group id="sec-bin-fixacao" title="Fixação">
+      <Group id="sec-bin-fixacao" title={t("mounting")}>
         <Segmented
-          label="Furos no pé"
+          label={f("holes")}
           field="bin.holes"
           value={params.holes}
           defaultValue={d.holes}
-          options={HOLE_OPTIONS}
+          options={HOLE_MODES.map((o) => ({ value: o.value, label: t(`holes.${o.key}`) }))}
           onChange={(v) => set({ holes: v })}
         />
         {params.holes !== "none" && (
           <Segmented
-            label="Onde ficam os furos"
+            label={f("holeLayout")}
             field="bin.holeLayout"
             value={params.holeLayout}
             defaultValue={d.holeLayout}
             options={[
-              { value: "all", label: "Em todas as células" },
-              { value: "corners", label: "Só nos 4 cantos" },
+              { value: "all", label: t("holeLayout.all") },
+              { value: "corners", label: t("holeLayout.corners") },
             ]}
             onChange={(v) => set({ holeLayout: v })}
           />
         )}
         {usesMagnet && (
           <Segmented
-            label="Alívio do ímã (fenda para chave de fenda)"
+            label={t("releaseLabel")}
             field="bin.magnetRelease"
             value={params.magnetRelease}
             defaultValue={d.magnetRelease}
             options={[
-              { value: "off", label: "Sem alívio" },
-              { value: "inner", label: "Para dentro" },
-              { value: "outer", label: "Para fora" },
+              { value: "off", label: t("release.off") },
+              { value: "inner", label: t("release.inner") },
+              { value: "outer", label: t("release.outer") },
             ]}
             onChange={(v) => set({ magnetRelease: v })}
           />
@@ -1273,7 +1241,7 @@ export function BinPanel({
         {refined && (
           <>
             <NumberField
-              label="Ø do bolso"
+              label={t("pocketDiameter")}
               unit="mm"
               value={params.refinedDiameter}
               defaultValue={d.refinedDiameter}
@@ -1283,7 +1251,7 @@ export function BinPanel({
               onChange={(v) => set({ refinedDiameter: v })}
             />
             <NumberField
-              label="Altura do bolso"
+              label={t("pocketHeight")}
               unit="mm"
               value={params.refinedHeight}
               defaultValue={d.refinedHeight}
@@ -1293,7 +1261,7 @@ export function BinPanel({
               onChange={(v) => set({ refinedHeight: v })}
             />
             <NumberField
-              label="Fundo sob o bolso"
+              label={t("pocketFloor")}
               unit="mm"
               value={params.sidePocketFloor}
               defaultValue={d.sidePocketFloor}
@@ -1303,15 +1271,14 @@ export function BinPanel({
               onChange={(v) => set({ sidePocketFloor: v })}
             />
             <p className="text-xs text-muted-foreground">
-              Fora da spec (furo Ø6,5 por baixo): bolso lateral Ø5,86 × 1,9 dentro do pé, a {num(params.sidePocketFloor)} mm do fundo.
-              O ímã entra apertado pela lateral do pé, na borda da caixa; um furo por baixo serve para empurrá-lo de volta.
+              {t("refinedNote", { floor: num(params.sidePocketFloor) })}
             </p>
           </>
         )}
         {captive && (
           <>
             <NumberField
-              label="Altura do bolso (Ø6,5)"
+              label={t("captiveHeight")}
               unit="mm"
               value={params.captiveHeight}
               defaultValue={d.captiveHeight}
@@ -1321,7 +1288,7 @@ export function BinPanel({
               onChange={(v) => set({ captiveHeight: v })}
             />
             <NumberField
-              label="Fundo sob o bolso"
+              label={t("pocketFloor")}
               unit="mm"
               value={params.sidePocketFloor}
               defaultValue={d.sidePocketFloor}
@@ -1331,14 +1298,13 @@ export function BinPanel({
               onChange={(v) => set({ sidePocketFloor: v })}
             />
             <p className="text-xs text-muted-foreground">
-              Fora da spec (furo Ø6,5 aberto por baixo): ímã cativo num bolso Ø6,5 fechado dentro do pé, a {num(params.sidePocketFloor)} mm do fundo.
-              Entra solto pela lateral do pé, na borda da caixa; com a caixa na base, a parede da base fecha a fenda. Sem cola. Furo por baixo para empurrar.
+              {t("captiveNote", { floor: num(params.sidePocketFloor) })}
             </p>
           </>
         )}
         {params.holes === "magnet+screw" && (
           <SwitchField
-            label="Teto do furo sem suporte (pontes)"
+            label={t("bridges")}
             field="bin.holeBridgeLayer"
             checked={params.supportlessHoles}
             defaultValue={d.supportlessHoles}
@@ -1347,7 +1313,7 @@ export function BinPanel({
         )}
         {usesMagnet && !side && (
           <NumberField
-            label="Prof. do ímã (Ø6,5)"
+            label={t("magnetDepth")}
             unit="mm"
             field="bin.magnetDepth"
             value={params.magnetDepth}
@@ -1360,7 +1326,7 @@ export function BinPanel({
         )}
         {usesScrew && (
           <NumberField
-            label="Prof. do parafuso (Ø3)"
+            label={t("screwDepth")}
             unit="mm"
             field="bin.screwDepth"
             value={params.screwDepth}
@@ -1372,7 +1338,7 @@ export function BinPanel({
           />
         )}
         <SwitchField
-          label="Thumbscrew central (M15 × 1,5)"
+          label={t("thumbscrewCentral")}
           field="bin.thumbscrew"
           checked={params.thumbscrew}
           defaultValue={d.thumbscrew}
@@ -1381,18 +1347,18 @@ export function BinPanel({
         {params.thumbscrew && !params.vaseMode && (
           <>
             <Segmented
-              label="Células com thumbscrew"
+              label={f("thumbscrewCells")}
               field="bin.thumbscrewCells"
               value={params.thumbscrewCells}
               defaultValue={d.thumbscrewCells}
               options={[
-                { value: "all", label: "Todas" },
-                { value: "corners", label: "Só as 4 dos cantos" },
+                { value: "all", label: t("thumbscrewCells.all") },
+                { value: "corners", label: t("thumbscrewCells.corners") },
               ]}
               onChange={(v) => set({ thumbscrewCells: v })}
             />
             <NumberField
-              label="Prof. do furo roscado"
+              label={t("thumbscrewDepth")}
               unit="mm"
               field="bin.thumbscrewDepth"
               value={params.thumbscrewDepth}
@@ -1403,7 +1369,7 @@ export function BinPanel({
               onChange={(v) => set({ thumbscrewDepth: v })}
             />
             <NumberField
-              label="Folga nos flancos da rosca"
+              label={t("thumbscrewClearance")}
               unit="mm"
               field="bin.thumbscrewClearance"
               value={params.thumbscrewClearance}
@@ -1414,19 +1380,19 @@ export function BinPanel({
               onChange={(v) => set({ thumbscrewClearance: v })}
             />
             <NumberField
-              label="Comprimento roscado do parafuso"
+              label={t("thumbscrewLength")}
               unit="mm"
               field="bin.thumbscrewLength"
               value={params.thumbscrewLength}
               defaultValue={d.thumbscrewLength}
               min={screwRange.min}
               max={Math.max(screwRange.min, screwRange.max)}
-              hint={`${num(screwRange.min)} a ${num(screwRange.max)}`}
+              hint={t("thumbscrewRange", { min: num(screwRange.min), max: num(screwRange.max) })}
               step={0.05}
               onChange={(v) => set({ thumbscrewLength: v })}
             />
             <NumberField
-              label="Ø da cabeça"
+              label={t("headDiameter")}
               unit="mm"
               field="bin.thumbscrewHeadDiameter"
               value={params.thumbscrewHeadDiameter}
@@ -1437,7 +1403,7 @@ export function BinPanel({
               onChange={(v) => set({ thumbscrewHeadDiameter: v })}
             />
             <NumberField
-              label="Altura da cabeça"
+              label={f("thumbscrewHeadHeight")}
               unit="mm"
               field="bin.thumbscrewHeadHeight"
               value={params.thumbscrewHeadHeight}
@@ -1448,7 +1414,7 @@ export function BinPanel({
               onChange={(v) => set({ thumbscrewHeadHeight: v })}
             />
             <NumberField
-              label="Fenda da cabeça (moeda/chave)"
+              label={t("slotWidth")}
               unit="mm"
               field="bin.thumbscrewSlotWidth"
               value={params.thumbscrewSlotWidth}
@@ -1459,29 +1425,27 @@ export function BinPanel({
               onChange={(v) => set({ thumbscrewSlotWidth: v })}
             />
             <p className="text-xs text-muted-foreground">
-              Fora da spec: furo roscado M15 × 1,5 no centro da célula e um parafuso impresso por furo no 3MF.
-              Cabeça e furo da base são desenho do printbench: o parafuso entra por baixo de uma base Weighted padrão com "furo para thumbscrew", com a cabeça no bolso do peso.
-              Na prévia o parafuso aparece liso; a rosca é gerada no export.
+              {t("thumbscrewNote")}
             </p>
           </>
         )}
       </Group>
 
-      <Group id="sec-bin-texto" title="Texto no fundo">
+      <Group id="sec-bin-texto" title={t("bottomText")}>
         <SwitchField
-          label="Gravar tamanho da caixa"
+          label={t("sizeLine")}
           checked={params.textSizeLine}
           defaultValue={d.textSizeLine}
           onChange={(v) => set({ textSizeLine: v })}
         />
         <FieldAnchor field="bin.textFree" className="gap-1.5">
           <Field className="gap-1.5">
-          <FieldLabel htmlFor="bin-text-free">Texto livre</FieldLabel>
+          <FieldLabel htmlFor="bin-text-free">{t("freeText")}</FieldLabel>
           <Input
             id="bin-text-free"
             className="h-7 text-xs"
             value={params.textFree}
-            placeholder="ex.: Parafusos M3"
+            placeholder={t("textPlaceholder")}
             maxLength={80}
             onChange={(e) => set({ textFree: e.target.value })}
           />
@@ -1490,7 +1454,7 @@ export function BinPanel({
         {hasText && (
           <>
             <Segmented
-              label="Fonte"
+              label={f("textFont")}
               field="bin.textFont"
               value={params.textFont}
               defaultValue={d.textFont}
@@ -1501,21 +1465,21 @@ export function BinPanel({
               onChange={(v) => set({ textFont: v })}
             />
             <Segmented
-              label="Alinhamento das linhas"
+              label={t("lineAlign")}
               field="bin.textAlign"
               value={params.textAlign}
               defaultValue={d.textAlign}
               options={[
-                { value: "left", label: "Esquerda" },
-                { value: "center", label: "Centro" },
-                { value: "right", label: "Direita" },
+                { value: "left", label: t("align.left") },
+                { value: "center", label: t("align.center") },
+                { value: "right", label: t("align.right") },
               ]}
               onChange={(v) => set({ textAlign: v })}
             />
             <NumberField
-              label="Altura"
+              label={t("height")}
               unit="mm"
-              hint="0 usa altura automática"
+              hint={t("textSizeHint")}
               field="bin.textSize"
               value={params.textSize}
               defaultValue={d.textSize}
@@ -1525,7 +1489,7 @@ export function BinPanel({
               onChange={(v) => set({ textSize: v })}
             />
             <NumberField
-              label="Profundidade"
+              label={t("depth")}
               unit="mm"
               field="bin.textDepth"
               value={params.textDepth}
@@ -1536,7 +1500,7 @@ export function BinPanel({
               onChange={(v) => set({ textDepth: v })}
             />
             <NumberField
-              label="Deslocamento →"
+              label={t("offsetX")}
               unit="mm"
               field="bin.textOffsetX"
               value={params.textOffsetX}
@@ -1547,7 +1511,7 @@ export function BinPanel({
               onChange={(v) => set({ textOffsetX: v })}
             />
             <NumberField
-              label="Deslocamento ↑"
+              label={t("offsetY")}
               unit="mm"
               field="bin.textOffsetY"
               value={params.textOffsetY}
@@ -1557,10 +1521,10 @@ export function BinPanel({
               step={0.5}
               onChange={(v) => set({ textOffsetY: v })}
             />
-            {text.pending && <p className="text-xs text-muted-foreground">Carregando a fonte…</p>}
+            {text.pending && <p className="text-xs text-muted-foreground">{t("fontLoading")}</p>}
             {text.plan && (
               <p className="text-xs text-muted-foreground">
-                Gravado no pé {tm(text.plan.footLabel)}, espelhado: lê-se com a caixa virada de frente para trás.
+                {t("footPlan", { foot: tm(text.plan.footLabel) })}
               </p>
             )}
             <FieldNotes field="bin.textSize" />

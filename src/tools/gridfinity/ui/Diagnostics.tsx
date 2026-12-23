@@ -1,4 +1,6 @@
+import { useTranslations } from "next-intl"
 import { useState, type ReactNode } from "react"
+import { message } from "@/shared/message"
 import { ParameterDisclosure } from "@/shared/ui/ParameterDisclosure"
 import { fieldsChanged } from "./partDefaults"
 import { IssueBar } from "@/shared/ui/IssueBar"
@@ -80,7 +82,7 @@ export function FieldNotes({ field }: { field: string }) {
 export function announcementOf(a: Analysis | null, text: ReturnType<typeof useMessageText>): string {
   if (!a) return ""
   const errors = a.diagnostics.filter((d) => d.severity === "error")
-  if (errors.length) return `${errors.length === 1 ? "1 problema impede" : `${errors.length} problemas impedem`} a exportação: ${text(diagnosticText(errors[0]))}`
+  if (errors.length) return text([message("gridfinity.ui.diagnostics.blocking", { count: errors.length, formatted: String(errors.length) }), ...diagnosticText(errors[0])])
   if (a.pending.length) return text(a.pending[0].reason)
   return ""
 }
@@ -90,6 +92,7 @@ export function nextAnnouncement(said: string, now: string, dragging: boolean): 
 }
 
 export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
+  const t = useTranslations("gridfinity.ui.diagnostics")
   const ui = useDiagnostics()
   const a = ui.analysis
   const text = useMessageText()
@@ -128,7 +131,7 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
                       type="button"
                       className="text-left leading-snug text-destructive underline decoration-dotted underline-offset-2 hover:decoration-solid"
                       aria-controls={anchorId(fieldKey(field))}
-                      title={`Ir para ${text(fieldLabel(field, sizing))}`}
+                      title={t("goTo", { field: text(fieldLabel(field, sizing)) })}
                       onClick={() => focus(d)}
                     >
                       {shown}
@@ -148,6 +151,7 @@ export function DiagnosticSummary({ sizing }: { sizing?: PlateSizing }) {
 }
 
 export function AvailabilityNote({ field, action = true }: { field: string; action?: boolean }) {
+  const t = useTranslations("gridfinity.ui.diagnostics")
   const ui = useDiagnostics()
   const text = useMessageText()
   const av = ui.analysis?.availability[field]
@@ -166,7 +170,7 @@ export function AvailabilityNote({ field, action = true }: { field: string; acti
             ui.requestFocus("bin.solid")
           }}
         >
-          {solid ? "Desativar modo sólido" : "Desativar modo vaso"}
+          {solid ? t("leaveSolid") : t("leaveVase")}
         </Button>
       )}
     </div>

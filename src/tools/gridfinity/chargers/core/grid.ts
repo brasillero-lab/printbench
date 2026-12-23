@@ -1,26 +1,17 @@
 import type { BedArea } from "@/shared/bed/bedArea"
+import { MessageError } from "@/shared/errors"
 import { formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { binNominalHeight, binOuterSize, PITCH } from "../../core/spec"
 
 export const UNITS = 4
 export const HEIGHT = binNominalHeight(UNITS)
 export const MAX_SIDE = 10
 export const CLEARANCE = { min: 0.25, max: 0.6, step: 0.05, initial: 0.35 }
-export const PLUGS = {
-  br10: { label: "Brasil 10 A", detail: "Três pinos de 4 mm" },
-  br20: { label: "Brasil 20 A", detail: "Três pinos de 4,8 mm" },
-  eu: { label: "Europa", detail: "Tipo C · Dois pinos convergentes" },
-  us: {
-    label: "EUA/CA · A",
-    detail: "Tipo A polarizado · Uma lâmina mais larga",
-  },
-  b: { label: "EUA/CA · B", detail: "Tipo B · Duas lâminas e terra" },
-  jp: { label: "Japão", detail: "Tipo A · Lâminas iguais ou uma mais larga" },
-  none: { label: "Sem furo", detail: "Deixa a superfície plana" },
-} as const
-export type Plug = keyof typeof PLUGS
+// Order of the picker; labels and details live under `chargers.plugs.<type>`.
+export const TYPES = ["br10", "br20", "eu", "us", "b", "jp", "none"] as const
+export type Plug = (typeof TYPES)[number]
 export type PlugType = Exclude<Plug, "none">
-export const TYPES = Object.keys(PLUGS) as Plug[]
 export interface Cell {
   type: Plug
   // Stored in quarter turns. Half a unit is a 45° step.
@@ -56,11 +47,11 @@ export const sideValid = (n: number) =>
   Number.isInteger(n) && n >= 1 && n <= MAX_SIDE
 export const hasPlugs = (grid: Grid) =>
   grid.cells.some((c) => c.type !== "none")
-export function clearanceError(grid: Grid) {
+export function clearanceError(grid: Grid): Message | undefined {
   if (!hasPlugs(grid)) return
   const mm = grid.clearance
   if (!Number.isFinite(mm) || mm < CLEARANCE.min || mm > CLEARANCE.max)
-    return "Use uma folga por lado entre 0,25 e 0,6 mm."
+    return message("chargers.errors.clearance", { min: formatNumber(CLEARANCE.min), max: formatNumber(CLEARANCE.max) })
 }
 
 export function isGrid(value: unknown): value is Grid {
@@ -76,7 +67,7 @@ export function isGrid(value: unknown): value is Grid {
       (c) =>
         c &&
         typeof c.type === "string" &&
-        TYPES.includes(c.type) &&
+        (TYPES as readonly string[]).includes(c.type) &&
         typeof c.turn === "number" &&
         Number.isInteger(c.turn / TURN_STEP) &&
         c.turn >= 0 &&
@@ -88,9 +79,7 @@ export function isGrid(value: unknown): value is Grid {
 
 export function resize(grid: Grid, columns: number, rows: number): Grid {
   if (!sideValid(columns) || !sideValid(rows))
-    throw new Error(
-      `Escolha um número inteiro entre 1 e ${formatNumber(MAX_SIDE)} para cada lado da grade.`
-    )
+    throw new MessageError(message("chargers.errors.side", { max: formatNumber(MAX_SIDE) }))
   if (grid.columns === columns && grid.rows === rows) return grid
   const cells = Array.from({ length: columns * rows }, (_, i) => {
     const col = i % columns,

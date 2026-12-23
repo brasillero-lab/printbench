@@ -36,7 +36,7 @@ describe("bin messages follow the language", () => {
   })
 
   it("thumbscrew, magnets and the rounded floor", () => {
-    expect(both(find(run({ thumbscrew: true, footDivision: 2 }), "bin.thumbscrew", "feet"))[1]).toBe("The thumbscrew needs whole feet: with subdivided feet the cell centre falls between feet.")
+    expect(both(find(run({ thumbscrew: true, footDivision: 2 }), "bin.thumbscrew", "feet"))[1]).toBe("The thumbscrew needs whole feet: with subdivided feet the cell center falls between feet.")
     expect(both(find(run({ holes: "magnet", magnetStyle: "x" as BinParams["magnetStyle"] }), "bin.holes"))).toEqual(["Tipo de furo do ímã inválido.", "Invalid magnet hole type."])
     expect(both(find(run({ floorFillet: -1 }), "bin.tray", "radius"))).toEqual(["O raio do fundo arredondado não pode ser negativo.", "The rounded floor radius can't be negative."])
   })

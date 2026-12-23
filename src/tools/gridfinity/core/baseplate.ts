@@ -45,7 +45,8 @@ import { nutMajor, plateThumbscrewHole } from "./thumbscrew"
 import { cellSaving, lightArmHalf, lightCellSection, lightPaddingSection, type Rect2 } from "./light"
 import { MOUNT_CELLS, MOUNT_STYLES, mountChecks, mountCutter, mountHead, mountHoles, type MountCells, type MountHole, type MountInput, type MountStyle } from "./mount"
 import { check, messagesOf, type Check } from "./checks"
-import { MessageError, PartValidationError } from "./errors"
+import { PartValidationError } from "./errors"
+import { MessageError } from "@/shared/errors"
 import { cellKey } from "./obstacles"
 import { cellIndex, cellOf, cellsBounds, components, occupiedCells, outlineLoops, type PlateGrid } from "./outline"
 import { DEFAULT_BED_AREA, type BedArea } from "@/shared/bed/bedArea"
@@ -861,7 +862,7 @@ function buildPlateBase(wasm: ManifoldToplevel, params: BaseplateParams, res: Re
     const env = baseplateEnvelope(params)
     const grid = plateGrid(params)
     const cells = region ? region.cells.filter((i) => grid.on[i]) : occupiedCells(grid)
-    if (!cells.length) throw new MessageError([message("gridfinity.rules.baseplate.build.noCells")])
+    if (!cells.length) throw new MessageError(message("gridfinity.rules.baseplate.build.noCells"))
     const plate = s.own(plateOutlinePrism(wasm, grid, cells, env.z, res))
     const bounds = cellsBounds(grid, cells)
     const weighted = params.style === "weighted"

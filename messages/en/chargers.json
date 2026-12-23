@@ -1,1 +1,104 @@
-{}
+{
+  "plugs": {
+    "br10": {
+      "label": "Brazil 10 A",
+      "detail": "Three 4 mm pins"
+    },
+    "br20": {
+      "label": "Brazil 20 A",
+      "detail": "Three 4.8 mm pins"
+    },
+    "eu": {
+      "label": "Europe",
+      "detail": "Type C · Two converging pins"
+    },
+    "us": {
+      "label": "US/CA · A",
+      "detail": "Polarized type A · One wider blade"
+    },
+    "b": {
+      "label": "US/CA · B",
+      "detail": "Type B · Two blades and ground"
+    },
+    "jp": {
+      "label": "Japan",
+      "detail": "Type A · Equal blades or one wider"
+    },
+    "none": {
+      "label": "No hole",
+      "detail": "Leaves the surface flat"
+    }
+  },
+  "errors": {
+    "side": "Choose a whole number from 1 to {max} for each side of the grid.",
+    "size": "Use 1 to {max} whole {axis, select, columns {columns} other {rows}}.",
+    "clearance": "Use a clearance per side from {min} to {max} mm.",
+    "grid": "Check the grid size and the plug of each cell.",
+    "worker": "Could not generate the charger holder.",
+    "interrupted": "The geometry kernel stopped. Try again.",
+    "preview": "Could not generate the preview."
+  },
+  "controls": {
+    "columns": "Columns (X)",
+    "rows": "Rows (Y)",
+    "grid": "Grid",
+    "pins": "Pin fit",
+    "clearance": "Clearance per side",
+    "clearanceAll": "On every plug",
+    "clearancePick": "Choose a plug to adjust",
+    "storageNote": "Only for storing unplugged chargers. Test the fit on one cell before printing the grid.",
+    "plugs": "Plugs in the grid",
+    "cellCount": "{count, plural, =1 {# cell} other {{formatted} cells}}"
+  },
+  "hint": {
+    "touch": "Tap {mode, select, multi {to add or remove cells} part {the part to edit the plug} other {a cell to edit it}}",
+    "click": "Click {mode, select, multi {to add or remove cells} part {the part to edit the plug} other {a cell to edit it}}",
+    "toggle": "<key>Ctrl/⌘ + click</key> to add or remove",
+    "range": "<key>Shift + click</key> to select a range"
+  },
+  "picker": {
+    "label": "Select by address",
+    "title": "Choose the cell by its address",
+    "all": "All cells"
+  },
+  "editor": {
+    "cell": "Cell {cell}",
+    "cells": "{count} cells",
+    "plug": "Plug",
+    "close": "Close editing",
+    "closeTitle": "Close editing (Esc)",
+    "mixed": "Different plugs in the selection",
+    "rotation": "Rotation",
+    "left": "Turn {step} left",
+    "right": "Turn {step} right",
+    "pickToRotate": "Choose a plug to turn",
+    "angle": "Angle",
+    "various": "Mixed",
+    "multiTitle": "Click more cells to add them to or remove them from the selection",
+    "multiOn": "Selecting several",
+    "multiOff": "Select several",
+    "allTitle": "Select all cells",
+    "all": "All"
+  },
+  "app": {
+    "exportWait": "Wait for the export to finish.",
+    "exportHolder": "Download only the holder",
+    "bedOverflow": "The grid exceeds the bed both ways. Reduce the columns or the rows.",
+    "bedTurned": "The part fits the bed turned 90°.",
+    "turned": "Turned on the bed",
+    "export3mf": "Export 3MF",
+    "exporting": "Generating…",
+    "otherFormats": "Other formats",
+    "chooseFormat": "Choose between 3MF and STL",
+    "recommended": "3MF (recommended)",
+    "fixSize": "Fix the grid size to generate the preview.",
+    "fixClearance": "Fix the clearance to generate the preview.",
+    "loading": "Loading the geometry kernel…",
+    "stale": "Showing the last valid part.",
+    "chargers": "Chargers",
+    "chargersShow": "Show sample chargers in the preview only",
+    "chargersPick": "Choose a plug to show the charger",
+    "lift": "Lift",
+    "liftLabel": "Lift the chargers"
+  }
+}

@@ -1,6 +1,8 @@
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
+import { MessageError } from "@/shared/errors"
 import { verifySeamPairing } from "@/shared/geometry/mesh"
 import { rawManifold } from "@/shared/geometry/raw"
+import { message } from "@/shared/message"
 import { scoped } from "@/shared/geometry/scope"
 import {
   loftSections,
@@ -211,10 +213,9 @@ export function buildHolderRegion(
   region?: HolderRegion,
   cache?: HolderCellCache
 ): Manifold {
-  if (!isGrid(grid))
-    throw new Error("Confira o tamanho da grade e o encaixe de cada célula.")
+  if (!isGrid(grid)) throw new MessageError(message("chargers.errors.grid"))
   const error = clearanceError(grid)
-  if (error) throw new Error(error)
+  if (error) throw new MessageError(error)
   const { columns: cols, rows } = grid
   const c0 = region?.c0 ?? 0
   const c1 = region?.c1 ?? cols

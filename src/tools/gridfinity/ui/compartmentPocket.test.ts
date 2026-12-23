@@ -3,7 +3,9 @@ import { shownText } from "@/tools/gridfinity/core/textTesting"
 
 import { createViewportModeActions } from "./App"
 import { historyReducer, type State as HistoryState } from "@/shared/ui/useHistory"
-import { COMPARTMENT_POCKET_PROBES, NO_ROOM_REASON, addCompartmentPocket, compartmentCandidates, planCompartmentPocket, type ViewportMode } from "./viewportModes"
+import { COMPARTMENT_POCKET_PROBES, NO_ROOM_REASON as NO_ROOM, addCompartmentPocket, compartmentCandidates, planCompartmentPocket, type ViewportMode } from "./viewportModes"
+
+const NO_ROOM_REASON = shownText(NO_ROOM)
 import { DEFAULT_BIN, binParamErrors, binPockets, cavityContext, type BinParams } from "@/tools/gridfinity/core/bin"
 import { DEFAULT_MIN_WALL } from "@/tools/gridfinity/core/conventions"
 import { compartments, splitEqual, withIds, type Compartment } from "@/tools/gridfinity/core/layout"

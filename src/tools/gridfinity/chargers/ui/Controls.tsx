@@ -1,4 +1,6 @@
+import { useTranslations } from "next-intl"
 import { formatCount, formatNumber, formatMm } from "@/shared/format"
+import { useMessage } from "@/shared/ui/useMessage"
 import { ModifiedMark } from "@/shared/ui/FieldReset"
 import { MeasureField } from "@/shared/ui/MeasureField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
@@ -11,7 +13,6 @@ import {
   DEFAULT_TURN,
   MAX_SIDE,
   HEIGHT,
-  PLUGS,
   DEFAULT_GRID,
   TYPES,
   type Plug,
@@ -54,12 +55,15 @@ export function PlugIcon({ type, large }: { type: Plug; large?: boolean }) {
 }
 
 function SizeField({ axis, history }: { axis: Axis; history: History<Draft> }) {
+  const t = useTranslations("chargers.controls")
+  const msg = useMessage()
   const grid = history.value
-  const error = sizeError(grid, axis)
+  const issue = sizeError(grid, axis)
+  const error = issue && msg(issue)
   return (
     <MeasureField
       id={`charger-${axis}`}
-      label={axis === "columns" ? "Colunas (X)" : "Linhas (Y)"}
+      label={t(axis)}
       unit="u"
       min={1}
       max={MAX_SIDE}
@@ -77,13 +81,16 @@ function SizeField({ axis, history }: { axis: Axis; history: History<Draft> }) {
 }
 
 export function Controls({ history }: { history: History<Draft> }) {
+  const t = useTranslations("chargers")
+  const msg = useMessage()
   const { value: grid, set } = history
-  const error = clearanceError(grid)
+  const issue = clearanceError(grid)
+  const error = issue && msg(issue)
   const active = hasPlugs(grid)
   return (
     <>
       <ParameterGroup
-        title="Grade"
+        title={t("controls.grid")}
         badge={
           <span className="text-xs text-muted-foreground">
             {formatNumber(UNITS)} U · {formatNumber(HEIGHT)} mm
@@ -94,10 +101,10 @@ export function Controls({ history }: { history: History<Draft> }) {
           <SizeField key={key} axis={key} history={history} />
         ))}
       </ParameterGroup>
-      <ParameterGroup title="Ajuste dos pinos">
+      <ParameterGroup title={t("controls.pins")}>
         <MeasureField
           id="charger-clearance"
-          label="Folga por lado"
+          label={t("controls.clearance")}
           min={CLEARANCE.min}
           max={CLEARANCE.max}
           step={CLEARANCE.step}
@@ -106,7 +113,7 @@ export function Controls({ history }: { history: History<Draft> }) {
           unit="mm"
           disabled={!active}
           hint={
-            active ? "Em todos os encaixes" : "Escolha um encaixe para ajustar"
+            active ? t("controls.clearanceAll") : t("controls.clearancePick")
           }
           error={error}
           onChange={(clearance) =>
@@ -115,19 +122,17 @@ export function Controls({ history }: { history: History<Draft> }) {
         />
         {error && <p className="text-xs text-destructive">{error}</p>}
         <p className="text-xs text-muted-foreground">
-          Somente para guardar fontes desconectadas. Teste o encaixe em uma
-          célula antes de imprimir a grade.
+          {t("controls.storageNote")}
         </p>
       </ParameterGroup>
       <ParameterGroup
-        title="Encaixes na grade"
+        title={t("controls.plugs")}
         badge={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             {grid.cells.some(
               (c) => c.type !== "br10" || c.turn !== DEFAULT_TURN
             ) && <ModifiedMark />}
-            {formatCount(grid.cells.length)}{" "}
-            {grid.cells.length === 1 ? "célula" : "células"}
+            {t("controls.cellCount", { count: grid.cells.length, formatted: formatCount(grid.cells.length) })}
           </span>
         }
       >
@@ -138,7 +143,7 @@ export function Controls({ history }: { history: History<Draft> }) {
               count > 0 && (
                 <li className="flex items-center gap-2 text-control" key={type}>
                   <PlugIcon type={type} />
-                  {PLUGS[type].label}
+                  {t(`plugs.${type}.label`)}
                   <span className="ml-auto text-muted-foreground tabular-nums">
                     {formatCount(count)}
                   </span>

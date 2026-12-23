@@ -2,6 +2,7 @@ import { Html } from "@react-three/drei"
 import { useFrame, useThree } from "@react-three/fiber"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
+import { useMessageText } from "./messageText"
 
 import { useTheme } from "@/components/theme-provider"
 import { INITIAL_CUTOUT_GESTURE, pointerGeoRay, projectGeoToClient, stepCutoutGesture, type CutoutGestureState, type CutoutView, type GeoRay } from "./CutoutOverlay"
@@ -174,6 +175,7 @@ export function shownResizeHover<H extends { key: ResizeHandleKey }>(hover: H | 
 }
 
 export function ResizeOverlay({ model, revision, onResize, onHandlesSeen }: Props) {
+  const text = useMessageText()
   const { resolvedTheme } = useTheme()
   const get = useThree((s) => s.get)
   const hasControls = useThree((s) => s.controls !== null)
@@ -485,7 +487,8 @@ export function ResizeOverlay({ model, revision, onResize, onHandlesSeen }: Prop
   const next = envelope(values)
   const hasLip = Number.isFinite(model.lip) && model.lip > 0
   const labelAt = hot ? slots[KEYS.indexOf(hot)] : null
-  const labelText = dragging ? model.readout(live.values, live.axis) : labelAt?.label
+  const shownLabel = dragging ? model.readout(live.values, live.axis) : labelAt?.label
+  const labelText = shownLabel && text(shownLabel)
 
   return (
     <group ref={groupRef}>

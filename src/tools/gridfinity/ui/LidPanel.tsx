@@ -1,6 +1,7 @@
 import { Note01Icon } from "@hugeicons/core-free-icons"
 import { useMessageText } from "./messageText"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 import { Group, Segmented, SwitchField, num } from "./controls"
@@ -20,6 +21,9 @@ export function LidPanel({
 }) {
   const [notesOpen, setNotesOpen] = useState(false)
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.lid")
+  const c = useTranslations("gridfinity.ui.common")
+  const f = useTranslations("gridfinity.fields.lid")
   const d = DEFAULT_LID
   // The key merges rapid changes to the same fields into one undo step.
   const set = (patch: Partial<LidParams>) => onChange((p) => ({ ...p, ...patch }), Object.keys(patch).join())
@@ -30,14 +34,14 @@ export function LidPanel({
 
   return (
     <>
-      <Group id="sec-lid-dimensoes" title="Dimensões">
+      <Group id="sec-lid-dimensoes" title={c("dimensions")}>
         <Segmented
-          label="Subdivisão do pé"
+          label={f("footDivision")}
           field="lid.footDivision"
           value={String(k)}
           defaultValue={String(d.footDivision)}
           options={[
-            { value: "1", label: "Pé inteiro" },
+            { value: "1", label: c("wholeFoot") },
             { value: "2", label: "½" },
             { value: "3", label: "⅓" },
             { value: "4", label: "¼" },
@@ -49,7 +53,7 @@ export function LidPanel({
           }}
         />
         <NumberField
-          label="Largura"
+          label={f("cellsX")}
           unit="u"
           field="lid.cellsX"
           hint={`${num(env.x)} mm`}
@@ -61,7 +65,7 @@ export function LidPanel({
           onChange={(v) => set({ cellsX: snapCells(v) })}
         />
         <NumberField
-          label="Profundidade"
+          label={f("cellsY")}
           unit="u"
           field="lid.cellsY"
           hint={`${num(env.y)} mm`}
@@ -77,23 +81,23 @@ export function LidPanel({
         </p>
       </Group>
 
-      <Group id="sec-lid-topo" title="Topo">
+      <Group id="sec-lid-topo" title={t("top")}>
         <Segmented
-          label="Topo da tampa"
+          label={f("top")}
           field="lid.top"
           value={params.top}
           defaultValue={d.top}
           options={[
-            { value: "receiver", label: "Receptor (empilha)" },
-            { value: "flat", label: "Plano" },
+            { value: "receiver", label: t("receiver") },
+            { value: "flat", label: t("flat") },
           ]}
           onChange={(v) => set({ top: v })}
         />
         <NumberField
-          label={receiver ? "Piso do receptor" : "Altura do topo"}
+          label={receiver ? f("floorTop") : t("topHeight")}
           unit="mm"
           field="lid.floorTop"
-          description={receiver ? "Onde apoia o pé da caixa empilhada acima." : `Os pés vão até ${num(FOOT_HEIGHT)} mm.`}
+          description={receiver ? t("receiverHint") : t("flatHint", { height: num(FOOT_HEIGHT) })}
           value={params.floorTop}
           defaultValue={d.floorTop}
           min={receiver ? 3 : 5.6}
@@ -103,11 +107,11 @@ export function LidPanel({
         />
         {receiver && (
           <>
-            <SwitchField label="Furos de ímã (Ø6,5)" field="lid.magnets" checked={params.magnets} defaultValue={d.magnets} onChange={(v) => set({ magnets: v })} />
+            <SwitchField label={c("magnetHoles")} field="lid.magnets" checked={params.magnets} defaultValue={d.magnets} onChange={(v) => set({ magnets: v })} />
             {params.magnets && !hasWholeCell(params) && <AvailabilityNote field="lid.magnets" action={false} />}
             {params.magnets && hasWholeCell(params) && (
               <NumberField
-                label="Prof. do ímã"
+                label={f("magnetDepth")}
                 unit="mm"
                 field="lid.magnetDepth"
                 value={params.magnetDepth}
@@ -118,9 +122,9 @@ export function LidPanel({
                 onChange={(v) => set({ magnetDepth: v })}
               />
             )}
-            <AdvancedGroup title="Perfil avançado" fields={["lid.profileStart", "lid.topTruncation"]} compare={[params, d]}>
+            <AdvancedGroup title={c("advancedProfile")} fields={["lid.profileStart", "lid.topTruncation"]} compare={[params, d]}>
               <NumberField
-                label="Folga abaixo do perfil"
+                label={f("profileStart")}
                 unit="mm"
                 field="lid.profileStart"
                 value={params.profileStart}
@@ -131,10 +135,10 @@ export function LidPanel({
                 onChange={(v) => set({ profileStart: v })}
               />
               <NumberField
-                label="Corte do topo"
+                label={f("topTruncation")}
                 unit="mm"
                 field="lid.topTruncation"
-                description="Abaixo do encontro com a borda, como na borda de empilhamento."
+                description={t("truncationHint")}
                 value={params.topTruncation}
                 defaultValue={d.topTruncation}
                 min={0.1}
@@ -147,15 +151,15 @@ export function LidPanel({
         )}
         {!receiver && params.magnets && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs">Furos de ímã:</span>
+            <span className="text-xs">{t("magnets")}</span>
             <AvailabilityNote field="lid.magnets" action={false} />
             <Button size="xs" variant="outline" onClick={() => set({ top: "receiver" })}>
-              Voltar a Receptor
+              {t("backToReceiver")}
             </Button>
           </div>
         )}
         <ParameterDisclosure
-          title="Notas técnicas"
+          title={c("technicalNotes")}
           open={notesOpen}
           onOpenChange={setNotesOpen}
           icon={<HugeiconsIcon icon={Note01Icon} strokeWidth={2} className="size-3.5" />}
@@ -167,7 +171,7 @@ export function LidPanel({
             </p>
           ))}
           <p className="text-xs leading-snug text-muted-foreground">
-            Fora da spec (a spec não define tampas): as interfaces (pés e receptor) são as da spec.
+            {t("specNote")}
           </p>
         </ParameterDisclosure>
       </Group>

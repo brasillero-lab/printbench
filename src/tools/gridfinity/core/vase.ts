@@ -1,7 +1,8 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import { message } from "@/shared/message"
-import { PartValidationError, messageIntegrityError } from "./errors"
+import { PartValidationError } from "./errors"
+import { IntegrityError } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import { loftSections, roundedPrism, type Resolution, type Section } from "@/shared/geometry/shapes"
 import { PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/resolution"
@@ -469,9 +470,9 @@ export function checkVaseContour(body: Manifold, p: BinParams, ids?: VaseIds): v
     }
     if (n !== 1) {
       const at = formatNumber(z - FOOT_HEIGHT, 3)
-      throw messageIntegrityError(
+      throw new IntegrityError(
         "bin.vase.contour",
-        [n === 0 ? message("gridfinity.rules.bin.vase.build.contourEmpty", { at }) : message("gridfinity.rules.bin.vase.build.contours", { at, count: String(n) })],
+        n === 0 ? message("gridfinity.rules.bin.vase.build.contourEmpty", { at }) : message("gridfinity.rules.bin.vase.build.contours", { at, count: String(n) }),
         `z=${+z.toFixed(4)}`
       )
     }

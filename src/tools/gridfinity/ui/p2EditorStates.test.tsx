@@ -38,6 +38,11 @@ import { snapshotPart } from "@/tools/gridfinity/core/project/snapshot"
 
 // Some views here are called as plain functions, outside a render: their translator can't read the provider.
 vi.mock("@/shared/ui/useMessage", () => ({ useMessage: () => (m: Parameters<typeof messageText>[0]) => messageText(m) }))
+vi.mock("next-intl", async (load) => {
+  const intl = await load<typeof import("next-intl")>()
+  const { default: messages } = await import("../../../../messages/pt-BR")
+  return { ...intl, useTranslations: (namespace?: string) => intl.createTranslator({ locale: "pt-BR", messages, namespace: namespace as never }) }
+})
 
 const renderToStaticMarkup = (el: ReactNode) => renderToStaticMarkupRaw(<IntlProvider>{el}</IntlProvider>)
 
@@ -850,12 +855,18 @@ describe("BedAreaControl: invalid bed draft, external reconciliation and default
 
 describe("BaseplatePanel: resize pruning report and atomic undo/redo (diagnostics.md:157)", () => {
   it("reports dropped manual cuts and/or disabled cells with singular and plural pt-BR phrasing", () => {
-    expect(formatPruneNotice(0, 0)).toBeNull()
-    expect(formatPruneNotice(1, 0)).toBe("Redimensionamento removeu 1 corte manual fora da grade.")
-    expect(formatPruneNotice(2, 0)).toBe("Redimensionamento removeu 2 cortes manuais fora da grade.")
-    expect(formatPruneNotice(0, 1)).toBe("Redimensionamento removeu 1 célula desligada fora da grade.")
-    expect(formatPruneNotice(0, 3)).toBe("Redimensionamento removeu 3 células desligadas fora da grade.")
-    expect(formatPruneNotice(2, 1)).toBe("Redimensionamento removeu 2 cortes manuais e 1 célula desligada fora da grade.")
+    const notice = (cuts: number, cells: number, locale?: "en") => {
+      const m = formatPruneNotice(cuts, cells)
+      return m && messageText(m, locale)
+    }
+    expect(notice(0, 0)).toBeNull()
+    expect(notice(1, 0)).toBe("Redimensionamento removeu 1 corte manual fora da grade.")
+    expect(notice(2, 0)).toBe("Redimensionamento removeu 2 cortes manuais fora da grade.")
+    expect(notice(0, 1)).toBe("Redimensionamento removeu 1 célula desligada fora da grade.")
+    expect(notice(0, 3)).toBe("Redimensionamento removeu 3 células desligadas fora da grade.")
+    expect(notice(2, 1)).toBe("Redimensionamento removeu 2 cortes manuais e 1 célula desligada fora da grade.")
+    expect(notice(2, 1, "en")).toBe("Resizing removed 2 manual cuts and 1 switched-off cell outside the grid.")
+    expect(notice(1000, 0)).toBe("Redimensionamento removeu 1.000 cortes manuais fora da grade.")
 
     const base: BaseplateParams = {
       ...DEFAULT_BASEPLATE,
@@ -875,7 +886,7 @@ describe("BaseplatePanel: resize pruning report and atomic undo/redo (diagnostic
     expect(report.next.cutsX).toEqual([2])
     expect(report.next.cutsY).toEqual([])
     expect(report.next.offCells).toEqual([])
-    expect(formatPruneNotice(report.droppedCuts, report.droppedOffCells)).toBe(
+    expect(notice(report.droppedCuts, report.droppedOffCells)).toBe(
       "Redimensionamento removeu 2 cortes manuais e 2 células desligadas fora da grade."
     )
     const empty = pruneCutsWithReport({ ...DEFAULT_BASEPLATE, cellsX: 6, cellsY: 2, splitMode: "manual", cutsX: [6], cutsY: [] })

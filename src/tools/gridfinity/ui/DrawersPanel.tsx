@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { Group, Segmented, SwitchField, num } from "./controls"
 import { AdvancedGroup } from "./Diagnostics"
 import { NumberField } from "./NumberField"
@@ -29,6 +30,8 @@ export function DrawersPanel({
     mergeKey?: string
   ) => void
 }) {
+  const t = useTranslations("gridfinity.ui.drawers")
+  const f = useTranslations("gridfinity.fields.drawers")
   const d = DEFAULT_DRAWERS
   const set = (patch: Partial<DrawersParams>) =>
     onChange((p) => ({ ...p, ...patch }), Object.keys(patch).join())
@@ -39,9 +42,9 @@ export function DrawersPanel({
 
   return (
     <>
-      <Group id="sec-drawers-gavetas" title="Gavetas">
+      <Group id="sec-drawers-gavetas" title={t("drawers")}>
         <NumberField
-          label="Largura"
+          label={f("cellsX")}
           unit="u"
           field="drawers.cellsX"
           hint={`${num(params.cellsX * PITCH)} mm`}
@@ -53,7 +56,7 @@ export function DrawersPanel({
           onChange={(v) => set({ cellsX: Math.max(1, Math.round(v)) })}
         />
         <NumberField
-          label="Profundidade"
+          label={f("cellsY")}
           unit="u"
           field="drawers.cellsY"
           hint={`${num(params.cellsY * PITCH)} mm`}
@@ -65,7 +68,7 @@ export function DrawersPanel({
           onChange={(v) => set({ cellsY: Math.max(1, Math.round(v)) })}
         />
         <NumberField
-          label="Colunas"
+          label={f("columns")}
           field="drawers.columns"
           value={params.columns}
           defaultValue={d.columns}
@@ -75,7 +78,7 @@ export function DrawersPanel({
           onChange={(v) => set({ columns: Math.round(v) })}
         />
         <NumberField
-          label="Gavetas por coluna"
+          label={t("perColumn")}
           field="drawers.rows"
           value={count}
           defaultValue={d.rows.length}
@@ -98,7 +101,7 @@ export function DrawersPanel({
         />
         <div className="flex flex-col gap-1.5">
           <span className="text-xs">
-            Altura de cada gaveta (u, de cima para baixo)
+            {t("heights")}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {params.rows
@@ -111,7 +114,7 @@ export function DrawersPanel({
                 return (
                   <div key={r} className="flex items-center gap-0.5">
                     <FieldReset
-                      label={`altura da gaveta ${r + 1} (de baixo)`}
+                      label={t("heightReset", { number: String(r + 1) })}
                       to={`${num(standard)} u`}
                       modified={u !== standard}
                       onReset={() => change(standard)}
@@ -120,8 +123,8 @@ export function DrawersPanel({
                     <Input
                       id={id}
                       type="number"
-                      aria-label={`Altura da gaveta ${r + 1} (de baixo), em unidades`}
-                      title={`${num(u * HEIGHT_UNIT)} mm de caixa`}
+                      aria-label={t("heightLabel", { number: String(r + 1) })}
+                      title={t("heightTitle", { height: num(u * HEIGHT_UNIT) })}
                       className="h-6.5 w-14 px-2 text-right text-xs tabular-nums"
                       value={u}
                       min={1}
@@ -137,32 +140,38 @@ export function DrawersPanel({
           </div>
         </div>
         <Segmented<DrawerFloor>
-          label="Piso da gaveta"
+          label={f("floor")}
           field="drawers.floor"
           value={params.floor}
           defaultValue={d.floor}
           options={[
-            { value: "grid", label: "Grade Gridfinity" },
-            { value: "flat", label: "Liso" },
+            { value: "grid", label: t("floorGrid") },
+            { value: "flat", label: t("floorFlat") },
           ]}
           onChange={(v) => set({ floor: v })}
         />
         {summary && (
           <p className="text-xs text-muted-foreground tabular-nums">
-            Cabem caixas de até {params.cellsX} × {params.cellsY} células e{" "}
-            {num(tallest)} u (com lip). Móvel de {num(summary.chest.w)} ×{" "}
-            {num(summary.chest.d)} × {formatMm(summary.chest.h)},{" "}
-            {summary.drawers} {summary.drawers === 1 ? "gaveta" : "gavetas"}.
+            {t("summary", {
+              x: String(params.cellsX),
+              y: String(params.cellsY),
+              height: num(tallest),
+              w: num(summary.chest.w),
+              d: num(summary.chest.d),
+              h: formatMm(summary.chest.h),
+              count: summary.drawers,
+              drawers: String(summary.drawers),
+            })}
           </p>
         )}
       </Group>
 
-      <Group id="sec-drawers-puxador" title="Puxador e trava">
+      <Group id="sec-drawers-puxador" title={t("pull")}>
         <NumberField
-          label="Largura do puxador"
+          label={f("handleWidth")}
           unit="mm"
           field="drawers.handleWidth"
-          description="0 = metade da frente, até 80 mm."
+          description={t("pullWidthHint")}
           value={params.handleWidth}
           defaultValue={d.handleWidth}
           min={0}
@@ -171,7 +180,7 @@ export function DrawersPanel({
           onChange={(v) => set({ handleWidth: v })}
         />
         <NumberField
-          label="Saliência"
+          label={t("projection")}
           unit="mm"
           field="drawers.handleDepth"
           value={params.handleDepth}
@@ -182,7 +191,7 @@ export function DrawersPanel({
           onChange={(v) => set({ handleDepth: v })}
         />
         <SwitchField
-          label="Trava (a gaveta não sai sozinha)"
+          label={t("stop")}
           field="drawers.stop"
           checked={params.stop}
           defaultValue={d.stop}
@@ -191,10 +200,10 @@ export function DrawersPanel({
         {params.stop && (
           <>
             <NumberField
-              label="Altura da trava"
+              label={f("stopHeight")}
               unit="mm"
               field="drawers.stopHeight"
-              description="Para tirar a gaveta, levante-a essa altura."
+              description={t("stopHint")}
               value={params.stopHeight}
               defaultValue={d.stopHeight}
               min={0.6}
@@ -203,7 +212,7 @@ export function DrawersPanel({
               onChange={(v) => set({ stopHeight: v })}
             />
             <NumberField
-              label="Abertura"
+              label={f("maxOpen")}
               unit="%"
               field="drawers.maxOpen"
               value={Math.round(params.maxOpen * 100)}
@@ -217,9 +226,9 @@ export function DrawersPanel({
         )}
       </Group>
 
-      <Group id="sec-drawers-movel" title="Móvel">
+      <Group id="sec-drawers-movel" title={t("cabinet")}>
         <AdvancedGroup
-          title="Paredes, folgas e trilhos"
+          title={t("wallsGroup")}
           fields={[
             "drawers.chestWall",
             "drawers.drawerWall",
@@ -229,7 +238,7 @@ export function DrawersPanel({
           ]} compare={[params, d]}
         >
           <NumberField
-            label="Parede do móvel"
+            label={f("chestWall")}
             unit="mm"
             field="drawers.chestWall"
             value={params.chestWall}
@@ -240,7 +249,7 @@ export function DrawersPanel({
             onChange={(v) => set({ chestWall: v })}
           />
           <NumberField
-            label="Parede da gaveta"
+            label={f("drawerWall")}
             unit="mm"
             field="drawers.drawerWall"
             value={params.drawerWall}
@@ -251,10 +260,10 @@ export function DrawersPanel({
             onChange={(v) => set({ drawerWall: v })}
           />
           <NumberField
-            label="Folga da gaveta"
+            label={f("chestClearance")}
             unit="mm"
             field="drawers.chestClearance"
-            description="Por lado, entre a gaveta e o móvel."
+            description={t("chestClearanceHint")}
             value={params.chestClearance}
             defaultValue={d.chestClearance}
             min={0}
@@ -263,10 +272,10 @@ export function DrawersPanel({
             onChange={(v) => set({ chestClearance: v })}
           />
           <NumberField
-            label="Folga das caixas"
+            label={f("binClearance")}
             unit="mm"
             field="drawers.binClearance"
-            description="No total, dentro da gaveta e acima das caixas."
+            description={t("binClearanceHint")}
             value={params.binClearance}
             defaultValue={d.binClearance}
             min={0}
@@ -275,10 +284,10 @@ export function DrawersPanel({
             onChange={(v) => set({ binClearance: v })}
           />
           <NumberField
-            label="Trilho"
+            label={f("railWidth")}
             unit="mm"
             field="drawers.railWidth"
-            description="Largura dos trilhos das prateleiras; 0 = prateleira cheia."
+            description={t("railHint")}
             value={params.railWidth}
             defaultValue={d.railWidth}
             min={0}
@@ -288,8 +297,7 @@ export function DrawersPanel({
           />
         </AdvancedGroup>
         <p className="text-xs leading-snug text-muted-foreground">
-          O móvel imprime deitado de costas, com a frente para cima, e as
-          gavetas em pé: sem suportes. O 3MF já sai nessa orientação.
+          {t("printNote")}
         </p>
       </Group>
     </>

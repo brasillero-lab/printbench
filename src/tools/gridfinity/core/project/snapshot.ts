@@ -1,6 +1,7 @@
 // Decoding refuses any other version and any schema mismatch: no defaults, no migrations (the format stays at v0).
 import { message, type Message } from "@/shared/message"
-import { BudgetError, DecodeError, decodeError, pathMessage, subPath, type DecodePath, decodeBaseplateParams, decodeBinParams, decodeDrawersParams, decodeLidParams } from "./schema"
+import { BudgetError, DecodeError } from "@/tools/gridfinity/core/errors"
+import { decodeError, pathMessage, subPath, type DecodePath, decodeBaseplateParams, decodeBinParams, decodeDrawersParams, decodeLidParams } from "./schema"
 import { shortPartName } from "./naming"
 import { PART_KINDS, type StoredPart } from "./part"
 

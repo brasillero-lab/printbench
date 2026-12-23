@@ -1,5 +1,6 @@
 import { revealParameter } from "@/shared/ui/studio/reveal"
 import { formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { DEFAULT_BASEPLATE, baseplateEnvelope, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BIN, binExtent, bodyHeight, vaseFloorTop, type BinParams } from "@/tools/gridfinity/core/bin"
 import { DEFAULT_LID, lidEnvelope, type LidParams } from "@/tools/gridfinity/core/lid"
@@ -33,8 +34,8 @@ export function jumpToSection(id: string, doc: Document = document): boolean {
 
 export interface PartReadout {
   dimensions: string
-  secondary?: string
-  chips: string[]
+  secondary?: Message
+  chips: Message[]
 }
 
 export function partReadout(
@@ -52,20 +53,20 @@ export function partReadout(
     const floorZ = binBuild.vaseMode ? vaseFloorTop(binBuild) : binBuild.floorTop
     const h = bodyHeight(binBuild)
     const usable = !binBuild.solid && Number.isFinite(h) && Number.isFinite(floorZ) ? Math.max(0, h - floorZ) : null
-    const chips: string[] = []
-    if (binBuild.vaseMode) chips.push("vaso")
-    else if (binBuild.solid) chips.push("sólida")
-    if (!binBuild.solid && binCompartments > 1) chips.push(`${binCompartments} comp.`)
+    const chips: Message[] = []
+    if (binBuild.vaseMode) chips.push(message("gridfinity.ui.readout.vase"))
+    else if (binBuild.solid) chips.push(message("gridfinity.ui.readout.solid"))
+    if (!binBuild.solid && binCompartments > 1) chips.push(message("gridfinity.ui.readout.compartments", { count: String(binCompartments) }))
     return {
       dimensions: `${fmt(env.x)} × ${fmt(env.y)} × ${fmt(env.z)} mm`,
-      secondary: usable !== null ? `altura útil: ${fmt(usable)} mm` : undefined,
+      secondary: usable !== null ? message("gridfinity.ui.readout.usable", { height: fmt(usable) }) : undefined,
       chips,
     }
   }
   if (kind === "baseplate") {
     const env = baseplateEnvelope(plateParams)
-    const chips = [plateParams.style === "weighted" ? "Weighted" : "Frame"]
-    if (platePieces > 1) chips.push(`${platePieces} peças`)
+    const chips = [message(plateParams.style === "weighted" ? "gridfinity.ui.readout.weighted" : "gridfinity.ui.readout.frame")]
+    if (platePieces > 1) chips.push(message("gridfinity.ui.readout.pieces", { count: String(platePieces) }))
     return {
       dimensions: `${fmt(env.x)} × ${fmt(env.y)} × ${fmt(env.z)} mm`,
       chips,
@@ -73,7 +74,10 @@ export function partReadout(
   }
   if (kind === "drawers") {
     const n = drawerCount(drawers)
-    const chips = [`${n} ${n === 1 ? "gaveta" : "gavetas"}`, drawers.floor === "grid" ? "grade" : "piso liso"]
+    const chips = [
+      message("gridfinity.ui.readout.drawers", { count: n, formatted: String(n) }),
+      message(drawers.floor === "grid" ? "gridfinity.ui.readout.gridFloor" : "gridfinity.ui.readout.flatFloor"),
+    ]
     if (!drawersPlannable(drawers)) return { dimensions: "—", chips }
     const plan = drawersPlan(drawers)
     return { dimensions: `${fmt(plan.chestW)} × ${fmt(plan.chestD)} × ${fmt(plan.chestH)} mm`, chips }
@@ -81,6 +85,6 @@ export function partReadout(
   const env = lidEnvelope(lidParams)
   return {
     dimensions: `${fmt(env.x)} × ${fmt(env.y)} × ${fmt(env.z)} mm`,
-    chips: [lidParams.top === "receiver" ? "Receptor" : "Topo plano"],
+    chips: [message(lidParams.top === "receiver" ? "gridfinity.ui.readout.receiver" : "gridfinity.ui.readout.flatTop")],
   }
 }

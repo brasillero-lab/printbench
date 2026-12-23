@@ -22,7 +22,7 @@ import {
   type SetStorage,
 } from "./set"
 import { MemoryStorage } from "@/shared/test/memoryStorage"
-import { DecodeError } from "./schema"
+import { DecodeError } from "@/tools/gridfinity/core/errors"
 import { snapshotPart } from "./snapshot"
 
 const NOW = new Date("2026-11-18T12:00:00.000Z")

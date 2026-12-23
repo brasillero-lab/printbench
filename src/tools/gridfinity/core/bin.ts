@@ -3,7 +3,8 @@ import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { formatCount, formatMm, formatNumber } from "@/shared/format"
 import { message, type Message, type MessageKey } from "@/shared/message"
-import { MessageError, PartValidationError } from "./errors"
+import { PartValidationError } from "./errors"
+import { MessageError } from "@/shared/errors"
 import { segmentDistance } from "@/shared/geometry/planar"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import {
@@ -3008,7 +3009,7 @@ export function binBottomText(p: BinParams): BinBottomText {
 /** Throws if its font isn't loaded: never build without the text. */
 function textPlan(p: BinParams): BottomTextPlan | null {
   const t = binBottomText(p)
-  if (t.pending) throw new MessageError([message("gridfinity.rules.bin.text.pending", { font: FONT_LABELS[p.textFont] })])
+  if (t.pending) throw new MessageError(message("gridfinity.rules.bin.text.pending", { font: FONT_LABELS[p.textFont] }))
   return t.errors.length ? null : t.plan
 }
 
@@ -3254,7 +3255,7 @@ export function verifiedReliefs(errors: TabTextIssue[], relief: number, planAt: 
 
 function tabTextLabels(p: BinParams): TabTextLabel[] {
   const t = binTabText(p)
-  if (t.pending) throw new MessageError([message("gridfinity.rules.bin.tabText.pending", { font: FONT_LABELS[p.tabTextFont] })])
+  if (t.pending) throw new MessageError(message("gridfinity.rules.bin.tabText.pending", { font: FONT_LABELS[p.tabTextFont] }))
   return t.errors.length ? [] : t.labels
 }
 

@@ -1,5 +1,7 @@
 import type { BedArea } from "@/shared/bed/bedArea"
+import { MessageError } from "@/shared/errors"
 import type { ExportProgress } from "@/shared/export"
+import { message } from "@/shared/message"
 import type { JobTiming } from "@/shared/timing/trace"
 import { PreviewQueue } from "@/shared/worker/previewQueue"
 import { WorkerPool } from "@/shared/worker/pool"
@@ -8,8 +10,7 @@ import { previewRegions } from "../core/holder"
 import type { Examples, Format } from "./build"
 import type { Request, Response } from "./protocol"
 
-const failed = () =>
-  new Error("O motor de geometria foi interrompido. Tente novamente.")
+const failed = () => new MessageError(message("chargers.errors.interrupted"))
 export class ChargerClient {
   private pool = new WorkerPool<Request, Response, ExportProgress>({
     createWorker: () =>
@@ -19,7 +20,8 @@ export class ChargerClient {
     protocol: {
       warmRequest: (id) => ({ id, type: "warm" }),
       parseProgress: (m) => (m.type === "progress" ? m.progress : undefined),
-      parseError: (m) => (m.type === "error" ? new Error(m.message) : null),
+      parseError: (m) =>
+        m.type !== "error" ? null : typeof m.message === "string" ? new Error(m.message) : new MessageError(m.message),
       transportError: failed,
     },
   })

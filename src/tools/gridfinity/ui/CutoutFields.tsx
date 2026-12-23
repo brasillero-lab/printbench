@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { Segmented } from "./controls"
 import { NumberField } from "./NumberField"
 import { DEFAULT_WALL_CUTOUT, type WallCutout } from "@/tools/gridfinity/core/cutouts"
@@ -5,7 +6,7 @@ import { DEFAULT_WALL_CUTOUT, type WallCutout } from "@/tools/gridfinity/core/cu
 export function CutoutFields({
   cutout,
   onChange,
-  widthLabel = "Fração da parede",
+  widthLabel,
   defaults = DEFAULT_WALL_CUTOUT,
 }: {
   cutout: WallCutout
@@ -14,20 +15,21 @@ export function CutoutFields({
   /** What each field's ↺ restores. */
   defaults?: WallCutout
 }) {
+  const t = useTranslations("gridfinity.ui.cutout")
   return (
     <>
       <Segmented
-        label="Largura em"
+        label={t("widthIn")}
         value={cutout.widthUnit}
         defaultValue={defaults.widthUnit}
         options={[
-          { value: "fraction", label: widthLabel },
+          { value: "fraction", label: widthLabel ?? t("wallFraction") },
           { value: "mm", label: "mm" },
         ]}
         onChange={(v) => onChange({ widthUnit: v, width: v === "fraction" ? DEFAULT_WALL_CUTOUT.width : 20 })}
       />
       <NumberField
-        label="Largura (embaixo)"
+        label={t("width")}
         unit={cutout.widthUnit === "mm" ? "mm" : "×"}
         value={cutout.width}
         defaultValue={cutout.widthUnit === defaults.widthUnit ? defaults.width : cutout.widthUnit === "fraction" ? DEFAULT_WALL_CUTOUT.width : 20}
@@ -37,17 +39,17 @@ export function CutoutFields({
         onChange={(v) => onChange({ width: v })}
       />
       <Segmented
-        label="Profundidade em"
+        label={t("depthIn")}
         value={cutout.depthUnit}
         defaultValue={defaults.depthUnit}
         options={[
-          { value: "fraction", label: "Fração até o piso" },
-          { value: "mm", label: "mm do topo" },
+          { value: "fraction", label: t("depthFraction") },
+          { value: "mm", label: t("depthMm") },
         ]}
         onChange={(v) => onChange({ depthUnit: v, depth: v === "fraction" ? DEFAULT_WALL_CUTOUT.depth : 10 })}
       />
       <NumberField
-        label="Profundidade"
+        label={t("depth")}
         unit={cutout.depthUnit === "mm" ? "mm" : "×"}
         value={cutout.depth}
         defaultValue={cutout.depthUnit === defaults.depthUnit ? defaults.depth : cutout.depthUnit === "fraction" ? DEFAULT_WALL_CUTOUT.depth : 10}
@@ -56,9 +58,9 @@ export function CutoutFields({
         step={cutout.depthUnit === "mm" ? 0.5 : 0.05}
         onChange={(v) => onChange({ depth: v })}
       />
-      <NumberField label="Raio dos cantos" unit="mm" value={cutout.radius} defaultValue={defaults.radius} min={0} max={15} step={0.5} onChange={(v) => onChange({ radius: v })} />
+      <NumberField label={t("radius")} unit="mm" value={cutout.radius} defaultValue={defaults.radius} min={0} max={15} step={0.5} onChange={(v) => onChange({ radius: v })} />
       <NumberField
-        label="Deslocamento do centro"
+        label={t("offset")}
         unit="mm"
         value={cutout.offset}
         defaultValue={defaults.offset}

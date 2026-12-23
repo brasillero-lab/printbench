@@ -6,7 +6,7 @@ import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 
 import { formatCount, formatMm } from "@/shared/format"
 import { message, type Message } from "@/shared/message"
-import { messageIntegrityError } from "./errors"
+import { IntegrityError } from "@/shared/geometry/mesh"
 import {
   receiverSections,
   baseplateEnvelope,
@@ -404,7 +404,7 @@ export function checkWeightedSeats(wasm: ManifoldToplevel, solid: Manifold, p: B
   if (!sites.length) return
   const fail = (what: "opened" | "bottomless" | "receiver", cell: number, z: number): never => {
     const [ix, iy] = cellOf(p, cell)
-    throw messageIntegrityError("baseplate.weighted.seat", [message(`gridfinity.rules.weighted.oracle.${what}`, { x: String(ix + 1), y: String(iy + 1), z: formatMm(z, 3) })], `cell=${ix},${iy};z=${+z.toFixed(4)}`)
+    throw new IntegrityError("baseplate.weighted.seat", message(`gridfinity.rules.weighted.oracle.${what}`, { x: String(ix + 1), y: String(iy + 1), z: formatMm(z, 3) }), `cell=${ix},${iy};z=${+z.toFixed(4)}`)
   }
   const owned: CrossSection[] = []
   const own = <T extends CrossSection>(c: T): T => (owned.push(c), c)

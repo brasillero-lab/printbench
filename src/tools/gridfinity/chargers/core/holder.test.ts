@@ -1,6 +1,9 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, expect, it } from "vitest"
 import { loadKernel } from "@/shared/geometry/kernel"
+import { messageText } from "@/i18n/testing"
+import { errorMessage } from "@/shared/errors"
+import { message } from "@/shared/message"
 import {
   checkFinalMesh,
   exportMesh,
@@ -42,6 +45,16 @@ import {
   holderFoot,
   previewRegions,
 } from "./holder"
+
+function thrown(f: () => unknown, locale?: "en"): string {
+  try {
+    f()
+  } catch (e) {
+    const shown = errorMessage(e, message("chargers.errors.worker"))
+    return typeof shown === "string" ? shown : messageText(shown, locale)
+  }
+  throw new Error("expected a throw")
+}
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -89,16 +102,15 @@ it("preserves addresses on resize and edits just the selected cells", () => {
   })
   expect(changeCells(grid, ["B2"], "b")).toBe(grid)
   for (const invalid of [0, 1.5, 11]) {
-    expect(() => resize(grid, invalid, 1)).toThrow(/1 e 10/)
-    expect(() => resize(grid, 1, invalid)).toThrow(/1 e 10/)
+    expect(thrown(() => resize(grid, invalid, 1))).toMatch(/1 e 10/)
+    expect(thrown(() => resize(grid, 1, invalid))).toMatch(/1 e 10/)
   }
   expect(isGrid({ ...mixed, rows: 1 })).toBe(false)
   expect(
     isGrid({ ...DEFAULT_GRID, cells: [{ type: "invalid", turn: 0 }] })
   ).toBe(false)
-  expect(() =>
-    buildHolder(wasm, { ...grid, clearance: 0.61 }, PREVIEW_RESOLUTION)
-  ).toThrow(/folga/)
+  expect(thrown(() => buildHolder(wasm, { ...grid, clearance: 0.61 }, PREVIEW_RESOLUTION))).toBe("Use uma folga por lado entre 0,25 e 0,6 mm.")
+  expect(thrown(() => buildHolder(wasm, { ...grid, clearance: 0.61 }, PREVIEW_RESOLUTION), "en")).toBe("Use a clearance per side from 0,25 to 0,6 mm.")
 })
 it("builds a closed 10 × 10 block and addresses the last cell as J10", () =>
   scoped((s) => {
@@ -160,7 +172,7 @@ it("ignores inactive pin clearance until a cell has holes again", () =>
     expect(m.genus()).toBe(0)
     const active = changeCells(blank, ["A1"], "eu")
     expect(active.clearance).toBe(1)
-    expect(() => buildHolder(wasm, active, PREVIEW_RESOLUTION)).toThrow(/folga/)
+    expect(thrown(() => buildHolder(wasm, active, PREVIEW_RESOLUTION))).toMatch(/folga/)
   }))
 it("has six independent feet, a continuous deck, blind bores and a rotated Brazilian earth", () =>
   scoped((s) => {

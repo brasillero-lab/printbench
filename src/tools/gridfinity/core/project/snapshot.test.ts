@@ -8,7 +8,8 @@ import type { StoredPart } from "./part"
 import { DEFAULT_LID } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_POCKET_FILL, DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
 import { errorText, thrownText } from "@/tools/gridfinity/core/textTesting"
-import { BASEPLATE_FIELDS, BIN_FIELDS, DecodeError, LID_FIELDS, type DecodePath, type Schema } from "./schema"
+import { DecodeError } from "@/tools/gridfinity/core/errors"
+import { BASEPLATE_FIELDS, BIN_FIELDS, LID_FIELDS, type DecodePath, type Schema } from "./schema"
 import { PART_SNAPSHOT_VERSION, decodePartSnapshot, snapshotPart, snapshotSpec } from "./snapshot"
 
 function richBin(): BinParams {

@@ -3,6 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react"
 import * as THREE from "three"
 import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
 import { IntlProvider, catalogs } from "@/i18n/testing"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import { createTranslator } from "next-intl"
 import { describe, expect, it, vi } from "vitest"
 
@@ -229,18 +230,19 @@ describe("workbench helpers: default detection, visible sections, readout, secti
   it("computes live readout with usable height for hollow bins and omits it when solid", () => {
     const hollow = partReadout("bin", DEFAULT_BIN, DEFAULT_BASEPLATE, DEFAULT_LID, 1, 3)
     expect(hollow.dimensions).toContain("mm")
-    expect(hollow.secondary).toMatch(/^altura útil: /)
-    expect(hollow.chips).toContain("3 comp.")
+    expect(shownText(hollow.secondary!)).toMatch(/^altura útil: /)
+    expect(shownText(hollow.secondary!, "en")).toMatch(/^usable height: /)
+    expect(hollow.chips.map((m) => shownText(m))).toContain("3 comp.")
 
     const solid = partReadout("bin", { ...DEFAULT_BIN, solid: true }, DEFAULT_BASEPLATE, DEFAULT_LID, 1, 1)
     expect(solid.secondary).toBeUndefined()
-    expect(solid.chips).toContain("sólida")
+    expect(solid.chips.map((m) => shownText(m))).toContain("sólida")
 
     const plate = partReadout("baseplate", DEFAULT_BIN, { ...DEFAULT_BASEPLATE, style: "weighted" }, DEFAULT_LID, 4, 1)
-    expect(plate.chips).toEqual(["Weighted", "4 peças"])
+    expect(plate.chips.map((m) => shownText(m))).toEqual(["Weighted", "4 peças"])
 
     const lid = partReadout("lid", DEFAULT_BIN, DEFAULT_BASEPLATE, { ...DEFAULT_LID, top: "flat" }, 1, 1)
-    expect(lid.chips).toEqual(["Topo plano"])
+    expect(lid.chips.map((m) => shownText(m))).toEqual(["Topo plano"])
   })
 
   it("jumpToSection expands a collapsed section card and focuses its heading without expanding nested accordions", () => {

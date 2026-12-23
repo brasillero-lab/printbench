@@ -1,5 +1,4 @@
-import { ValidationError } from "@/shared/errors"
-import { IntegrityError } from "@/shared/geometry/mesh"
+import { MessageError, ValidationError } from "@/shared/errors"
 import type { Message } from "@/shared/message"
 
 /** Sentences shown one after another, joined by a space. */
@@ -14,24 +13,24 @@ export class PartValidationError extends ValidationError {
   }
 }
 
-/** An error whose text is a list of messages; `message` holds only their keys. */
-export class MessageError extends Error {
+/** Refused input; `messages` is the text, `message` keys and values for logs. */
+export class DecodeError extends Error {
+  override name = "DecodeError"
   readonly messages: MessageList
   constructor(messages: MessageList) {
-    super(messages.map((m) => m.key).join(" "))
-    this.name = "MessageError"
+    super(messages.map((m) => (m.values ? `${m.key} ${JSON.stringify(m.values)}` : m.key)).join(" "))
     this.messages = messages
   }
 }
 
-/** An IntegrityError (so the failure keeps its rule) whose text is a list of messages. */
-export function messageIntegrityError(rule: string, messages: MessageList, instance?: string): IntegrityError {
-  return Object.assign(new IntegrityError(rule, messages.map((m) => m.key).join(" "), instance), { messages })
+/** Over the computation budget: not an older format. */
+export class BudgetError extends DecodeError {
+  override name = "BudgetError"
 }
 
-/** The messages an error carries, or none for a plain error. */
+/** The messages an error carries (a `MessageError`'s one `Message`, an `IntegrityError` included), or none for a foreign error. */
 export function errorMessages(e: unknown): MessageList | null {
-  if (e instanceof PartValidationError || e instanceof MessageError) return e.messages
-  const list = e instanceof IntegrityError ? (e as IntegrityError & { messages?: MessageList }).messages : undefined
-  return Array.isArray(list) ? list : null
+  if (e instanceof PartValidationError || e instanceof DecodeError) return e.messages
+  if (e instanceof MessageError) return [e.detail]
+  return null
 }

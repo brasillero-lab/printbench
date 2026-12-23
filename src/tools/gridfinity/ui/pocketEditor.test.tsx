@@ -26,6 +26,14 @@ import { DEFAULT_POCKET_FILL, DEFAULT_POCKET_ITEM, partsBox, placedFootprint, po
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 
+// Views here are also called as plain functions, outside a render: their translator can't read a provider.
+vi.mock("next-intl", async (load) => {
+  const intl = await load<typeof import("next-intl")>()
+  const { default: messages } = await import("../../../../messages/pt-BR")
+  return { ...intl, useTranslations: (namespace?: string) => intl.createTranslator({ locale: "pt-BR", messages, namespace: namespace as never }) }
+})
+
+
 type AnyElement = ReactElement<Record<string, unknown>>
 
 function collect(node: ReactNode, match: (el: AnyElement) => boolean, out: AnyElement[] = []): AnyElement[] {
@@ -189,7 +197,7 @@ describe("pocket editor target", () => {
   it("a free pocket: its title, centre and entity; gone when the pocket is removed", () => {
     const items = [item({ id: "p1" }), item({ id: "p7", x: 20, y: 3 })]
     const t = resolvePocketEditorTarget(items, {}, comps, [], { kind: "item", id: "p7" })
-    expect(t).toMatchObject({ kind: "item", id: "p7", title: "Bolsão livre 2", entity: "p7" })
+    expect(t).toMatchObject({ kind: "item", id: "p7", number: 2, entity: "p7" })
     // Ø 10 + 0,2 folga + 0,6 chanfro.
     const reach = 5 + DEFAULT_POCKET_ITEM.clearance / 2 + DEFAULT_POCKET_ITEM.chamfer
     close(t!.anchor, [20 + reach + 1.2 + 2, 3 + reach])
@@ -202,7 +210,7 @@ describe("pocket editor target", () => {
   it("a grid: every copy, the automatic count noted, and still editable when it places no pocket", () => {
     const params: BinParams = { ...BIN, layout, pocketFills: { [cid]: { ...DEFAULT_POCKET_FILL, countX: 3, countY: 2 } } }
     const t = resolvePocketEditorTarget([], params.pocketFills, comps, binPockets(params), { kind: "fill", id: cid })
-    expect(t).toMatchObject({ kind: "fill", title: "Grade do compartimento 1", entity: `fill:${cid}`, copies: 6, auto: false })
+    expect(t).toMatchObject({ kind: "fill", number: 1, entity: `fill:${cid}`, copies: 6, auto: false })
     const huge = pocketFillUpdate(cid, { countX: 0, countY: 0, width: 200 })(params)
     const placed = binPockets(huge)
     expect(placed).toEqual([])
@@ -236,7 +244,7 @@ describe("pocket editor target", () => {
 
 describe("PocketEditorView", () => {
   const target = (shape: Partial<PocketShape>, extra: Partial<PocketEditorTarget> = {}): PocketEditorTarget =>
-    ({ kind: "item", id: "p1", title: "Bolsão livre 1", shape: shapeOf({ ...DEFAULT_POCKET_ITEM, ...shape }), anchor: [0, 0], entity: "p1", ...extra }) as PocketEditorTarget
+    ({ kind: "item", id: "p1", number: 1, shape: shapeOf({ ...DEFAULT_POCKET_ITEM, ...shape }), anchor: [0, 0], entity: "p1", ...extra }) as PocketEditorTarget
   const props = (t: PocketEditorTarget, over: Partial<PocketEditorViewProps> = {}): PocketEditorViewProps => ({ target: t, messages: [], onChange: vi.fn(), onOpenPanel: vi.fn(), onClose: vi.fn(), ...over })
 
   it("shows the nominal fields of the shape: Ø for a circle, length and radius for a rounded one, depth always", () => {
@@ -255,7 +263,7 @@ describe("PocketEditorView", () => {
   })
 
   it("says a grid edit applies to every copy, also when the grid places none", () => {
-    const fill = (copies: number) => target({}, { kind: "fill", id: "c", title: "Grade do compartimento 2", entity: "fill:c", copies, auto: true } as Partial<PocketEditorTarget>)
+    const fill = (copies: number) => target({}, { kind: "fill", id: "c", number: 2, entity: "fill:c", copies, auto: true } as Partial<PocketEditorTarget>)
     expect(renderToStaticMarkup(<PocketEditorView {...props(fill(12))} />)).toContain("Vale para as 12 cópias da grade. A quantidade automática segue as medidas.")
     expect(renderToStaticMarkup(<PocketEditorView {...props(fill(0))} />)).toContain("Vale para todas as cópias da grade; com estas medidas ela não gera nenhum bolsão.")
   })

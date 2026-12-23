@@ -1,24 +1,18 @@
+import { useTranslations } from "next-intl"
 import type { WallSide } from "@/tools/gridfinity/core/cutouts"
 import type { ScoopStyle } from "@/tools/gridfinity/core/scoops"
 import type { TabStyle } from "@/tools/gridfinity/core/tabs"
 
-export const TAB_OPTIONS: { value: TabStyle; label: string }[] = [
-  { value: "none", label: "Nenhuma" },
-  { value: "full", label: "Inteira" },
-  { value: "left", label: "Esq." },
-  { value: "center", label: "Centro" },
-  { value: "right", label: "Dir." },
-]
+const TABS: readonly TabStyle[] = ["none", "full", "left", "center", "right"]
+const SCOOPS: readonly ScoopStyle[] = ["none", "rounded", "chamfered"]
+const SIDES: readonly WallSide[] = ["front", "back", "left", "right"]
 
-export const SCOOP_OPTIONS: { value: ScoopStyle; label: string }[] = [
-  { value: "none", label: "Nenhuma" },
-  { value: "rounded", label: "Arredondada" },
-  { value: "chamfered", label: "Chanfrada" },
-]
-
-export const WALL_SIDE_OPTIONS: { value: WallSide; label: string }[] = [
-  { value: "front", label: "Frente" },
-  { value: "back", label: "Trás" },
-  { value: "left", label: "Esquerda" },
-  { value: "right", label: "Direita" },
-]
+/** The label tab, scoop and wall side choices, in the current language. */
+export function useCompartmentOptions() {
+  const t = useTranslations("gridfinity.ui.options")
+  return {
+    tab: TABS.map((value) => ({ value, label: t(`tab.${value}`) })),
+    scoop: SCOOPS.map((value) => ({ value, label: t(`scoop.${value}`) })),
+    side: SIDES.map((value) => ({ value, label: t(`side.${value}`) })),
+  }
+}

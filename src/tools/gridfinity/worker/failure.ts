@@ -1,9 +1,8 @@
 /** Pure TypeScript, so Node tests and the benchmark use it as the worker does. */
 import { ValidationError } from "@/shared/errors"
 import { IntegrityError } from "@/shared/geometry/mesh"
-import { message, type Message } from "@/shared/message"
-import { errorMessages, type MessageList } from "@/tools/gridfinity/core/errors"
-import { DecodeError } from "@/tools/gridfinity/core/project/schema"
+import { message, type Message, type MessageKey } from "@/shared/message"
+import { DecodeError, errorMessages, type MessageList } from "@/tools/gridfinity/core/errors"
 import type { Failure, FailureStage, ObjectRole } from "./protocol"
 
 /** Error.message holds the message keys; the text is `failure.messages`. */
@@ -50,10 +49,17 @@ export interface ObjectRef {
   name: string
 }
 
+const SHARED_INTEGRITY = "shared.integrity."
+
 /** “Não foi possível gerar “<name>”: <cause>.” */
 export function objectMessage(object: ObjectRef, e: unknown): MessageList {
   const cause = causeOf(e)
   if (cause) return [message(`gridfinity.worker.object.${cause}`, { name: object.name })]
+  // The shared checks word their cause as a bare clause, so each one has its whole sentence here.
+  if (e instanceof IntegrityError && e.detail.key.startsWith(SHARED_INTEGRITY)) {
+    const key = `gridfinity.worker.object.integrity.${e.detail.key.slice(SHARED_INTEGRITY.length)}` as MessageKey
+    return [message(key, { ...e.detail.values, name: object.name })]
+  }
   const list = errorMessages(e)
   if (list) return [message("gridfinity.worker.objectPrefix", { name: object.name }), ...list]
   const text = e instanceof Error ? e.message : String(e)

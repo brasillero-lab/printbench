@@ -1,4 +1,5 @@
 import { formatCount } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import { normalizeOffCells, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 
 export interface PruneReport {
@@ -20,19 +21,20 @@ export function pruneCutsWithReport(p: BaseplateParams): PruneReport {
   return { next, droppedCuts, droppedOffCells }
 }
 
-export function formatPruneNotice(droppedCuts: number, droppedOffCells: number): string | null {
-  const parts: string[] = []
-  if (droppedCuts > 0) parts.push(`${formatCount(droppedCuts)} ${droppedCuts === 1 ? "corte manual" : "cortes manuais"}`)
-  if (droppedOffCells > 0) parts.push(`${formatCount(droppedOffCells)} ${droppedOffCells === 1 ? "célula desligada" : "células desligadas"}`)
-  if (!parts.length) return null
-  return `Redimensionamento removeu ${parts.join(" e ")} fora da grade.`
+export function formatPruneNotice(droppedCuts: number, droppedOffCells: number): Message | null {
+  const cuts = { cuts: droppedCuts, cutsText: formatCount(droppedCuts) }
+  const cells = { cells: droppedOffCells, cellsText: formatCount(droppedOffCells) }
+  if (droppedCuts > 0 && droppedOffCells > 0) return message("gridfinity.ui.prune.both", { ...cuts, ...cells })
+  if (droppedCuts > 0) return message("gridfinity.ui.prune.cuts", cuts)
+  if (droppedOffCells > 0) return message("gridfinity.ui.prune.cells", cells)
+  return null
 }
 
 export type PruneNoticeOrigin = "panel" | "viewport"
 
 export type PruneNoticeState =
-  | { phase: "pending"; from: BaseplateParams; target: BaseplateParams; text: string; origin?: PruneNoticeOrigin }
-  | { phase: "active"; params: BaseplateParams; text: string; origin?: PruneNoticeOrigin }
+  | { phase: "pending"; from: BaseplateParams; target: BaseplateParams; text: Message; origin?: PruneNoticeOrigin }
+  | { phase: "active"; params: BaseplateParams; text: Message; origin?: PruneNoticeOrigin }
 
 /** Shown only while the exact emitted params object is present: undo, redo or any replacement clears it. */
 export function reconcilePruneNotice(notice: PruneNoticeState | null, params: BaseplateParams): PruneNoticeState | null {
@@ -44,7 +46,7 @@ export function reconcilePruneNotice(notice: PruneNoticeState | null, params: Ba
   return params === notice.params ? notice : null
 }
 
-export function activePruneNotice(notice: PruneNoticeState | null, params: BaseplateParams, origin: PruneNoticeOrigin): string | null {
+export function activePruneNotice(notice: PruneNoticeState | null, params: BaseplateParams, origin: PruneNoticeOrigin): Message | null {
   const resolved = reconcilePruneNotice(notice, params)
   return resolved?.phase === "active" && (resolved.origin ?? "panel") === origin ? resolved.text : null
 }

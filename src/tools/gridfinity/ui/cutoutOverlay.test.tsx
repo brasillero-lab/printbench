@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import * as THREE from "three"
 import { describe, expect, it, vi } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import {
   CutoutPopoverView,
@@ -55,6 +56,14 @@ import {
 import { DEFAULT_MIN_WALL } from "@/tools/gridfinity/core/conventions"
 import { DEFAULT_WALL_CUTOUT, WALL_SIDES, cutoutShape, type WallCutout } from "@/tools/gridfinity/core/cutouts"
 import { splitEqual, walls, withIds } from "@/tools/gridfinity/core/layout"
+
+// Views here are also called as plain functions, outside a render: their translator can't read a provider.
+vi.mock("next-intl", async (load) => {
+  const intl = await load<typeof import("next-intl")>()
+  const { default: messages } = await import("../../../../messages/pt-BR")
+  return { ...intl, useTranslations: (namespace?: string) => intl.createTranslator({ locale: "pt-BR", messages, namespace: namespace as never }) }
+})
+
 
 type AnyElement = ReactElement<Record<string, unknown>>
 
@@ -366,7 +375,7 @@ describe("CutoutPopoverView", () => {
     const plane = outerWallPlane(bin, "front")
     const shape = cutoutShape(plane.cutout, plane.frame, bin.wallCutoutAngle)
     return {
-      label: plane.label,
+      label: messageText(plane.label),
       cutout: plane.cutout,
       shape,
       frame: plane.frame,
@@ -589,7 +598,7 @@ describe("An invalid cutout stays editable", () => {
 
     const onDisable = vi.fn()
     const onOpenPanel = vi.fn()
-    const view = CutoutPopoverView({ label: plane.label, cutout: plane.cutout, shape, frame: plane.frame, onChangeRadius: vi.fn(), onDisable, onOpenPanel, onClose: vi.fn() })
+    const view = CutoutPopoverView({ label: messageText(plane.label), cutout: plane.cutout, shape, frame: plane.frame, onChangeRadius: vi.fn(), onDisable, onOpenPanel, onClose: vi.fn() })
     const buttons = collect(view, (el) => typeof el.props.onClick === "function")
     const press = (aria: string) => (buttons.find((b) => String(b.props["aria-label"] ?? "").includes(aria))!.props.onClick as () => void)()
     press("Desativar")
@@ -604,7 +613,7 @@ describe("An invalid cutout stays editable", () => {
     const shape = cutoutShape(plane.cutout, plane.frame, bad.wallCutoutAngle)
     expect(isFiniteCutoutShape(shape)).toBe(false)
     const html = renderToStaticMarkup(
-      <CutoutPopoverView label={plane.label} cutout={plane.cutout} shape={null} frame={plane.frame} onChangeRadius={vi.fn()} onDisable={vi.fn()} onOpenPanel={vi.fn()} onClose={vi.fn()} />
+      <CutoutPopoverView label={messageText(plane.label)} cutout={plane.cutout} shape={null} frame={plane.frame} onChangeRadius={vi.fn()} onDisable={vi.fn()} onOpenPanel={vi.fn()} onClose={vi.fn()} />
     )
     expect(html).toContain("Desativar recorte")
     expect(html).toContain("Abrir no painel")

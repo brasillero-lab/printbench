@@ -1,1 +1,104 @@
-{}
+{
+  "plugs": {
+    "br10": {
+      "label": "Brasil 10 A",
+      "detail": "Três pinos de 4 mm"
+    },
+    "br20": {
+      "label": "Brasil 20 A",
+      "detail": "Três pinos de 4,8 mm"
+    },
+    "eu": {
+      "label": "Europa",
+      "detail": "Tipo C · Dois pinos convergentes"
+    },
+    "us": {
+      "label": "EUA/CA · A",
+      "detail": "Tipo A polarizado · Uma lâmina mais larga"
+    },
+    "b": {
+      "label": "EUA/CA · B",
+      "detail": "Tipo B · Duas lâminas e terra"
+    },
+    "jp": {
+      "label": "Japão",
+      "detail": "Tipo A · Lâminas iguais ou uma mais larga"
+    },
+    "none": {
+      "label": "Sem furo",
+      "detail": "Deixa a superfície plana"
+    }
+  },
+  "errors": {
+    "side": "Escolha um número inteiro entre 1 e {max} para cada lado da grade.",
+    "size": "Use de 1 a {max} {axis, select, columns {colunas} other {linhas}} inteiras.",
+    "clearance": "Use uma folga por lado entre {min} e {max} mm.",
+    "grid": "Confira o tamanho da grade e o encaixe de cada célula.",
+    "worker": "Falha ao gerar o porta-carregadores.",
+    "interrupted": "O motor de geometria foi interrompido. Tente novamente.",
+    "preview": "Falha ao gerar a prévia."
+  },
+  "controls": {
+    "columns": "Colunas (X)",
+    "rows": "Linhas (Y)",
+    "grid": "Grade",
+    "pins": "Ajuste dos pinos",
+    "clearance": "Folga por lado",
+    "clearanceAll": "Em todos os encaixes",
+    "clearancePick": "Escolha um encaixe para ajustar",
+    "storageNote": "Somente para guardar fontes desconectadas. Teste o encaixe em uma célula antes de imprimir a grade.",
+    "plugs": "Encaixes na grade",
+    "cellCount": "{count, plural, =1 {# célula} other {{formatted} células}}"
+  },
+  "hint": {
+    "touch": "Toque {mode, select, multi {para adicionar ou remover células} part {na peça para editar o encaixe} other {em uma célula para editar}}",
+    "click": "Clique {mode, select, multi {para adicionar ou remover células} part {na peça para editar o encaixe} other {em uma célula para editar}}",
+    "toggle": "<key>Ctrl/⌘ + clique</key> para adicionar ou remover",
+    "range": "<key>Shift + clique</key> para selecionar um intervalo"
+  },
+  "picker": {
+    "label": "Selecionar pelo endereço",
+    "title": "Escolher a célula pelo endereço",
+    "all": "Todas as células"
+  },
+  "editor": {
+    "cell": "Célula {cell}",
+    "cells": "{count} células",
+    "plug": "Encaixe",
+    "close": "Fechar edição",
+    "closeTitle": "Fechar edição (Esc)",
+    "mixed": "Encaixes diferentes na seleção",
+    "rotation": "Rotação",
+    "left": "Girar {step} para a esquerda",
+    "right": "Girar {step} para a direita",
+    "pickToRotate": "Escolha um encaixe para girar",
+    "angle": "Ângulo",
+    "various": "Vários",
+    "multiTitle": "Clique em mais células para adicionar ou remover da seleção",
+    "multiOn": "Selecionando várias",
+    "multiOff": "Selecionar várias",
+    "allTitle": "Selecionar todas as células",
+    "all": "Todas"
+  },
+  "app": {
+    "exportWait": "Aguarde o fim da exportação.",
+    "exportHolder": "Baixar somente o suporte",
+    "bedOverflow": "A grade ultrapassa a mesa nos dois sentidos. Reduza as colunas ou as linhas.",
+    "bedTurned": "A peça cabe na mesa girada 90°.",
+    "turned": "Girada na mesa",
+    "export3mf": "Exportar 3MF",
+    "exporting": "Gerando…",
+    "otherFormats": "Outros formatos",
+    "chooseFormat": "Escolher entre 3MF e STL",
+    "recommended": "3MF (recomendado)",
+    "fixSize": "Corrija o tamanho da grade para gerar a prévia.",
+    "fixClearance": "Corrija a folga para gerar a prévia.",
+    "loading": "Carregando motor de geometria…",
+    "stale": "Mostrando a última peça válida.",
+    "chargers": "Carregadores",
+    "chargersShow": "Mostrar fontes de exemplo apenas na prévia",
+    "chargersPick": "Escolha um encaixe para exibir a fonte",
+    "lift": "Levantar",
+    "liftLabel": "Levantar carregadores"
+  }
+}

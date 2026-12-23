@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { Group, Segmented, SwitchField, num } from "./controls"
 import { useMessageText } from "./messageText"
 import { NumberField } from "./NumberField"
@@ -9,7 +10,7 @@ import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/compon
 import { DEFAULT_BIN, FLOOR_FILLET_ON, binPockets, cavityContext, deepestHole, freePocketSpot, pocketSurface, type BinParams } from "@/tools/gridfinity/core/bin"
 import { DEFAULT_MIN_WALL } from "@/tools/gridfinity/core/conventions"
 import { compartments, withIds } from "@/tools/gridfinity/core/layout"
-import { CATALOG, CATALOG_GROUPS, POSE_LABELS, catalogItem, pocketFromCatalog } from "@/tools/gridfinity/core/pocketCatalog"
+import { CATALOG, CATALOG_GROUPS, POSE_LABELS, catalogGroupLabel, catalogItem, catalogItemLabel, pocketFromCatalog } from "@/tools/gridfinity/core/pocketCatalog"
 import {
   DEFAULT_POCKET_FILL,
   DEFAULT_POCKET_ITEM,
@@ -42,44 +43,14 @@ export function buildNewFreePocket(
 
 export type PocketSelection = { kind: "fill"; id: string } | { kind: "item"; id: string } | null
 
-const SHAPE_OPTIONS: { value: PocketShapeKind; label: string }[] = [
-  { value: "circle", label: "Círculo" },
-  { value: "rect", label: "Retâng." },
-  { value: "rounded", label: "Arred." },
-  { value: "slot", label: "Oblongo" },
-  { value: "polygon", label: "Polígono" },
-]
-
-const FINGER_OPTIONS: { value: FingerAccess; label: string }[] = [
-  { value: "none", label: "Sem acesso" },
-  { value: "notch", label: "Entalhe" },
-  { value: "scoop", label: "Rampa" },
-]
-
-const SIDE_OPTIONS: { value: FingerSide; label: string }[] = [
-  { value: "front", label: "Frente" },
-  { value: "back", label: "Trás" },
-  { value: "left", label: "Esq." },
-  { value: "right", label: "Dir." },
-]
-
-const ALIGN_OPTIONS: { value: PocketAlign; label: string }[] = [
-  { value: "start", label: "Início" },
-  { value: "center", label: "Centro" },
-  { value: "end", label: "Fim" },
-]
-
-export const POCKET_SHAPE_LABELS: Record<PocketShapeKind, string> = {
-  circle: "Círculo",
-  rect: "Retângulo",
-  rounded: "Arredondado",
-  slot: "Oblongo",
-  polygon: "Polígono",
-}
+const SHAPES: readonly PocketShapeKind[] = ["circle", "rect", "rounded", "slot", "polygon"]
+const FINGERS: readonly FingerAccess[] = ["none", "notch", "scoop"]
+const SIDES: readonly FingerSide[] = ["front", "back", "left", "right"]
+const ALIGNS: readonly PocketAlign[] = ["start", "center", "end"]
 
 export const hasPocketLength = (s: PocketShapeKind) => s === "rect" || s === "rounded" || s === "slot"
 
-const pocketWidthLabel = (s: PocketShapeKind) => (s === "circle" ? "Ø" : s === "polygon" ? "Entre faces" : "Largura")
+const widthLabelKey = (s: PocketShapeKind) => (s === "circle" || s === "polygon" ? s : "other")
 
 export const pocketFillUpdate =
   (id: string, patch: Partial<PocketFill>) =>
@@ -129,25 +100,26 @@ function ShapeFields({ shape, set }: { shape: PocketShape; set: (patch: Partial<
   const item = shape.catalogId ? catalogItem(shape.catalogId) : undefined
   const s = shape.shape
   const tm = useMessageText()
+  const t = useTranslations("gridfinity.ui.pocket")
   return (
     <>
       <NativeSelect
         size="sm"
-        aria-label="Item do catálogo"
+        aria-label={t("catalog")}
         value={shape.catalogId}
         onChange={(e) => {
           const it = catalogItem(e.currentTarget.value)
           set(it ? pocketFromCatalog(it, it.pose, shape) : { catalogId: "" }, "catalog")
         }}
       >
-        <NativeSelectOption value="">Medidas próprias</NativeSelectOption>
+        <NativeSelectOption value="">{t("custom")}</NativeSelectOption>
         {CATALOG_GROUPS.map((g) => (
-          <NativeSelectOptGroup key={g} label={g}>
+          <NativeSelectOptGroup key={g} label={tm({ key: catalogGroupLabel(g) })}>
             {CATALOG.items
               .filter((i) => i.group === g)
               .map((i) => (
                 <NativeSelectOption key={i.id} value={i.id}>
-                  {i.name}
+                  {tm({ key: catalogItemLabel(i.id) })}
                 </NativeSelectOption>
               ))}
           </NativeSelectOptGroup>
@@ -162,30 +134,30 @@ function ShapeFields({ shape, set }: { shape: PocketShape; set: (patch: Partial<
               </Button>
             ))}
           <a className="truncate underline" href={item.source.url} target="_blank" rel="noreferrer" title={item.source.ref}>
-            Fonte: {item.source.kind === "standard" ? "norma" : item.source.kind === "datasheet" ? "fabricante" : "loja (sem folha do fabricante)"}
+            {t(item.source.kind === "standard" || item.source.kind === "datasheet" ? `source.${item.source.kind}` : "source.store")}
           </a>
         </div>
       )}
-      <Segmented label="Forma do bolsão" value={s} options={SHAPE_OPTIONS} onChange={(v) => set({ shape: v }, "shape")} />
+      <Segmented label={t("shapeLabel")} value={s} options={SHAPES.map((value) => ({ value, label: t(`shape.${value}`) }))} onChange={(v) => set({ shape: v }, "shape")} />
       <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-        <Num label={pocketWidthLabel(s)} title="Medida do item (sem folga)" value={shape.width} onChange={(v) => set({ width: v }, "width")} />
-        {hasPocketLength(s) && <Num label="Compr." value={shape.length} onChange={(v) => set({ length: v }, "length")} />}
-        {s === "rounded" && <Num label="Raio" value={shape.radius} onChange={(v) => set({ radius: v }, "radius")} />}
-        {s === "polygon" && <Num label="Lados" step={1} value={shape.sides} onChange={(v) => set({ sides: v }, "sides")} />}
-        <Num label="Fundo" title="Profundidade abaixo do piso" value={shape.depth} onChange={(v) => set({ depth: v }, "depth")} />
-        <Num label="Folga" step={0.05} title="Somada a cada medida do item (metade de cada lado)" value={shape.clearance} onChange={(v) => set({ clearance: v }, "clearance")} />
-        <Num label="Chanfro" value={shape.chamfer} onChange={(v) => set({ chamfer: v }, "chamfer")} />
-        <Num label="Alt. item" title="0 = desconhecida; com ela o painel confere tampas e empilhamento" value={shape.itemHeight} onChange={(v) => set({ itemHeight: v }, "itemHeight")} />
+        <Num label={t(`widthLabel.${widthLabelKey(s)}`)} title={t("itemSize")} value={shape.width} onChange={(v) => set({ width: v }, "width")} />
+        {hasPocketLength(s) && <Num label={t("lengthShort")} value={shape.length} onChange={(v) => set({ length: v }, "length")} />}
+        {s === "rounded" && <Num label={t("radius")} value={shape.radius} onChange={(v) => set({ radius: v }, "radius")} />}
+        {s === "polygon" && <Num label={t("sides")} step={1} value={shape.sides} onChange={(v) => set({ sides: v }, "sides")} />}
+        <Num label={t("depth")} title={t("depthTitle")} value={shape.depth} onChange={(v) => set({ depth: v }, "depth")} />
+        <Num label={t("clearance")} step={0.05} title={t("clearanceTitle")} value={shape.clearance} onChange={(v) => set({ clearance: v }, "clearance")} />
+        <Num label={t("chamfer")} value={shape.chamfer} onChange={(v) => set({ chamfer: v }, "chamfer")} />
+        <Num label={t("itemHeight")} title={t("itemHeightTitle")} value={shape.itemHeight} onChange={(v) => set({ itemHeight: v }, "itemHeight")} />
       </div>
       <div className="flex items-center gap-1">
-        <Pick label="Acesso para o dedo" value={shape.finger} options={FINGER_OPTIONS} onChange={(v) => set({ finger: v }, "finger")} />
+        <Pick label={t("fingerLabel")} value={shape.finger} options={FINGERS.map((value) => ({ value, label: t(`finger.${value}`) }))} onChange={(v) => set({ finger: v }, "finger")} />
         {shape.finger !== "none" && (
           <>
-            <Pick label="Lado do acesso" value={shape.fingerSide} options={SIDE_OPTIONS} onChange={(v) => set({ fingerSide: v }, "fingerSide")} />
+            <Pick label={t("fingerSide")} value={shape.fingerSide} options={SIDES.map((value) => ({ value, label: t(`side.${value}`) }))} onChange={(v) => set({ fingerSide: v }, "fingerSide")} />
             <Input
               type="number"
-              aria-label="Largura do acesso"
-              title="Largura do acesso (mm)"
+              aria-label={t("fingerWidth")}
+              title={t("fingerWidthTitle")}
               className="h-6 w-14 text-right tabular-nums"
               value={+shape.fingerWidth.toFixed(6)}
               step={1}
@@ -215,6 +187,7 @@ export function PocketPanel({
   onSelect: (s: PocketSelection) => void
   onAddedFreePocket?: () => void
 }) {
+  const t = useTranslations("gridfinity.ui.pocket")
   const comps = compartments(withIds(params.layout), cavityContext(params))
   const fills = params.pocketFills ?? {}
   const items = params.pocketItems ?? []
@@ -242,15 +215,16 @@ export function PocketPanel({
   const target = sel ? `${sel.kind}:${sel.id}` : ""
 
   return (
-    <Group id={id} title="Bolsões">
+    <Group id={id} title={t("title")}>
       <p className="text-xs text-muted-foreground">
-        Cortados para baixo a partir do piso (z = {num(surface)} mm{built.solid ? ", o topo da caixa sólida" : ""}). Suba o piso para bolsões fundos.
+        {t(built.solid ? "surfaceSolid" : "surface", { z: num(surface) })}
       </p>
       <div className="flex flex-wrap items-center gap-1.5">
         <NativeSelect
           size="sm"
           className="min-w-0 flex-1"
-          aria-label="Bolsões a editar"
+          aria-label={t("select")}
+          data-pocket-select=""
           value={target}
           onChange={(e) => {
             const [kind, id] = e.currentTarget.value.split(":")
@@ -259,44 +233,43 @@ export function PocketPanel({
         >
           {comps.map((c, i) => (
             <NativeSelectOption key={c.id} value={`fill:${c.id}`}>
-              Compartimento {i + 1}
-              {fills[c.id] ? " · grade" : ""}
+              {t(fills[c.id] ? "compartmentGrid" : "compartment", { number: String(i + 1) })}
             </NativeSelectOption>
           ))}
           {items.map((it, i) => (
             <NativeSelectOption key={it.id} value={`item:${it.id}`}>
-              Bolsão livre {i + 1}
+              {t("free", { number: String(i + 1) })}
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <Button size="xs" variant="outline" onClick={addItem} title="Um bolsão posicionado à mão (arraste-o na prévia no modo Bolsões)">
-          Adicionar bolsão livre
+        <Button size="xs" variant="outline" onClick={addItem} title={t("addTitle")}>
+          {t("add")}
         </Button>
       </div>
       {sel?.kind === "fill" && !fill && (
         <Button size="sm" variant="outline" onClick={() => setFill(sel.id, {}, "on")}>
-          Encher este compartimento com bolsões
+          {t("fill")}
         </Button>
       )}
       {fill && sel?.kind === "fill" && (
         <>
           <ShapeFields shape={fill} set={(patch, key) => setFill(sel.id, patch, key)} />
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-            <Num label="Qtd. X" title="0 = quantos couberem" step={1} value={fill.countX} onChange={(v) => setFill(sel.id, { countX: v }, "countX")} />
-            <Num label="Qtd. Y" title="0 = quantos couberem" step={1} value={fill.countY} onChange={(v) => setFill(sel.id, { countY: v }, "countY")} />
-            <Num label="Espaço" title="Parede entre as bocas dos bolsões (mín. 0,9)" value={fill.spacing} onChange={(v) => setFill(sel.id, { spacing: v }, "spacing")} />
-            <Num label="Giro °" step={15} value={fill.rotation} onChange={(v) => setFill(sel.id, { rotation: v }, "rotation")} />
+            <Num label={t("countX")} title={t("countTitle")} step={1} value={fill.countX} onChange={(v) => setFill(sel.id, { countX: v }, "countX")} />
+            <Num label={t("countY")} title={t("countTitle")} step={1} value={fill.countY} onChange={(v) => setFill(sel.id, { countY: v }, "countY")} />
+            <Num label={t("spacing")} title={t("spacingTitle")} value={fill.spacing} onChange={(v) => setFill(sel.id, { spacing: v }, "spacing")} />
+            <Num label={t("rotation")} step={15} value={fill.rotation} onChange={(v) => setFill(sel.id, { rotation: v }, "rotation")} />
           </div>
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            X <Pick label="Alinhamento em X" value={fill.alignX} options={ALIGN_OPTIONS} onChange={(v) => setFill(sel.id, { alignX: v }, "alignX")} />
-            Y <Pick label="Alinhamento em Y" value={fill.alignY} options={ALIGN_OPTIONS} onChange={(v) => setFill(sel.id, { alignY: v }, "alignY")} />
+            X <Pick label={t("alignX")} value={fill.alignX} options={ALIGNS.map((value) => ({ value, label: t(`align.${value}`) }))} onChange={(v) => setFill(sel.id, { alignX: v }, "alignX")} />
+            Y <Pick label={t("alignY")} value={fill.alignY} options={ALIGNS.map((value) => ({ value, label: t(`align.${value}`) }))} onChange={(v) => setFill(sel.id, { alignY: v }, "alignY")} />
             <Button
               size="xs"
               variant="ghost"
               className="ml-auto"
               onClick={() => onChange((p) => ({ ...p, pocketFills: Object.fromEntries(Object.entries(p.pocketFills).filter(([k]) => k !== sel.id)) }))}
             >
-              Tirar a grade
+              {t("removeGrid")}
             </Button>
           </div>
         </>
@@ -307,7 +280,7 @@ export function PocketPanel({
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             <Num label="X" step={0.5} value={item.x} onChange={(v) => setItem(item.id, { x: v }, "x")} />
             <Num label="Y" step={0.5} value={item.y} onChange={(v) => setItem(item.id, { y: v }, "y")} />
-            <Num label="Giro °" step={15} value={item.rotation} onChange={(v) => setItem(item.id, { rotation: v }, "rotation")} />
+            <Num label={t("rotation")} step={15} value={item.rotation} onChange={(v) => setItem(item.id, { rotation: v }, "rotation")} />
             <Button
               size="xs"
               variant="ghost"
@@ -316,7 +289,7 @@ export function PocketPanel({
                 onSelect(null)
               }}
             >
-              Remover
+              {t("remove")}
             </Button>
           </div>
         </>
@@ -324,11 +297,11 @@ export function PocketPanel({
       {placed.length > 0 && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>
-            {placed.length} bolsões; o mais fundo pede piso em z ≥ {num(neededFloor)} mm.
+            {t("summary", { count: String(placed.length), floor: num(neededFloor) })}
           </span>
           {!built.solid && Math.abs(params.floorTop - neededFloor) > 1e-6 && (
             <Button size="xs" variant="outline" onClick={() => onChange((p) => ({ ...p, floorTop: neededFloor }), "floorTop")}>
-              Piso em {num(neededFloor)}
+              {t("floorAt", { floor: num(neededFloor) })}
             </Button>
           )}
         </div>
@@ -338,13 +311,14 @@ export function PocketPanel({
 }
 
 export function TrayFields({ id, params, onChange }: { id?: string; params: BinParams; onChange: (update: (p: BinParams) => BinParams, mergeKey?: string) => void }) {
+  const t = useTranslations("gridfinity.ui.pocket")
   const on = params.floorFillet > 0
   const fallback = DEFAULT_BIN.floorFillet
   return (
-    <Group id={id} title="Bandeja">
-      <SwitchField label="Fundo arredondado" checked={on} defaultValue={fallback > 0} onChange={(v) => onChange((p) => ({ ...p, floorFillet: v ? FLOOR_FILLET_ON : 0 }), "floorFillet")} />
+    <Group id={id} title={t("tray")}>
+      <SwitchField label={t("trayFillet")} checked={on} defaultValue={fallback > 0} onChange={(v) => onChange((p) => ({ ...p, floorFillet: v ? FLOOR_FILLET_ON : 0 }), "floorFillet")} />
       {on && (
-        <NumberField label="Raio" unit="mm" value={params.floorFillet} defaultValue={fallback > 0 ? fallback : FLOOR_FILLET_ON} min={0.5} max={15} step={0.5} onChange={(v) => onChange((p) => ({ ...p, floorFillet: v }), "floorFillet")} />
+        <NumberField label={t("radius")} unit="mm" value={params.floorFillet} defaultValue={fallback > 0 ? fallback : FLOOR_FILLET_ON} min={0.5} max={15} step={0.5} onChange={(v) => onChange((p) => ({ ...p, floorFillet: v }), "floorFillet")} />
       )}
     </Group>
   )

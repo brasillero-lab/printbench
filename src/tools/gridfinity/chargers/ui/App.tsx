@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { useEffect, useLayoutEffect, useState, useRef } from "react"
 import { ArrowDown01Icon, PlugSocketIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -11,6 +12,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Slider } from "@/components/ui/slider"
 import { useBedArea } from "@/shared/bed/useBedArea"
+import { errorMessage } from "@/shared/errors"
+import { message, type Message } from "@/shared/message"
+import { useMessage } from "@/shared/ui/useMessage"
 import { formatNumber, formatMm } from "@/shared/format"
 import type { Trace } from "@/shared/timing/previewTimer"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
@@ -85,7 +89,7 @@ function useHolder(grid: Grid, examples: boolean, invalid: boolean) {
   const [failed, setFailed] = useState<{
     grid: Grid
     examples: boolean
-    message: string
+    message: Message | string
   } | null>(null)
   const [retry, setRetry] = useState(0)
   useLayoutEffect(() => {
@@ -112,8 +116,7 @@ function useHolder(grid: Grid, examples: boolean, invalid: boolean) {
           setFailed({
             grid,
             examples,
-            message:
-              e instanceof Error ? e.message : "Falha ao gerar a prévia.",
+            message: errorMessage(e, message("chargers.errors.preview")),
           })
       }
     )
@@ -138,7 +141,11 @@ function useHolder(grid: Grid, examples: boolean, invalid: boolean) {
   }
 }
 
+const exportFailure = (e: unknown) => errorMessage(e, message("chargers.errors.worker"))
+
 export function App() {
+  const t = useTranslations("chargers.app")
+  const msg = useMessage()
   const history = useHistory<Draft>(DEFAULT_GRID, session)
   const { value: grid, undo, redo } = history
   const { bedArea, setBedArea, notice } = useBedArea()
@@ -158,7 +165,7 @@ export function App() {
     sizeError(grid, "columns"),
     sizeError(grid, "rows"),
     clearanceError(grid),
-  ].filter((message) => message !== undefined)
+  ].filter((issue) => issue !== undefined)
   const issue = issues.length > 0
   const plugged = hasPlugs(grid)
   const examples = show && plugged
@@ -167,30 +174,28 @@ export function App() {
     examples,
     issue
   )
-  const runner = useExportRunner()
-  const [exportError, setExportError] = useState<string | null>(null)
-  const [warning, setWarning] = useState<string | null>(null)
+  const runner = useExportRunner({ mapFailure: exportFailure })
+  const [exportError, setExportError] = useState<Message | string | null>(null)
+  const [warning, setWarning] = useState<Message | null>(null)
   const displayed = shown?.grid ?? grid
   const { width, depth, turn } = layout(displayed, bedArea)
   const requested = layout(grid, bedArea)
   const { overflows } = requested
   const ready = !issue && !runner.exporting
-  const exportHint = runner.exporting
-    ? "Aguarde o fim da exportação."
-    : "Baixar somente o suporte"
-  const bedWarning = overflows
-    ? "A grade ultrapassa a mesa nos dois sentidos. Reduza as colunas ou as linhas."
-    : undefined
+  const exportHint = runner.exporting ? t("exportWait") : t("exportHolder")
+  const bedWarning = overflows ? t("bedOverflow") : undefined
   const download = async (format: Format) => {
     const instance = client.current
     if (!instance || !ready) return
     setExportError(null)
     setWarning(null)
+    // The runner shows warnings as text; the mesh's own warning stays a message.
+    let meshWarning: Message | undefined
     const result = await runner.run((opts) =>
-      instance.export(grid, bedArea, format, opts)
+      instance.export(grid, bedArea, format, opts).then(({ file, warning }) => ((meshWarning = warning), { file }))
     )
-    if (result.ok) setWarning(result.warning ?? null)
-    else if ("error" in result) setExportError(result.error)
+    if (result.ok) setWarning(meshWarning ?? null)
+    else if ("error" in result) setExportError(result.failure ?? result.error)
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -241,7 +246,7 @@ export function App() {
         overflows,
         reason:
           bedWarning ??
-          (requested.turn ? "A peça cabe na mesa girada 90°." : undefined),
+          (requested.turn ? t("bedTurned") : undefined),
       }}
       summary={{
         dimensions:
@@ -249,7 +254,7 @@ export function App() {
           " mm",
         details: [
           `${formatNumber(displayed.columns)} × ${formatNumber(displayed.rows)} · ${formatNumber(UNITS)} U`,
-          ...(turn ? ["Girada na mesa"] : []),
+          ...(turn ? [t("turned")] : []),
         ],
       }}
       canUndo={history.canUndo}
@@ -293,11 +298,11 @@ export function App() {
             </p>
           )}
           {issue ? (
-            <ExportBlocker messages={issues} />
+            <ExportBlocker messages={issues.map(msg)} />
           ) : (
             <ButtonGroup className="w-full">
               <ActionTooltip
-                label="Exportar 3MF"
+                label={t("export3mf")}
                 description={exportHint}
                 disabled={!ready}
                 side="top"
@@ -308,19 +313,19 @@ export function App() {
                   className="w-full rounded-r-none"
                   onClick={() => download("3mf")}
                 >
-                  {runner.exporting ? "Gerando…" : "Exportar 3MF"}
+                  {runner.exporting ? t("exporting") : t("export3mf")}
                 </ExportButton>
               </ActionTooltip>
               <DropdownMenu>
                 <ActionTooltip
-                  label="Outros formatos"
-                  description={ready ? "Escolher entre 3MF e STL" : exportHint}
+                  label={t("otherFormats")}
+                  description={ready ? t("chooseFormat") : exportHint}
                   disabled={!ready}
                   side="top"
                 >
                   <DropdownMenuTrigger asChild>
                     <Button
-                      aria-label="Outros formatos"
+                      aria-label={t("otherFormats")}
                       size="lg"
                       className="rounded-l-none px-2"
                       disabled={!ready}
@@ -331,7 +336,7 @@ export function App() {
                 </ActionTooltip>
                 <DropdownMenuContent side="top" align="end">
                   <DropdownMenuItem onSelect={() => download("3mf")}>
-                    3MF (recomendado)
+                    {t("recommended")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => download("stl")}>
                     STL
@@ -346,18 +351,18 @@ export function App() {
               onCancel={runner.cancel}
             />
           )}
-          {warning && <p className="text-xs text-warning">{warning}</p>}
+          {warning && <p className="text-xs text-warning">{msg(warning)}</p>}
           <PreviewStatus
-            previewError={error}
-            exportError={exportError}
+            previewError={error && msg(error)}
+            exportError={exportError && msg(exportError)}
             onRetry={onRetry}
           >
             {!shown &&
               (issue
                 ? grid.invalid
-                  ? "Corrija o tamanho da grade para gerar a prévia."
-                  : "Corrija a folga para gerar a prévia."
-                : "Carregando motor de geometria…")}
+                  ? t("fixSize")
+                  : t("fixClearance")
+                : t("loading"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -418,7 +423,7 @@ export function App() {
                 role="status"
                 className="rounded-md bg-card px-2 py-1 text-xs text-destructive"
               >
-                Mostrando a última peça válida.
+                {t("stale")}
               </p>
             )}
             <CellPicker grid={grid} selection={selection} />
@@ -430,33 +435,29 @@ export function App() {
           setShowDimensions={setDimensions}
           viewTools={
             <ActionTooltip
-              label="Carregadores"
-              description={
-                plugged
-                  ? "Mostrar fontes de exemplo apenas na prévia"
-                  : "Escolha um encaixe para exibir a fonte"
-              }
+              label={t("chargers")}
+              description={plugged ? t("chargersShow") : t("chargersPick")}
               disabled={!plugged}
             >
               <Button
                 size="sm"
-                aria-label="Carregadores"
+                aria-label={t("chargers")}
                 variant={examples ? "default" : "ghost"}
                 aria-pressed={examples}
                 disabled={!plugged}
                 onClick={() => setShow(!show)}
               >
-                <HugeiconsIcon icon={PlugSocketIcon} /> Carregadores
+                <HugeiconsIcon icon={PlugSocketIcon} /> {t("chargers")}
               </Button>
             </ActionTooltip>
           }
           viewAdjustment={
             examples && (
               <>
-                <span className="text-xs">Levantar</span>
+                <span className="text-xs">{t("lift")}</span>
                 <Slider
                   className="w-28"
-                  thumbLabel="Levantar carregadores"
+                  thumbLabel={t("liftLabel")}
                   min={0}
                   max={MAX_LIFT}
                   step={1}

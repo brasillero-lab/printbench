@@ -72,7 +72,7 @@ describe("resize handles: where they sit and how they snap", () => {
     const m = binResizeModel({ ...BIN, cellsX: 3 })
     // 42n − 0,5: 125,5 × 83,5 mm; rim = body 3 × 7 + lip as built 3,8.
     expect(resizeTop(m)).toBeCloseTo(24.8, 9)
-    expect(resizeHandles(m).map((h) => [h.key, h.position, h.label])).toEqual([
+    expect(resizeHandles(m).map((h) => [h.key, h.position, shownText(h.label)])).toEqual([
       ["x+", [62.75, 0], "Redimensionar largura"],
       ["x-", [-62.75, 0], "Redimensionar largura"],
       ["y+", [0, 41.75], "Redimensionar profundidade"],
@@ -81,8 +81,8 @@ describe("resize handles: where they sit and how they snap", () => {
       ["z+", [62.75, -41.75], "Redimensionar altura"],
     ])
     expect(resizeHandles(binResizeModel({ ...BIN, cellsX: Number.NaN })).map((h) => h.key)).toEqual(["y+", "y-"])
-    expect(m.readout([3, 2, 3], 0)).toBe("3 × 2 u · 125,5 × 83,5 mm")
-    expect(m.readout([7 / 3, 0.25, 3], 1)).toBe("2,33 × 0,25 u · 97,5 × 10 mm")
+    expect(shownText(m.readout([3, 2, 3], 0))).toBe("3 × 2 u · 125,5 × 83,5 mm")
+    expect(shownText(m.readout([7 / 3, 0.25, 3], 1))).toBe("2,33 × 0,25 u · 97,5 × 10 mm")
   })
 
   it("keep the part centred: 21 mm outward on either face is one grid unit (42 mm) on the whole width, on whole feet", () => {
@@ -570,12 +570,12 @@ describe("the height handle (Z): where it sits and how it snaps", () => {
 
   it("the readout: units and the body in mm, the lip apart and only when there is one", () => {
     const m = binResizeModel(BIN)
-    expect(m.readout([2, 2, 4], 2)).toBe("4 u · 28 mm de corpo + lip 3,8 mm")
-    expect(m.readout([2, 2, 1], 2)).toBe("1 u · 7 mm de corpo + lip 3,8 mm")
-    expect(binResizeModel({ ...BIN, lip: false }).readout([2, 2, 4], 2)).toBe("4 u · 28 mm de corpo")
+    expect(shownText(m.readout([2, 2, 4], 2))).toBe("4 u · 28 mm de corpo + lip 3,8 mm")
+    expect(shownText(m.readout([2, 2, 1], 2))).toBe("1 u · 7 mm de corpo + lip 3,8 mm")
+    expect(shownText(binResizeModel({ ...BIN, lip: false }).readout([2, 2, 4], 2))).toBe("4 u · 28 mm de corpo")
     // 4,4 − 0,6·√2 = 3,55 as built.
-    expect(binResizeModel({ ...BIN, lipTop: "rounded", lipFilletRadius: 0.6 }).readout([2, 2, 4], 2)).toBe("4 u · 28 mm de corpo + lip 3,55 mm")
-    expect(m.readout([3, 2, 4], 0)).toBe("3 × 2 u · 125,5 × 83,5 mm")
+    expect(shownText(binResizeModel({ ...BIN, lipTop: "rounded", lipFilletRadius: 0.6 }).readout([2, 2, 4], 2))).toBe("4 u · 28 mm de corpo + lip 3,55 mm")
+    expect(shownText(m.readout([3, 2, 4], 0))).toBe("3 × 2 u · 125,5 × 83,5 mm")
   })
 
   it("only in the units mode: no height handle with a height in mm (external or internal)", () => {
