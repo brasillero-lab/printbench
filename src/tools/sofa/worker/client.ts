@@ -12,8 +12,8 @@ export type { WorkerFactory, WorkerLike }
 const sofaWorker: WorkerFactory = () =>
   new Worker(new URL("./sofa.worker.ts", import.meta.url), { type: "module" })
 
-const failed = () => new MessageError(message("sofa.errors.engineStopped"))
-const disposed = () => new MessageError(message("sofa.errors.disposed"))
+const failed = () => new MessageError(message("shared.kernel.stopped"))
+const disposed = () => new MessageError(message("shared.kernel.closed"))
 const aborted = () => new DOMException("Exportação cancelada.", "AbortError")
 
 export interface PreviewResult {

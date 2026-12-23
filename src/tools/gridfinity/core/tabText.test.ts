@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -10,7 +11,7 @@ import {
   DEFAULT_BIN,
   binAdvisories,
   binChecks,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   binTabText,
   binTabs,
   binTextFonts,
@@ -25,6 +26,8 @@ import {
 } from "./bin"
 import { LEAF, compartments, removeWall, splitEqual, splitLeaf, walls, withIds } from "./layout"
 import { largestFreeRect } from "./tabText"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // 2×1×3 bin (spec): cavity x ∈ ±40.8, y ∈ ±19.8; stacked foot rests at 21 − 0.35 = 20.65, the tab top; lip edge
 // y = 20.75 − 2.6 = 18.15. Tab front edge y = 19.8 − 15.85 = 3.95. Minimum wall 0.9,
@@ -468,19 +471,20 @@ describe("tab text: validation", () => {
     expect(binParamErrors(p)).toEqual([])
     const warn = binAdvisories(p).find((a) => a.rule === "bin.tabText")
     expect(warn?.severity).toBe("warning")
-    expect(warn?.text).toMatch(/^Compartimento 1: traço das letras da etiqueta ≈/)
+    expect(messageText(warn!.message)).toMatch(/^Compartimento 1: traço das letras da etiqueta ≈/)
   })
 
   it("tabs the geometry omits say their text does not appear", () => {
     const low = bin({ heightUnits: 1, tabText: "M3" })
     expect(binTabs(low).noRoom).toEqual([1])
-    expect(binTabText(low).notes.map((n) => n.text)).toEqual(["Compartimento 1: etiqueta omitida (sem espaço); o texto “M3” não aparece."])
+    expect(binTabText(low).notes.map((n) => messageText(n.message))).toEqual(["Compartimento 1: etiqueta omitida (sem espaço); o texto “M3” não aparece."])
     const ctx = cavityContext({ ...DEFAULT_BIN, cellsY: 2 })
     const layout = splitLeaf(withIds(LEAF), [], "y", 0, ctx)
     const [w] = walls(layout, ctx)
     const p = withWallMode(bin({ cellsY: 2, layout, tabText: "M3" }), w.id, true)
     expect(binTabs(p).onRemovable).toEqual([1])
-    expect(binTabText(p).notes[0].text).toBe("Compartimento 1: etiqueta omitida (a parede onde ela encosta é removível); o texto “M3” não aparece.")
+    expect(messageText(binTabText(p).notes[0].message)).toBe("Compartimento 1: etiqueta omitida (a parede onde ela encosta é removível); o texto “M3” não aparece.")
+    expect(messageText(binTabText(p).notes[0].message, "en")).toBe("Compartment 1: label tab left out (the wall it rests against is removable); the text “M3” doesn’t show.")
     expect(binAdvisories(p).filter((a) => a.rule === "bin.tabText").map((a) => a.severity)).toEqual(["warning"])
   })
 

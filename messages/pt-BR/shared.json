@@ -97,12 +97,12 @@
     "workers": "Workers em paralelo",
     "workerSum": "Soma dos workers",
     "recent": "Últimas edições",
-    "recentCount": "<n></n> medidas",
+    "recentCount": "Medidas: <n></n>",
     "median": "Mediana",
     "p90": "p90",
     "worst": "Pior",
     "burst": "Último arraste",
-    "skipped": "<n></n> edições puladas",
+    "skipped": "Edições puladas: <n></n>",
     "frames": "Quadros",
     "perSecond": "Por segundo",
     "worstGap": "Pior intervalo"
@@ -230,5 +230,29 @@
   "worker": {
     "cancelled": "Operação cancelada.",
     "disposed": "Pool de workers encerrado."
+  },
+  "editor": {
+    "export3mf": "Exportar 3MF",
+    "exporting": "Gerando…",
+    "otherFormats": "Outros formatos",
+    "recommended": "3MF (recomendado)",
+    "loading": "Carregando motor de geometria…",
+    "fixParameters": "Corrija os parâmetros para gerar a prévia.",
+    "lastValid": "Parâmetros inválidos: mostrando a última peça válida.",
+    "bedFit": "Encaixe na mesa",
+    "bedTurned": "A peça cabe na mesa girada 90°."
+  },
+  "kernel": {
+    "previewFailed": "Não foi possível gerar a prévia.",
+    "stopped": "O motor de geometria foi interrompido. Tente novamente.",
+    "closed": "Cliente de geometria encerrado.",
+    "badRequest": "Pedido ilegível.",
+    "unexpected": "Falha inesperada ao gerar a geometria."
+  },
+  "feet": {
+    "label": "Tipo de pé",
+    "solid": "Maciço",
+    "recessed": "Econômico",
+    "recessNote": "Cada pé tem um rebaixo de {depth} mm de profundidade e uma faixa fixa de {rim} mm em contato com a mesa. As rampas de 45° deixam uma ponte de até {span} mm."
   }
 }

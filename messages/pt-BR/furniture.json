@@ -5,11 +5,8 @@
     "bedTurned": "A alça cabe girada 90° na mesa.",
     "turnedNote": "A alça será girada 90° para caber na mesa.",
     "printHint": "Imprima a alça deitada, como na prévia. Confira o topo dos furos horizontais no fatiador.",
-    "export": "Exportar 3MF",
-    "exporting": "Gerando…",
     "exportBusy": "Gerando o arquivo…",
     "exportHint": "Uma alça deitada, com os furos na horizontal.",
-    "loading": "Carregando motor de geometria…",
     "fixToPreview": "Corrija as medidas para ver a prévia.",
     "lastValid": "Mostrando a última alça válida.",
     "previewFailed": "Falha ao gerar a prévia."
@@ -148,7 +145,6 @@
     }
   },
   "errors": {
-    "build": "Não foi possível gerar o puxador.",
-    "engineStopped": "O motor de geometria foi interrompido. Tente novamente."
+    "build": "Não foi possível gerar o puxador."
   }
 }

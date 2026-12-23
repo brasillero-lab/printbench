@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactElement, ReactNode } from "react"
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "cn"
@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ModifiedMark } from "./FieldReset"
-import { StudioIcon } from "./studio/StudioIcon"
+import { StudioIcon, type SectionIcon } from "./studio/StudioIcon"
 
 interface Props {
   title: string
@@ -18,7 +18,7 @@ interface Props {
   flagged?: boolean
   fields?: readonly string[]
   searchTerms?: string
-  icon?: ReactNode
+  icon?: SectionIcon | ReactElement
   summary?: ReactNode
   triggerSlot?: string
   contentClassName?: string
@@ -48,7 +48,7 @@ export function ParameterDisclosure({
           className="group flex min-h-9 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-control font-medium hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <span aria-hidden className="shrink-0 text-muted-foreground group-data-[state=open]:text-primary">
-            {icon ?? <StudioIcon name={title} />}
+            {typeof icon === "object" ? icon : <StudioIcon icon={icon} />}
           </span>
           <span className="min-w-0 flex-1">{title}</span>
           {summary}

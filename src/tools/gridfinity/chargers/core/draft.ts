@@ -1,4 +1,5 @@
 import { formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import {
   isDefault,
   isGrid,
@@ -33,9 +34,9 @@ export function isDraft(value: unknown): value is Draft {
   )
 }
 
-export function sizeError(grid: Draft, axis: Axis) {
+export function sizeError(grid: Draft, axis: Axis): Message | undefined {
   if (grid.invalid?.[axis] !== undefined)
-    return `Use de 1 a ${formatNumber(MAX_SIDE)} ${axis === "columns" ? "colunas" : "linhas"} inteiras.`
+    return message("chargers.errors.size", { max: formatNumber(MAX_SIDE), axis })
 }
 
 export function isDefaultDraft(grid: Draft) {

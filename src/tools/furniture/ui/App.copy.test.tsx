@@ -26,6 +26,6 @@ it("follows the language", () => {
   const html = render("en")
   expect(html).toContain("Print the pull lying flat, as in the preview.")
   expect(html).toContain("Export 3MF")
-  expect(html).toContain("Loading geometry kernel…")
+  expect(html).toContain("Loading the geometry kernel…")
   expect(html).not.toContain("Imprima a alça")
 })

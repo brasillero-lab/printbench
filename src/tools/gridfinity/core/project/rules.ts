@@ -1,7 +1,7 @@
 import { formatMm, formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
 import {
   DEFAULT_BIN,
-  VASE_FIELD_LABELS,
   VASE_FILLET_NOTE,
   VASE_MIN_OVERREACH,
   vaseGapLimit,
@@ -22,7 +22,6 @@ import {
   type BinParams,
   type VaseCheck,
 } from "@/tools/gridfinity/core/bin"
-import { WALL_SIDE_LABELS } from "@/tools/gridfinity/core/cutouts"
 import { NO_TALL_SIDES, tallOf } from "@/tools/gridfinity/core/tall"
 import { BIN_RULES, binAdvisoryDiagnostics } from "./binRules"
 import { binOuterSize } from "@/tools/gridfinity/core/spec"
@@ -42,7 +41,7 @@ import {
   type RuleInput,
   type Scope,
 } from "./diagnostics"
-import { formatMessage, preflightMessage } from "./messages"
+import { preflightMessage, setLabel } from "./messages"
 import { partErrors, type StoredPart } from "./part"
 import { preflight } from "./preflight"
 import { BASE_RULES } from "./baseRules"
@@ -74,8 +73,9 @@ const preflightRule: Rule = {
   evaluate: ({ requested }) => ({ diagnostics: preflightDiagnostics(requested) }),
 }
 
-function legacy(kind: StoredPart["kind"], text: string, severity: Diagnostic["severity"] = "error"): Diagnostic {
-  return { rule: `${kind}.legacy`, instance: text, severity, ...(severity === "error" ? { blocks: ALL } : {}), fields: [], entities: [], message: { key: "text", values: { text } } }
+/** The message itself is the instance: a key and its values name the problem. */
+function legacy(kind: StoredPart["kind"], m: Message, severity: Diagnostic["severity"] = "error"): Diagnostic {
+  return { rule: `${kind}.legacy`, instance: JSON.stringify(m), severity, ...(severity === "error" ? { blocks: ALL } : {}), fields: [], entities: [], message: m }
 }
 
 const legacyRules: Rule[] = (["baseplate", "lid"] as const).map((kind) => ({
@@ -96,18 +96,19 @@ function vaseDiagnostic(c: VaseCheck): Diagnostic {
     fields: c.fields.map((field) => ({ part: "bin", field })),
     entities,
     ...(c.measured ? { measured: c.measured.map((m) => ({ ...m, unit: "mm" as const })) } : {}),
-    message: { key: "text", values: { text: c.text } },
+    message: c.message,
+    ...(c.details ? { details: c.details } : {}),
   }
 }
 
 const ref = (c: VaseCheck) => ({ rule: c.rule as RuleId, instance: c.instance })
 type BinEdits = Extract<ParamPatch, { part: "bin" }>["edits"]
 const binPatch = (set: Partial<BinParams>, edits?: BinEdits): ParamPatch => ({ part: "bin", set: set as Extract<ParamPatch, { part: "bin" }>["set"], ...(edits ? { edits } : {}) })
-const vaseOff = (checks: readonly VaseCheck[]): RepairCandidate => ({ id: "bin.vaseMode.off", resolves: checks.map(ref), label: { key: "repair.vaseOff" }, patch: binPatch({ vaseMode: false }), fallback: true })
+const vaseOff = (checks: readonly VaseCheck[]): RepairCandidate => ({ id: "bin.vaseMode.off", resolves: checks.map(ref), label: message("gridfinity.repairs.vase.off"), patch: binPatch({ vaseMode: false }), fallback: true })
 const valueRepair = (c: VaseCheck, field: keyof BinParams, value: number, unit: "mm" | "" = "mm"): RepairCandidate => ({
   id: `bin.${String(field)}=${value}`,
   resolves: [ref(c)],
-  label: { key: "repair.value", values: { label: VASE_FIELD_LABELS[field] ?? String(field), value, unit } },
+  label: setLabel("bin", field, unit === "mm" ? formatMm(value, 3) : formatNumber(value, 3)),
   patch: binPatch({ [field]: value }),
 })
 
@@ -129,33 +130,38 @@ export function vaseModeRepairs(c: VaseCheck, p: BinParams): RepairCandidate[] {
 }
 
 function modeCandidates(c: VaseCheck, p: BinParams): RepairCandidate[] {
-  const off = (label: string, set: Partial<BinParams>): RepairCandidate => ({ id: `bin.${c.instance}.off`, resolves: [ref(c)], label: { key: "repair.off", values: { label } }, patch: binPatch(set) })
+  const off = (what: "solid" | "recessed" | "lite" | "thumbscrew" | "slidingLid" | "floorFillet", set: Partial<BinParams>): RepairCandidate => ({
+    id: `bin.${c.instance}.off`,
+    resolves: [ref(c)],
+    label: message(`gridfinity.repairs.bin.off.${what}`),
+    patch: binPatch(set),
+  })
   switch (c.instance) {
     case "solid":
-      return [off("o modo sólido", { solid: false })]
+      return [off("solid", { solid: false })]
     case "recessed":
-      return [off("o piso econômico", { floorStyle: "solid" })]
+      return [off("recessed", { floorStyle: "solid" })]
     case "lite":
-      return [off("o piso leve", { floorStyle: "solid" })]
+      return [off("lite", { floorStyle: "solid" })]
     case "thumbscrew":
-      return [off("o thumbscrew", { thumbscrew: false })]
+      return [off("thumbscrew", { thumbscrew: false })]
     case "slidingLid":
-      return [off("a tampa deslizante", { slidingLid: false })]
+      return [off("slidingLid", { slidingLid: false })]
     case "floorFillet":
-      return [off("o fundo arredondado", { floorFillet: 0 })]
+      return [off("floorFillet", { floorFillet: 0 })]
     case "tall": {
       const fixed = (c.walls ?? []).map((wallId) => ({ part: "bin" as const, kind: "wallMode" as const, wallId, mode: "fixed" as const }))
       const raised = Object.values(tallOf(p).sides).some(Boolean)
-      return [{ id: "bin.tall.off", resolves: [ref(c)], label: { key: "repair.off", values: { label: "as divisórias altas" } }, patch: binPatch(raised ? { tall: { ...tallOf(p), sides: NO_TALL_SIDES } } : {}, fixed.length ? fixed : undefined) }]
+      return [{ id: "bin.tall.off", resolves: [ref(c)], label: message("gridfinity.repairs.bin.off.tall"), patch: binPatch(raised ? { tall: { ...tallOf(p), sides: NO_TALL_SIDES } } : {}, fixed.length ? fixed : undefined) }]
     }
     case "removable":
-      return [{ id: "bin.removable.fixed", resolves: [ref(c)], label: { key: "repair.fixed" }, patch: binPatch({}, (c.walls ?? []).map((wallId) => ({ part: "bin" as const, kind: "wallMode" as const, wallId, mode: "fixed" as const }))) }]
+      return [{ id: "bin.removable.fixed", resolves: [ref(c)], label: message("gridfinity.repairs.bin.fixed"), patch: binPatch({}, (c.walls ?? []).map((wallId) => ({ part: "bin" as const, kind: "wallMode" as const, wallId, mode: "fixed" as const }))) }]
     case "dividerCutouts":
       return [
         {
           id: "bin.dividerCutouts.off",
           resolves: [ref(c)],
-          label: { key: "repair.off", values: { label: "os recortes nas divisórias" } },
+          label: message("gridfinity.repairs.bin.off.dividerCutouts"),
           patch: binPatch({}, (c.walls ?? []).map((wallId) => ({ part: "bin" as const, kind: "dividerCutout" as const, wallId, patch: { enabled: false } }))),
         },
       ]
@@ -189,8 +195,8 @@ const vaseEnums: Rule = {
       diagnostics: checks.map(vaseDiagnostic),
       candidates: checks.map((c) =>
         c.instance === "vaseSlit"
-          ? { id: "bin.vaseSlit=fine", resolves: [ref(c)], label: { key: "repair.slitFine" }, patch: binPatch({ vaseSlit: "fine" }) }
-          : { id: "bin.vaseInserts=all", resolves: [ref(c)], label: { key: "text", values: { text: "Usar todos os pés" } }, patch: binPatch({ vaseInserts: "all" }) }
+          ? { id: "bin.vaseSlit=fine", resolves: [ref(c)], label: message("gridfinity.repairs.vase.slitFine"), patch: binPatch({ vaseSlit: "fine" }) }
+          : { id: "bin.vaseInserts=all", resolves: [ref(c)], label: message("gridfinity.repairs.vase.allFeet"), patch: binPatch({ vaseInserts: "all" }) }
       ),
     }
   },
@@ -225,7 +231,7 @@ const vaseSlicer: Rule = {
     const checks = vaseSlicerChecks(p)
     const candidates = checks.flatMap((c): RepairCandidate[] =>
       c.instance === "slit"
-        ? [{ id: "bin.vaseSlit=fine", resolves: [ref(c)], label: { key: "repair.slitFine" }, patch: binPatch({ vaseSlit: "fine" }) }, valueRepair(c, "vaseVisibleSlitWidth", DEFAULT_BIN.vaseVisibleSlitWidth)]
+        ? [{ id: "bin.vaseSlit=fine", resolves: [ref(c)], label: message("gridfinity.repairs.vase.slitFine"), patch: binPatch({ vaseSlit: "fine" }) }, valueRepair(c, "vaseVisibleSlitWidth", DEFAULT_BIN.vaseVisibleSlitWidth)]
         : openingValues(p, DEFAULT_BIN.vaseDividerGap, vaseGapLimit(p)).map((v) => valueRepair(c, "vaseDividerGap", v))
     )
     return { diagnostics: checks.map(vaseDiagnostic), candidates }
@@ -257,7 +263,7 @@ const vaseGeometry: Rule = {
         for (const v of openingValues(p, DEFAULT_BIN.vaseDividerGap, vaseGapLimit(p))) candidates.push(valueRepair(c, "vaseDividerGap", v))
       } else if (c.rule === "bin.vase.slit" && c.fields.includes("vaseVisibleSlitWidth")) {
         for (const v of openingValues(p, DEFAULT_BIN.vaseVisibleSlitWidth, room, true)) candidates.push(valueRepair(c, "vaseVisibleSlitWidth", v))
-        candidates.push({ id: "bin.vaseSlit=fine", resolves: [ref(c)], label: { key: "repair.slitFine" }, patch: binPatch({ vaseSlit: "fine" }) })
+        candidates.push({ id: "bin.vaseSlit=fine", resolves: [ref(c)], label: message("gridfinity.repairs.vase.slitFine"), patch: binPatch({ vaseSlit: "fine" }) })
       } else if (c.rule === "bin.vase.slit" && c.fields.includes("vaseSliceWidth")) {
         for (const v of openingValues(p, DEFAULT_BIN.vaseSliceWidth, room, true)) candidates.push(valueRepair(c, "vaseSliceWidth", v))
       } else if (c.rule === "bin.vase.slit" && c.fields.includes("vaseExtrusionWidth")) {
@@ -271,7 +277,7 @@ const vaseGeometry: Rule = {
         candidates.push({
           id: `bin.wallCutouts.keep:${keep}`,
           resolves: [ref(c)],
-          label: { key: "repair.keepCutout", values: { side: WALL_SIDE_LABELS[keep] } },
+          label: message("gridfinity.repairs.vase.keepCutout", { side: keep }),
           patch: binPatch({}, rest.map((side) => ({ part: "bin" as const, kind: "wallCutout" as const, side, patch: { enabled: false } }))),
         })
       }
@@ -297,7 +303,7 @@ const fontRule: Rule = {
   scopes: ["export", "beds", "set"],
   requires: ["project.preflight"],
   active: (i) => binTextPending(builtBin(i)),
-  evaluate: () => ({ pending: { key: "pending.font" } }),
+  evaluate: () => ({ pending: message("gridfinity.pending.font") }),
 }
 
 const vaseText: Rule = {
@@ -319,7 +325,7 @@ const binNotesRule: Rule = {
   evaluate: (i) => {
     const p = builtBin(i)
     if (!p.vaseMode) return { diagnostics: binAdvisoryDiagnostics(binParams(i)) }
-    const notes = validBinNotes(p).filter((n) => !(p.vaseMode && n === VASE_FILLET_NOTE))
+    const notes = validBinNotes(p).filter((n) => !(p.vaseMode && n.key === VASE_FILLET_NOTE.key))
     return { diagnostics: notes.map((t) => ({ ...legacy("bin", t, "info"), rule: "bin.notes" as RuleId })) }
   },
 }
@@ -334,23 +340,29 @@ const vaseAvailability: Rule = {
   evaluate: (i) => {
     const p = binParams(i)
     const e = p.vaseExtrusionWidth
-    const dormant = (detail: string): Availability => ({ state: "dormant", reason: { key: "availability.vase", values: { detail } } })
-    const unavailable = (detail: string, repair?: string): Availability => ({ state: "unavailable", reason: { key: "availability.vaseUnavailable", values: { detail } }, ...(repair ? { repairs: [repair] } : {}) })
-    const walls = Number.isFinite(e) ? `paredes e divisórias de 2 × ${formatNumber(e)} = ${formatMm(2 * e)}` : "paredes de duas linhas de extrusão"
-    const floor = Number.isFinite(vaseFloorTop(p)) ? `fundo de ${p.vaseBottomLayers} camadas (${formatMm(p.vaseLayerHeight * p.vaseBottomLayers)})` : "fundo pelas camadas do fatiador"
+    const dormant = (reason: Message): Availability => ({ state: "dormant", reason })
+    const unavailable = (why: "solid" | "floor" | "slidingLid" | "thumbscrew" | "bottom", repair?: string): Availability => ({
+      state: "unavailable",
+      reason: message(`gridfinity.availability.bin.vaseUnavailable.${why}`),
+      ...(repair ? { repairs: [repair] } : {}),
+    })
+    const walls = Number.isFinite(e) ? message("gridfinity.availability.bin.vase.walls", { extrusion: formatNumber(e), wall: formatMm(2 * e) }) : message("gridfinity.availability.bin.vase.wallsLines")
+    const floor = Number.isFinite(vaseFloorTop(p))
+      ? message("gridfinity.availability.bin.vase.floor", { layers: String(p.vaseBottomLayers), height: formatMm(p.vaseLayerHeight * p.vaseBottomLayers) })
+      : message("gridfinity.availability.bin.vase.floorSlicer")
     const out: Record<string, Availability> = {
-      "bin.tabStyle": dormant("o corpo em vaso não leva etiqueta; os valores ficam guardados"),
-      "bin.scoopStyle": dormant("o corpo em vaso não leva concha; os valores ficam guardados"),
-      "bin.dividerFilletMode": dormant("cada divisória do vaso fica presa numa ponta por camada"),
+      "bin.tabStyle": dormant(message("gridfinity.availability.bin.vase.tab")),
+      "bin.scoopStyle": dormant(message("gridfinity.availability.bin.vase.scoop")),
+      "bin.dividerFilletMode": dormant(message("gridfinity.availability.bin.vase.fillet")),
       "bin.wallThickness": dormant(walls),
       "bin.floorTop": dormant(floor),
       "bin.dividerThickness": dormant(walls),
-      "bin.solid": unavailable("o vaso é oco", p.solid ? "bin.solid.off" : undefined),
-      "bin.floorStyle": unavailable("o corpo em vaso não tem piso maciço", p.floorStyle === "recessed" ? "bin.recessed.off" : p.floorStyle === "lite" ? "bin.lite.off" : undefined),
-      "bin.slidingLid": unavailable("a parede de duas linhas não segura as guias", p.slidingLid ? "bin.slidingLid.off" : undefined),
-      "bin.thumbscrew": unavailable("o pé-inserto colado teria de segurar o aperto", p.thumbscrew ? "bin.thumbscrew.off" : undefined),
-      "bin.pocketFills": unavailable("o fundo do vaso tem só as camadas de fundo"),
-      "bin.floorFillet": unavailable("o fundo do vaso tem só as camadas de fundo", p.floorFillet ? "bin.floorFillet.off" : undefined),
+      "bin.solid": unavailable("solid", p.solid ? "bin.solid.off" : undefined),
+      "bin.floorStyle": unavailable("floor", p.floorStyle === "recessed" ? "bin.recessed.off" : p.floorStyle === "lite" ? "bin.lite.off" : undefined),
+      "bin.slidingLid": unavailable("slidingLid", p.slidingLid ? "bin.slidingLid.off" : undefined),
+      "bin.thumbscrew": unavailable("thumbscrew", p.thumbscrew ? "bin.thumbscrew.off" : undefined),
+      "bin.pocketFills": unavailable("bottom"),
+      "bin.floorFillet": unavailable("bottom", p.floorFillet ? "bin.floorFillet.off" : undefined),
     }
     return { availability: out }
   },
@@ -379,11 +391,11 @@ export function analyze(part: StoredPart, bedArea: BedArea, options: AnalyzeOpti
   return analyzePart(RULES, part, bedArea, resources, options)
 }
 
-/** Same strings, same order as `partErrors`. */
-export function errorTexts(a: Analysis): string[] {
-  return a.diagnostics.filter((d) => d.severity === "error").map((d) => formatMessage(d.message))
+/** The error sentences (each message, then its details), the same and in the same order as `partErrors`. */
+export function errorTexts(a: Analysis): Message[] {
+  return a.diagnostics.filter((d) => d.severity === "error").flatMap((d) => [d.message, ...(d.details ?? [])])
 }
 
-export function noteTexts(a: Analysis): string[] {
-  return a.diagnostics.filter((d) => d.severity === "info").map((d) => formatMessage(d.message))
+export function noteTexts(a: Analysis): Message[] {
+  return a.diagnostics.filter((d) => d.severity === "info").flatMap((d) => [d.message, ...(d.details ?? [])])
 }

@@ -1,7 +1,7 @@
+import { MessageError } from "@/shared/errors"
 import type { ManifoldToplevel } from "manifold-3d"
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { EncodedFile, ExportProgress } from "@/shared/export"
-import { sourceText } from "@/shared/errors"
 import { exportMesh, toMeshData } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import { loftRings, roundedPrism } from "@/shared/geometry/shapes"
@@ -114,7 +114,7 @@ export function encode(
   progress?: (p: ExportProgress) => void
 ) {
   const error = maskError(grid)
-  if (error) throw new Error(error)
+  if (error) throw new MessageError(error)
   progress?.({ phase: "build", done: 0, total: 1 })
   const { mesh, warning } = scoped((s) => {
     const { at, turn } = layout(grid, bed)
@@ -134,5 +134,5 @@ export function encode(
     filename: `porta-carregadores-${grid.columns}x${grid.rows}.${format}`,
     mime: format === "3mf" ? "model/3mf" : "model/stl",
   }
-  return { file, warning: warning && sourceText(warning), triangles: mesh.indices.length / 3 }
+  return { file, warning, triangles: mesh.indices.length / 3 }
 }

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { useId, useMemo, useRef, useState, type RefObject } from "react"
 import { Add01Icon, ArrowDown01Icon, Copy01Icon, Delete02Icon, FileExportIcon, FileImportIcon, MinusSignIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -26,8 +27,9 @@ import { withFonts, type LoadedFonts } from "@/shared/text/fonts"
 import { useTextFont } from "./useTextFont"
 import { compartments } from "@/tools/gridfinity/core/layout"
 import { misfitMessage, setMisfits } from "@/tools/gridfinity/core/project/bedFit"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { shortPartName } from "@/tools/gridfinity/core/project/naming"
+import type { Message } from "@/shared/message"
+import { diagnosticText, useMessageText } from "./messageText"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import {
   MAX_QUANTITY,
@@ -45,33 +47,37 @@ import {
 import { cleanName, snapshotSpec, type PartSnapshot } from "@/tools/gridfinity/core/project/snapshot"
 import type { SetExportFormat } from "@/tools/gridfinity/worker/sets"
 
-const pieces = (n: number) => `${formatCount(n)} ${n === 1 ? "peça" : "peças"}`
+type SetCopy = ReturnType<typeof useTranslations<"gridfinity.ui.set">>
 
-const HOLES: Record<BinParams["holes"], string | null> = { none: null, magnet: "ímãs", screw: "parafusos", "magnet+screw": "ímã+parafuso" }
+const pieces = (t: SetCopy, n: number) => t("pieces", { count: n, formatted: formatCount(n) })
 
-function binFeatures(p: BinParams): string[] {
+const HOLES: Record<BinParams["holes"], "magnet" | "screw" | "magnetScrew" | null> = { none: null, magnet: "magnet", screw: "screw", "magnet+screw": "magnetScrew" }
+
+function binFeatures(t: SetCopy, p: BinParams): string[] {
   const n = p.solid || p.vaseMode ? 1 : compartments(p.layout, cavityContext(p)).length
+  const holes = HOLES[p.holes]
   return [
-    p.vaseMode ? "modo vaso" : null,
-    p.solid ? "sólida" : null,
-    n > 1 ? `${formatCount(n)} compartimentos` : null,
-    HOLES[p.holes],
-    p.footDivision > 1 ? `pés de 1/${p.footDivision}` : null,
-    p.floorStyle === "lite" ? "piso leve" : p.floorStyle === "recessed" ? "piso econômico" : null,
-    p.tabStyle !== "none" || Object.keys(p.tabOverrides).length ? "etiqueta" : null,
-    p.scoopStyle !== "none" || Object.keys(p.scoopOverrides).length ? "concha" : null,
-    !p.lip ? "sem lip" : null,
-    p.lip && p.lipStyle === "reduced" ? "lip reduzido" : null,
-    p.lip && p.lipStyle === "minimum" ? "lip mínimo" : null,
-    p.lip && p.lipTop === "rounded" ? "lip arredondado" : null,
-    p.lip && p.lipNotches ? "entalhes no lip" : null,
-    p.slidingLid ? "tampa deslizante" : null,
+    p.vaseMode ? t("feature.vase") : null,
+    p.solid ? t("feature.solid") : null,
+    n > 1 ? t("feature.compartments", { count: formatCount(n) }) : null,
+    holes && t(`feature.${holes}`),
+    p.footDivision > 1 ? t("feature.feet", { k: String(p.footDivision) }) : null,
+    p.floorStyle === "lite" ? t("feature.lite") : p.floorStyle === "recessed" ? t("feature.recessed") : null,
+    p.tabStyle !== "none" || Object.keys(p.tabOverrides).length ? t("feature.tab") : null,
+    p.scoopStyle !== "none" || Object.keys(p.scoopOverrides).length ? t("feature.scoop") : null,
+    !p.lip ? t("feature.noLip") : null,
+    p.lip && p.lipStyle === "reduced" ? t("feature.lipReduced") : null,
+    p.lip && p.lipStyle === "minimum" ? t("feature.lipMinimum") : null,
+    p.lip && p.lipTop === "rounded" ? t("feature.lipRounded") : null,
+    p.lip && p.lipNotches ? t("feature.lipNotches") : null,
+    p.slidingLid ? t("feature.slidingLid") : null,
   ].filter((x): x is string => !!x)
 }
 
-export function entryErrorCause(e: SetEntry, bedArea: BedArea): string {
+/** null: no error found, the row says the parameters are invalid. */
+export function entryErrorCause(e: SetEntry, bedArea: BedArea): readonly Message[] | null {
   const first = analyze(snapshotSpec(e.part), bedArea, { repairs: false }).diagnostics.find((d) => d.severity === "error")
-  return first ? formatMessage(first.message) : "Parâmetros inválidos."
+  return first ? diagnosticText(first) : null
 }
 
 export function suggestedQuantity(draft: string, fallback: number): number {
@@ -87,32 +93,37 @@ export function isValidQuantityDraft(draft: string): boolean {
   return trimmed !== "" && validQuantity(Number(trimmed))
 }
 
-function entryDetail(e: SetEntry, o: NonNullable<ReturnType<typeof entryObjects>>): string {
+function entryDetail(t: SetCopy, e: SetEntry, o: NonNullable<ReturnType<typeof entryObjects>>): string {
   if (e.part.kind === "baseplate") {
-    const style = e.part.params.style === "weighted" ? "Base com piso" : "Base"
+    const style = t(e.part.params.style === "weighted" ? "detail.baseplateWeighted" : "detail.baseplate")
     if (o.pieces !== undefined && (o.pieces > 1 || o.connectors)) {
-      const conn = o.connectors ? ` + ${formatCount(o.connectors)} ${o.connectors === 1 ? "conector" : "conectores"}` : ""
-      return `${style} em ${formatCount(o.pieces)} ${o.pieces === 1 ? "parte" : "partes"}${conn}`
+      const split = { style, count: o.pieces, formatted: formatCount(o.pieces) }
+      return o.connectors
+        ? t("detail.splitConnectors", { ...split, connectors: o.connectors, connectorsText: formatCount(o.connectors) })
+        : t("detail.split", split)
     }
     return style
   }
   if (e.part.kind === "lid") {
     const p = e.part.params
-    const parts = ["Tampa", p.top === "flat" ? "topo plano" : p.magnets ? "receptor com ímãs" : "receptor"]
-    if (p.footDivision > 1) parts.push(`pés de 1/${p.footDivision}`)
-    if (p.footStyle === "recessed") parts.push("pé econômico")
+    const parts = [t("detail.lid"), t(p.top === "flat" ? "detail.flatTop" : p.magnets ? "detail.receiverMagnets" : "detail.receiver")]
+    if (p.footDivision > 1) parts.push(t("feature.feet", { k: String(p.footDivision) }))
+    if (p.footStyle === "recessed") parts.push(t("feature.recessedFeet"))
     return parts.join(" · ")
   }
   if (e.part.kind === "drawers") {
     const p = e.part.params
-    return ["Gaveteiro", `${formatCount(p.columns * p.rows.length)} gavetas`, p.floor === "grid" ? "piso com grade" : "piso liso", ...(p.stop ? ["trava"] : [])].join(" · ")
+    return [
+      t("detail.drawers"),
+      t("detail.drawerCount", { count: formatCount(p.columns * p.rows.length) }),
+      t(p.floor === "grid" ? "detail.gridFloor" : "detail.flatFloor"),
+      ...(p.stop ? [t("detail.stop")] : []),
+    ].join(" · ")
   }
-  const parts = ["Caixa", ...binFeatures(e.part.params)]
-  if (o.total > 1) parts.push(`${pieces(o.total)} por cópia`)
+  const parts = [t("detail.bin"), ...binFeatures(t, e.part.params)]
+  if (o.total > 1) parts.push(t("detail.perCopy", { pieces: pieces(t, o.total) }))
   return parts.join(" · ")
 }
-
-const FULL_SET = `O conjunto chegou a ${MAX_SET_ENTRIES} peças, o máximo que o printbench abre de volta. Remova uma antes de acrescentar outra.`
 
 export interface EntryNameDraft {
   part: PartSnapshot
@@ -198,6 +209,9 @@ export interface EntryRowViewProps {
 
 export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, nameDraft, setNameDraft, qtyDraft, setQtyDraft, qtyId }: EntryRowViewProps) {
   const qtyErrorId = `${qtyId}-erro`
+  const text = useMessageText()
+  const t = useTranslations("gridfinity.ui.set")
+  const fullSet = t("full", { max: String(MAX_SET_ENTRIES) })
   const name = activeNameDraft(nameDraft, entry)
   const qty = activeQtyDraft(qtyDraft, entry)
   const commitName = () => {
@@ -217,7 +231,7 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
   return (
     <li className="flex flex-col gap-1.5 rounded-md border p-2">
       <Input
-        aria-label="Nome da peça"
+        aria-label={t("name")}
         value={name ?? entry.part.name}
         onChange={(e) => setNameDraft({ part: entry.part, text: e.currentTarget.value })}
         onBlur={commitName}
@@ -227,11 +241,14 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
         }}
       />
       {o ? (
-        <p className="text-xs text-muted-foreground">{entryDetail(entry, o)}</p>
+        <p className="text-xs text-muted-foreground">{entryDetail(t, entry, o)}</p>
       ) : (
         <div className="flex flex-col items-start gap-1">
           <p className="text-xs text-destructive" role="alert">
-            {withFonts(fonts, () => entryErrorCause(entry, bedArea))}
+            {(() => {
+              const cause = withFonts(fonts, () => entryErrorCause(entry, bedArea))
+              return cause ? text(cause) : t("invalid")
+            })()}
           </p>
           <Button
             size="xs"
@@ -242,16 +259,16 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
               onOpen(entry.part)
             }}
           >
-            Abrir no editor
+            {t("openEditor")}
           </Button>
         </div>
       )}
       <div className="flex items-center gap-1">
         <label htmlFor={qtyId} className="mr-1 text-xs text-muted-foreground">
-          Qtd.
+          {t("qty")}
         </label>
         <ButtonGroup>
-          <Button variant="outline" size="icon-sm" aria-label="Menos uma" disabled={entry.quantity <= 1} onClick={() => step(-1)}>
+          <Button variant="outline" size="icon-sm" aria-label={t("less")} disabled={entry.quantity <= 1} onClick={() => step(-1)}>
             <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
           </Button>
           <Input
@@ -260,7 +277,7 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
             className="h-6 w-12 text-center tabular-nums"
             aria-invalid={!qtyValid || undefined}
             aria-describedby={!qtyValid ? qtyErrorId : undefined}
-            title={`Inteiro de 1 a ${MAX_QUANTITY}`}
+            title={t("qtyTitle", { max: String(MAX_QUANTITY) })}
             value={qtyValue}
             onChange={(e) => {
               const v = e.currentTarget.value
@@ -280,18 +297,18 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
               if (e.key === "Escape") setQtyDraft(null)
             }}
           />
-          <Button variant="outline" size="icon-sm" aria-label="Mais uma" disabled={entry.quantity >= MAX_QUANTITY} onClick={() => step(1)}>
+          <Button variant="outline" size="icon-sm" aria-label={t("more")} disabled={entry.quantity >= MAX_QUANTITY} onClick={() => step(1)}>
             <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
           </Button>
         </ButtonGroup>
-        {o && entry.quantity > 1 && o.total > 0 && <span className="ml-1 text-xs text-muted-foreground tabular-nums">= {pieces(entry.quantity * o.total)}</span>}
+        {o && entry.quantity > 1 && o.total > 0 && <span className="ml-1 text-xs text-muted-foreground tabular-nums">{t("qtyTotal", { pieces: pieces(t, entry.quantity * o.total) })}</span>}
         <div className="ml-auto flex items-center">
           {o && (
             <Button
               variant="ghost"
               size="icon-sm"
-              title="Abrir no editor"
-              aria-label="Abrir no editor"
+              title={t("openEditor")}
+              aria-label={t("openEditor")}
               onClick={() => {
                 setNameDraft(null)
                 setQtyDraft(null)
@@ -301,14 +318,14 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
               <HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} />
             </Button>
           )}
-          <Button variant="ghost" size="icon-sm" title={full ? FULL_SET : "Duplicar"} aria-label="Duplicar" disabled={full} onClick={() => onChange((s) => duplicateEntry(s, entry.id))}>
+          <Button variant="ghost" size="icon-sm" title={full ? fullSet : t("duplicate")} aria-label={t("duplicate")} disabled={full} onClick={() => onChange((s) => duplicateEntry(s, entry.id))}>
             <HugeiconsIcon icon={Copy01Icon} strokeWidth={2} />
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
-            title="Remover"
-            aria-label="Remover"
+            title={t("remove")}
+            aria-label={t("remove")}
             onClick={() => {
               setNameDraft(null)
               setQtyDraft(null)
@@ -322,7 +339,7 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
       {!qtyValid && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-destructive">
           <p id={qtyErrorId} role="alert">
-            Quantidade deve ser um inteiro de 1 a {MAX_QUANTITY}.
+            {t("qtyError", { max: String(MAX_QUANTITY) })}
           </p>
           <Button
             size="xs"
@@ -332,7 +349,7 @@ export function EntryRowView({ entry, bedArea, fonts, onChange, onOpen, full, na
               setQtyDraft(null)
             }}
           >
-            Usar {suggested}
+            {t("use", { value: String(suggested) })}
           </Button>
         </div>
       )}
@@ -396,6 +413,10 @@ export interface SetSheetViewProps extends SetSheetProps {
 export function SetSheetView(props: SetSheetViewProps) {
   const { set, onChange, bedArea, fonts, drafts: rawDrafts, setDrafts, pending, setPending, fileError, setFileError, fileRef, idPrefix } = props
   const drafts = reconcileSetDrafts(rawDrafts, set.entries, props.open)
+  const text = useMessageText()
+  const t = useTranslations("gridfinity.ui.set")
+  const common = useTranslations("shared.editor")
+  const fullSet = t("full", { max: String(MAX_SET_ENTRIES) })
   // The decoder would refuse a set past the entry limit.
   const full = set.entries.length >= MAX_SET_ENTRIES
   const totals = withFonts(fonts, () => setTotals(set, bedArea))
@@ -464,24 +485,24 @@ export function SetSheetView(props: SetSheetViewProps) {
         }}
       >
         <SheetHeader className="pb-2">
-          <SheetTitle>Conjunto</SheetTitle>
-          <SheetDescription>Peças para exportar juntas (uma gaveta: a base e as caixas). Cada item guarda as medidas do momento em que foi adicionado. Fica salvo neste navegador.</SheetDescription>
+          <SheetTitle>{t("title")}</SheetTitle>
+          <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-2">
           <Button
             variant="outline"
             disabled={!props.onAddCurrent || full}
             onClick={() => props.onAddCurrent?.()}
-            title={full ? FULL_SET : props.onAddCurrent ? undefined : "Corrija os parâmetros da peça atual primeiro"}
+            title={full ? fullSet : props.onAddCurrent ? undefined : t("fixCurrent")}
           >
             <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
-            Adicionar peça atual ({props.currentLabel})
+            {t("addCurrent", { label: props.currentLabel })}
           </Button>
-          {full && <p className="text-xs text-muted-foreground">{FULL_SET}</p>}
-          {props.notice && props.notice !== FULL_SET && <p className="text-xs text-warning">{props.notice}</p>}
+          {full && <p className="text-xs text-muted-foreground">{fullSet}</p>}
+          {props.notice && props.notice !== fullSet && <p className="text-xs text-warning">{props.notice}</p>}
           {set.entries.length === 0 ? (
             <p className="py-6 text-center text-xs text-muted-foreground">
-              Nenhuma peça ainda. Monte uma caixa ou base no editor e adicione aqui; ajuste as quantidades e exporte tudo junto.
+              {t("empty")}
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -510,37 +531,39 @@ export function SetSheetView(props: SetSheetViewProps) {
         <Separator />
         <div className="flex flex-col gap-2 p-4">
           <div className="flex items-baseline justify-between text-xs">
-            <span className="font-medium">Total</span>
+            <span className="font-medium">{t("total")}</span>
             <span className="tabular-nums">
-              {pieces(totals.objects)} para imprimir{set.entries.length > 0 && ` · ${formatCount(set.entries.length)} ${set.entries.length === 1 ? "item" : "itens"}`}
+              {set.entries.length > 0
+                ? t("toPrintItems", { pieces: pieces(t, totals.objects), count: set.entries.length, formatted: formatCount(set.entries.length) })
+                : t("toPrint", { pieces: pieces(t, totals.objects) })}
             </span>
           </div>
           {fontsPending > 0 && (
             <p className="text-xs text-muted-foreground" role="status">
-              Carregando a fonte {fontsPending === 1 ? "de 1 item" : `de ${fontsPending} itens`} para conferir os textos…
+              {t("fontsPending", { count: fontsPending, formatted: String(fontsPending) })}
             </p>
           )}
-          {totals.invalid > 0 && <p className="text-xs text-destructive">{totals.invalid === 1 ? "1 item tem" : `${totals.invalid} itens têm`} parâmetros inválidos.</p>}
-          <p className="text-xs text-muted-foreground tabular-nums">Mesa: {bedLabel(bedArea)}</p>
+          {totals.invalid > 0 && <p className="text-xs text-destructive">{t("invalidCount", { count: totals.invalid, formatted: String(totals.invalid) })}</p>}
+          <p className="text-xs text-muted-foreground tabular-nums">{t("bed", { size: bedLabel(bedArea) })}</p>
           {misfit.length > 0 && (
             <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning" role="note">
-              {formatMessage(misfitMessage(misfit[0], bedArea, misfit.length - 1))} “Um 3MF por mesa” fica indisponível; o 3MF único leva a peça numa mesa só dela.
+              {text(misfitMessage(misfit[0], bedArea, misfit.length - 1))} {t("misfit")}
             </p>
           )}
           <ButtonGroup className="w-full">
             <Button className="flex-1" disabled={!canExport} onClick={() => props.onExport("3mf")}>
-              {props.exporting ? "Gerando…" : "Exportar conjunto (3MF)"}
+              {props.exporting ? common("exporting") : t("export")}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button aria-label="Outros formatos do conjunto" disabled={!canExport} className="px-2">
+                <Button aria-label={t("otherFormats")} disabled={!canExport} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" className="w-72">
-                <DropdownMenuItem onSelect={() => props.onExport("3mf")}>3MF único (organize as mesas no fatiador)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => props.onExport("3mf")}>{t("single")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={misfit.length > 0} onSelect={() => props.onExport("beds")}>
-                  Um 3MF por mesa (.zip, mesa {bedLabel(bedArea)})
+                  {t("perBed", { size: bedLabel(bedArea) })}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -552,11 +575,11 @@ export function SetSheetView(props: SetSheetViewProps) {
           <div className="flex gap-1.5">
             <Button variant="outline" size="sm" className="flex-1" onClick={() => fileRef.current?.click()}>
               <HugeiconsIcon icon={FileImportIcon} strokeWidth={2} data-icon="inline-start" />
-              Abrir .json
+              {t("open")}
             </Button>
             <Button variant="outline" size="sm" className="flex-1" disabled={!set.entries.length} onClick={props.onSaveFile}>
               <HugeiconsIcon icon={FileExportIcon} strokeWidth={2} data-icon="inline-start" />
-              Salvar .json
+              {t("save")}
             </Button>
           </div>
           {fileError && <p className="text-xs text-destructive">{fileError}</p>}
@@ -574,14 +597,15 @@ export function SetSheetView(props: SetSheetViewProps) {
         <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Substituir o conjunto atual?</AlertDialogTitle>
+              <AlertDialogTitle>{t("replaceTitle")}</AlertDialogTitle>
               <AlertDialogDescription>
-                O conjunto atual ({set.entries.length === 1 ? "1 item" : `${formatCount(set.entries.length)} itens`}) será trocado pelo do arquivo
-                {pending && ` (${pending.entries.length === 1 ? "1 item" : `${formatCount(pending.entries.length)} itens`})`}. Salve o atual em .json antes se quiser guardá-lo.
+                {pending
+                  ? t("replaceTextBoth", { current: set.entries.length, currentText: formatCount(set.entries.length), next: pending.entries.length, nextText: formatCount(pending.entries.length) })
+                  : t("replaceText", { current: set.entries.length, currentText: formatCount(set.entries.length) })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   if (pending) {
@@ -591,7 +615,7 @@ export function SetSheetView(props: SetSheetViewProps) {
                   setPending(null)
                 }}
               >
-                Substituir
+                {t("replace")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

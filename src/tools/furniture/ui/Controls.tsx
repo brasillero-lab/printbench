@@ -52,18 +52,18 @@ export function Controls({
   }
   return (
     <>
-      <ParameterGroup title={t("groups.measures")}>
+      <ParameterGroup title={t("groups.measures")} icon="size">
         {field("spacing", t("spacing.label"), t("spacing.hint"))}
         {field("height", t("height.label"), t("height.hint"))}
         {field("depth", t("depth.label"), t("depth.hint"))}
         {field("thickness", t("thickness.label"), t("thickness.hint"))}
       </ParameterGroup>
-      <ParameterGroup title={t("groups.profile")}>
+      <ParameterGroup title={t("groups.profile")} icon="advanced">
         {field("taper", t("taper.label"), t("taper.hint"))}
         {field("angle", t("angle.label"), t("angle.hint"))}
         {field("radius", t("radius.label"))}
       </ParameterGroup>
-      <ParameterGroup title={t("groups.edges")}>
+      <ParameterGroup title={t("groups.edges")} icon="layers">
         {field("chamfer", t("chamfer.label"), t("chamfer.hint"))}
         {field(
           "fillet",
@@ -71,7 +71,7 @@ export function Controls({
           p.chamfer === 0 ? t("fillet.disabledHint") : t("fillet.hint")
         )}
       </ParameterGroup>
-      <ParameterGroup title={t("groups.mounting")}>
+      <ParameterGroup title={t("groups.mounting")} icon="mount">
         <ScrewDialog
           p={p}
           errors={[issues.boreDepth, issues[boreKey(p)]].filter(

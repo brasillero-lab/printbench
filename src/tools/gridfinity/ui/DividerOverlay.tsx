@@ -1,4 +1,6 @@
 import { Html } from "@react-three/drei"
+import { useTranslations } from "next-intl"
+import { HtmlIntl, useHtmlIntl } from "./HtmlIntl"
 import { useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
@@ -214,6 +216,9 @@ function WallPopover({
   onEditCutout?: () => void
   onClose: () => void
 }) {
+  const t = useTranslations("gridfinity.ui.wall")
+  const wallMode = useTranslations("gridfinity.options.wallMode")
+  const intl = useHtmlIntl()
   const origin = span(ctx.rect, wall.axis)[0]
   const current = +(wall.pos - origin).toFixed(2)
   const [text, setText] = useState(formatNumber(current))
@@ -230,68 +235,70 @@ function WallPopover({
   const mid = (wall.from + wall.to) / 2
   return (
     <Html position={at(wall.axis, wall.pos, mid, z)} zIndexRange={[30, 0]} style={{ transform: "translate(12px, -50%)" }}>
-      <div
-        className="flex w-52 flex-col gap-1.5 rounded-md border bg-popover p-2 text-xs text-popover-foreground shadow-md"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <span className="font-medium">Parede</span>
-          <button className="text-muted-foreground hover:text-foreground" onClick={onClose} aria-label="Fechar">
-            ×
-          </button>
-        </div>
-        <label className="flex items-center gap-1">
-          <span className="text-muted-foreground">{wall.axis === "x" ? "Da esquerda" : "Da frente"}</span>
-          <Input
-            className="h-6 w-16 text-right tabular-nums"
-            value={text}
-            inputMode="decimal"
-            onChange={(e) => setText(e.currentTarget.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit()
-              if (e.key === "Escape") {
-                setText(formatNumber(current))
-                onClose()
-              }
-              e.stopPropagation()
-            }}
+      <HtmlIntl intl={intl}>
+        <div
+          className="flex w-52 flex-col gap-1.5 rounded-md border bg-popover p-2 text-xs text-popover-foreground shadow-md"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-medium">{t("title")}</span>
+            <button className="text-muted-foreground hover:text-foreground" onClick={onClose} aria-label={t("close")}>
+              ×
+            </button>
+          </div>
+          <label className="flex items-center gap-1">
+            <span className="text-muted-foreground">{wall.axis === "x" ? t("fromLeft") : t("fromFront")}</span>
+            <Input
+              className="h-6 w-16 text-right tabular-nums"
+              value={text}
+              inputMode="decimal"
+              onChange={(e) => setText(e.currentTarget.value)}
+              onBlur={commit}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commit()
+                if (e.key === "Escape") {
+                  setText(formatNumber(current))
+                  onClose()
+                }
+                e.stopPropagation()
+              }}
+            />
+            <span className="text-muted-foreground">mm</span>
+          </label>
+          <p className="text-caption text-muted-foreground">{t("measure")}</p>
+          <Segmented
+            label={t("mode")}
+            value={mode}
+            options={[
+              { value: "fixed", label: wallMode("fixed") },
+              { value: "removable", label: wallMode("removable") },
+              { value: "tall", label: wallMode("tall") },
+            ]}
+            onChange={onSetMode}
           />
-          <span className="text-muted-foreground">mm</span>
-        </label>
-        <p className="text-caption text-muted-foreground">Da face interna da parede externa até o centro da divisória.</p>
-        <Segmented
-          label="Modo da divisória"
-          value={mode}
-          options={[
-            { value: "fixed", label: "fixa" },
-            { value: "removable", label: "removível" },
-            { value: "tall", label: "alta" },
-          ]}
-          onChange={onSetMode}
-        />
-        {cutout !== undefined && (
-          <>
-            <label className="flex items-center justify-between gap-2" title="Medidas no painel, em Divisórias">
-              <span>Recorte em U</span>
-              <Switch size="sm" checked={cutout} onCheckedChange={onSetCutout} aria-label="Recorte em U na divisória" />
-            </label>
-            {cutout && onEditCutout && (
-              <Button size="xs" variant="outline" onClick={onEditCutout}>
-                Editar recorte no 3D
-              </Button>
-            )}
-          </>
-        )}
-        {loss > 0 && (
-          <p className="text-xs text-destructive">
-            Remover esta parede também remove {loss} {loss === 1 ? "parede" : "paredes"} do lado menor.
-          </p>
-        )}
-        <Button size="xs" variant="destructive" onClick={onRemove}>
-          {loss > 0 && armed ? "Confirmar remoção" : "Remover parede"}
-        </Button>
-      </div>
+          {cutout !== undefined && (
+            <>
+              <label className="flex items-center justify-between gap-2" title={t("cutoutTitle")}>
+                <span>{t("cutout")}</span>
+                <Switch size="sm" checked={cutout} onCheckedChange={onSetCutout} aria-label={t("cutoutLabel")} />
+              </label>
+              {cutout && onEditCutout && (
+                <Button size="xs" variant="outline" onClick={onEditCutout}>
+                  {t("editCutout")}
+                </Button>
+              )}
+            </>
+          )}
+          {loss > 0 && (
+            <p className="text-xs text-destructive">
+              {t("loss", { count: loss, formatted: String(loss) })}
+            </p>
+          )}
+          <Button size="xs" variant="destructive" onClick={onRemove}>
+            {loss > 0 && armed ? t("confirm") : t("remove")}
+          </Button>
+        </div>
+      </HtmlIntl>
     </Html>
   )
 }

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import {
   Cancel01Icon,
   Undo02Icon,
@@ -16,7 +17,6 @@ import {
   activeMask,
   address,
   changeCells,
-  PLUGS,
   TYPES,
   type Grid,
   type CellAction,
@@ -73,29 +73,21 @@ export function useSelection(grid: Grid) {
 type Selection = ReturnType<typeof useSelection>
 
 export function SelectionHint({ selection }: { selection: Selection | null }) {
+  const t = useTranslations("chargers.hint")
   if (!selection) return null
   const { selected, multi, active } = selection
-  const action = multi
-    ? "para adicionar ou remover células"
-    : active.length === 1
-      ? "na peça para editar o encaixe"
-      : "em uma célula para editar"
+  const mode = multi ? "multi" : active.length === 1 ? "part" : "cell"
+  const key = (chunks: ReactNode) => <strong className="font-medium">{chunks}</strong>
   return (
     <>
-      <span className="hidden pointer-coarse:inline">Toque {action}</span>
+      <span className="hidden pointer-coarse:inline">{t("touch", { mode })}</span>
       {active.length > 1 && selected.length > 0 && !multi ? (
         <>
-          <span className="pointer-coarse:hidden">
-            <strong className="font-medium">Ctrl/⌘ + clique</strong> para
-            adicionar ou remover
-          </span>
-          <span className="pointer-coarse:hidden">
-            <strong className="font-medium">Shift + clique</strong> para
-            selecionar um intervalo
-          </span>
+          <span className="pointer-coarse:hidden">{t.rich("toggle", { key })}</span>
+          <span className="pointer-coarse:hidden">{t.rich("range", { key })}</span>
         </>
       ) : (
-        <span className="pointer-coarse:hidden">Clique {action}</span>
+        <span className="pointer-coarse:hidden">{t("click", { mode })}</span>
       )}
     </>
   )
@@ -108,13 +100,14 @@ export function CellPicker({
   grid: Grid
   selection: Selection
 }) {
+  const t = useTranslations("chargers")
   const { all, active, pick, selectAll, picker } = selection
   return (
     <div className="pointer-events-auto sr-only focus-within:not-sr-only focus-within:rounded-md focus-within:bg-card focus-within:p-1">
       <NativeSelect
         ref={picker}
-        aria-label="Selecionar pelo endereço"
-        title="Escolher a célula pelo endereço"
+        aria-label={t("picker.label")}
+        title={t("picker.title")}
         className="w-48"
         value=""
         onChange={(e) =>
@@ -122,14 +115,14 @@ export function CellPicker({
         }
       >
         <NativeSelectOption value="" disabled>
-          Selecionar pelo endereço
+          {t("picker.label")}
         </NativeSelectOption>
         {active.length > 1 && (
-          <NativeSelectOption value="all">Todas as células</NativeSelectOption>
+          <NativeSelectOption value="all">{t("picker.all")}</NativeSelectOption>
         )}
         {active.map((name) => (
           <NativeSelectOption key={name} value={name}>
-            {name} · {PLUGS[grid.cells[all.indexOf(name)].type].label}
+            {name} · {t(`plugs.${grid.cells[all.indexOf(name)].type}.label`)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -144,6 +137,7 @@ export function CellEditor({
   history: History<Draft>
   selection: Selection
 }) {
+  const t = useTranslations("chargers")
   const mobile = useIsMobile()
   const stage = useRef<HTMLDivElement>(null)
   const [boundary, setBoundary] = useState<HTMLDivElement | null>(null)
@@ -169,7 +163,7 @@ export function CellEditor({
   const rotation =
     drilled.length && drilled.every((c) => c.turn === drilled[0].turn)
       ? formatNumber(drilled[0].turn * 90) + "°"
-      : "Vários"
+      : t("editor.various")
   const apply = (action: CellAction) =>
     set((g) => changeCells(g, selected, action))
   const step = formatNumber(TURN_STEP * 90) + "°"
@@ -181,8 +175,8 @@ export function CellEditor({
   const column = all.indexOf(selected[0]) % grid.columns
   const title =
     selected.length === 1
-      ? "Célula " + selected[0]
-      : formatCount(selected.length) + " células"
+      ? t("editor.cell", { cell: selected[0] })
+      : t("editor.cells", { count: formatCount(selected.length) })
   return (
     <Popover
       open={selected.length > 0}
@@ -250,17 +244,17 @@ export function CellEditor({
               {title}
             </h2>
             <FieldReset
-              label="Encaixe"
+              label={t("editor.plug")}
               modified={same !== "br10"}
-              to="Brasil 10 A"
+              to={t("plugs.br10.label")}
               focusId={`${id}-br10`}
               onReset={() => apply("br10")}
             />
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label="Fechar edição"
-              title="Fechar edição (Esc)"
+              aria-label={t("editor.close")}
+              title={t("editor.closeTitle")}
               onClick={() => {
                 close()
                 returnFocus()
@@ -271,14 +265,14 @@ export function CellEditor({
           </div>
           <div
             role="group"
-            aria-label="Encaixe"
+            aria-label={t("editor.plug")}
             className="grid grid-cols-3 gap-1.5 xl:group-data-single-row/cell:grid-cols-7"
           >
             {TYPES.map((type) => (
               <Button
                 key={type}
                 id={`${id}-${type}`}
-                title={PLUGS[type].detail}
+                title={t(`plugs.${type}.detail`)}
                 data-plug={type}
                 aria-pressed={same === type}
                 variant={same === type ? "default" : "outline"}
@@ -287,32 +281,28 @@ export function CellEditor({
                 onClick={() => apply(type)}
               >
                 <PlugIcon type={type} large />
-                {PLUGS[type].label}
+                {t(`plugs.${type}.label`)}
               </Button>
             ))}
           </div>
           <p className="min-h-4 text-xs text-muted-foreground">
-            {same ? PLUGS[same].detail : "Encaixes diferentes na seleção"}
+            {same ? t(`plugs.${same}.detail`) : t("editor.mixed")}
           </p>
           <div className="flex items-center gap-1 border-t pt-1.5">
-            <span className="mr-auto text-control font-medium">Rotação</span>
+            <span className="mr-auto text-control font-medium">{t("editor.rotation")}</span>
             <Button
               id={`${id}-left`}
               size="icon-sm"
               variant="outline"
               disabled={!drilled.length}
-              aria-label={`Girar ${step} para a esquerda`}
-              title={
-                drilled.length
-                  ? `Girar ${step} para a esquerda`
-                  : "Escolha um encaixe para girar"
-              }
+              aria-label={t("editor.left", { step })}
+              title={drilled.length ? t("editor.left", { step }) : t("editor.pickToRotate")}
               onClick={() => apply("left")}
             >
               <HugeiconsIcon icon={Undo02Icon} className="size-4" />
             </Button>
             <output
-              aria-label="Ângulo"
+              aria-label={t("editor.angle")}
               className="w-11 text-center font-medium tabular-nums"
             >
               {drilled.length ? rotation : "—"}
@@ -321,18 +311,14 @@ export function CellEditor({
               size="icon-sm"
               variant="outline"
               disabled={!drilled.length}
-              aria-label={`Girar ${step} para a direita`}
-              title={
-                drilled.length
-                  ? `Girar ${step} para a direita`
-                  : "Escolha um encaixe para girar"
-              }
+              aria-label={t("editor.right", { step })}
+              title={drilled.length ? t("editor.right", { step }) : t("editor.pickToRotate")}
               onClick={() => apply("right")}
             >
               <HugeiconsIcon icon={Redo02Icon} className="size-4" />
             </Button>
             <FieldReset
-              label="Rotação"
+              label={t("editor.rotation")}
               modified={drilled.some((c) => c.turn !== DEFAULT_TURN)}
               to={formatNumber(DEFAULT_TURN * 90) + "°"}
               focusId={`${id}-left`}
@@ -346,18 +332,18 @@ export function CellEditor({
                 variant={multi ? "default" : "outline"}
                 size="sm"
                 aria-pressed={multi}
-                title="Clique em mais células para adicionar ou remover da seleção"
+                title={t("editor.multiTitle")}
                 onClick={() => setMulti(!multi)}
               >
-                {multi ? "Selecionando várias" : "Selecionar várias"}
+                {multi ? t("editor.multiOn") : t("editor.multiOff")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                title="Selecionar todas as células"
+                title={t("editor.allTitle")}
                 onClick={selectAll}
               >
-                Todas
+                {t("editor.all")}
               </Button>
             </div>
           )}

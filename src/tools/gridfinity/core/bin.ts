@@ -1,15 +1,16 @@
-import { ValidationError } from "@/shared/errors"
 import { countPlan } from "./planCount"
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { formatCount, formatMm, formatNumber } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
+import { PartValidationError } from "./errors"
+import { MessageError } from "@/shared/errors"
 import { segmentDistance } from "@/shared/geometry/planar"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import {
   DEFAULT_WALL_CUTOUT,
   DEFAULT_WALL_CUTOUTS,
   WALL_SIDES,
-  WALL_SIDE_LABELS,
   cutoutCutter,
   cutoutErrors,
   cutoutShape,
@@ -741,25 +742,25 @@ export function slidingLidPlanOf(p: BinParams): SlidingLidPlan | null {
 function slidingLidChecks(p: BinParams): BinCheck[] {
   if (!p.slidingLid) return []
   const out: BinCheck[] = []
-  const add = (instance: string, fields: (keyof BinParams)[], text: string, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.slidingLid", instance, fields, text, ...extra })
+  const add = (instance: string, fields: (keyof BinParams)[], m: Message, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.slidingLid", instance, fields, message: m, ...extra })
   // A solid bin's lid is one of its mode conflicts (solidConflicts).
   if (p.solid) return []
   const keys = ["slidingLidThickness", "slidingLidClearance", "slidingLidDetent", "slidingLidHeadroom"] as const
   if (!keys.every((k) => Number.isFinite(p[k]))) {
-    add("values", keys.filter((k) => !Number.isFinite(p[k])), "Valores inválidos na tampa deslizante.")
+    add("values", keys.filter((k) => !Number.isFinite(p[k])), message("gridfinity.rules.bin.slidingLid.values"))
     return out
   }
   if (!SLIDING_LID_PULLS.includes(p.slidingLidPull)) {
-    add("pull", ["slidingLidPull"], "Puxador da tampa deslizante inválido.")
+    add("pull", ["slidingLidPull"], message("gridfinity.rules.bin.slidingLid.pull"))
     return out
   }
-  if (!(p.slidingLidThickness > 0)) add("thickness", ["slidingLidThickness"], "A espessura da tampa deslizante deve ser maior que 0.")
-  if (!(p.slidingLidClearance >= 0)) add("clearance", ["slidingLidClearance"], "As folgas da tampa deslizante não podem ser negativas.")
-  if (!(p.slidingLidDetent > 0)) add("detent", ["slidingLidDetent"], "A trava da tampa deslizante precisa de interferência maior que 0 (é ela que segura a tampa fechada).")
+  if (!(p.slidingLidThickness > 0)) add("thickness", ["slidingLidThickness"], message("gridfinity.rules.bin.slidingLid.thickness"))
+  if (!(p.slidingLidClearance >= 0)) add("clearance", ["slidingLidClearance"], message("gridfinity.rules.bin.slidingLid.clearance"))
+  if (!(p.slidingLidDetent > 0)) add("detent", ["slidingLidDetent"], message("gridfinity.rules.bin.slidingLid.detent"))
   if (out.length) return out
   const plan = slidingLidPlanOf(p)!
   if (!(plan.bearing > 0)) {
-    add("bearing", ["slidingLidClearance", "slidingLidThickness"], `Com folga de ${fmt(p.slidingLidClearance)} a tampa não apoia nas guias; reduza a folga ou engrosse a tampa.`, {
+    add("bearing", ["slidingLidClearance", "slidingLidThickness"], message("gridfinity.rules.bin.slidingLid.bearing", { clearance: fmt(p.slidingLidClearance) }), {
       measured: [{ key: "bearing", value: plan.bearing }],
     })
   }
@@ -767,7 +768,7 @@ function slidingLidChecks(p: BinParams): BinCheck[] {
     add(
       "headroom",
       ["slidingLidHeadroom"],
-      `A folga acima da tampa (${fmt(p.slidingLidHeadroom)}) precisa ser pelo menos a folga da ranhura (${fmt(p.slidingLidClearance)}): ` + "senão a ranhura passa do topo do corpo.",
+      message("gridfinity.rules.bin.slidingLid.headroom", { headroom: fmt(p.slidingLidHeadroom), clearance: fmt(p.slidingLidClearance) }),
       { measured: [{ key: "need", value: p.slidingLidClearance }] }
     )
   }
@@ -777,7 +778,7 @@ function slidingLidChecks(p: BinParams): BinCheck[] {
       add(
         "stack",
         ["slidingLidHeadroom"],
-        `O pé de uma caixa empilhada desce até z = ${fmt(seat)} e a tampa deslizante chega a ${fmt(plan.zTop)}: ` + `use folga acima da tampa de pelo menos ${fmt(bodyHeight(p) - seat)}.`,
+        message("gridfinity.rules.bin.slidingLid.stack", { seat: fmt(seat), top: fmt(plan.zTop), need: fmt(bodyHeight(p) - seat) }),
         { measured: [{ key: "need", value: bodyHeight(p) - seat }] }
       )
     }
@@ -786,19 +787,18 @@ function slidingLidChecks(p: BinParams): BinCheck[] {
     add(
       "floor",
       ["floorTop", "slidingLidThickness"],
-      `Sem altura para a tampa deslizante: as guias começam em z = ${fmt(plan.railBottom)}, abaixo do piso (z = ${fmt(p.floorTop)}). ` + "Aumente a altura, baixe o piso ou afine a tampa.",
+      message("gridfinity.rules.bin.slidingLid.floor", { rails: fmt(plan.railBottom), floor: fmt(p.floorTop) }),
       { measured: [{ key: "railBottom", value: plan.railBottom }] }
     )
   }
   if (plan.detentY - plan.detentRadius < -plan.depth / 2 + plan.frontDepth + DEFAULT_MIN_WALL - 1e-9) {
-    add("short", ["cellsY", "slidingLid"], "A caixa é curta demais para a trava da tampa deslizante (ela fica atrás da frente que a tampa leva).")
+    add("short", ["cellsY", "slidingLid"], message("gridfinity.rules.bin.slidingLid.short"))
   }
   if (plan.railClip < plan.zTop + plan.clearance - 1e-9) {
     add(
       "stackRails",
       ["slidingLidThickness", "wallThickness", "slidingLidHeadroom"],
-      `As guias da tampa deslizante chegariam a ${fmt(plan.railFace)} da face externa e o pé de uma caixa empilhada passa ali ` +
-        `(desce até z = ${fmt(plan.stackSeat ?? 0)}): afine a tampa ou a parede, ou aumente a folga acima da tampa.`
+      message("gridfinity.rules.bin.slidingLid.stackRails", { face: fmt(plan.railFace), seat: fmt(plan.stackSeat ?? 0) })
     )
   }
   const topWidth = plan.width - 2 * (plan.edge + plan.chamfer)
@@ -807,10 +807,10 @@ function slidingLidChecks(p: BinParams): BinCheck[] {
     add(
       "narrow",
       ["wallThickness", "slidingLidThickness"],
-      `A caixa é estreita demais para a tampa deslizante: sobram ${fmt(Math.max(0, Math.min(topWidth, topDepth)))} de tampa entre as guias ` + `(mínimo ${fmt(DEFAULT_MIN_WALL)}). Afine a parede ou a tampa.`
+      message("gridfinity.rules.bin.slidingLid.narrow", { left: fmt(Math.max(0, Math.min(topWidth, topDepth))), min: fmt(DEFAULT_MIN_WALL) })
     )
   } else if (p.slidingLidPull === "notch" && (topWidth < NOTCH_SIZE + 2 * DEFAULT_MIN_WALL - 1e-9 || topDepth < NOTCH_SETBACK + NOTCH_SIZE + DEFAULT_MIN_WALL - 1e-9)) {
-    add("notch", ["slidingLidPull"], `O entalhe para o dedo (${fmt(NOTCH_SIZE)} × ${fmt(NOTCH_SIZE)}) não cabe nesta tampa.`)
+    add("notch", ["slidingLidPull"], message("gridfinity.rules.bin.slidingLid.notch", { size: fmt(NOTCH_SIZE) }))
   }
   for (const side of WALL_SIDES) {
     if (!p.wallCutouts?.[side]?.enabled) continue
@@ -819,7 +819,7 @@ function slidingLidChecks(p: BinParams): BinCheck[] {
       instance: `cutout:${side}`,
       fields: ["wallCutouts", "slidingLid"],
       sides: [side],
-      text: `O recorte da parede ${WALL_SIDE_LABELS[side]} corta o encaixe da tampa deslizante (as ranhuras ou a frente que a tampa leva).`,
+      message: message("gridfinity.rules.bin.slidingLid.cutout", { side }),
     })
   }
   return out
@@ -963,34 +963,27 @@ export function binScoops(p: BinParams): { scoops: ScoopPlacement[]; omitted: nu
   )
 }
 
-const WALL_SIDE_PHRASE: Record<WallSide, string> = {
-  front: "da frente",
-  back: "de trás",
-  left: "da esquerda",
-  right: "da direita",
-}
-
-function tabRemovableText(p: BinParams, compId: string | undefined, n: number): string {
+function tabRemovableText(p: BinParams, compId: string | undefined, n: number): Message {
   const side = compId ? tabSideFor({ side: p.tabSide ?? "back", sideOverrides: p.tabSideOverrides ?? {} }, compId) : (p.tabSide ?? "back")
-  return `Compartimento ${n}: etiqueta omitida (a parede ${WALL_SIDE_PHRASE[side]} é removível).`
+  return message("gridfinity.rules.bin.tab.onRemovable", { side, n: String(n) })
 }
 
-export function binNotes(p: BinParams): string[] {
+export function binNotes(p: BinParams): Message[] {
   if (binParamErrors(p).length) return []
   return validBinNotes(p)
 }
 
-export function validBinNotes(p: BinParams): string[] {
+export function validBinNotes(p: BinParams): Message[] {
   const tabs = binTabs(p)
   const comps = p.solid ? [] : compartments(withIds(p.layout), cavityContext(p))
   const notes = [...tabNotes(bodyHeight(p) / HEIGHT_UNIT, tabs), ...scoopNotes(binScoops(p))]
   for (const n of tabs.onRemovable) notes.push(tabRemovableText(p, comps[n - 1]?.id, n))
   notes.push(...filletNotes(p))
   if (p.lip && enabledCutouts(p).length) {
-    notes.push("O recorte tira o lip naquele trecho; o empilhamento continua guiado pelo resto do lip.")
+    notes.push(message("gridfinity.rules.bin.cutout.lip"))
   }
   notes.push(...binBottomText(p).notes)
-  notes.push(...binTabText(p).notes.map((n) => n.text))
+  notes.push(...binTabText(p).notes.map((n) => n.message))
   notes.push(...pocketNotes(p))
   notes.push(...dividerFilletNotes(p))
   return notes
@@ -1000,28 +993,31 @@ export function validBinNotes(p: BinParams): string[] {
 export function binAdvisories(requested: BinParams): BinCheck[] {
   const { floorLimited, params: p } = limitFloorToHeight(requested)
   const out: BinCheck[] = []
-  const add = (rule: string, instance: string, fields: (keyof BinParams)[], severity: "warning" | "info", text: string, extra: Partial<BinCheck> = {}) =>
-    out.push({ rule, instance, fields, severity, text, ...extra })
+  const add = (rule: string, instance: string, fields: (keyof BinParams)[], severity: "warning" | "info", m: Message, extra: Partial<BinCheck> = {}) =>
+    out.push({ rule, instance, fields, severity, message: m, ...extra })
   const comps = p.solid ? [] : compartments(withIds(p.layout), cavityContext(p))
   const idOf = (n: number) => comps[n - 1]?.id
   const inComp = (n: number): Partial<BinCheck> => (idOf(n) ? { compartments: [idOf(n)!] } : {})
   const tabs = binTabs(p)
   if (tabs.tabs.length && bodyHeight(p) / HEIGHT_UNIT < 3) add("bin.tab", "low", ["tabStyle"], "warning", tabNotes(bodyHeight(p) / HEIGHT_UNIT, { tabs: tabs.tabs, noRoom: [] })[0])
-  for (const n of tabs.noRoom) add("bin.tab", `omitted:${idOf(n) ?? n}`, ["tabStyle"], "warning", `Compartimento ${n}: sem espaço para a etiqueta (omitida).`, inComp(n))
+  for (const n of tabs.noRoom) add("bin.tab", `omitted:${idOf(n) ?? n}`, ["tabStyle"], "warning", message("gridfinity.rules.bin.tab.noRoom", { n: String(n) }), inComp(n))
   const scoops = binScoops(p)
   for (const s of scoops.scoops) {
     if (!s.reduced) continue
-    const asked = p.scoopRadius > 0 ? ` (pedido: ${fmt(p.scoopRadius)})` : ""
-    add("bin.scoop", `reduced:${s.compartmentId}`, ["scoopRadius", "scoopStyle"], "info", `Concha do compartimento ${s.index} reduzida para ${fmt(s.radius)} para caber${asked}.`, {
+    const reduced =
+      p.scoopRadius > 0
+        ? message("gridfinity.rules.bin.scoop.reducedAsked", { n: String(s.index), radius: fmt(s.radius), asked: fmt(p.scoopRadius) })
+        : message("gridfinity.rules.bin.scoop.reduced", { n: String(s.index), radius: fmt(s.radius) })
+    add("bin.scoop", `reduced:${s.compartmentId}`, ["scoopRadius", "scoopStyle"], "info", reduced, {
       compartments: [s.compartmentId],
       measured: [{ key: "radius", value: s.radius }],
     })
   }
-  for (const n of scoops.omitted) add("bin.scoop", `omitted:${idOf(n) ?? n}`, ["scoopStyle"], "warning", `Compartimento ${n}: sem espaço para a concha (omitida).`, inComp(n))
+  for (const n of scoops.omitted) add("bin.scoop", `omitted:${idOf(n) ?? n}`, ["scoopStyle"], "warning", message("gridfinity.rules.bin.scoop.noRoom", { n: String(n) }), inComp(n))
   for (const n of tabs.onRemovable) add("bin.tab", `onRemovable:${idOf(n) ?? n}`, ["tabStyle"], "warning", tabRemovableText(p, idOf(n), n), inComp(n))
   filletNotes(p).forEach((t, i) => add("bin.fillet", `rail.note:${i}`, ["railFilletMode"], "info", t))
-  if (p.lip && enabledCutouts(p).length) add("bin.cutout", "lip", ["wallCutouts"], "info", "O recorte tira o lip naquele trecho; o empilhamento continua guiado pelo resto do lip.")
-  binBottomText(p).notes.forEach((t, i) => add("bin.text", `note:${i}`, ["textSize"], /perímetro/.test(t) ? "warning" : "info", t))
+  if (p.lip && enabledCutouts(p).length) add("bin.cutout", "lip", ["wallCutouts"], "info", message("gridfinity.rules.bin.cutout.lip"))
+  binBottomText(p).notes.forEach((t, i) => add("bin.text", `note:${i}`, ["textSize"], t.key === "gridfinity.rules.bin.text.stroke" ? "warning" : "info", t))
   for (const n of binTabText(p).notes) out.push(tabTextCheck(p, n, "warning"))
   pocketNotes(p).forEach((t, i) => add("bin.pocketItem", `stack:${i}`, ["pocketFills", "pocketItems"], "warning", t))
   dividerFilletNotes(p).forEach((t, i) => add("bin.fillet", `divider.note:${i}`, ["dividerFilletMode"], "info", t))
@@ -1029,10 +1025,10 @@ export function binAdvisories(requested: BinParams): BinCheck[] {
   if (!p.vaseMode && binTall(p).active) out.push(...tallNotes(tallOf(p), tallContext(p), binTall(p)))
 
   if (p.lip && p.lipNotches && p.cellsX === 1 && p.cellsY === 1) {
-    add("bin.lip", "notches.single", ["lipNotches"], "info", "Entalhes por célula: numa caixa 1 × 1 não há junção entre células; o lip fica igual.")
+    add("bin.lip", "notches.single", ["lipNotches"], "info", message("gridfinity.rules.bin.lip.notches.single"))
   }
   if (floorLimited) {
-    add("bin.floor", "cap", ["floorTop"], "info", `Piso limitado a ${fmt(p.floorTop)} pela altura (pedido: ${fmt(requested.floorTop)}).`, {
+    add("bin.floor", "cap", ["floorTop"], "info", message("gridfinity.rules.bin.floor.cap", { floor: fmt(p.floorTop), asked: fmt(requested.floorTop) }), {
       measured: [
         { key: "requested", value: requested.floorTop },
         { key: "effective", value: p.floorTop },
@@ -1043,7 +1039,7 @@ export function binAdvisories(requested: BinParams): BinCheck[] {
     const style = p.tabOverrides?.[t.compartmentId] ?? p.tabStyle
     const width = t.width
     if (style === "full" || !(width < p.tabWidth - 1e-6)) continue
-    add("bin.tab", `width:${t.compartmentId}`, ["tabWidth"], "info", `Etiqueta do compartimento ${t.index}: largura de ${fmt(width)}, a do compartimento (pedida: ${fmt(p.tabWidth)}).`, {
+    add("bin.tab", `width:${t.compartmentId}`, ["tabWidth"], "info", message("gridfinity.rules.bin.tab.width", { n: String(t.index), width: fmt(width), asked: fmt(p.tabWidth) }), {
       compartments: [t.compartmentId],
       measured: [
         { key: "requested", value: p.tabWidth },
@@ -1053,17 +1049,17 @@ export function binAdvisories(requested: BinParams): BinCheck[] {
   }
 
   const thin = (v: number) => Number.isFinite(v) && v > 0 && v < DEFAULT_MIN_WALL - 1e-9
-  const perimeters = (what: string, v: number) => `${what} mede ${fmt(v)}, abaixo de 2 perímetros com bico de 0,4 mm (${fmt(DEFAULT_MIN_WALL)}).`
+  const perimeters = (what: "wall" | "divider" | "liteShell" | "liteBottom", v: number) => message(`gridfinity.rules.bin.thin.${what}`, { size: fmt(v), min: fmt(DEFAULT_MIN_WALL) })
   if (!p.solid) {
-    if (thin(p.wallThickness)) add("bin.walls", "thin", ["wallThickness"], "warning", perimeters("A parede", p.wallThickness), { measured: [{ key: "thickness", value: p.wallThickness }] })
+    if (thin(p.wallThickness)) add("bin.walls", "thin", ["wallThickness"], "warning", perimeters("wall", p.wallThickness), { measured: [{ key: "thickness", value: p.wallThickness }] })
     if (wallCount(p.layout) > 0 && thin(p.dividerThickness)) {
-      add("bin.layout", "thin", ["dividerThickness"], "warning", perimeters("A divisória", p.dividerThickness), { measured: [{ key: "thickness", value: p.dividerThickness }] })
+      add("bin.layout", "thin", ["dividerThickness"], "warning", perimeters("divider", p.dividerThickness), { measured: [{ key: "thickness", value: p.dividerThickness }] })
     }
     if (isLite(p)) {
       // The shell is offset horizontally: perpendicular to the 45° chamfers it is liteWall / √2.
       const shell = p.liteWall / Math.SQRT2
-      if (thin(shell)) add("bin.lite", "thin", ["liteWall"], "warning", perimeters("A casca útil do piso leve (na perpendicular dos chanfros)", shell), { measured: [{ key: "thickness", value: shell }] })
-      if (thin(p.liteBottom)) add("bin.lite", "thinBottom", ["liteBottom"], "warning", perimeters("O fundo dentro do pé", p.liteBottom), { measured: [{ key: "thickness", value: p.liteBottom }] })
+      if (thin(shell)) add("bin.lite", "thin", ["liteWall"], "warning", perimeters("liteShell", shell), { measured: [{ key: "thickness", value: shell }] })
+      if (thin(p.liteBottom)) add("bin.lite", "thinBottom", ["liteBottom"], "warning", perimeters("liteBottom", p.liteBottom), { measured: [{ key: "thickness", value: p.liteBottom }] })
     }
   }
   return out
@@ -1081,35 +1077,27 @@ export function minimumLipBand(p: BinParams): number | null {
   return Math.max(0, top - edge.z)
 }
 
-export function lipSummary(p: BinParams): string[] {
+export function lipSummary(p: BinParams): Message[] {
   const l = lipShape(p)
-  if (!l) return ["Sem lip: empilhamento não suportado. Uma caixa em cima afunda na cavidade e apoia no conteúdo e nas divisórias."]
+  if (!l) return [message("gridfinity.rules.bin.lip.summary.none")]
   const sink = bodyHeight(p) - seatedFootZOnBin(p)
-  const seat = sink > 1e-6 ? `o pé de cima desce ${fmt(sink)} abaixo do topo do corpo` : "o pé de cima apoia no topo do corpo"
-  const out: string[] = []
+  const seat = sink > 1e-6 ? "sink" : "flush"
+  const values = { sink: fmt(sink) }
+  const out: Message[] = []
   if (l.style === "normal") {
-    out.push(`Perfil completo da especificação: caixas de qualquer gerador empilham travadas de lado; ${seat}.`)
+    out.push(message(`gridfinity.rules.bin.lip.summary.normal.${seat}`, values))
   } else if (l.style === "reduced") {
-    out.push(
-      `Sem o chanfro de baixo: a borda interna fica a ${fmt(lipInnerInset("reduced"))} da face externa (normal: ${fmt(LIP_DEPTH)}), ` +
-        `abrindo o topo. Empilha como o normal, travada de lado; ${seat}.`
-    )
+    out.push(message(`gridfinity.rules.bin.lip.summary.reduced.${seat}`, { ...values, inner: fmt(lipInnerInset("reduced")), normal: fmt(LIP_DEPTH) }))
   } else {
     const band = minimumLipBand(p)
-    const bearing = band === null ? "" : `, mas apoiada numa faixa de ${fmt(band)} do chanfro (segura menos que o normal)`
-    out.push(`Só a parede sobe, cortada pelo chanfro de cima: a caixa de cima fica centrada e presa de lado${bearing}; ${seat}.`)
+    out.push(band === null ? message(`gridfinity.rules.bin.lip.summary.minimum.${seat}`, values) : message(`gridfinity.rules.bin.lip.summary.minimumBand.${seat}`, { ...values, band: fmt(band) }))
   }
   out.push(
     l.top === "flat"
-      ? `Topo plano ${fmt(l.truncation)} abaixo da ponta ideal: lip de ${fmt(lipTopHeight(l))}.`
-      : `Topo arredondado R${formatNumber(l.filletRadius)}, tangente às duas faces: lip de ${fmt(lipTopHeight(l))}.`
+      ? message("gridfinity.rules.bin.lip.summary.flat", { truncation: fmt(l.truncation), height: fmt(lipTopHeight(l)) })
+      : message("gridfinity.rules.bin.lip.summary.rounded", { radius: formatNumber(l.filletRadius), height: fmt(lipTopHeight(l)) })
   )
-  if (l.notches) {
-    out.push(
-      "Entalhes: ressaltos entre as células, como numa base; caixas menores empilhadas ficam na sua célula. " +
-        "Caixas de fundo plano ou contínuo, sem um pé por célula, não assentam num lip com entalhes."
-    )
-  }
+  if (l.notches) out.push(message("gridfinity.rules.bin.lip.summary.notches"))
   return out
 }
 
@@ -1117,22 +1105,22 @@ function lipChecks(p: BinParams): BinCheck[] {
   const l = lipShape(p)
   if (!l) return []
   const out: BinCheck[] = []
-  const add = (instance: string, fields: (keyof BinParams)[], text: string, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.lip", instance, fields, text, ...extra })
+  const add = (instance: string, fields: (keyof BinParams)[], m: Message, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.lip", instance, fields, message: m, ...extra })
   if (!LIP_STYLES.includes(l.style)) {
-    add("style", ["lipStyle"], "Estilo de lip inválido.")
+    add("style", ["lipStyle"], message("gridfinity.rules.bin.lip.style"))
     return out
   }
   if (!LIP_TOPS.includes(l.top)) {
-    add("top", ["lipTop"], "Topo do lip inválido.")
+    add("top", ["lipTop"], message("gridfinity.rules.bin.lip.top"))
     return out
   }
   if (l.top === "flat" && !(l.truncation > 0 && l.truncation <= LIP_PROFILE.upperChamfer)) {
-    add("truncation", ["lipTipTruncation"], `Truncamento do lip deve ficar entre 0 (exclusivo) e ${fmt(LIP_PROFILE.upperChamfer)}, ` + "para não cortar o trecho vertical do perfil.", {
+    add("truncation", ["lipTipTruncation"], message("gridfinity.rules.bin.lip.truncation", { max: fmt(LIP_PROFILE.upperChamfer) }), {
       measured: [{ key: "max", value: LIP_PROFILE.upperChamfer }],
     })
   }
   if (l.top === "rounded" && !(l.filletRadius > 0 && l.filletRadius <= MAX_LIP_FILLET_RADIUS + 1e-9)) {
-    add("radius", ["lipFilletRadius"], `O raio do topo arredondado deve ficar entre 0 (exclusivo) e ${fmt(MAX_LIP_FILLET_RADIUS)}, ` + "para o arco encontrar o chanfro de cima do perfil.", {
+    add("radius", ["lipFilletRadius"], message("gridfinity.rules.bin.lip.radius", { max: fmt(MAX_LIP_FILLET_RADIUS) }), {
       measured: [{ key: "max", value: MAX_LIP_FILLET_RADIUS }],
     })
   }
@@ -1140,23 +1128,22 @@ function lipChecks(p: BinParams): BinCheck[] {
   if (l.style === "minimum") {
     // The wall line must leave a planar piece of the upper chamfer, else the foot only touches the wall's corner and the arc.
     const edge = l.top === "rounded" ? lipArcTangentInset(l.filletRadius) : lipTopInset(l)
-    if (p.solid) add("minimum.solid", ["lipStyle", "solid"], "O lip mínimo é a parede subindo; a caixa sólida não tem parede. Use o lip normal ou o reduzido.")
+    if (p.solid) add("minimum.solid", ["lipStyle", "solid"], message("gridfinity.rules.bin.lip.minimumSolid"))
     else if (!(p.wallThickness > edge + 1e-9)) {
       add(
         "minimum",
         ["lipStyle", "wallThickness", "lipTop"],
         l.top === "rounded"
-          ? `Lip mínimo com topo arredondado: com parede de ${fmt(p.wallThickness)} a parede corta o arco e não sobra chanfro reto; ` +
-              `a caixa de cima tocaria só a quina. Use parede maior que ${fmt(edge)}, o topo plano ou outro estilo.`
-          : `Lip mínimo: com parede de ${fmt(p.wallThickness)} não sobra chanfro para a caixa de cima apoiar ` + `(o topo começa a ${fmt(edge)} da face externa). Use parede maior ou outro estilo.`,
+          ? message("gridfinity.rules.bin.lip.minimumRounded", { wall: fmt(p.wallThickness), edge: fmt(edge) })
+          : message("gridfinity.rules.bin.lip.minimum", { wall: fmt(p.wallThickness), edge: fmt(edge) }),
         { measured: [{ key: "edge", value: edge }] }
       )
     }
   }
   if (l.notches) {
-    if (l.style === "minimum") add("notches.minimum", ["lipNotches", "lipStyle"], "Os entalhes por célula não combinam com o lip mínimo (não há chanfro onde fazer os ressaltos).")
+    if (l.style === "minimum") add("notches.minimum", ["lipNotches", "lipStyle"], message("gridfinity.rules.bin.lip.notches.minimum"))
     if (!Number.isInteger(p.cellsX) || !Number.isInteger(p.cellsY)) {
-      add("notches.cells", ["lipNotches", "cellsX", "cellsY"], "Os entalhes por célula pedem largura e profundidade em células inteiras.")
+      add("notches.cells", ["lipNotches", "cellsX", "cellsY"], message("gridfinity.rules.bin.lip.notches.cells"))
     }
   }
   return out
@@ -1181,9 +1168,9 @@ function effectiveFloor(p: BinParams): number {
 
 const fmt = (v: number) => formatMm(v)
 
-export function binParamErrors(p: BinParams): string[] {
+export function binParamErrors(p: BinParams): Message[] {
   if (p.vaseMode) return vaseParamErrors(p)
-  return binChecks(p).map((c) => c.text)
+  return binChecks(p).flatMap(checkMessages)
 }
 
 const checkCache = new WeakMap<BinParams, BinCheck[]>()
@@ -1200,36 +1187,36 @@ export function binChecks(p: BinParams): BinCheck[] {
 
 function computeBinChecks(p: BinParams): BinCheck[] {
   const out: BinCheck[] = []
-  const add = (rule: string, instance: string, fields: (keyof BinParams)[], text: string, extra: Partial<BinCheck> = {}) =>
-    out.push({ rule, instance, fields, text, ...extra })
+  const add = (rule: string, instance: string, fields: (keyof BinParams)[], m: Message, extra: Partial<BinCheck> = {}) =>
+    out.push({ rule, instance, fields, message: m, ...extra })
   const posInt = (v: number) => Number.isInteger(v) && v >= 1
   const k = p.footDivision ?? 1
   if (!FOOT_DIVISIONS.includes(k)) {
-    add("bin.grid", "footDivision", ["footDivision"], "Subdivisão do pé inválida (use 1, ½, ⅓ ou ¼).")
+    add("bin.grid", "footDivision", ["footDivision"], message("gridfinity.rules.bin.grid.footDivision"))
     return out
   }
   // The slack only absorbs float noise (4/3 · 3).
   const onGrid = (v: number) => Number.isFinite(v) && v * k >= 1 - 1e-9 && Math.abs(v * k - Math.round(v * k)) < 1e-9
   if (!onGrid(p.cellsX) || !onGrid(p.cellsY)) {
     const fields = [...(onGrid(p.cellsX) ? [] : (["cellsX"] as const)), ...(onGrid(p.cellsY) ? [] : (["cellsY"] as const))]
-    add("bin.grid", "cells", fields, k === 1 ? "Largura e profundidade devem ser inteiros ≥ 1." : `Com pés de 1/${k}, largura e profundidade devem ser múltiplos de 1/${k} de célula.`)
+    add("bin.grid", "cells", fields, k === 1 ? message("gridfinity.rules.bin.grid.cells") : message("gridfinity.rules.bin.grid.cellsDivided", { k: String(k) }))
     return out
   }
   if (!HEIGHT_MODES.includes(p.heightMode)) {
-    add("bin.grid", "heightMode", ["heightMode"], "Modo de altura inválido.")
+    add("bin.grid", "heightMode", ["heightMode"], message("gridfinity.rules.bin.grid.heightMode"))
     return out
   }
   if (p.heightMode === "units" && !posInt(p.heightUnits)) {
-    add("bin.grid", "heightUnits", ["heightUnits"], "A altura em unidades deve ser um inteiro ≥ 1.")
+    add("bin.grid", "heightUnits", ["heightUnits"], message("gridfinity.rules.bin.grid.heightUnits"))
     return out
   }
   if (p.heightMode === "external" && !(Number.isFinite(p.heightMm) && p.heightMm > 0)) {
-    add("bin.grid", "heightMm", ["heightMm"], "A altura em mm deve ser maior que 0.")
+    add("bin.grid", "heightMm", ["heightMm"], message("gridfinity.rules.bin.grid.heightMm"))
     return out
   }
   // Internal 0 puts the body top at the floor: valid with a lip, refused without one.
   if (p.heightMode === "internal" && !(Number.isFinite(p.heightMm) && p.heightMm >= 0)) {
-    add("bin.grid", "heightMm", ["heightMm"], "A altura interna não pode ser negativa.")
+    add("bin.grid", "heightMm", ["heightMm"], message("gridfinity.rules.bin.grid.heightInternal"))
     return out
   }
   for (const f of [
@@ -1247,7 +1234,7 @@ function computeBinChecks(p: BinParams): BinCheck[] {
     "tabEdge",
     "scoopRadius",
   ] as const) {
-    if (!Number.isFinite(p[f])) add("bin.grid", `value:${f}`, [f], `Valor inválido: ${f}.`)
+    if (!Number.isFinite(p[f])) add("bin.grid", `value:${f}`, [f], message("gridfinity.rules.bin.grid.value", { field: f }))
   }
   out.push(...attachmentChecks(p))
   if (out.length) return out
@@ -1256,32 +1243,32 @@ function computeBinChecks(p: BinParams): BinCheck[] {
   // A typed or imported 1e308 u is 7e308 mm = Infinity.
   if (!Number.isFinite(H)) {
     const field = p.heightMode === "units" ? "heightUnits" : "heightMm"
-    add("bin.grid", "finite", [field], "A altura é grande demais: o corpo não tem uma medida finita em mm. Use uma altura menor.")
+    add("bin.grid", "finite", [field], message("gridfinity.rules.bin.grid.finite"))
     return out
   }
   if (!(H > FOOT_HEIGHT)) {
     const field = p.heightMode === "units" ? "heightUnits" : "heightMm"
-    add("bin.grid", "body", [field], `A altura do corpo (${fmt(H)}) precisa passar da altura do pé (${fmt(FOOT_HEIGHT)}).`, { measured: [{ key: "body", value: H }, { key: "foot", value: FOOT_HEIGHT }] })
+    add("bin.grid", "body", [field], message("gridfinity.rules.bin.grid.body", { body: fmt(H), foot: fmt(FOOT_HEIGHT) }), { measured: [{ key: "body", value: H }, { key: "foot", value: FOOT_HEIGHT }] })
   }
   const minSide = Math.min(binOuterSize(p.cellsX), binOuterSize(p.cellsY))
 
   out.push(...lipChecks(p))
 
   if (!p.solid) {
-    if (!(p.wallThickness > 0)) add("bin.walls", "positive", ["wallThickness"], "A parede deve ser maior que 0.")
+    if (!(p.wallThickness > 0)) add("bin.walls", "positive", ["wallThickness"], message("gridfinity.rules.bin.walls.positive"))
     else if (minSide - 2 * p.wallThickness <= 0) {
-      add("bin.walls", "cavity", ["wallThickness"], `Parede de ${fmt(p.wallThickness)} é grossa demais para um lado de ${fmt(minSide)}: não sobra cavidade.`, {
+      add("bin.walls", "cavity", ["wallThickness"], message("gridfinity.rules.bin.walls.cavity", { wall: fmt(p.wallThickness), side: fmt(minSide) }), {
         measured: [{ key: "side", value: minSide }],
       })
     }
     if (!(p.floorTop > FOOT_HEIGHT)) {
-      add("bin.floor", "foot", ["floorTop"], `O piso deve ficar acima do pé (z > ${fmt(FOOT_HEIGHT)}).`, { measured: [{ key: "foot", value: FOOT_HEIGHT }] })
+      add("bin.floor", "foot", ["floorTop"], message("gridfinity.rules.bin.floor.foot", { foot: fmt(FOOT_HEIGHT) }), { measured: [{ key: "foot", value: FOOT_HEIGHT }] })
     } else if (p.lip ? p.floorTop > H : p.floorTop >= H) {
       add(
         "bin.floor",
         "top",
         ["floorTop"],
-        `O piso (z = ${fmt(p.floorTop)}) ${p.lip ? "passa" : "chega"} do topo do corpo (7·N = ${fmt(H)}). ` + "Aumente a altura, baixe o piso ou use o modo sólido.",
+        message(p.lip ? "gridfinity.rules.bin.floor.topPast" : "gridfinity.rules.bin.floor.topReach", { floor: fmt(p.floorTop), body: fmt(H) }),
         { measured: [{ key: "body", value: H }] }
       )
     }
@@ -1297,16 +1284,16 @@ function computeBinChecks(p: BinParams): BinCheck[] {
         .map(([id]) => id)
     : []
   if (!overridesOk || !styles.every((s) => TAB_STYLES.includes(s))) {
-    add("bin.tab", "style", ["tabStyle"], "Estilo de etiqueta inválido.")
+    add("bin.tab", "style", ["tabStyle"], message("gridfinity.rules.bin.tab.style"))
   } else if (!tabSideOk || !tabSideMapOk || invalidTabSideIds.length) {
-    if (!tabSideOk) add("bin.tab", "side", ["tabSide"], "Lado da etiqueta inválido.")
+    if (!tabSideOk) add("bin.tab", "side", ["tabSide"], message("gridfinity.rules.bin.tab.side"))
     if (!tabSideMapOk || invalidTabSideIds.length) {
-      add("bin.tab", "sideOverrides", ["tabSideOverrides"], "Lado da etiqueta inválido.", invalidTabSideIds.length ? { compartments: invalidTabSideIds } : {})
+      add("bin.tab", "sideOverrides", ["tabSideOverrides"], message("gridfinity.rules.bin.tab.side"), invalidTabSideIds.length ? { compartments: invalidTabSideIds } : {})
     }
   } else if (!p.solid && styles.some((s) => s !== "none")) {
-    if (!(p.tabWidth > 0 && p.tabDepth > 0)) add("bin.tab", "size", [...(p.tabWidth > 0 ? [] : (["tabWidth"] as const)), ...(p.tabDepth > 0 ? [] : (["tabDepth"] as const))], "Largura e profundidade da etiqueta devem ser maiores que 0.")
-    if (!(p.tabAngle > 0 && p.tabAngle < 90)) add("bin.tab", "angle", ["tabAngle"], "O ângulo do apoio da etiqueta deve ficar entre 0° e 90°.")
-    if (!(p.tabEdge >= 0)) add("bin.tab", "edge", ["tabEdge"], "A borda da etiqueta não pode ser negativa.")
+    if (!(p.tabWidth > 0 && p.tabDepth > 0)) add("bin.tab", "size", [...(p.tabWidth > 0 ? [] : (["tabWidth"] as const)), ...(p.tabDepth > 0 ? [] : (["tabDepth"] as const))], message("gridfinity.rules.bin.tab.size"))
+    if (!(p.tabAngle > 0 && p.tabAngle < 90)) add("bin.tab", "angle", ["tabAngle"], message("gridfinity.rules.bin.tab.angle"))
+    if (!(p.tabEdge >= 0)) add("bin.tab", "edge", ["tabEdge"], message("gridfinity.rules.bin.tab.edge"))
   }
 
   const scoops = [p.scoopStyle, ...Object.values(p.scoopOverrides ?? {})]
@@ -1319,14 +1306,14 @@ function computeBinChecks(p: BinParams): BinCheck[] {
         .map(([id]) => id)
     : []
   if (!scoopMapOk || !scoops.every((s) => SCOOP_STYLES.includes(s))) {
-    add("bin.scoop", "style", ["scoopStyle"], "Estilo de concha inválido.")
+    add("bin.scoop", "style", ["scoopStyle"], message("gridfinity.rules.bin.scoop.style"))
   } else if (!scoopSideOk || !scoopSideMapOk || invalidScoopSideIds.length) {
-    if (!scoopSideOk) add("bin.scoop", "side", ["scoopSide"], "Lado da concha inválido.")
+    if (!scoopSideOk) add("bin.scoop", "side", ["scoopSide"], message("gridfinity.rules.bin.scoop.side"))
     if (!scoopSideMapOk || invalidScoopSideIds.length) {
-      add("bin.scoop", "sideOverrides", ["scoopSideOverrides"], "Lado da concha inválido.", invalidScoopSideIds.length ? { compartments: invalidScoopSideIds } : {})
+      add("bin.scoop", "sideOverrides", ["scoopSideOverrides"], message("gridfinity.rules.bin.scoop.side"), invalidScoopSideIds.length ? { compartments: invalidScoopSideIds } : {})
     }
   } else if (!p.solid && !(p.scoopRadius >= 0)) {
-    add("bin.scoop", "radius", ["scoopRadius"], "O raio da concha não pode ser negativo.")
+    add("bin.scoop", "radius", ["scoopRadius"], message("gridfinity.rules.bin.scoop.radius"))
   }
   out.push(...solidConflicts(p))
   out.push(...floorChecks(p))
@@ -1339,7 +1326,7 @@ function computeBinChecks(p: BinParams): BinCheck[] {
   const layoutProblems = layoutErrors(p.layout)
   layoutProblems.forEach((t, i) => add("bin.layout", `structure:${i}`, ["layout"], t))
   if (!p.solid && !layoutProblems.length && wallCount(p.layout) > 0 && !out.length) {
-    if (!(p.dividerThickness > 0)) add("bin.layout", "thickness", ["dividerThickness"], "A espessura das divisórias deve ser maior que 0.")
+    if (!(p.dividerThickness > 0)) add("bin.layout", "thickness", ["dividerThickness"], message("gridfinity.rules.bin.layout.thickness"))
     else if (
       compartments(p.layout, cavityContext(p)).some(({ rect }) => {
         const w = rect.x1 - rect.x0
@@ -1347,23 +1334,22 @@ function computeBinChecks(p: BinParams): BinCheck[] {
         return !(Number.isFinite(w) && w > 0 && Number.isFinite(d) && d > 0)
       })
     ) {
-      add("bin.layout", "fit", ["dividerThickness", "layout"], "As divisórias não cabem na cavidade: remova algumas ou reduza a espessura.")
+      add("bin.layout", "fit", ["dividerThickness", "layout"], message("gridfinity.rules.bin.layout.fit"))
     }
     const max = dividerMaxTop(p)
     if (p.dividerLowered) {
-      if (!(p.dividerHeight > 0)) add("bin.layout", "height", ["dividerHeight"], "A altura das divisórias deve ser maior que 0.")
+      if (!(p.dividerHeight > 0)) add("bin.layout", "height", ["dividerHeight"], message("gridfinity.rules.bin.layout.height"))
       else if (p.floorTop + p.dividerHeight > max + 1e-9) {
         add(
           "bin.layout",
           "height",
           ["dividerHeight"],
-          `Divisórias de ${fmt(p.dividerHeight)} passam do máximo (${fmt(max - p.floorTop)} acima do piso), ` +
-            (slidingLidPlanOf(p) ? "onde encostariam na tampa deslizante." : "onde encostariam no pé de um bin empilhado."),
+          message(slidingLidPlanOf(p) ? "gridfinity.rules.bin.layout.tallLid" : "gridfinity.rules.bin.layout.tallStack", { height: fmt(p.dividerHeight), max: fmt(max - p.floorTop) }),
           { measured: [{ key: "max", value: max - p.floorTop }] }
         )
       }
     }
-    if (!(max > p.floorTop + 1e-9)) add("bin.layout", "room", ["floorTop", "layout"], "Não há altura para divisórias acima do piso.", { measured: [{ key: "max", value: max }] })
+    if (!(max > p.floorTop + 1e-9)) add("bin.layout", "room", ["floorTop", "layout"], message("gridfinity.rules.bin.layout.room"), { measured: [{ key: "max", value: max }] })
   }
 
   if (p.holes !== "none" && isLite(p) && !out.length) {
@@ -1371,7 +1357,7 @@ function computeBinChecks(p: BinParams): BinCheck[] {
     const top = bossTop(p)
     const cap = dividerMaxTop(p)
     if (top > cap) {
-      add("bin.lite", "boss", holeDepthFields(p), `No piso leve o reforço do furo vai até z = ${fmt(top)} e passa do limite (${fmt(cap)}); reduza a profundidade do furo ou aumente a altura.`, {
+      add("bin.lite", "boss", holeDepthFields(p), message("gridfinity.rules.bin.lite.boss", { top: fmt(top), cap: fmt(cap) }), {
         measured: [
           { key: "top", value: top },
           { key: "cap", value: cap },
@@ -1382,7 +1368,7 @@ function computeBinChecks(p: BinParams): BinCheck[] {
     const floor = effectiveFloor(p)
     const deepest = deepestHole(p)
     if (deepest >= floor) {
-      add("bin.holes", "floor", holeDepthFields(p), `Furo de ${fmt(deepest)} atravessaria o piso (z = ${fmt(floor)}). ` + "Reduza a profundidade ou suba o piso.", {
+      add("bin.holes", "floor", holeDepthFields(p), message("gridfinity.rules.bin.holes.floor", { depth: fmt(deepest), floor: fmt(floor) }), {
         measured: [
           { key: "deepest", value: deepest },
           { key: "floor", value: floor },
@@ -1406,9 +1392,9 @@ function computeBinChecks(p: BinParams): BinCheck[] {
 function solidConflicts(p: BinParams): BinCheck[] {
   if (!p.solid) return []
   const out: BinCheck[] = []
-  if (p.floorStyle === "lite") out.push({ rule: "bin.solid", instance: "lite", fields: ["floorStyle", "solid"], text: "O piso leve não combina com o modo sólido." })
-  if (p.slidingLid) out.push({ rule: "bin.solid", instance: "slidingLid", fields: ["slidingLid", "solid"], text: "A tampa deslizante precisa de uma cavidade; a caixa sólida não tem." })
-  if (Number.isFinite(p.floorFillet) && p.floorFillet > 0) out.push({ rule: "bin.solid", instance: "tray", fields: ["floorFillet", "solid"], text: "O fundo arredondado precisa de uma cavidade; a caixa sólida não tem." })
+  if (p.floorStyle === "lite") out.push({ rule: "bin.solid", instance: "lite", fields: ["floorStyle", "solid"], message: message("gridfinity.rules.bin.solid.lite") })
+  if (p.slidingLid) out.push({ rule: "bin.solid", instance: "slidingLid", fields: ["slidingLid", "solid"], message: message("gridfinity.rules.bin.solid.slidingLid") })
+  if (Number.isFinite(p.floorFillet) && p.floorFillet > 0) out.push({ rule: "bin.solid", instance: "tray", fields: ["floorFillet", "solid"], message: message("gridfinity.rules.bin.solid.tray") })
   return out
 }
 
@@ -1422,23 +1408,17 @@ function holeDepthFields(p: BinParams): (keyof BinParams)[] {
   return out.length ? out : ["holes"]
 }
 
+const TEXT_ERROR_FIELDS: Partial<Record<string, keyof BinParams>> = {
+  "gridfinity.rules.bin.text.font": "textFont",
+  "gridfinity.rules.bin.text.align": "textAlign",
+  "gridfinity.rules.bin.text.size": "textSize",
+  "gridfinity.rules.bin.text.depth": "textDepth",
+  "gridfinity.rules.bin.text.offset": "textOffsetX",
+  "gridfinity.rules.bin.text.missing": "textFree",
+}
+
 function textChecks(p: BinParams): BinCheck[] {
-  return binBottomText(p).errors.map((text, i) => {
-    const field: keyof BinParams = /^Fonte/.test(text)
-      ? "textFont"
-      : /^Alinhamento/.test(text)
-        ? "textAlign"
-        : /^O tamanho/.test(text)
-          ? "textSize"
-          : /^A profundidade/.test(text)
-            ? "textDepth"
-            : /^Deslocamento/.test(text)
-              ? "textOffsetX"
-              : /^A fonte/.test(text)
-                ? "textFree"
-                : "textSize"
-    return { rule: "bin.text", instance: String(i), fields: [field], text }
-  })
+  return binBottomText(p).errors.map((m, i) => ({ rule: "bin.text", instance: String(i), fields: [TEXT_ERROR_FIELDS[m.key] ?? "textSize"], message: m }))
 }
 
 /**
@@ -1480,19 +1460,19 @@ export function thumbscrewSites(p: BinParams): [number, number][] {
 function thumbscrewChecks(p: BinParams): BinCheck[] {
   if (!p.thumbscrew) return []
   const out: BinCheck[] = []
-  const add = (instance: string, fields: (keyof BinParams)[], text: string, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.thumbscrew", instance, fields, text, ...extra })
+  const add = (instance: string, fields: (keyof BinParams)[], m: Message, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.thumbscrew", instance, fields, message: m, ...extra })
   if (!["all", "corners"].includes(p.thumbscrewCells)) {
-    add("cells", ["thumbscrewCells"], "Células do thumbscrew inválidas.")
+    add("cells", ["thumbscrewCells"], message("gridfinity.rules.bin.thumbscrew.cells"))
     return out
   }
   if ((p.footDivision ?? 1) !== 1) {
-    add("feet", ["footDivision", "thumbscrew"], "O thumbscrew pede pés inteiros: com pés subdivididos o centro da célula fica entre os pés.")
+    add("feet", ["footDivision", "thumbscrew"], message("gridfinity.rules.bin.thumbscrew.feet"))
     return out
   }
   const sizes = ["thumbscrewDepth", "thumbscrewLength", "thumbscrewHeadDiameter", "thumbscrewHeadHeight", "thumbscrewSlotWidth"] as const
   const bad = sizes.filter((k) => !(Number.isFinite(p[k]) && p[k] > 0))
   if (bad.length || !(Number.isFinite(p.thumbscrewClearance) && p.thumbscrewClearance >= 0)) {
-    add("values", bad.length ? [...bad] : ["thumbscrewClearance"], "Medidas do thumbscrew devem ser maiores que 0 (folga ≥ 0).")
+    add("values", bad.length ? [...bad] : ["thumbscrewClearance"], message("gridfinity.rules.bin.thumbscrew.values"))
     return out
   }
   const wall = DEFAULT_MIN_WALL
@@ -1502,32 +1482,31 @@ function thumbscrewChecks(p: BinParams): BinCheck[] {
     add(
       "headBearing",
       ["thumbscrewHeadDiameter"],
-      `A cabeça do thumbscrew (Ø${fmt(p.thumbscrewHeadDiameter)}) precisa cobrir o furo da base (Ø${fmt(joint.passThrough)}) com ${fmt(wall)} de apoio de cada lado: no mínimo Ø${fmt(bearing)}.`,
+      message("gridfinity.rules.bin.thumbscrew.headBearing", { head: fmt(p.thumbscrewHeadDiameter), hole: fmt(joint.passThrough), wall: fmt(wall), min: fmt(bearing) }),
       { measured: [{ key: "min", value: bearing }] }
     )
   }
   if (!(p.thumbscrewHeadDiameter < joint.pocketSize)) {
-    add("headPocket", ["thumbscrewHeadDiameter"], `A cabeça do thumbscrew (Ø${fmt(p.thumbscrewHeadDiameter)}) precisa caber no bolso do peso da base (${fmt(joint.pocketSize)}).`, {
+    add("headPocket", ["thumbscrewHeadDiameter"], message("gridfinity.rules.bin.thumbscrew.headPocket", { head: fmt(p.thumbscrewHeadDiameter), pocket: fmt(joint.pocketSize) }), {
       measured: [{ key: "max", value: joint.pocketSize }],
     })
   }
   if (!(p.thumbscrewHeadHeight <= joint.pocketDepth + 1e-9)) {
-    add("headHeight", ["thumbscrewHeadHeight"], `A cabeça do thumbscrew (${fmt(p.thumbscrewHeadHeight)}) sairia por baixo da base: o bolso do peso tem ${fmt(joint.pocketDepth)} de fundo.`, {
+    add("headHeight", ["thumbscrewHeadHeight"], message("gridfinity.rules.bin.thumbscrew.headHeight", { head: fmt(p.thumbscrewHeadHeight), depth: fmt(joint.pocketDepth) }), {
       measured: [{ key: "max", value: joint.pocketDepth }],
     })
   }
-  if (!(p.thumbscrewSlotWidth < p.thumbscrewHeadDiameter)) add("slot", ["thumbscrewSlotWidth"], "A fenda da cabeça precisa ser mais estreita que a cabeça.")
+  if (!(p.thumbscrewSlotWidth < p.thumbscrewHeadDiameter)) add("slot", ["thumbscrewSlotWidth"], message("gridfinity.rules.bin.thumbscrew.slot"))
   const range = thumbscrewLengthRange(p)
   if (!(range.min <= range.max + 1e-9)) {
-    add("shallow", ["thumbscrewDepth"], `Furo de ${fmt(p.thumbscrewDepth)} raso demais para o thumbscrew: precisa de duas voltas (${fmt(2 * THUMBSCREW.pitch)}) para engatar uma e deixar uma livre no fundo.`, {
+    add("shallow", ["thumbscrewDepth"], message("gridfinity.rules.bin.thumbscrew.shallow", { depth: fmt(p.thumbscrewDepth), min: fmt(2 * THUMBSCREW.pitch) }), {
       measured: [{ key: "min", value: 2 * THUMBSCREW.pitch }],
     })
   } else if (!(p.thumbscrewLength >= range.min - 1e-9 && p.thumbscrewLength <= range.max + 1e-9)) {
     add(
       "length",
       ["thumbscrewLength"],
-      `O comprimento roscado do thumbscrew deve ficar entre ${fmt(range.min)} (pelo menos uma volta de ${fmt(THUMBSCREW.pitch)} dentro do furo) ` +
-        `e ${fmt(range.max)} (a ponta uma volta antes do fundo do furo), com a caixa assentada na base Weighted.`,
+      message("gridfinity.rules.bin.thumbscrew.length", { min: fmt(range.min), pitch: fmt(THUMBSCREW.pitch), max: fmt(range.max) }),
       {
         measured: [
           { key: "min", value: range.min },
@@ -1538,17 +1517,17 @@ function thumbscrewChecks(p: BinParams): BinCheck[] {
   }
   const r = nutMajor(p.thumbscrewClearance) / 2
   const half = footBottomHalf(1) - cornerSagitta(FOOT_SECTIONS[0].radius)
-  if (!(r + wall < half)) add("face", ["thumbscrewClearance"], `O furo do thumbscrew (Ø${fmt(2 * r)}) deixaria menos de ${fmt(wall)} até a face de baixo do pé.`)
+  if (!(r + wall < half)) add("face", ["thumbscrewClearance"], message("gridfinity.rules.bin.thumbscrew.face", { hole: fmt(2 * r), wall: fmt(wall) }))
   const sites = binHoleSites(p)
   const close = thumbscrewSites(p).some(([x, y]) => sites.some((site) => siteFootprint(p, site).some((c) => segmentDistance([x, y], [x, y], c.a, c.b) < r + c.r + wall)))
-  if (close) add("holes", ["thumbscrewClearance", "holes"], `O furo do thumbscrew fica a menos de ${fmt(wall)} de um furo do pé; reduza a folga ou os furos.`)
+  if (close) add("holes", ["thumbscrewClearance", "holes"], message("gridfinity.rules.bin.thumbscrew.holes", { wall: fmt(wall) }))
   const floor = effectiveFloor(p)
   const roofMin = Math.max(wall, isLite(p) ? p.liteWall : 0)
   if (floor - p.thumbscrewDepth < roofMin - 1e-9) {
     add(
       "roof",
       p.solid ? ["thumbscrewDepth"] : ["floorTop", "thumbscrewDepth"],
-      `Sobrariam ${fmt(floor - p.thumbscrewDepth)} sobre o furo do thumbscrew (piso em ${fmt(floor)}); o mínimo é ${fmt(roofMin)}. Reduza a profundidade ou suba o piso.`,
+      message("gridfinity.rules.bin.thumbscrew.roof", { left: fmt(floor - p.thumbscrewDepth), floor: fmt(floor), min: fmt(roofMin) }),
       {
         measured: [
           { key: "floor", value: p.thumbscrewDepth + roofMin },
@@ -1562,7 +1541,7 @@ function thumbscrewChecks(p: BinParams): BinCheck[] {
       rule: "bin.lite",
       instance: "thumbscrewBoss",
       fields: ["thumbscrewDepth", "floorStyle"],
-      text: `No piso leve o reforço do thumbscrew vai até z = ${fmt(p.thumbscrewDepth + 2 * p.liteWall)} e passa do limite (${fmt(dividerMaxTop(p))}).`,
+      message: message("gridfinity.rules.bin.lite.thumbscrewBoss", { top: fmt(p.thumbscrewDepth + 2 * p.liteWall), cap: fmt(dividerMaxTop(p)) }),
       measured: [
         { key: "top", value: p.thumbscrewDepth + 2 * p.liteWall },
         { key: "cap", value: dividerMaxTop(p) },
@@ -1573,27 +1552,27 @@ function thumbscrewChecks(p: BinParams): BinCheck[] {
   return out
 }
 
-function attachmentErrors(p: BinParams): string[] {
-  return attachmentChecks(p).map((c) => c.text)
+function attachmentErrors(p: BinParams): Message[] {
+  return attachmentChecks(p).flatMap(checkMessages)
 }
 
 function attachmentChecks(p: BinParams): BinCheck[] {
   const out: BinCheck[] = []
-  const add = (instance: string, fields: (keyof BinParams)[], text: string, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.holes", instance, fields, text, ...extra })
-  if (!HOLE_MODES.includes(p.holes)) add("mode", ["holes"], `Modo de furo inválido: ${String(p.holes)}.`)
-  if (!["all", "corners"].includes(p.holeLayout)) add("layout", ["holeLayout"], "Disposição dos furos inválida.")
+  const add = (instance: string, fields: (keyof BinParams)[], m: Message, extra: Partial<BinCheck> = {}) => out.push({ rule: "bin.holes", instance, fields, message: m, ...extra })
+  if (!HOLE_MODES.includes(p.holes)) add("mode", ["holes"], message("gridfinity.rules.bin.holes.mode", { mode: String(p.holes) }))
+  if (!["all", "corners"].includes(p.holeLayout)) add("layout", ["holeLayout"], message("gridfinity.rules.bin.holes.layout"))
   if (out.length || p.holes === "none") return out
-  if (!activeHoleDepths(p).every((d) => Number.isFinite(d) && d > 0)) add("depth", holeDepthFields(p), "A profundidade dos furos deve ser maior que 0.")
+  if (!activeHoleDepths(p).every((d) => Number.isFinite(d) && d > 0)) add("depth", holeDepthFields(p), message("gridfinity.rules.bin.holes.depth"))
   out.push(...magnetReleaseChecks(p))
   out.push(...magnetStyleChecks(p))
   if (bridgesHoles(p)) {
     if (!(Number.isFinite(p.holeBridgeLayer) && p.holeBridgeLayer > 0)) {
-      add("bridge.layer", ["holeBridgeLayer"], "A altura de camada das pontes do furo deve ser maior que 0.")
+      add("bridge.layer", ["holeBridgeLayer"], message("gridfinity.rules.bin.holes.bridgeLayer"))
     } else if (!(p.screwDepth > p.magnetDepth + 2 * p.holeBridgeLayer)) {
       add(
         "bridge.depth",
         ["screwDepth", "holeBridgeLayer"],
-        `Para o furo sem suporte, o parafuso (${fmt(p.screwDepth)}) precisa passar das duas camadas de ponte acima do ímã (${fmt(p.magnetDepth + 2 * p.holeBridgeLayer)}).`,
+        message("gridfinity.rules.bin.holes.bridgeDepth", { screw: fmt(p.screwDepth), min: fmt(p.magnetDepth + 2 * p.holeBridgeLayer) }),
         { measured: [{ key: "min", value: p.magnetDepth + 2 * p.holeBridgeLayer }] }
       )
     }
@@ -1603,95 +1582,87 @@ function attachmentChecks(p: BinParams): BinCheck[] {
 }
 
 function magnetReleaseChecks(p: BinParams): BinCheck[] {
-  return magnetReleaseErrors(p).map((text, i) => ({
+  return magnetReleaseErrors(p).map((m, i) => ({
     rule: "bin.holes",
     instance: `release:${i}`,
     // The slot's size has no control of its own: the message shows at the release choice.
-    fields: /^Tipo/.test(text) ? ["magnetRelease"] : ["magnetRelease", "magnetReleaseWidth", "magnetReleaseLength"],
-    text,
+    fields: m.key === "gridfinity.rules.bin.magnet.release.type" ? ["magnetRelease"] : ["magnetRelease", "magnetReleaseWidth", "magnetReleaseLength"],
+    message: m,
   }))
 }
 
 function magnetStyleChecks(p: BinParams): BinCheck[] {
   const side = isSideStyle(p.magnetStyle ?? "round")
-  return magnetStyleErrors(p).map((text, i): BinCheck => {
-    const fields: (keyof BinParams)[] = /^Tipo/.test(text)
-      ? ["magnetStyle"]
-      : /chanfro/.test(text)
-        ? ["magnetStyle", "magnetChamfer"]
-        : /nervuras/.test(text)
-          ? /número/.test(text)
+  return magnetStyleErrors(p).map(({ message: m, kind }, i): BinCheck => {
+    const fields: (keyof BinParams)[] =
+      kind === "type"
+        ? ["magnetStyle"]
+        : kind === "chamfer"
+          ? ["magnetStyle", "magnetChamfer"]
+          : kind === "ribCount"
             ? ["magnetStyle", "magnetRibCount"]
-            : ["magnetStyle", "magnetRibDiameter"]
-          : /sem parafuso/.test(text)
-            ? ["holes", "magnetStyle"]
-            : /alívio/.test(text)
-              ? ["magnetRelease", "magnetStyle"]
-              : /saída para a borda/.test(text)
-                ? ["holeLayout", "magnetStyle"]
-                : ["magnetStyle"]
-    return { rule: side && !/^Tipo|chanfro/.test(text) ? "bin.sideMagnet" : "bin.holes", instance: `style:${i}`, fields, text }
+            : kind === "ribDiameter"
+              ? ["magnetStyle", "magnetRibDiameter"]
+              : kind === "screw"
+                ? ["holes", "magnetStyle"]
+                : kind === "release"
+                  ? ["magnetRelease", "magnetStyle"]
+                  : kind === "stuck"
+                    ? ["holeLayout", "magnetStyle"]
+                    : ["magnetStyle"]
+    return { rule: side && kind !== "type" && kind !== "chamfer" ? "bin.sideMagnet" : "bin.holes", instance: `style:${i}`, fields, message: m }
   })
 }
 
 function footprintChecks(p: BinParams): BinCheck[] {
-  return footprintProblems(p).map((text, i): BinCheck => {
-    const release = /alívio/.test(text) && !/bolso/.test(text)
-    const pocket = /bolso do ímã|fenda de inserção/.test(text)
-    return {
-      rule: pocket ? "bin.sideMagnet" : "bin.holes",
-      instance: `fit:${i}`,
-      fields: release ? ["magnetRelease", "magnetReleaseLength", "magnetReleaseWidth"] : pocket ? ["magnetStyle", "holeLayout"] : /pés de 1\//.test(text) ? ["holes", "footDivision"] : ["holes", "holeLayout"],
-      text,
-    }
-  })
+  return footprintProblems(p).map(({ message: m, kind }, i): BinCheck => ({
+    rule: kind === "pocket" ? "bin.sideMagnet" : "bin.holes",
+    instance: `fit:${i}`,
+    fields: kind === "release" ? ["magnetRelease", "magnetReleaseLength", "magnetReleaseWidth"] : kind === "pocket" ? ["magnetStyle", "holeLayout"] : kind === "feet" ? ["holes", "footDivision"] : ["holes", "holeLayout"],
+    message: m,
+  }))
 }
 
-const STYLE_NAMES: Record<MagnetStyle, string> = { round: "redondo", ribs: "com nervuras", refined: "lateral", captive: "cativo" }
+/** Which fields a magnet style error points at; the vertical-section error names the upper chamfer, so it counts as one. */
+type MagnetStyleError = { message: Message; kind: "type" | "chamfer" | "ribDiameter" | "ribCount" | "screw" | "release" | "size" | "stuck" }
 
 /**
  * Side-inserted pockets: magnet only (a coaxial screw would run through the magnet), no release slot (they have
  * their own poke-through), below the foot's vertical section (2.6, spec), and each with a way out to the outer
  * face (the 4.8 gap between feet is narrower than a Ø6 magnet).
  */
-function magnetStyleErrors(p: BinParams): string[] {
+function magnetStyleErrors(p: BinParams): MagnetStyleError[] {
   const st = p.magnetStyle ?? "round"
-  if (!MAGNET_STYLES.includes(st)) return ["Tipo de furo do ímã inválido."]
+  if (!MAGNET_STYLES.includes(st)) return [{ message: message("gridfinity.rules.bin.magnet.style.type"), kind: "type" }]
   const c = p.magnetChamfer ?? 0
-  if (!(Number.isFinite(c) && c >= 0)) return ["O chanfro de entrada não pode ser negativo."]
+  if (!(Number.isFinite(c) && c >= 0)) return [{ message: message("gridfinity.rules.bin.magnet.style.chamfer"), kind: "chamfer" }]
   if (!hasMagnet(p)) return []
   if (st === "ribs") {
     if (!(Number.isFinite(p.magnetRibDiameter) && p.magnetRibDiameter > 0 && p.magnetRibDiameter < MAGNET_HOLE_DIAMETER)) {
-      return [`O diâmetro nas pontas das nervuras deve ficar entre 0 e o furo (Ø${fmt(MAGNET_HOLE_DIAMETER)}).`]
+      return [{ message: message("gridfinity.rules.bin.magnet.style.ribDiameter", { hole: fmt(MAGNET_HOLE_DIAMETER) }), kind: "ribDiameter" }]
     }
     if (!(Number.isInteger(p.magnetRibCount) && p.magnetRibCount >= 3 && p.magnetRibCount <= 30)) {
-      return ["O número de nervuras deve ser um inteiro de 3 a 30."]
+      return [{ message: message("gridfinity.rules.bin.magnet.style.ribCount"), kind: "ribCount" }]
     }
   }
   if (!isSideStyle(st)) return []
-  const name = STYLE_NAMES[st]
-  const errors: string[] = []
-  if (p.holes !== "magnet") errors.push(`O ímã ${name} entra pelo lado: só com furo de ímã, sem parafuso (o parafuso coaxial atravessaria o ímã).`)
-  if (p.magnetRelease !== "off") errors.push(`O ímã ${name} já tem o furo de empurrar por baixo; desligue o alívio do ímã.`)
+  const side = st === "captive" ? "captive" : "refined"
+  const errors: MagnetStyleError[] = []
+  if (p.holes !== "magnet") errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.screw`), kind: "screw" })
+  if (p.magnetRelease !== "off") errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.release`), kind: "release" })
   const pk = sidePocketSize(p)
   if (![pk.diameter, pk.height, pk.floor].every((v) => Number.isFinite(v) && v > 0)) {
-    errors.push(`Diâmetro, altura e fundo do bolso do ímã ${name} devem ser maiores que 0.`)
+    errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.size`), kind: "size" })
     return errors
   }
   const vertical = FOOT_SECTIONS[2].z
   if (pk.floor + pk.height > vertical + 1e-9) {
-    errors.push(
-      `O bolso do ímã ${name} vai até ${fmt(pk.floor + pk.height)} e passaria do trecho vertical do pé (${fmt(vertical)}): ` +
-        "a fenda abriria o chanfro de cima, onde o pé apoia na base. Reduza o fundo ou a altura."
-    )
+    errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.vertical`, { top: fmt(pk.floor + pk.height), vertical: fmt(vertical) }), kind: "chamfer" })
   }
   if (!errors.length) {
     const stuck = binHoleSites(p).filter((site) => !sideDirection(p, site)).length
     if (stuck) {
-      errors.push(
-        `${stuck} ${stuck === 1 ? "furo não tem" : "furos não têm"} saída para a borda da caixa: o ímã ${name} entra pelo lado e não passa entre dois pés ` +
-          `(vão de ${fmt(PITCH - FOOT_SECTIONS[1].width)}). Use "Só nos 4 cantos" ou uma caixa de 1 célula de largura ou profundidade.`
-      )
+      errors.push({ message: message(`gridfinity.rules.bin.magnet.side.${side}.stuck`, { count: String(stuck), gap: fmt(PITCH - FOOT_SECTIONS[1].width) }), kind: "stuck" })
     }
   }
   return errors
@@ -1716,137 +1687,167 @@ export interface BinCheck {
   pockets?: readonly string[]
   measured?: readonly { key: string; value: number }[]
   severity?: "error" | "warning" | "info"
-  text: string
+  message: Message
+  /** Sentences shown after `message`, joined by a space. */
+  details?: readonly Message[]
 }
 export type VaseCheck = BinCheck
 
-export const VASE_FIELD_LABELS: Partial<Record<keyof BinParams, string>> = {
-  vaseExtrusionWidth: "Largura de extrusão",
-  vaseLayerHeight: "Altura de camada",
-  vaseBottomLayers: "Camadas de fundo",
-  vaseSliceWidth: "Largura da fenda fina",
-  vaseVisibleSlitWidth: "Largura da fenda visível",
-  vaseSlicerGapClosing: "Fechamento de lacunas do fatiador",
-  vaseDividerGap: "Folga das divisórias",
+/** A check's text as sentences: its message, then its details. */
+export const checkMessages = (c: BinCheck): Message[] => [c.message, ...(c.details ?? [])]
+
+export const VASE_FIELD_LABELS: Partial<Record<keyof BinParams, MessageKey>> = {
+  vaseExtrusionWidth: "gridfinity.fields.bin.vaseExtrusionWidth",
+  vaseLayerHeight: "gridfinity.fields.bin.vaseLayerHeight",
+  vaseBottomLayers: "gridfinity.fields.bin.vaseBottomLayers",
+  vaseSliceWidth: "gridfinity.fields.bin.vaseSliceWidth",
+  vaseVisibleSlitWidth: "gridfinity.fields.bin.vaseVisibleSlitWidth",
+  vaseSlicerGapClosing: "gridfinity.fields.bin.vaseSlicerGapClosing",
+  vaseDividerGap: "gridfinity.fields.bin.vaseDividerGap",
 }
 
-export const BIN_FIELD_LABELS: Partial<Record<keyof BinParams, string>> = {
-  footDivision: "Subdivisão do pé",
-  heightUnits: "Altura",
-  heightMode: "Como medir a altura",
-  heightMm: "Altura em mm",
-  wallThickness: "Espessura da parede",
-  floorTop: "Topo do piso",
-  lipStyle: "Estilo do lip",
-  lipTop: "Topo do lip",
-  lipTipTruncation: "Truncamento do topo",
-  lipFilletRadius: "Raio do topo",
-  lipNotches: "Entalhes por célula",
-  holes: "Furos no pé",
-  holeLayout: "Onde ficam os furos",
-  magnetRelease: "Alívio do ímã",
-  magnetReleaseWidth: "Largura do alívio",
-  magnetReleaseLength: "Comprimento do alívio",
-  magnetStyle: "Tipo de furo do ímã",
-  magnetChamfer: "Chanfro de entrada",
-  magnetRibDiameter: "Diâmetro nas nervuras",
-  magnetRibCount: "Número de nervuras",
-  thumbscrewCells: "Células do thumbscrew",
-  thumbscrewDepth: "Profundidade do furo do thumbscrew",
-  thumbscrewClearance: "Folga do thumbscrew",
-  thumbscrewLength: "Comprimento roscado",
-  thumbscrewHeadDiameter: "Diâmetro da cabeça",
-  thumbscrewHeadHeight: "Altura da cabeça",
-  thumbscrewSlotWidth: "Largura da fenda da cabeça",
-  holeBridgeLayer: "Camada das pontes",
-  liteBottom: "Fundo dentro do pé",
-  liteWall: "Espessura da casca",
-  wallCutoutAngle: "Ângulo dos recortes",
-  plateWidthClearance: "Folga na largura das placas",
-  plateLengthClearance: "Folga no comprimento das placas",
-  railDepth: "Encaixe nos trilhos",
-  plateHeadroom: "Folga do topo das placas",
-  railFilletMode: "Filete na raiz dos trilhos",
-  railFilletRadius: "Raio do filete dos trilhos",
-  dividerFilletMode: "Filete nos cantos das divisórias",
-  dividerFilletRadius: "Raio do filete nos cantos",
-  plateNubInterference: "Interferência da trava",
-  plateNubHeight: "Altura da trava",
-  dividerThickness: "Espessura das divisórias",
-  dividerHeight: "Altura das divisórias",
-  tabStyle: "Etiqueta",
-  tabOverrides: "Etiqueta do compartimento",
-  tabSide: "Lado da etiqueta",
-  tabSideOverrides: "Lado da etiqueta do compartimento",
-  tabWidth: "Largura máx. da etiqueta",
-  tabDepth: "Profundidade da etiqueta",
-  tabAngle: "Ângulo do apoio",
-  tabEdge: "Borda frontal",
-  tabText: "Texto padrão da etiqueta",
-  tabTextOverrides: "Texto da etiqueta do compartimento",
-  tabTextFont: "Fonte da etiqueta",
-  tabTextSize: "Altura das letras da etiqueta",
-  tabTextDepth: "Profundidade da gravação da etiqueta",
-  tabTextMode: "Estilo do texto da etiqueta",
-  tabTextRelief: "Altura do relevo da etiqueta",
-  tabTextReliefGap: "Folga em volta das letras da etiqueta",
-  scoopStyle: "Concha",
-  scoopOverrides: "Concha do compartimento",
-  scoopSide: "Lado da concha",
-  scoopSideOverrides: "Lado da concha do compartimento",
-  scoopRadius: "Raio da concha",
-  textFree: "Texto",
-  textFont: "Fonte",
-  textSize: "Tamanho do texto",
-  textDepth: "Profundidade do texto",
-  textAlign: "Alinhamento do texto",
-  textOffsetX: "Deslocamento do texto",
-  slidingLidThickness: "Espessura da tampa",
-  slidingLidClearance: "Folga na ranhura",
-  slidingLidDetent: "Trava da tampa",
-  slidingLidHeadroom: "Folga acima da tampa",
-  slidingLidPull: "Puxador",
-  magnetDepth: "Prof. do ímã",
-  screwDepth: "Prof. do parafuso",
-  floorFillet: "Raio do fundo arredondado",
-  wallPattern: "Furos nas paredes",
-  floorPattern: "Fundo furado",
+/** Every bin field label, for diagnostics and the panel. */
+export const BIN_LABELS: Partial<Record<keyof BinParams, MessageKey>> = {
+  footDivision: "gridfinity.fields.bin.footDivision",
+  heightUnits: "gridfinity.fields.bin.heightUnits",
+  heightMode: "gridfinity.fields.bin.heightMode",
+  heightMm: "gridfinity.fields.bin.heightMm",
+  wallThickness: "gridfinity.fields.bin.wallThickness",
+  floorTop: "gridfinity.fields.bin.floorTop",
+  lipStyle: "gridfinity.fields.bin.lipStyle",
+  lipTop: "gridfinity.fields.bin.lipTop",
+  lipTipTruncation: "gridfinity.fields.bin.lipTipTruncation",
+  lipFilletRadius: "gridfinity.fields.bin.lipFilletRadius",
+  lipNotches: "gridfinity.fields.bin.lipNotches",
+  holes: "gridfinity.fields.bin.holes",
+  holeLayout: "gridfinity.fields.bin.holeLayout",
+  magnetRelease: "gridfinity.fields.bin.magnetRelease",
+  magnetReleaseWidth: "gridfinity.fields.bin.magnetReleaseWidth",
+  magnetReleaseLength: "gridfinity.fields.bin.magnetReleaseLength",
+  magnetStyle: "gridfinity.fields.bin.magnetStyle",
+  magnetChamfer: "gridfinity.fields.bin.magnetChamfer",
+  magnetRibDiameter: "gridfinity.fields.bin.magnetRibDiameter",
+  magnetRibCount: "gridfinity.fields.bin.magnetRibCount",
+  thumbscrewCells: "gridfinity.fields.bin.thumbscrewCells",
+  thumbscrewDepth: "gridfinity.fields.bin.thumbscrewDepth",
+  thumbscrewClearance: "gridfinity.fields.bin.thumbscrewClearance",
+  thumbscrewLength: "gridfinity.fields.bin.thumbscrewLength",
+  thumbscrewHeadDiameter: "gridfinity.fields.bin.thumbscrewHeadDiameter",
+  thumbscrewHeadHeight: "gridfinity.fields.bin.thumbscrewHeadHeight",
+  thumbscrewSlotWidth: "gridfinity.fields.bin.thumbscrewSlotWidth",
+  holeBridgeLayer: "gridfinity.fields.bin.holeBridgeLayer",
+  liteBottom: "gridfinity.fields.bin.liteBottom",
+  liteWall: "gridfinity.fields.bin.liteWall",
+  wallCutoutAngle: "gridfinity.fields.bin.wallCutoutAngle",
+  plateWidthClearance: "gridfinity.fields.bin.plateWidthClearance",
+  plateLengthClearance: "gridfinity.fields.bin.plateLengthClearance",
+  railDepth: "gridfinity.fields.bin.railDepth",
+  plateHeadroom: "gridfinity.fields.bin.plateHeadroom",
+  railFilletMode: "gridfinity.fields.bin.railFilletMode",
+  railFilletRadius: "gridfinity.fields.bin.railFilletRadius",
+  dividerFilletMode: "gridfinity.fields.bin.dividerFilletMode",
+  dividerFilletRadius: "gridfinity.fields.bin.dividerFilletRadius",
+  plateNubInterference: "gridfinity.fields.bin.plateNubInterference",
+  plateNubHeight: "gridfinity.fields.bin.plateNubHeight",
+  dividerThickness: "gridfinity.fields.bin.dividerThickness",
+  dividerHeight: "gridfinity.fields.bin.dividerHeight",
+  tabStyle: "gridfinity.fields.bin.tabStyle",
+  tabOverrides: "gridfinity.fields.bin.tabOverrides",
+  tabSide: "gridfinity.fields.bin.tabSide",
+  tabSideOverrides: "gridfinity.fields.bin.tabSideOverrides",
+  tabWidth: "gridfinity.fields.bin.tabWidth",
+  tabDepth: "gridfinity.fields.bin.tabDepth",
+  tabAngle: "gridfinity.fields.bin.tabAngle",
+  tabEdge: "gridfinity.fields.bin.tabEdge",
+  tabText: "gridfinity.fields.bin.tabText",
+  tabTextOverrides: "gridfinity.fields.bin.tabTextOverrides",
+  tabTextFont: "gridfinity.fields.bin.tabTextFont",
+  tabTextSize: "gridfinity.fields.bin.tabTextSize",
+  tabTextDepth: "gridfinity.fields.bin.tabTextDepth",
+  tabTextMode: "gridfinity.fields.bin.tabTextMode",
+  tabTextRelief: "gridfinity.fields.bin.tabTextRelief",
+  tabTextReliefGap: "gridfinity.fields.bin.tabTextReliefGap",
+  scoopStyle: "gridfinity.fields.bin.scoopStyle",
+  scoopOverrides: "gridfinity.fields.bin.scoopOverrides",
+  scoopSide: "gridfinity.fields.bin.scoopSide",
+  scoopSideOverrides: "gridfinity.fields.bin.scoopSideOverrides",
+  scoopRadius: "gridfinity.fields.bin.scoopRadius",
+  textFree: "gridfinity.fields.bin.textFree",
+  textFont: "gridfinity.fields.bin.textFont",
+  textSize: "gridfinity.fields.bin.textSize",
+  textDepth: "gridfinity.fields.bin.textDepth",
+  textAlign: "gridfinity.fields.bin.textAlign",
+  textOffsetX: "gridfinity.fields.bin.textOffsetX",
+  slidingLidThickness: "gridfinity.fields.bin.slidingLidThickness",
+  slidingLidClearance: "gridfinity.fields.bin.slidingLidClearance",
+  slidingLidDetent: "gridfinity.fields.bin.slidingLidDetent",
+  slidingLidHeadroom: "gridfinity.fields.bin.slidingLidHeadroom",
+  slidingLidPull: "gridfinity.fields.bin.slidingLidPull",
+  magnetDepth: "gridfinity.fields.bin.magnetDepth",
+  screwDepth: "gridfinity.fields.bin.screwDepth",
+  floorFillet: "gridfinity.fields.bin.floorFillet",
+  wallPattern: "gridfinity.fields.bin.wallPattern",
+  floorPattern: "gridfinity.fields.bin.floorPattern",
+  vaseExtrusionWidth: "gridfinity.fields.bin.vaseExtrusionWidth",
+  vaseLayerHeight: "gridfinity.fields.bin.vaseLayerHeight",
+  vaseBottomLayers: "gridfinity.fields.bin.vaseBottomLayers",
+  vaseSliceWidth: "gridfinity.fields.bin.vaseSliceWidth",
+  vaseVisibleSlitWidth: "gridfinity.fields.bin.vaseVisibleSlitWidth",
+  vaseSlicerGapClosing: "gridfinity.fields.bin.vaseSlicerGapClosing",
+  vaseDividerGap: "gridfinity.fields.bin.vaseDividerGap",
+  cellsX: "gridfinity.fields.bin.cellsX",
+  cellsY: "gridfinity.fields.bin.cellsY",
+  vaseMode: "gridfinity.fields.bin.vaseMode",
+  vaseSlit: "gridfinity.fields.bin.vaseSlit",
+  vaseInserts: "gridfinity.fields.bin.vaseInserts",
+  vasePinch: "gridfinity.fields.bin.vasePinch",
+  solid: "gridfinity.fields.bin.solid",
+  floorStyle: "gridfinity.fields.bin.floorStyle",
+  wallModes: "gridfinity.fields.bin.wallModes",
+  tall: "gridfinity.fields.bin.tall",
+  dividerCutouts: "gridfinity.fields.bin.dividerCutouts",
+  wallCutouts: "gridfinity.fields.bin.wallCutouts",
+  thumbscrew: "gridfinity.fields.bin.thumbscrew",
+  slidingLid: "gridfinity.fields.bin.slidingLid",
+  pocketFills: "gridfinity.fields.bin.pocketFills",
+  pocketItems: "gridfinity.fields.bin.pocketItems",
+  layout: "gridfinity.fields.bin.layout",
 }
 
 export function vaseModeChecks(p: BinParams): VaseCheck[] {
   const out: VaseCheck[] = []
-  const add = (instance: string, fields: (keyof BinParams)[], text: string, walls?: string[]) =>
-    out.push({ rule: "bin.vase.mode", instance, fields, ...(walls ? { walls } : {}), text })
-  if (p.solid) add("solid", ["solid"], "O modo vaso não combina com o modo sólido.")
-  if (p.floorStyle === "recessed") add("recessed", ["floorStyle"], "O modo vaso usa pés separados para colar e não aceita o piso econômico.")
-  if (isLite(p)) add("lite", ["floorStyle"], "O modo vaso não combina com o piso leve (o corpo em vaso já não tem piso maciço).")
+  const add = (instance: string, fields: (keyof BinParams)[], m: Message, walls?: string[]) =>
+    out.push({ rule: "bin.vase.mode", instance, fields, ...(walls ? { walls } : {}), message: m })
+  if (p.solid) add("solid", ["solid"], message("gridfinity.rules.bin.vase.mode.solid"))
+  if (p.floorStyle === "recessed") add("recessed", ["floorStyle"], message("gridfinity.rules.bin.vase.mode.recessed"))
+  if (isLite(p)) add("lite", ["floorStyle"], message("gridfinity.rules.bin.vase.mode.lite"))
   const removable = removableIds(p)
-  if (removable.length) add("removable", ["wallModes"], "O modo vaso não suporta divisórias removíveis.", removable)
+  if (removable.length) add("removable", ["wallModes"], message("gridfinity.rules.bin.vase.mode.removable"), removable)
   const tall = tallIds(walls(withIds(p.layout), cavityContext(p)), p.wallModes)
   const sides = WALL_SIDES.filter((side) => tallOf(p).sides[side])
-  if (tall.length || sides.length) add("tall", ["wallModes", "tall"], "O modo vaso não suporta divisórias altas.", tall)
+  if (tall.length || sides.length) add("tall", ["wallModes", "tall"], message("gridfinity.rules.bin.vase.mode.tall"), tall)
   const cut = liveDividerCutouts(p)
   if (cut.length) {
     add(
       "dividerCutouts",
       ["dividerCutouts"],
-      "Recortes nas divisórias não combinam com o modo vaso: a divisória do vaso fica presa numa ponta por camada, e acima do fundo do recorte o pedaço do lado solto ficaria uma ilha na camada (o vaso precisa de um contorno só).",
+      message("gridfinity.rules.bin.vase.mode.dividerCutouts"),
       cut
     )
   }
-  if (p.thumbscrew) add("thumbscrew", ["thumbscrew"], "O modo vaso não suporta o thumbscrew: o pé-inserto colado teria de segurar o aperto do parafuso.")
-  if (p.slidingLid) add("slidingLid", ["slidingLid"], "O modo vaso não suporta a tampa deslizante: a parede de duas linhas não segura as guias.")
-  if (hasPockets(p)) add("pockets", ["pocketFills", "pocketItems"], "O modo vaso não suporta bolsões: o fundo do vaso tem só as camadas de fundo, sem piso maciço onde cortá-los.")
-  if (p.floorFillet) add("floorFillet", ["floorFillet"], "O modo vaso não suporta o fundo arredondado (bandeja).")
-  if (p.wallPattern?.enabled) add("wallPattern", ["wallPattern"], "O modo vaso não aceita furos nas paredes: cada furo abre a parede e a camada deixa de ter um contorno só.")
-  if (p.floorPattern?.enabled) add("floorPattern", ["floorPattern"], "O modo vaso não aceita fundo furado: o fundo do vaso fica sobre pés-inserto colados.")
+  if (p.thumbscrew) add("thumbscrew", ["thumbscrew"], message("gridfinity.rules.bin.vase.mode.thumbscrew"))
+  if (p.slidingLid) add("slidingLid", ["slidingLid"], message("gridfinity.rules.bin.vase.mode.slidingLid"))
+  if (hasPockets(p)) add("pockets", ["pocketFills", "pocketItems"], message("gridfinity.rules.bin.vase.mode.pockets"))
+  if (p.floorFillet) add("floorFillet", ["floorFillet"], message("gridfinity.rules.bin.vase.mode.floorFillet"))
+  if (p.wallPattern?.enabled) add("wallPattern", ["wallPattern"], message("gridfinity.rules.bin.vase.mode.wallPattern"))
+  if (p.floorPattern?.enabled) add("floorPattern", ["floorPattern"], message("gridfinity.rules.bin.vase.mode.floorPattern"))
   return out
 }
 
 export function vaseEnumChecks(p: BinParams): VaseCheck[] {
   const out: VaseCheck[] = []
-  if (!VASE_INSERTS.includes(p.vaseInserts)) out.push({ rule: "bin.vase.enums", instance: "vaseInserts", fields: ["vaseInserts"], text: "Seleção de pés inválida." })
-  if (!["fine", "visible"].includes(p.vaseSlit)) out.push({ rule: "bin.vase.enums", instance: "vaseSlit", fields: ["vaseSlit"], text: "Tipo de fenda inválido." })
+  if (!VASE_INSERTS.includes(p.vaseInserts)) out.push({ rule: "bin.vase.enums", instance: "vaseInserts", fields: ["vaseInserts"], message: message("gridfinity.rules.bin.vase.enums.vaseInserts") })
+  if (!["fine", "visible"].includes(p.vaseSlit)) out.push({ rule: "bin.vase.enums", instance: "vaseSlit", fields: ["vaseSlit"], message: message("gridfinity.rules.bin.vase.enums.vaseSlit") })
   return out
 }
 
@@ -1881,25 +1882,24 @@ export function vaseDomainChecks(p: BinParams): VaseCheck[] {
     const v = p[k]
     const floor = k === "vaseExtrusionWidth" || k === "vaseLayerHeight" ? 0 : min
     if (Number.isFinite(v) && (floor ? v >= floor : v > 0)) continue
-    const label = VASE_FIELD_LABELS[k]!
     const minText = formatMm(min, 3)
-    const text = !Number.isFinite(v)
-      ? `Valor inválido: ${label.toLowerCase()} do modo vaso.`
+    const m = !Number.isFinite(v)
+      ? message(`gridfinity.rules.bin.vase.domain.invalid.${k}`)
       : k === "vaseDividerGap"
         ? v <= 0
-          ? `A folga das divisórias (${fmt(v)}) precisa ser maior que 0: sem folga a ponta livre encosta na parede e fecha o compartimento (o vaso precisa de um contorno só).`
-          : `A folga das divisórias (${formatMm(v, 6)}) precisa ser de pelo menos ${minText}: mais estreita, o motor de geometria e o arquivo a fecham.`
-        : floor
-          ? `${label} (${formatMm(v, 6)}) precisa ser de pelo menos ${minText}: mais estreita, o motor de geometria e o arquivo a fecham.`
-          : `${label} do modo vaso precisa ser maior que 0 (está em ${fmt(v)}).`
+          ? message("gridfinity.rules.bin.vase.domain.gapZero", { gap: fmt(v) })
+          : message("gridfinity.rules.bin.vase.domain.gapMin", { gap: formatMm(v, 6), min: minText })
+        : k === "vaseVisibleSlitWidth" || k === "vaseSliceWidth"
+          ? message(`gridfinity.rules.bin.vase.domain.min.${k}`, { value: formatMm(v, 6), min: minText })
+          : message(`gridfinity.rules.bin.vase.domain.positive.${k}`, { value: fmt(v) })
     const ws = k === "vaseDividerGap" ? wallIds() : []
-    out.push({ rule: "bin.vase.domain", instance: k, fields: [k], ...(ws.length ? { walls: ws } : {}), ...(Number.isFinite(v) ? { measured: [{ key: k, value: v }, { key: "min", value: floor }] } : {}), text })
+    out.push({ rule: "bin.vase.domain", instance: k, fields: [k], ...(ws.length ? { walls: ws } : {}), ...(Number.isFinite(v) ? { measured: [{ key: k, value: v }, { key: "min", value: floor }] } : {}), message: m })
   }
   if (!(Number.isSafeInteger(p.vaseBottomLayers) && p.vaseBottomLayers >= 1)) {
-    out.push({ rule: "bin.vase.domain", instance: "vaseBottomLayers", fields: ["vaseBottomLayers"], text: "As camadas de fundo do modo vaso devem ser um inteiro ≥ 1." })
+    out.push({ rule: "bin.vase.domain", instance: "vaseBottomLayers", fields: ["vaseBottomLayers"], message: message("gridfinity.rules.bin.vase.domain.bottomLayers") })
   }
   if (visible && !(Number.isFinite(p.vaseSlicerGapClosing) && p.vaseSlicerGapClosing >= 0)) {
-    out.push({ rule: "bin.vase.domain", instance: "vaseSlicerGapClosing", fields: ["vaseSlicerGapClosing"], text: "O fechamento de lacunas do fatiador não pode ser negativo." })
+    out.push({ rule: "bin.vase.domain", instance: "vaseSlicerGapClosing", fields: ["vaseSlicerGapClosing"], message: message("gridfinity.rules.bin.vase.domain.gapClosing") })
   }
   if (dividers && !out.some((c) => c.instance === "vaseLayerHeight")) {
     const blocks = vaseStepBlocks(p)
@@ -1913,7 +1913,7 @@ export function vaseDomainChecks(p: BinParams): VaseCheck[] {
           { key: "blocks", value: blocks },
           { key: "limit", value: limit },
         ],
-        text: `Divisórias demais para a altura de camada: ${blocks} blocos alternados (limite ${limit} com ${vaseLayers(p).count} camadas). Aumente a altura da camada ou use menos divisórias.`,
+        message: message("gridfinity.rules.bin.vase.domain.steps", { blocks: String(blocks), limit: String(limit), layers: String(vaseLayers(p).count) }),
       })
     }
   }
@@ -1931,7 +1931,7 @@ export function vaseSlicerChecks(p: BinParams): VaseCheck[] {
       instance: "slit",
       fields: ["vaseVisibleSlitWidth", "vaseSlicerGapClosing"],
       measured: [{ key: "closes", value: closes }],
-      text: `A fenda visível (${fmt(p.vaseVisibleSlitWidth)}) precisa passar de 2 × ${fmt(p.vaseSlicerGapClosing)} = ${fmt(closes)}, senão o fatiador a fecha.`,
+      message: message("gridfinity.rules.bin.vase.slicer.slit", { slit: fmt(p.vaseVisibleSlitWidth), closing: fmt(p.vaseSlicerGapClosing), closes: fmt(closes) }),
     })
   }
   if (wallCount(p.layout) > 0 && !(p.vaseDividerGap > closes)) {
@@ -1940,14 +1940,14 @@ export function vaseSlicerChecks(p: BinParams): VaseCheck[] {
       instance: "gap",
       fields: ["vaseDividerGap", "vaseSlicerGapClosing"],
       measured: [{ key: "closes", value: closes }],
-      text: `A folga das divisórias (${fmt(p.vaseDividerGap)}) precisa passar de ${fmt(closes)}, senão o fatiador a fecha.`,
+      message: message("gridfinity.rules.bin.vase.slicer.gap", { gap: fmt(p.vaseDividerGap), closes: fmt(closes) }),
     })
   }
   return out
 }
 
 export function vaseBodyChecks(p: BinParams): VaseCheck[] {
-  return binParamErrors(vaseBodyParams(p)).map((text, i) => ({ rule: "bin.vase.body", instance: String(i), fields: [], text }))
+  return binChecks(vaseBodyParams(p)).map((c, i) => ({ rule: "bin.vase.body", instance: String(i), fields: [], message: c.message, ...(c.details ? { details: c.details } : {}) }))
 }
 
 export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
@@ -1960,13 +1960,12 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         instance: "count",
         fields: ["wallCutouts"],
         sides: cut.map((c) => c.side),
-        text: `No modo vaso só uma parede pode ter recorte (há ${cut.length}): com dois, as camadas acima deles se partem em duas e o fatiador não faz um caminho só. Deixe o recorte em uma parede.`,
+        message: message("gridfinity.rules.bin.vase.cutouts.count", { count: String(cut.length) }),
       },
     ]
   }
   const out: VaseCheck[] = []
   const plan = vaseSlitPlan(p)
-  const sideLabel = WALL_SIDE_LABELS[plan.side]
   const slitField: keyof BinParams = p.vaseSlit === "visible" ? "vaseVisibleSlitWidth" : "vaseSliceWidth"
   if (plan.problem?.kind === "notch") {
     out.push({
@@ -1974,7 +1973,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
       instance: plan.side,
       fields: ["wallCutouts"],
       sides: [plan.side],
-      text: `Recorte da parede ${sideLabel}: no modo vaso a fenda vai no fundo do recorte, e não sobra ponto do fundo livre das divisórias que encostam nessa parede. Alargue o recorte, reduza o raio ou mova o recorte ou as divisórias.`,
+      message: message("gridfinity.rules.bin.vase.slit.notch", { side: plan.side }),
     })
   } else if (plan.problem?.kind === "band") {
     out.push({
@@ -1986,7 +1985,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         { key: "width", value: plan.width },
         { key: "room", value: plan.problem.room },
       ],
-      text: `A fenda de ${formatMm(plan.width, 3)} sai da faixa autorizada da parede ${sideLabel}: ${cut.length ? "o fundo do recorte" : "o trecho reto entre os cantos e as divisórias"} tem ${fmt(plan.problem.room)} livres. Use uma fenda mais estreita.`,
+      message: message(`gridfinity.rules.bin.vase.slit.band.${cut.length ? "cutout" : "straight"}`, { side: plan.side, width: formatMm(plan.width, 3), room: fmt(plan.problem.room) }),
     })
   } else if (plan.problem?.kind === "depth") {
     out.push({
@@ -2000,9 +1999,18 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         { key: "reach", value: plan.reach },
         { key: "limit", value: plan.limit },
       ],
-      text: `A fenda atravessa ${fmt(plan.depth)} de material na parede ${sideLabel} (com o lip) e precisa parar antes ${
-        plan.obstacle?.kind === "divider" ? `da divisória ${plan.obstacle.index + 1}` : `da parede ${WALL_SIDE_LABELS[plan.obstacle?.kind === "wall" ? plan.obstacle.side : "back"]}`
-      }, a ${fmt(plan.limit)} da face externa: sobram ${fmt(Math.max(0, plan.limit - plan.depth))}, e a fenda precisa de ${fmt(2 * VASE_MIN_OVERREACH)}. Reduza a largura de extrusão${plan.obstacle?.kind === "divider" ? ", afaste a divisória" : ""} ou desative o modo vaso.`,
+      message: message(
+        plan.obstacle?.kind === "divider" ? "gridfinity.rules.bin.vase.slit.depth.divider" : "gridfinity.rules.bin.vase.slit.depth.wall",
+        {
+          side: plan.side,
+          obstacle: plan.obstacle?.kind === "wall" ? plan.obstacle.side : "back",
+          depth: fmt(plan.depth),
+          divider: plan.obstacle?.kind === "divider" ? String(plan.obstacle.index + 1) : "",
+          limit: fmt(plan.limit),
+          left: fmt(Math.max(0, plan.limit - plan.depth)),
+          need: fmt(2 * VASE_MIN_OVERREACH),
+        }
+      ),
     })
   }
   if (cut.length === 1 && !out.length) {
@@ -2027,7 +2035,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         sides: [side],
         walls: close.map((w) => w.id),
         measured: [{ key: "inset", value: inset }],
-        text: `Recorte da parede ${WALL_SIDE_LABELS[side]}: uma divisória paralela fica a menos de ${fmt(inset)} da face externa no trecho do recorte; no modo vaso o recorte e a fenda a soltariam. Afaste a divisória ou mova o recorte.`,
+        message: message("gridfinity.rules.bin.vase.cutouts.parallel", { side, inset: fmt(inset) }),
       })
     }
   }
@@ -2036,13 +2044,13 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
     const n = bar.index + 1
     const limit = bar.gapLimit
     const both = bar.uses.from && bar.uses.to
-    const text = !(limit > 0)
-      ? `A divisória ${n} não tem trecho útil no modo vaso (fica no canto da caixa ou presa numa divisória sem material ali). Mova a divisória ou desative o modo vaso.`
+    const m = !(limit > 0)
+      ? message("gridfinity.rules.bin.vase.bar.none", { n: String(n) })
       : !bar.bonded
-        ? `A divisória ${n} se apoia perto da ponta da divisória ${(bar.host ?? 0) + 1}, onde a folga alterna a cada camada, e fica sem ligação em metade delas. Reduza a folga para menos de ${fmt(limit)} ou mova a divisória.`
+        ? message("gridfinity.rules.bin.vase.bar.unbonded", { n: String(n), host: String((bar.host ?? 0) + 1), limit: fmt(limit) })
         : both
-          ? `A folga de ${fmt(p.vaseDividerGap)} nas duas pontas deixa a divisória ${n} sem trecho comum entre as camadas (as pontas se alternam a cada camada). Reduza para menos de ${fmt(limit)} ou desative o modo vaso.`
-          : `A folga de ${fmt(p.vaseDividerGap)} deixa a divisória ${n} sem trecho útil. Reduza para menos de ${fmt(limit)} ou desative o modo vaso.`
+          ? message("gridfinity.rules.bin.vase.bar.both", { gap: fmt(p.vaseDividerGap), n: String(n), limit: fmt(limit) })
+          : message("gridfinity.rules.bin.vase.bar.gap", { gap: fmt(p.vaseDividerGap), n: String(n), limit: fmt(limit) })
     out.push({
       rule: "bin.vase.bar",
       instance: bar.wall.id,
@@ -2052,7 +2060,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
         { key: "free", value: bar.free },
         { key: "gapLimit", value: limit },
       ],
-      text,
+      message: m,
     })
   })
   return out
@@ -2060,7 +2068,7 @@ export function vaseGeometryChecks(p: BinParams): VaseCheck[] {
 
 export function vaseInsertChecks(p: BinParams): VaseCheck[] {
   const out: VaseCheck[] = []
-  const add = (text: string, i: number, fields: (keyof BinParams)[] = []) => out.push({ rule: "bin.vase.inserts", instance: String(i), fields, text })
+  const add = (m: Message, i: number, fields: (keyof BinParams)[] = []) => out.push({ rule: "bin.vase.inserts", instance: String(i), fields, message: m })
   const attachments = attachmentErrors(p)
   attachments.forEach((t, i) => add(t, i))
   if (p.holes !== "none" && !attachments.length) {
@@ -2069,13 +2077,13 @@ export function vaseInsertChecks(p: BinParams): VaseCheck[] {
     const screw = (p.holes === "screw" || p.holes === "magnet+screw") && p.screwDepth >= FOOT_HEIGHT
     const magnet = (p.holes === "magnet" || p.holes === "magnet+screw") && !sideInsert(p) && p.magnetDepth >= FOOT_HEIGHT
     const fields: (keyof BinParams)[] = [...(screw ? (["screwDepth"] as const) : []), ...(magnet ? (["magnetDepth"] as const) : [])]
-    if (deepest >= FOOT_HEIGHT) add(`No modo vaso os furos ficam nos pés (${fmt(FOOT_HEIGHT)} de altura): ${fmt(deepest)} atravessaria o pé.`, out.length, fields)
+    if (deepest >= FOOT_HEIGHT) add(message("gridfinity.rules.bin.vase.inserts.depth", { foot: fmt(FOOT_HEIGHT), depth: fmt(deepest) }), out.length, fields)
   }
   return out
 }
 
 export function vaseTextChecks(p: BinParams): VaseCheck[] {
-  return binBottomText(p).errors.map((text, i) => ({ rule: "bin.vase.text", instance: String(i), fields: [], text }))
+  return binBottomText(p).errors.map((m, i) => ({ rule: "bin.vase.text", instance: String(i), fields: [], message: m }))
 }
 
 export function vaseChecks(p: BinParams): VaseCheck[] {
@@ -2094,8 +2102,8 @@ export function vaseChecks(p: BinParams): VaseCheck[] {
   return out
 }
 
-function vaseParamErrors(p: BinParams): string[] {
-  return vaseChecks(p).map((c) => c.text)
+function vaseParamErrors(p: BinParams): Message[] {
+  return vaseChecks(p).flatMap(checkMessages)
 }
 
 /** Numeric construction margin, not a printing value. */
@@ -2632,11 +2640,11 @@ function releaseDirection(p: BinParams, sx: 1 | -1, sy: 1 | -1): Vec2 {
   return [s * sx, s * sy]
 }
 
-function magnetReleaseErrors(p: BinParams): string[] {
+function magnetReleaseErrors(p: BinParams): Message[] {
   if (p.magnetRelease === undefined || p.magnetRelease === "off") return []
-  if (!MAGNET_RELEASES.includes(p.magnetRelease)) return ["Tipo de alívio do ímã inválido."]
+  if (!MAGNET_RELEASES.includes(p.magnetRelease)) return [message("gridfinity.rules.bin.magnet.release.type")]
   if (!(Number.isFinite(p.magnetReleaseWidth) && p.magnetReleaseWidth > 0 && Number.isFinite(p.magnetReleaseLength) && p.magnetReleaseLength > 0)) {
-    return ["Largura e comprimento do alívio do ímã devem ser maiores que 0."]
+    return [message("gridfinity.rules.bin.magnet.release.size")]
   }
   return []
 }
@@ -2698,7 +2706,7 @@ function discInsideRoundedSquare([x, y]: Vec2, r: number, o: Vec2, h: number, R:
 }
 
 /** On the foot's bottom face (spec), the narrowest section the cutters open onto. No alternative layout is tried. */
-function footprintProblems(p: BinParams): string[] {
+function footprintProblems(p: BinParams): { message: Message; kind: "release" | "pocket" | "feet" | "holes" }[] {
   const sites = binHoleSites(p)
   if (!sites.length) return []
   const k = p.footDivision ?? 1
@@ -2708,7 +2716,8 @@ function footprintProblems(p: BinParams): string[] {
   const h = half - sag
   const R = radius - sag
   const feet = footCentres(p)
-  const errors = new Set<string>()
+  const errors = new Map<string, { message: Message; kind: "release" | "pocket" | "feet" | "holes" }>()
+  const add = (m: Message, kind: "release" | "pocket" | "feet" | "holes") => errors.set(JSON.stringify(m), { message: m, kind })
   const prints = sites.map((s) => siteFootprint(p, s))
   sites.forEach((site, i) => {
     let foot = feet[0]
@@ -2721,17 +2730,13 @@ function footprintProblems(p: BinParams): string[] {
         const sagZ = cornerSagitta(sec.radius)
         const wall = DEFAULT_MIN_WALL
         if (discInsideRoundedSquare(c.a, c.r + wall, foot, sec.width / 2 - sagZ, sec.radius - sagZ)) continue
-        errors.add(`O bolso do ímã ficaria a menos de ${fmt(wall)} da face do pé; reduza o diâmetro do bolso.`)
+        add(message("gridfinity.rules.bin.holes.fit.pocketWall", { wall: fmt(wall) }), "pocket")
         continue
       }
       if (discInsideRoundedSquare(c.a, c.r, foot, h, R) && discInsideRoundedSquare(c.b, c.r, foot, h, R)) continue
-      errors.add(
-        c.kind === "release"
-          ? `O alívio do ímã sairia pela face de baixo do pé (${fmt(2 * half)}, cantos R${fmt(radius)}); reduza a largura ou o comprimento.`
-          : k > 1
-            ? `Furos não cabem em pés de 1/${k} (face de baixo de ${fmt(2 * half)}); use pés de ½ ou maiores, ou sem furos.`
-            : `Os furos sairiam pela face de baixo do pé (${fmt(2 * half)}).`
-      )
+      if (c.kind === "release") add(message("gridfinity.rules.bin.holes.fit.releaseOut", { face: fmt(2 * half), radius: fmt(radius) }), "release")
+      else if (k > 1) add(message("gridfinity.rules.bin.holes.fit.subdivided", { k: String(k), face: fmt(2 * half) }), "feet")
+      else add(message("gridfinity.rules.bin.holes.fit.out", { face: fmt(2 * half) }), "holes")
     }
   })
   // The margin covers the minimum wall.
@@ -2748,19 +2753,16 @@ function footprintProblems(p: BinParams): string[] {
           const margin = inside(a) || inside(b) ? DEFAULT_MIN_WALL : FOOTPRINT_EPS
           if (segmentDistance(a.a, a.b, b.a, b.b) > a.r + b.r + margin) continue
           if (inside(a) || inside(b)) {
-            errors.add(`O bolso ou a fenda de inserção do ímã fica a menos de ${fmt(DEFAULT_MIN_WALL)} de outro furo; aumente a caixa ou use "Só nos 4 cantos".`)
+            add(message("gridfinity.rules.bin.holes.fit.pocketClose", { wall: fmt(DEFAULT_MIN_WALL) }), "pocket")
             continue
           }
-          errors.add(
-            a.kind === "hole" && b.kind === "hole"
-              ? `Neste tamanho os furos se sobrepõem (centros a ${fmt(Math.hypot(sites[i].x - sites[j].x, sites[i].y - sites[j].y))}, menos que Ø${fmt(2 * a.r)}); aumente a caixa ou desligue os furos.`
-              : "O alívio do ímã encosta em outro furo ou alívio; reduza o comprimento ou a largura, ou mude a direção."
-          )
+          if (a.kind === "hole" && b.kind === "hole") add(message("gridfinity.rules.bin.holes.fit.overlap", { distance: fmt(Math.hypot(sites[i].x - sites[j].x, sites[i].y - sites[j].y)), hole: fmt(2 * a.r) }), "holes")
+          else add(message("gridfinity.rules.bin.holes.fit.releaseClose"), "release")
         }
       }
     }
   }
-  return [...errors]
+  return [...errors.values()]
 }
 
 /**
@@ -2838,7 +2840,7 @@ function holeTemplate(wasm: ManifoldToplevel, p: BinParams, res: Resolution, sit
   const parts: Manifold[] = []
   if (sideInsert(p)) {
     const dir = sideDirection(p, site)
-    if (!dir) throw new Error("Furo de ímã lateral sem saída para a borda (validação).")
+    if (!dir) throw new Error("A side magnet hole has no way out to the edge (validation lets none through).")
     parts.push(sidePocketCutter(wasm, { ...sidePocketSize(p), dir } satisfies SidePocket, seg, s))
   } else if (hasMagnet(p)) parts.push(magnetPrism(wasm, p, res, -1, p.magnetDepth, s))
   if (p.holes === "screw" || p.holes === "magnet+screw") parts.push(cyl(SCREW_HOLE_DIAMETER, p.screwDepth))
@@ -2939,7 +2941,8 @@ function textArea(p: BinParams): TextArea {
   const y0 = Math.min(...all.map((c) => c[1]))
   const feet = textFeetCentres(p).map((foot) => ({
     foot,
-    label: `col ${Math.round((foot[0] - x0) / pitch) + 1}, lin ${Math.round((foot[1] - y0) / pitch) + 1}`,
+    col: Math.round((foot[0] - x0) / pitch) + 1,
+    row: Math.round((foot[1] - y0) / pitch) + 1,
     capsules: sites
       .filter((_, i) => siteFeet[i][0] === foot[0] && siteFeet[i][1] === foot[1])
       .flatMap((site) => siteFootprint(p, site).map(({ a, b, r }) => ({ a, b, r })))
@@ -2957,7 +2960,7 @@ function textArea(p: BinParams): TextArea {
     margin: DEFAULT_MIN_WALL,
     room: p.vaseMode ? FOOT_HEIGHT : effectiveFloor(p),
     roomWall: lite ? p.liteWall : DEFAULT_MIN_WALL,
-    roomLabel: p.vaseMode ? "o topo do pé" : p.solid ? "o topo" : lite ? "o piso (pela base maciça sobre o texto)" : "o piso",
+    roomKind: p.vaseMode ? "footTop" : p.solid ? "top" : lite ? "liteFloor" : "floor",
   }
 }
 
@@ -3012,7 +3015,7 @@ export function binBottomText(p: BinParams): BinBottomText {
 /** Throws if its font isn't loaded: never build without the text. */
 function textPlan(p: BinParams): BottomTextPlan | null {
   const t = binBottomText(p)
-  if (t.pending) throw new Error(`A fonte do texto (${FONT_LABELS[p.textFont]}) ainda não foi carregada.`)
+  if (t.pending) throw new MessageError(message("gridfinity.rules.bin.text.pending", { font: FONT_LABELS[p.textFont] }))
   return t.errors.length ? null : t.plan
 }
 
@@ -3105,8 +3108,8 @@ function tabDepthContext(p: BinParams, t: TabPlacement, rect: Rect, under: Under
   const m = DEFAULT_MIN_WALL
   const lite = isLite(p)
   const floor = lite
-    ? { z: p.floorTop + m, why: `deixaria menos de ${fmt(m)} sobre o piso leve, oco embaixo (piso em z = ${fmt(p.floorTop)})` }
-    : { z: p.floorTop, why: `desceria abaixo do piso (z = ${fmt(p.floorTop)})` }
+    ? { z: p.floorTop + m, why: { kind: "liteFloor" as const, wall: m, floor: p.floorTop } }
+    : { z: p.floorTop, why: { kind: "floor" as const, wall: m, floor: p.floorTop } }
   const face = t.side === "back" ? t.y0 : t.side === "front" ? t.y1 : t.side === "left" ? t.x1 : t.x0
   const box = boxPart(rect.x0, rect.x1, rect.y0, rect.y1)
   const cuts = rect.x1 > rect.x0 && rect.y1 > rect.y0 ? under.cuts.filter((h) => h.top + m > floor.z + 1e-9 && partGap(h.part, box) < m - 1e-9) : []
@@ -3176,13 +3179,13 @@ export function binTabText(p: BinParams): BinTabText {
   const placed = binTabs(p)
   const comps = compartments(withIds(p.layout), cavityContext(p))
   const omitted: TabTextIssue[] = []
-  const omit = (n: number, why: string) => {
+  const omit = (n: number, why: "noRoom" | "onRemovable") => {
     const id = comps[n - 1]?.id
     const text = id ? tabTextFor(p, id) : ""
-    if (id && text) omitted.push({ kind: "omitted", compartmentId: id, index: n, text: `Compartimento ${n}: etiqueta omitida (${why}); o texto “${text}” não aparece.` })
+    if (id && text) omitted.push({ kind: "omitted", compartmentId: id, index: n, message: message(`gridfinity.rules.bin.tabText.omitted.${why}`, { n: String(n), text }) })
   }
-  for (const n of placed.noRoom) omit(n, "sem espaço")
-  for (const n of placed.onRemovable) omit(n, "a parede onde ela encosta é removível")
+  for (const n of placed.noRoom) omit(n, "noRoom")
+  for (const n of placed.onRemovable) omit(n, "onRemovable")
   const geo = labelGeometry(p)
   const raised = p.tabTextMode === "raised"
   // Raised: the regions are taken over the whole recess band, so they depend on the relief.
@@ -3251,14 +3254,14 @@ export function verifiedReliefs(errors: TabTextIssue[], relief: number, planAt: 
   return errors.map((e) => {
     if (!caused(e)) return e
     const max = maxima.get(e.compartmentId!)!
-    if (high(e)) return { ...e, max, all, text: reliefIssueText(e.index!, e.relief!.at, max, e.relief!.limit, DEFAULT_MIN_WALL) }
-    return { ...e, all, reliefMax: max, text: reliefFitText(e, relief, max, DEFAULT_MIN_WALL) }
+    if (high(e)) return { ...e, max, all, message: reliefIssueText(e.index!, e.relief!.at, max, e.relief!.limit, DEFAULT_MIN_WALL) }
+    return { ...e, all, reliefMax: max, message: reliefFitText(e, relief, max, DEFAULT_MIN_WALL) }
   })
 }
 
 function tabTextLabels(p: BinParams): TabTextLabel[] {
   const t = binTabText(p)
-  if (t.pending) throw new Error(`A fonte da etiqueta (${FONT_LABELS[p.tabTextFont]}) ainda não foi carregada.`)
+  if (t.pending) throw new MessageError(message("gridfinity.rules.bin.tabText.pending", { font: FONT_LABELS[p.tabTextFont] }))
   return t.errors.length ? [] : t.labels
 }
 
@@ -3295,7 +3298,7 @@ function tabTextCheck(p: BinParams, e: TabTextIssue, severity?: "warning"): BinC
     rule: "bin.tabText",
     instance: e.compartmentId ? `${e.kind}:${e.compartmentId}` : e.kind,
     fields,
-    text: e.text,
+    message: e.message,
     ...(e.compartmentId ? { compartments: [e.compartmentId] } : {}),
     ...(measured.length ? { measured } : {}),
     ...(severity ? { severity } : {}),
@@ -3401,12 +3404,12 @@ export function plateTop(p: BinParams): number {
 export const FILLET_MODES = ["full", "half", "quarter", "custom", "off"] as const
 export type FilletMode = (typeof FILLET_MODES)[number]
 export const FILLET_FACTORS = { full: 1, half: 0.5, quarter: 0.25 } as const
-export const FILLET_LABELS: Record<FilletMode, string> = {
-  full: "igual ao canto da caixa",
-  half: "metade do canto da caixa",
-  quarter: "um quarto do canto da caixa",
-  custom: "personalizado",
-  off: "sem filete",
+export const FILLET_LABELS: Record<FilletMode, MessageKey> = {
+  full: "gridfinity.options.fillet.full",
+  half: "gridfinity.options.fillet.half",
+  quarter: "gridfinity.options.fillet.quarter",
+  custom: "gridfinity.options.fillet.custom",
+  off: "gridfinity.options.fillet.off",
 }
 
 /** By the offset rule (spec). */
@@ -3426,11 +3429,11 @@ function askedFillet(p: BinParams, mode: FilletMode, custom: number): number {
 }
 
 /** A custom one is not repeated: rounded it could read "0,1 é menos que 0,1". */
-function underMinimumNote(p: BinParams, what: string, mode: FilletMode, custom: number): string[] {
+function underMinimumNote(p: BinParams, kind: "divider" | "rail", mode: FilletMode, custom: number): Message[] {
   const asked = askedFillet(p, mode, custom)
   if (!(asked > 0 && asked < MIN_FILLET_RADIUS)) return []
-  if (mode === "custom") return [`${what}: um raio abaixo de ${fmt(MIN_FILLET_RADIUS)} (o menor segmento de curva do export) não faz filete.`]
-  return [`${what}: ${FILLET_LABELS[mode]} daria ${fmtDown(asked)}, abaixo de ${fmt(MIN_FILLET_RADIUS)} (o menor segmento de curva do export); sem filete.`]
+  const variant = mode === "full" || mode === "half" || mode === "quarter" ? mode : "custom"
+  return [message(`gridfinity.rules.bin.fillet.underMin.${kind}.${variant}`, { asked: fmtDown(asked), min: fmt(MIN_FILLET_RADIUS) })]
 }
 
 export const railFilletFor = (p: BinParams, mode: FilletMode): number => filletFor(p, mode, p.railFilletRadius)
@@ -3438,7 +3441,7 @@ export const railFilletFor = (p: BinParams, mode: FilletMode): number => filletF
 export const dividerFilletFor = (p: BinParams, mode: FilletMode): number => filletFor(p, mode, p.dividerFilletRadius)
 
 /** Shown as the fillet control's dormant state. */
-export const VASE_FILLET_NOTE = "Modo vaso: sem filete nos cantos das divisórias (cada divisória do vaso fica presa numa ponta por camada)."
+export const VASE_FILLET_NOTE: Message = message("gridfinity.rules.bin.fillet.vase")
 
 export const dividerFillet = (p: BinParams): number => dividerFilletFor(p, p.dividerFilletMode)
 
@@ -3473,9 +3476,9 @@ function computeJunctions(p: BinParams): JunctionFillet[] {
 
 function dividerFilletChecks(p: BinParams): BinCheck[] {
   if (p.solid || wallCount(p.layout) === 0) return []
-  if (!(FILLET_MODES as readonly string[]).includes(p.dividerFilletMode)) return [{ rule: "bin.fillet", instance: "divider.mode", fields: ["dividerFilletMode"], text: "Filete nos cantos das divisórias: opção inválida." }]
+  if (!(FILLET_MODES as readonly string[]).includes(p.dividerFilletMode)) return [{ rule: "bin.fillet", instance: "divider.mode", fields: ["dividerFilletMode"], message: message("gridfinity.rules.bin.fillet.mode.divider") }]
   if (p.dividerFilletMode === "custom" && !(Number.isFinite(p.dividerFilletRadius) && p.dividerFilletRadius >= 0)) {
-    return [{ rule: "bin.fillet", instance: "divider.radius", fields: ["dividerFilletRadius"], text: "Filete nos cantos das divisórias: o raio personalizado deve ser um número ≥ 0 (0 desliga)." }]
+    return [{ rule: "bin.fillet", instance: "divider.radius", fields: ["dividerFilletRadius"], message: message("gridfinity.rules.bin.fillet.radius.divider") }]
   }
   const R = dividerFillet(p)
   if (!(R > 0)) return []
@@ -3485,59 +3488,60 @@ function dividerFilletChecks(p: BinParams): BinCheck[] {
     if (f.fit < f.radius - 1e-9) short.set(f.compartment, [...(short.get(f.compartment) ?? []), f.fit])
   }
   if (short.size) compartments(withIds(p.layout), cavityContext(p)).forEach((c, i) => ids.set(i + 1, c.id))
-  return fitRefusals(short, {
-    who: (n) => `Compartimento ${n}`,
-    what: `o filete nos cantos das divisórias (${p.dividerFilletMode === "custom" ? fmt(R) : `${fmt(R)}, ${FILLET_LABELS[p.dividerFilletMode]}`})`,
-    where: (k) => `${k === 1 ? "um canto" : `${k} cantos`} (lado curto do compartimento, canto da caixa, trilhos de uma divisória removível, recorte de divisória ou bolsão)`,
-    radiusOf: (m) => dividerFilletFor(p, m),
-  }).map(([n, text, fit]) => ({
+  return fitRefusals(short, { kind: "divider", mode: p.dividerFilletMode, radius: R, radiusOf: (m) => dividerFilletFor(p, m) }).map(([n, m, tip, fit]) => ({
     rule: "bin.fillet",
     instance: `divider:${ids.get(n) ?? n}`,
     fields: ["dividerFilletRadius", "dividerFilletMode"],
     ...(ids.get(n) ? { compartments: [ids.get(n)!] } : {}),
     measured: [{ key: "fit", value: fit }],
-    text,
+    message: m,
+    details: [tip],
   }))
 }
 
-function dividerFilletNotes(p: BinParams): string[] {
+function dividerFilletNotes(p: BinParams): Message[] {
   if (p.solid || wallCount(p.layout) === 0) return []
   if (p.vaseMode) return dividerFillet(p) > 0 ? [VASE_FILLET_NOTE] : []
-  const under = underMinimumNote(p, "Filete nos cantos das divisórias", p.dividerFilletMode, p.dividerFilletRadius)
+  const under = underMinimumNote(p, "divider", p.dividerFilletMode, p.dividerFilletRadius)
   if (under.length) return under
   const R = dividerFillet(p)
   if (!(R > 0) || p.dividerFilletMode === "custom") return []
   const small = new Map<number, number[]>()
   for (const f of binJunctions(p)) if (f.radius < R - 1e-9) small.set(f.compartment, [...(small.get(f.compartment) ?? []), f.radius])
-  return [...small.entries()].sort((a, b) => a[0] - b[0]).map(([n, rs]) => `Compartimento ${n}: filete nos cantos das divisórias ${reducedText(rs)} (falta espaço para ${fmt(R)}).`)
+  return [...small.entries()].sort((a, b) => a[0] - b[0]).map(([n, rs]) => reducedNote("divider", n, rs, R))
 }
 
-function reducedText(rs: readonly number[]): string {
+function reducedNote(kind: "divider" | "rail", n: number, rs: readonly number[], R: number): Message {
   const built = rs.filter((r) => r > 0)
   const none = rs.length - built.length
-  const corners = (k: number) => (k === 1 ? "um canto" : `${k} cantos`)
-  const parts = []
-  if (built.length) parts.push(`reduzido para ${fmtDown(Math.min(...built))} em ${corners(built.length)}`)
-  if (none) parts.push(`omitido em ${built.length ? none : corners(none)}`)
-  return parts.join(" e ")
+  const variant = built.length && none ? "both" : built.length ? "built" : "none"
+  return message(`gridfinity.rules.bin.fillet.reduced.${kind}.${variant}`, {
+    n: String(n),
+    min: built.length ? fmtDown(Math.min(...built)) : "",
+    built: String(built.length),
+    none: String(none),
+    radius: fmt(R),
+  })
 }
 
 /** All suggest the same radius, the smallest room in the bin rounded down, so it validates everywhere. */
 function fitRefusals(
   short: ReadonlyMap<number, readonly number[]>,
-  o: { who: (k: number) => string; what: string; where: (corners: number) => string; radiusOf: (m: "full" | "half" | "quarter") => number }
-): [number, string, number][] {
+  o: { kind: "divider" | "rail"; mode: FilletMode; radius: number; radiusOf: (m: "full" | "half" | "quarter") => number }
+): [number, Message, Message, number][] {
   if (!short.size) return []
   const least = Math.min(...[...short.values()].flat())
   const multiple = (["full", "half", "quarter"] as const).find((m) => o.radiusOf(m) > 0 && o.radiusOf(m) <= least + 1e-9)
-  const offer = multiple ? `"${FILLET_LABELS[multiple]}" (${fmt(o.radiusOf(multiple))}), ` : ""
-  const advice = least >= MIN_FILLET_RADIUS ? `Escolha ${offer}um raio personalizado até ${fmtDown(least)} (o que cabe em toda a caixa) ou desligue o filete.` : "Desligue o filete ou mude o layout (em algum canto não há espaço para filete)."
+  const advice = least >= MIN_FILLET_RADIUS ? (multiple ?? "custom") : "none"
+  const what = o.mode === "full" || o.mode === "half" || o.mode === "quarter" ? o.mode : "custom"
   return [...short.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([k, fits]) => {
       const most = Math.min(...fits)
-      const room = most > 0 ? `cabe no máximo ${fmtDown(most)} ali` : "não há espaço para filete ali"
-      return [k, `${o.who(k)}: ${o.what} não cabe em ${o.where(fits.length)}; ${room}. ${advice}`, least]
+      const variant = `${what}.${most > 0 ? "max" : "none"}` as const
+      const head = message(`gridfinity.rules.bin.fillet.refusal.${o.kind}.${variant}`, { n: String(k), radius: fmt(o.radius), count: String(fits.length), most: fmtDown(most) })
+      const tip = message(`gridfinity.rules.bin.fillet.advice.${advice}`, { offer: multiple ? fmt(o.radiusOf(multiple)) : "", least: fmtDown(least) })
+      return [k, head, tip, least]
     })
 }
 
@@ -3698,7 +3702,7 @@ function removableChecks(p: BinParams): BinCheck[] {
   if (!nums.every((v) => Number.isFinite(v) && v >= 0) || !(p.railDepth > 0)) {
     const keys = (["plateWidthClearance", "plateLengthClearance", "railDepth", "plateHeadroom"] as const).filter((k) => !(Number.isFinite(p[k]) && p[k] >= 0) || (k === "railDepth" && !(p.railDepth > 0)))
     // The plate settings have no control of their own: the message shows at the removable walls.
-    return [{ rule: "bin.removable", instance: "values", fields: ["wallModes", ...keys], walls: all, text: "Folgas, encaixe e folga do topo das divisórias removíveis devem ser números ≥ 0 (encaixe > 0)." }]
+    return [{ rule: "bin.removable", instance: "values", fields: ["wallModes", ...keys], walls: all, message: message("gridfinity.rules.bin.removable.values") }]
   }
   const top = plateTop(p)
   if (!(top > p.floorTop + 1e-9)) {
@@ -3708,14 +3712,14 @@ function removableChecks(p: BinParams): BinCheck[] {
         instance: "height",
         fields: ["wallModes", "plateHeadroom", "floorTop"],
         walls: all,
-        text: `Não há altura para as placas removíveis acima do piso (topo em ${fmt(top)}, piso em ${fmt(p.floorTop)}).`,
+        message: message("gridfinity.rules.bin.removable.height", { top: fmt(top), floor: fmt(p.floorTop) }),
         measured: [{ key: "top", value: top }],
       },
     ]
   }
-  if (!(FILLET_MODES as readonly string[]).includes(p.railFilletMode)) return [{ rule: "bin.fillet", instance: "rail.mode", fields: ["railFilletMode"], text: "Filete na raiz dos trilhos: opção inválida." }]
+  if (!(FILLET_MODES as readonly string[]).includes(p.railFilletMode)) return [{ rule: "bin.fillet", instance: "rail.mode", fields: ["railFilletMode"], message: message("gridfinity.rules.bin.fillet.mode.rail") }]
   if (p.railFilletMode === "custom" && !(Number.isFinite(p.railFilletRadius) && p.railFilletRadius >= 0)) {
-    return [{ rule: "bin.fillet", instance: "rail.radius", fields: ["railFilletRadius"], text: "Filete na raiz dos trilhos: o raio personalizado deve ser um número ≥ 0 (0 desliga)." }]
+    return [{ rule: "bin.fillet", instance: "rail.radius", fields: ["railFilletRadius"], message: message("gridfinity.rules.bin.fillet.radius.rail") }]
   }
   const plan = binRemovable(p)
   const travelFields: BinCheck["fields"] = p.plateLengthClearance > 0
@@ -3727,7 +3731,7 @@ function removableChecks(p: BinParams): BinCheck[] {
     fields: x.kind === "short" ? ["wallModes", "railDepth", "plateLengthClearance"] : x.kind === "teeTravel" ? travelFields : ["wallModes"],
     walls: x.walls,
     ...(x.measured ? { measured: x.measured } : {}),
-    text: x.text,
+    message: x.message,
   }))
   out.push(...nubChecks(p, top), ...railFilletChecks(p, plan))
   // Lite: a boss cut back under a plate's slot must keep a cap of liteWall over its hole.
@@ -3744,7 +3748,7 @@ function removableChecks(p: BinParams): BinCheck[] {
           instance: `plate:${pl.wallIds.join("+")}`,
           fields: ["floorTop", ...holeDepthFields(p), "wallModes"],
           walls: pl.wallIds,
-          text: `Divisória removível ${pl.index}: passa sobre o reforço de um furo, que é cortado no piso (z = ${fmt(p.floorTop)}) para a placa apoiar; sobrariam ${fmt(roof)} sobre o furo de ${fmt(hit.depth)}, menos que a parede do piso leve (${fmt(w)}). Suba o piso, reduza o furo ou mova a divisória.`,
+          message: message("gridfinity.rules.bin.lite.plate", { n: String(pl.index), floor: fmt(p.floorTop), roof: fmt(roof), depth: fmt(hit.depth), wall: fmt(w) }),
           measured: [
             { key: "floor", value: hit.depth + w },
             { key: "depth", value: p.floorTop - w },
@@ -3766,7 +3770,7 @@ function removableChecks(p: BinParams): BinCheck[] {
         fields: ["wallCutouts", "wallModes"],
         sides: [sides[i].side],
         walls: hit.flatMap((pl) => pl.wallIds),
-        text: `Recorte da parede ${WALL_SIDE_LABELS[sides[i].side]}: cortaria os trilhos de uma divisória removível; mova o recorte.`,
+        message: message("gridfinity.rules.bin.cutout.rails", { side: sides[i].side }),
       })
     }
   })
@@ -3778,28 +3782,23 @@ function railFilletChecks(p: BinParams, plan: RemovablePlan): BinCheck[] {
   if (!(R > 0)) return []
   const short = new Map<number, number[]>()
   for (const f of plan.fillets) if (f.fit < f.radius - 1e-9) short.set(f.plate, [...(short.get(f.plate) ?? []), f.fit])
-  return fitRefusals(short, {
-    who: (k) => `Divisória removível ${k}`,
-    what: `o filete na raiz dos trilhos (${p.railFilletMode === "custom" ? fmt(R) : `${fmt(R)}, ${FILLET_LABELS[p.railFilletMode]}`})`,
-    where: (k) => `${k === 1 ? "um trilho" : `${k} trilhos`} (canto da caixa, ponta da parede, trilho curto, outra parede ou placa, recorte ou bolsão)`,
-    radiusOf: (m) => railFilletFor(p, m),
-  }).map(([k, text, fit]) => {
+  return fitRefusals(short, { kind: "rail", mode: p.railFilletMode, radius: R, radiusOf: (m) => railFilletFor(p, m) }).map(([k, m, tip, fit]) => {
     const walls = plan.plates.find((pl) => pl.index === k)?.wallIds ?? []
-    return { rule: "bin.fillet", instance: `rail:${walls.join("+") || k}`, fields: ["railFilletRadius", "railFilletMode"], walls, measured: [{ key: "fit", value: fit }], text }
+    return { rule: "bin.fillet", instance: `rail:${walls.join("+") || k}`, fields: ["railFilletRadius", "railFilletMode"], walls, measured: [{ key: "fit", value: fit }], message: m, details: [tip] }
   })
 }
 
-function filletNotes(p: BinParams): string[] {
+function filletNotes(p: BinParams): Message[] {
   if (p.solid || p.vaseMode) return []
   if (binRemovable(p).channels.length) {
-    const under = underMinimumNote(p, "Filete na raiz dos trilhos", p.railFilletMode, p.railFilletRadius)
+    const under = underMinimumNote(p, "rail", p.railFilletMode, p.railFilletRadius)
     if (under.length) return under
   }
   const R = railFillet(p)
   if (!(R > 0) || p.railFilletMode === "custom") return []
   const small = new Map<number, number[]>()
   for (const f of binRemovable(p).fillets) if (f.radius < R - 1e-9) small.set(f.plate, [...(small.get(f.plate) ?? []), f.radius])
-  return [...small.entries()].sort((a, b) => a[0] - b[0]).map(([plate, rs]) => `Divisória removível ${plate}: filete na raiz dos trilhos ${reducedText(rs)} (falta espaço ao lado do trilho para ${fmt(R)}).`)
+  return [...small.entries()].sort((a, b) => a[0] - b[0]).map(([plate, rs]) => reducedNote("rail", plate, rs, R))
 }
 
 /**
@@ -3857,7 +3856,7 @@ function nubChecks(p: BinParams, top: number): BinCheck[] {
   if (!p.plateNubs) return []
   const i = p.plateNubInterference
   if (!(Number.isFinite(i) && i > 0) || !Number.isFinite(p.plateNubHeight)) {
-    return [{ rule: "bin.removable", instance: "nub.values", fields: Number.isFinite(i) && i > 0 ? ["plateNubHeight"] : ["plateNubInterference"], text: "Trava das placas: a interferência deve ser maior que 0 e a altura um número." }]
+    return [{ rule: "bin.removable", instance: "nub.values", fields: Number.isFinite(i) && i > 0 ? ["plateNubHeight"] : ["plateNubInterference"], message: message("gridfinity.rules.bin.removable.nub.values") }]
   }
   const out: BinCheck[] = []
   const left = p.dividerThickness - 2 * i
@@ -3867,7 +3866,7 @@ function nubChecks(p: BinParams, top: number): BinCheck[] {
       instance: "nub.wall",
       fields: ["plateNubInterference", "dividerThickness"],
       measured: [{ key: "max", value: (p.dividerThickness - DEFAULT_MIN_WALL) / 2 }],
-      text: `Trava das placas: com ${fmt(i)} de interferência por face sobram ${fmt(left)} de placa no sulco, menos que a parede mínima (${fmt(DEFAULT_MIN_WALL)}). Reduza a interferência ou engrosse as divisórias.`,
+      message: message("gridfinity.rules.bin.removable.nub.wall", { interference: fmt(i), left: fmt(left), min: fmt(DEFAULT_MIN_WALL) }),
     })
   }
   const z = p.floorTop + p.plateNubHeight
@@ -3881,7 +3880,7 @@ function nubChecks(p: BinParams, top: number): BinCheck[] {
         { key: "min", value: h },
         { key: "max", value: top - p.floorTop - h },
       ],
-      text: `Trava das placas: a nervura (de ${fmt(z - h)} a ${fmt(z + h)}) precisa caber na altura da placa (de ${fmt(p.floorTop)} a ${fmt(top)}); mude a altura da trava.`,
+      message: message("gridfinity.rules.bin.removable.nub.height", { from: fmt(z - h), to: fmt(z + h), floor: fmt(p.floorTop), top: fmt(top) }),
     })
   }
   return out
@@ -3921,42 +3920,40 @@ function wallCutoutChecks(p: BinParams): BinCheck[] {
   const all = p.wallCutouts
   if (all === undefined) return []
   if (typeof all !== "object" || all === null || !WALL_SIDES.every((side) => typeof all[side] === "object" && all[side] !== null)) {
-    return [{ rule: "bin.cutout", instance: "structure", fields: ["wallCutouts"], text: "Recortes das paredes inválidos." }]
+    return [{ rule: "bin.cutout", instance: "structure", fields: ["wallCutouts"], message: message("gridfinity.rules.bin.cutout.structure") }]
   }
   const sides = WALL_SIDES.filter((side) => all[side].enabled)
   // Keep solid-bin cutout settings dormant.
   if (!sides.length || p.solid) return []
   if (!(Number.isFinite(p.wallCutoutAngle) && p.wallCutoutAngle > 0 && p.wallCutoutAngle <= 90)) {
-    return [{ rule: "bin.cutout", instance: "angle", fields: ["wallCutoutAngle"], text: "O ângulo dos recortes deve ficar entre 0° (exclusivo) e 90°." }]
+    return [{ rule: "bin.cutout", instance: "angle", fields: ["wallCutoutAngle"], message: message("gridfinity.rules.bin.cutout.angle") }]
   }
   const out: BinCheck[] = sides.flatMap((side) =>
-    cutoutErrors(side, all[side], cutoutFrame(p, side), p.wallCutoutAngle).map((text, i): BinCheck => ({ rule: "bin.cutout", instance: `${side}:${i}`, fields: ["wallCutouts"], sides: [side], text }))
+    cutoutErrors(side, all[side], cutoutFrame(p, side), p.wallCutoutAngle).map((m, i): BinCheck => ({ rule: "bin.cutout", instance: `${side}:${i}`, fields: ["wallCutouts"], sides: [side], message: m }))
   )
   if (out.length) return out
   const ctx = cavityContext(p)
   const r = ctx.rect
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
-  type Occupant = { side: WallSide; u0: number; u1: number; z0: number; z1: number; what: string; id: string; kind: "tab" | "scoop" }
+  type Occupant = { side: WallSide; u0: number; u1: number; z0: number; z1: number; index: number; id: string; kind: "tab" | "scoop" }
   const occ: Occupant[] = []
   for (const t of binTabs(p).tabs) {
     const z: [number, number] = [t.zTop - t.height, t.zTop]
-    const what = `a etiqueta do compartimento ${t.index}`
-    const o = { z0: z[0], z1: z[1], what, id: t.compartmentId, kind: "tab" as const }
+    const o = { z0: z[0], z1: z[1], index: t.index, id: t.compartmentId, kind: "tab" as const }
     if (t.side !== "back" && near(t.y0, r.y0)) occ.push({ side: "front", u0: t.x0, u1: t.x1, ...o })
     if (t.side !== "front" && near(t.y1, r.y1)) occ.push({ side: "back", u0: t.x0, u1: t.x1, ...o })
     if (t.side !== "right" && near(t.x0, r.x0)) occ.push({ side: "left", u0: t.y0, u1: t.y1, ...o })
     if (t.side !== "left" && near(t.x1, r.x1)) occ.push({ side: "right", u0: t.y0, u1: t.y1, ...o })
   }
   const floor = scoopFloor(p)
-  const scoopOcc: { side: WallSide; u0: number; u1: number; sc: ScoopPlacement; dir: "flat" | "asc" | "desc"; what: string }[] = []
+  const scoopOcc: { side: WallSide; u0: number; u1: number; sc: ScoopPlacement; dir: "flat" | "asc" | "desc" }[] = []
   for (const sc of binScoops(p).scoops) {
-    const what = `a concha do compartimento ${sc.index}`
     const xDir: "flat" | "asc" | "desc" = sc.side === "left" ? "asc" : sc.side === "right" ? "desc" : "flat"
     const yDir: "flat" | "asc" | "desc" = sc.side === "front" ? "asc" : sc.side === "back" ? "desc" : "flat"
-    if (sc.side !== "back" && near(sc.y0, r.y0)) scoopOcc.push({ side: "front", u0: sc.x0, u1: sc.x1, sc, dir: xDir, what })
-    if (sc.side !== "front" && near(sc.y1, r.y1)) scoopOcc.push({ side: "back", u0: sc.x0, u1: sc.x1, sc, dir: xDir, what })
-    if (sc.side !== "right" && near(sc.x0, r.x0)) scoopOcc.push({ side: "left", u0: sc.y0, u1: sc.y1, sc, dir: yDir, what })
-    if (sc.side !== "left" && near(sc.x1, r.x1)) scoopOcc.push({ side: "right", u0: sc.y0, u1: sc.y1, sc, dir: yDir, what })
+    if (sc.side !== "back" && near(sc.y0, r.y0)) scoopOcc.push({ side: "front", u0: sc.x0, u1: sc.x1, sc, dir: xDir })
+    if (sc.side !== "front" && near(sc.y1, r.y1)) scoopOcc.push({ side: "back", u0: sc.x0, u1: sc.x1, sc, dir: xDir })
+    if (sc.side !== "right" && near(sc.x0, r.x0)) scoopOcc.push({ side: "left", u0: sc.y0, u1: sc.y1, sc, dir: yDir })
+    if (sc.side !== "left" && near(sc.x1, r.x1)) scoopOcc.push({ side: "right", u0: sc.y0, u1: sc.y1, sc, dir: yDir })
   }
   const seen = new Set<string>()
   const cutTop = binEnvelope(p).z
@@ -3964,18 +3961,20 @@ function wallCutoutChecks(p: BinParams): BinCheck[] {
     for (const o of occ) {
       if (o.side !== side) continue
       if (o.u1 <= shape.u0 || o.u0 >= shape.u1 || o.z1 <= shape.zBottom) continue
-      const text = `Recorte da parede ${WALL_SIDE_LABELS[side]}: encosta n${o.what.startsWith("a ") ? "a" : "o"} ${o.what.slice(2)}; mova o recorte ou desligue a etiqueta/concha ali.`
-      if (seen.has(text)) continue
-      seen.add(text)
-      out.push({ rule: "bin.cutout", instance: `${side}:${o.kind}:${o.id}`, fields: ["wallCutouts", "tabOverrides"], sides: [side], compartments: [o.id], text })
+      const m = message("gridfinity.rules.bin.cutout.occupied.tab", { side, n: String(o.index) })
+      const seenKey = JSON.stringify(m)
+      if (seen.has(seenKey)) continue
+      seen.add(seenKey)
+      out.push({ rule: "bin.cutout", instance: `${side}:${o.kind}:${o.id}`, fields: ["wallCutouts", "tabOverrides"], sides: [side], compartments: [o.id], message: m })
     }
     for (const o of scoopOcc) {
       if (o.side !== side) continue
       if (!scoopHitsCutout(o.sc, floor, o.u0, o.u1, o.dir, shape, cutTop)) continue
-      const text = `Recorte da parede ${WALL_SIDE_LABELS[side]}: encosta n${o.what.startsWith("a ") ? "a" : "o"} ${o.what.slice(2)}; mova o recorte ou desligue a etiqueta/concha ali.`
-      if (seen.has(text)) continue
-      seen.add(text)
-      out.push({ rule: "bin.cutout", instance: `${side}:scoop:${o.sc.compartmentId}`, fields: ["wallCutouts", "scoopOverrides"], sides: [side], compartments: [o.sc.compartmentId], text })
+      const m = message("gridfinity.rules.bin.cutout.occupied.scoop", { side, n: String(o.sc.index) })
+      const seenKey = JSON.stringify(m)
+      if (seen.has(seenKey)) continue
+      seen.add(seenKey)
+      out.push({ rule: "bin.cutout", instance: `${side}:scoop:${o.sc.compartmentId}`, fields: ["wallCutouts", "scoopOverrides"], sides: [side], compartments: [o.sc.compartmentId], message: m })
     }
   }
   return out
@@ -4083,8 +4082,8 @@ function dividerNotchesWith(p: BinParams, plates: readonly Plate[]): DividerNotc
     })
 }
 
-function dividerName(w: Wall, p: BinParams): string {
-  return `Recorte da divisória em ${w.axis.toUpperCase()} = ${fmt(w.pos - span(cavityContext(p).rect, w.axis)[0])}`
+function dividerSubject(w: Wall, p: BinParams): { kind: "divider"; axis: string; pos: string } {
+  return { kind: "divider", axis: w.axis.toUpperCase(), pos: fmt(w.pos - span(cavityContext(p).rect, w.axis)[0]) }
 }
 
 /** Both ends stay standing: the opening stays clear of the wall's ends and junctions by one divider thickness. */
@@ -4092,12 +4091,12 @@ function dividerCutoutChecks(p: BinParams): BinCheck[] {
   const all = p.dividerCutouts
   if (all === undefined) return []
   if (typeof all !== "object" || all === null || !Object.values(all).every((c) => typeof c === "object" && c !== null)) {
-    return [{ rule: "bin.cutout", instance: "dividers", fields: ["dividerCutouts"], text: "Recortes das divisórias inválidos." }]
+    return [{ rule: "bin.cutout", instance: "dividers", fields: ["dividerCutouts"], message: message("gridfinity.rules.bin.cutout.dividers") }]
   }
   const notches = enabledDividerCutouts(p)
   if (!notches.length) return []
   if (!(Number.isFinite(p.wallCutoutAngle) && p.wallCutoutAngle > 0 && p.wallCutoutAngle <= 90)) {
-    return [{ rule: "bin.cutout", instance: "angle", fields: ["wallCutoutAngle"], text: "O ângulo dos recortes deve ficar entre 0° (exclusivo) e 90°." }]
+    return [{ rule: "bin.cutout", instance: "angle", fields: ["wallCutoutAngle"], message: message("gridfinity.rules.bin.cutout.angle") }]
   }
   const ctx = cavityContext(p)
   const d = ctx.thickness
@@ -4110,25 +4109,23 @@ function dividerCutoutChecks(p: BinParams): BinCheck[] {
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
   const errors: BinCheck[] = []
   const seen = new Set<string>()
-  const push = (w: Wall, text: string, fields: (keyof BinParams)[] = ["dividerCutouts"], extra: Partial<BinCheck> = {}) => {
-    if (seen.has(text)) return
-    seen.add(text)
-    errors.push({ rule: "bin.cutout", instance: `${w.id}:${errors.length}`, fields, walls: [w.id], text, ...extra })
+  const push = (w: Wall, m: Message, fields: (keyof BinParams)[] = ["dividerCutouts"], extra: Partial<BinCheck> = {}) => {
+    const seenKey = JSON.stringify(m)
+    if (seen.has(seenKey)) return
+    seen.add(seenKey)
+    errors.push({ rule: "bin.cutout", instance: `${w.id}:${errors.length}`, fields, walls: [w.id], message: m, ...extra })
   }
   const tabs = binTabs(p).tabs
   const scoops = binScoops(p).scoops
   for (const n of notches) {
     const w = n.wall
-    const name = dividerName(w, p)
+    const subject = dividerSubject(w, p)
+    const at = { axis: subject.axis, pos: subject.pos }
     if (n.plate && !(n.top > n.frame.floorTop + 1e-9)) {
-      push(
-        w,
-        `${name}: a placa tem só ${fmt(Math.max(0, n.top - p.floorTop))} de altura; não sobra nada acima dos ${fmt(DEFAULT_MIN_WALL)} que precisam ficar embaixo do recorte. Desligue o recorte ou aumente a altura das divisórias.`,
-        ["dividerCutouts", "plateHeadroom"]
-      )
+      push(w, message("gridfinity.rules.bin.cutout.dividerNotch.plateLow", { ...at, height: fmt(Math.max(0, n.top - p.floorTop)), min: fmt(DEFAULT_MIN_WALL) }), ["dividerCutouts", "plateHeadroom"])
       continue
     }
-    const own = notchErrors(name, p.dividerCutouts[w.id], n.frame, p.wallCutoutAngle, n.plate ? DEFAULT_MIN_WALL : undefined)
+    const own = notchErrors(subject, p.dividerCutouts[w.id], n.frame, p.wallCutoutAngle, n.plate ? DEFAULT_MIN_WALL : undefined)
     if (own.length) {
       for (const t of own) push(w, t)
       continue
@@ -4162,33 +4159,26 @@ function dividerCutoutChecks(p: BinParams): BinCheck[] {
       }
     }
     if (zones.some(([z0, z1]) => a0 < z1 - 1e-9 && a1 > z0 + 1e-9)) {
-      push(
-        w,
-        `${name}: a abertura no topo (${fmt(n.shape.topWidth)} + raios) chegaria a uma ponta ou junção da divisória; ` +
-          `ela precisa de pelo menos ${fmt(d)} inteiros em cada ponta e em volta de cada junção${n.plate ? " (na placa, as pontas encaixadas nos trilhos também)" : ", e não pode cortar os filetes dos cantos"}. ` +
-          "Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo."
-      )
+      push(w, message(n.plate ? "gridfinity.rules.bin.cutout.dividerNotch.endsPlate" : "gridfinity.rules.bin.cutout.dividerNotch.ends", { ...at, top: fmt(n.shape.topWidth), min: fmt(d) }))
       continue
     }
     if (n.plate) continue
-    const occ: { u0: number; u1: number; top: number; what: string; id: string; kind: "tab" | "scoop" }[] = []
+    const occ: { u0: number; u1: number; top: number; index: number; id: string; kind: "tab" | "scoop" }[] = []
     for (const t of tabs) {
-      const what = `na etiqueta do compartimento ${t.index}`
-      const o = { id: t.compartmentId, kind: "tab" as const }
+      const o = { id: t.compartmentId, index: t.index, kind: "tab" as const }
       if (w.axis === "y" && ((t.side !== "front" && near(t.y1, w.pos - d / 2)) || (t.side !== "back" && near(t.y0, w.pos + d / 2)))) {
-        occ.push({ u0: t.x0, u1: t.x1, top: t.zTop, what, ...o })
+        occ.push({ u0: t.x0, u1: t.x1, top: t.zTop, ...o })
       }
       if (w.axis === "x" && ((t.side !== "right" && near(t.x0, w.pos + d / 2)) || (t.side !== "left" && near(t.x1, w.pos - d / 2)))) {
-        occ.push({ u0: t.y0, u1: t.y1, top: t.zTop, what, ...o })
+        occ.push({ u0: t.y0, u1: t.y1, top: t.zTop, ...o })
       }
     }
     for (const o of occ) {
       if (o.u1 <= a0 || o.u0 >= a1 || o.top <= n.shape.zBottom) continue
-      push(w, `${name}: encosta ${o.what}; mova o recorte ou desligue a etiqueta/concha ali.`, ["dividerCutouts", "tabOverrides"], { compartments: [o.id] })
+      push(w, message("gridfinity.rules.bin.cutout.dividerNotch.tab", { ...at, n: String(o.index) }), ["dividerCutouts", "tabOverrides"], { compartments: [o.id] })
     }
     const floor = scoopFloor(p)
     for (const sc of scoops) {
-      const what = `na concha do compartimento ${sc.index}`
       const xDir: "flat" | "asc" | "desc" = sc.side === "left" ? "asc" : sc.side === "right" ? "desc" : "flat"
       const yDir: "flat" | "asc" | "desc" = sc.side === "front" ? "asc" : sc.side === "back" ? "desc" : "flat"
       let hit = false
@@ -4199,7 +4189,7 @@ function dividerCutoutChecks(p: BinParams): BinCheck[] {
         hit = scoopHitsCutout(sc, floor, sc.y0, sc.y1, yDir, n.shape, n.top, mid)
       }
       if (hit) {
-        push(w, `${name}: encosta ${what}; mova o recorte ou desligue a etiqueta/concha ali.`, ["dividerCutouts", "scoopOverrides"], { compartments: [sc.compartmentId] })
+        push(w, message("gridfinity.rules.bin.cutout.dividerNotch.scoop", { ...at, n: String(sc.index) }), ["dividerCutouts", "scoopOverrides"], { compartments: [sc.compartmentId] })
       }
     }
   }
@@ -4216,16 +4206,15 @@ export function recessSpan(p: Pick<BinParams, "footDivision">, z = recessDepth(p
 
 function recessChecks(p: BinParams): BinCheck[] {
   const out: BinCheck[] = []
-  const add = (instance: string, fields: (keyof BinParams)[], text: string) =>
-    out.push({ rule: "bin.recess", instance, fields, text })
+  const add = (instance: string, fields: (keyof BinParams)[], m: Message) => out.push({ rule: "bin.recess", instance, fields, message: m })
   if (recessSpan(p) <= 1e-9) {
-    add("foot", ["footDivision", "floorStyle"], `A faixa fixa de ${fmt(RECESS_RIM)} não cabe neste pé. Use pés inteiros, meios pés ou outro piso.`)
+    add("foot", ["footDivision", "floorStyle"], message("gridfinity.rules.bin.recess.foot", { rim: fmt(RECESS_RIM) }))
   } else if (effectiveFloor(p) - recessDepth(p) < DEFAULT_MIN_WALL - 1e-9) {
-    const action = p.solid ? "Aumente a altura da peça" : `Suba o piso para pelo menos ${fmt(recessDepth(p) + DEFAULT_MIN_WALL)}`
-    add("roof", [p.solid ? "heightMm" : "floorTop", "floorStyle"], `Deixe pelo menos ${fmt(DEFAULT_MIN_WALL)} de material acima do rebaixo. ${action} ou use o piso maciço.`)
+    const values = { min: fmt(DEFAULT_MIN_WALL), floor: fmt(recessDepth(p) + DEFAULT_MIN_WALL) }
+    add("roof", [p.solid ? "heightMm" : "floorTop", "floorStyle"], message(p.solid ? "gridfinity.rules.bin.recess.roofSolid" : "gridfinity.rules.bin.recess.roof", values))
   }
   if (!p.solid && p.floorPattern?.enabled) {
-    add("pattern", ["floorStyle", "floorPattern"], "Os furos no fundo interrompem a ponte sobre o rebaixo do pé. Desligue o fundo furado ou troque o piso.")
+    add("pattern", ["floorStyle", "floorPattern"], message("gridfinity.rules.bin.recess.pattern"))
   }
   return out
 }
@@ -4268,7 +4257,7 @@ function recessPadChecks(p: BinParams): BinCheck[] {
       rule: "bin.recess",
       instance: "pad",
       fields: ["floorStyle"],
-      text: "Os reforços dos furos ou da gravação ocupam todo o rebaixo de um pé. Altere a fixação, a gravação ou o piso.",
+      message: message("gridfinity.rules.bin.recess.pad"),
     }]
   }
   return []
@@ -4277,15 +4266,15 @@ function recessPadChecks(p: BinParams): BinCheck[] {
 function floorChecks(p: BinParams): BinCheck[] {
   if (p.floorStyle === "recessed") return recessChecks(p)
   if (p.floorStyle === undefined || p.floorStyle === "solid") return []
-  if (!FLOOR_STYLES.includes(p.floorStyle)) return [{ rule: "bin.lite", instance: "style", fields: ["floorStyle"], text: "Tipo de piso inválido." }]
+  if (!FLOOR_STYLES.includes(p.floorStyle)) return [{ rule: "bin.lite", instance: "style", fields: ["floorStyle"], message: message("gridfinity.rules.bin.lite.style") }]
   const out: BinCheck[] = []
   if (p.solid) return []
   if (!(Number.isFinite(p.liteBottom) && p.liteBottom > 0 && p.liteBottom < FOOT_HEIGHT)) {
-    out.push({ rule: "bin.lite", instance: "bottom", fields: ["liteBottom"], text: `O fundo do piso leve deve ficar entre 0 e a altura do pé (${fmt(FOOT_HEIGHT)}).`, measured: [{ key: "max", value: FOOT_HEIGHT }] })
+    out.push({ rule: "bin.lite", instance: "bottom", fields: ["liteBottom"], message: message("gridfinity.rules.bin.lite.bottom", { foot: fmt(FOOT_HEIGHT) }), measured: [{ key: "max", value: FOOT_HEIGHT }] })
   } else if (!(Number.isFinite(p.liteWall) && p.liteWall > 0)) {
-    out.push({ rule: "bin.lite", instance: "wall", fields: ["liteWall"], text: "A parede do piso leve deve ser maior que 0." })
+    out.push({ rule: "bin.lite", instance: "wall", fields: ["liteWall"], message: message("gridfinity.rules.bin.lite.wall") })
   } else if (!litePocketSections(p).every((sec) => sec.width > 0 && sec.depth > 0)) {
-    out.push({ rule: "bin.lite", instance: "hollow", fields: ["liteWall"], text: `Paredes de ${fmt(p.liteWall)} não deixam espaço oco dentro do pé; reduza a parede do piso leve.` })
+    out.push({ rule: "bin.lite", instance: "hollow", fields: ["liteWall"], message: message("gridfinity.rules.bin.lite.hollow", { wall: fmt(p.liteWall) }) })
   }
   return out
 }
@@ -4560,9 +4549,9 @@ function siteCuts(p: BinParams, site: HoleSite): { part: Part; top: number }[] {
 
 function planUnderside(p: BinParams): Underside {
   const sites = binHoleSites(p)
-  const cuts: Underside["cuts"] = sites.flatMap((site) => siteCuts(p, site).map((c) => ({ ...c, name: "um furo do pé" })))
+  const cuts: Underside["cuts"] = sites.flatMap((site) => siteCuts(p, site).map((c) => ({ ...c, kind: "footHole" as const })))
   const screws = thumbscrewSites(p)
-  for (const [x, y] of screws) cuts.push({ part: { core: [[x, y]], r: nutMajor(p.thumbscrewClearance) / 2 }, top: p.thumbscrewDepth, name: "o furo do thumbscrew" })
+  for (const [x, y] of screws) cuts.push({ part: { core: [[x, y]], r: nutMajor(p.thumbscrewClearance) / 2 }, top: p.thumbscrewDepth, kind: "thumbscrew" })
   // Its ink box and its mirror about the block centre, whichever way the text reads.
   const text = binBottomText(p).plan
   let textBox: Rect | null = null
@@ -4571,7 +4560,7 @@ function planUnderside(p: BinParams): Underside {
     const cy = text.centre[1]
     const hy = Math.max(Math.abs(b.y0 - cy), Math.abs(b.y1 - cy))
     textBox = { x0: b.x0, x1: b.x1, y0: cy - hy, y1: cy + hy }
-    cuts.push({ part: boxPart(textBox.x0, textBox.x1, textBox.y0, textBox.y1), top: text.depth, name: "o texto gravado no fundo" })
+    cuts.push({ part: boxPart(textBox.x0, textBox.x1, textBox.y0, textBox.y1), top: text.depth, kind: "text" })
   }
   const raised: Underside["raised"] = []
   if (isLite(p) && !p.solid) {
@@ -4598,20 +4587,20 @@ export function pocketContext(p: BinParams): PocketContext {
   // In solid mode the layout places compartment fills without building walls.
   for (const w of p.solid ? [] : walls(withIds(p.layout), ctx)) {
     if (removable.has(w.id)) continue
-    keepOut.push({ part: w.axis === "x" ? boxPart(w.pos - d / 2, w.pos + d / 2, w.from, w.to) : boxPart(w.from, w.to, w.pos - d / 2, w.pos + d / 2), name: "uma divisória" })
+    keepOut.push({ part: w.axis === "x" ? boxPart(w.pos - d / 2, w.pos + d / 2, w.from, w.to) : boxPart(w.from, w.to, w.pos - d / 2, w.pos + d / 2), kind: "divider" })
   }
   const plan = binRemovable(p)
-  for (const r of allKeepOut(plan)) keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), name: "uma divisória removível" })
-  for (const r of plan.rails) keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), name: "um trilho de divisória removível" })
+  for (const r of allKeepOut(plan)) keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), kind: "removable" })
+  for (const r of plan.rails) keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), kind: "rail" })
   for (const f of plan.fillets) {
     if (f.owner !== null || !(f.radius > 0)) continue
     const r = filletFootprint(f)
-    keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), name: "o filete de um trilho de divisória removível" })
+    keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), kind: "railFillet" })
   }
-  for (const r of plan.stops) keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), name: "um batente de divisória removível" })
-  for (const f of binJunctions(p)) if (f.radius > 0) for (const core of junctionPieces(f)) keepOut.push({ part: { core, r: 0 }, name: "o filete de um canto de divisória" })
-  for (const t of binTabs(p).tabs) keepOut.push({ part: boxPart(t.x0, t.x1, t.y0, t.y1), name: `a etiqueta do compartimento ${t.index}` })
-  for (const sc of binScoops(p).scoops) keepOut.push({ part: boxPart(sc.x0, sc.x1, sc.y0, sc.y1), name: `a concha do compartimento ${sc.index}` })
+  for (const r of plan.stops) keepOut.push({ part: boxPart(r.x0, r.x1, r.y0, r.y1), kind: "stop" })
+  for (const f of binJunctions(p)) if (f.radius > 0) for (const core of junctionPieces(f)) keepOut.push({ part: { core, r: 0 }, kind: "cornerFillet" })
+  for (const t of binTabs(p).tabs) keepOut.push({ part: boxPart(t.x0, t.x1, t.y0, t.y1), kind: "tab", compartment: t.index })
+  for (const sc of binScoops(p).scoops) keepOut.push({ part: boxPart(sc.x0, sc.x1, sc.y0, sc.y1), kind: "scoop", compartment: sc.index })
   const holes = underside(p).cuts
   return {
     surface: pocketSurface(p),
@@ -4649,23 +4638,23 @@ function computePocketChecks(p: BinParams): BinCheck[] {
   const fills = p.pocketFills ?? {}
   const items = p.pocketItems ?? []
   const fieldsOf = (fill: boolean): (keyof BinParams)[] => (fill ? ["pocketFills"] : ["pocketItems"])
-  if (typeof fills !== "object" || fills === null || !Array.isArray(items)) return [{ rule: "bin.pockets", instance: "structure", fields: ["pocketFills", "pocketItems"], text: "Bolsões inválidos." }]
+  if (typeof fills !== "object" || fills === null || !Array.isArray(items)) return [{ rule: "bin.pockets", instance: "structure", fields: ["pocketFills", "pocketItems"], message: message("gridfinity.rules.bin.pockets.check.structure") }]
   if (isLite(p)) {
-    return [{ rule: "bin.pocketPlace", instance: "lite", fields: ["pocketFills", "floorStyle"], text: "Os bolsões não combinam com o piso leve: embaixo do piso os pés são ocos. Use o piso maciço." }]
+    return [{ rule: "bin.pocketPlace", instance: "lite", fields: ["pocketFills", "floorStyle"], message: message("gridfinity.rules.bin.pockets.check.lite") }]
   }
   const comps = compartments(withIds(p.layout), cavityContext(p))
   const number = new Map(comps.map((c, i) => [c.id, i + 1]))
   const out: BinCheck[] = []
   for (const [id, f] of Object.entries(fills)) {
-    fillErrors(f, `bolsão do compartimento ${number.get(id) ?? "?"}`).forEach((text, i) =>
-      out.push({ rule: "bin.pockets", instance: `fill:${id}:${i}`, fields: fieldsOf(true), compartments: [id], pockets: [`fill:${id}`], text })
+    fillErrors(f, { kind: "fill", compartment: String(number.get(id) ?? "?") }).forEach((m, i) =>
+      out.push({ rule: "bin.pockets", instance: `fill:${id}:${i}`, fields: fieldsOf(true), compartments: [id], pockets: [`fill:${id}`], message: m })
     )
   }
   items.forEach((it, i) => {
-    shapeErrors(it, `bolsão livre ${i + 1}`).forEach((text, j) => out.push({ rule: "bin.pockets", instance: `${it.id}:${j}`, fields: fieldsOf(false), pockets: [it.id], text }))
-    if (![it.x, it.y, it.rotation].every(Number.isFinite)) out.push({ rule: "bin.pockets", instance: `${it.id}:position`, fields: fieldsOf(false), pockets: [it.id], text: `Posição inválida no bolsão livre ${i + 1}.` })
+    shapeErrors(it, { kind: "item", number: i + 1 }).forEach((m, j) => out.push({ rule: "bin.pockets", instance: `${it.id}:${j}`, fields: fieldsOf(false), pockets: [it.id], message: m }))
+    if (![it.x, it.y, it.rotation].every(Number.isFinite)) out.push({ rule: "bin.pockets", instance: `${it.id}:position`, fields: fieldsOf(false), pockets: [it.id], message: message("gridfinity.rules.bin.pockets.check.position", { n: String(i + 1) }) })
   })
-  if (new Set(items.map((it) => it.id)).size !== items.length) out.push({ rule: "bin.pockets", instance: "ids", fields: fieldsOf(false), text: "Bolsões livres com ids repetidos." })
+  if (new Set(items.map((it) => it.id)).size !== items.length) out.push({ rule: "bin.pockets", instance: "ids", fields: fieldsOf(false), message: message("gridfinity.rules.bin.pockets.check.ids") })
   if (out.length) return out
   const area = pocketArea(p)
   comps.forEach((c, i) => {
@@ -4676,16 +4665,16 @@ function computePocketChecks(p: BinParams): BinCheck[] {
     const ny = f.countY > 0 ? f.countY : cap.y
     const base = { rule: "bin.pocketPlace", fields: fieldsOf(true), compartments: [c.id], pockets: [`fill:${c.id}`] }
     if (nx > cap.x || ny > cap.y) {
-      out.push({ ...base, instance: `count:${c.id}`, text: `O compartimento ${i + 1} comporta no máximo ${cap.x} × ${cap.y} desses bolsões (pedidos ${nx} × ${ny}).`, measured: [{ key: "x", value: cap.x }, { key: "y", value: cap.y }] })
+      out.push({ ...base, instance: `count:${c.id}`, message: message("gridfinity.rules.bin.pockets.check.count", { n: String(i + 1), capX: String(cap.x), capY: String(cap.y), x: String(nx), y: String(ny) }), measured: [{ key: "x", value: cap.x }, { key: "y", value: cap.y }] })
     } else if (nx * ny > MAX_FILL_POCKETS) {
-      out.push({ ...base, instance: `max:${c.id}`, text: `O compartimento ${i + 1} teria ${nx * ny} bolsões; o máximo por compartimento é ${MAX_FILL_POCKETS}.` })
+      out.push({ ...base, instance: `max:${c.id}`, message: message("gridfinity.rules.bin.pockets.check.max", { n: String(i + 1), count: String(nx * ny), max: String(MAX_FILL_POCKETS) }) })
     }
   })
   if (out.length) return out
   const placed = binPockets(p)
   for (const id of Object.keys(fills)) {
     if (!placed.some((q) => q.source.kind === "fill" && q.source.compartmentId === id)) {
-      out.push({ rule: "bin.pocketPlace", instance: `none:${id}`, fields: fieldsOf(true), compartments: [id], pockets: [`fill:${id}`], text: `Nenhum bolsão cabe no compartimento ${number.get(id) ?? "?"}: diminua o bolsão, o espaço entre eles ou a parede.` })
+      out.push({ rule: "bin.pocketPlace", instance: `none:${id}`, fields: fieldsOf(true), compartments: [id], pockets: [`fill:${id}`], message: message("gridfinity.rules.bin.pockets.check.none", { n: String(number.get(id) ?? "?") }) })
     }
   }
   placedIssues(placed, pocketContext(p)).forEach((x, i) => {
@@ -4700,13 +4689,13 @@ function computePocketChecks(p: BinParams): BinCheck[] {
       ...(q?.source.kind === "fill" ? { compartments: [q.source.compartmentId] } : {}),
       pockets: ids,
       ...(x.measured ? { measured: x.kind === "bottom" || x.kind === "cover" ? [...x.measured, { key: "depth", value: q!.shape.depth }] : x.measured } : {}),
-      text: x.text,
+      message: x.message,
     })
   })
   return out
 }
 
-function pocketNotes(p: BinParams): string[] {
+function pocketNotes(p: BinParams): Message[] {
   if (!p.lip) return []
   const cap = dividerMaxTop(p)
   const surface = pocketSurface(p)
@@ -4714,17 +4703,16 @@ function pocketNotes(p: BinParams): string[] {
   if (!over.length) return []
   let worst = 0
   for (const q of over) worst = Math.max(worst, surface - q.shape.depth + q.shape.itemHeight - cap)
-  const who = over.length === 1 ? "O item de um bolsão passa" : `Os itens de ${over.length} bolsões passam`
-  return [`${who} até ${fmt(worst)} acima de onde desce o pé de uma caixa ou tampa empilhada: aprofunde os bolsões ou aumente a altura para empilhar.`]
+  return [message("gridfinity.rules.bin.pockets.check.stack", { count: String(over.length), worst: fmt(worst) })]
 }
 
 /** 2r below the compartment's smaller side, and under the divider tops. */
 function floorFilletChecks(p: BinParams): BinCheck[] {
   const r = p.floorFillet ?? 0
-  if (!Number.isFinite(r) || r < 0) return [{ rule: "bin.tray", instance: "radius", fields: ["floorFillet"], text: "O raio do fundo arredondado não pode ser negativo." }]
+  if (!Number.isFinite(r) || r < 0) return [{ rule: "bin.tray", instance: "radius", fields: ["floorFillet"], message: message("gridfinity.rules.bin.tray.radius") }]
   if (r === 0) return []
   if (p.solid) return []
-  if (isLite(p)) return [{ rule: "bin.tray", instance: "lite", fields: ["floorFillet", "floorStyle"], text: "O fundo arredondado não combina com o piso leve: embaixo do piso os pés são ocos." }]
+  if (isLite(p)) return [{ rule: "bin.tray", instance: "lite", fields: ["floorFillet", "floorStyle"], message: message("gridfinity.rules.bin.tray.lite") }]
   const out: BinCheck[] = []
   let least = Infinity
   const fits: BinCheck[] = []
@@ -4732,7 +4720,7 @@ function floorFilletChecks(p: BinParams): BinCheck[] {
     const side = Math.min(c.rect.x1 - c.rect.x0, c.rect.y1 - c.rect.y0)
     least = Math.min(least, side)
     if (!(2 * r < side - 1e-9)) {
-      fits.push({ rule: "bin.tray", instance: `fit:${c.id}`, fields: ["floorFillet"], compartments: [c.id], text: `O fundo arredondado de raio ${fmt(r)} não cabe no compartimento ${i + 1} (lado de ${fmt(side)}).` })
+      fits.push({ rule: "bin.tray", instance: `fit:${c.id}`, fields: ["floorFillet"], compartments: [c.id], message: message("gridfinity.rules.bin.tray.fit", { radius: fmt(r), n: String(i + 1), side: fmt(side) }) })
     }
   })
   const top = dividerTop(p)
@@ -4743,7 +4731,7 @@ function floorFilletChecks(p: BinParams): BinCheck[] {
       rule: "bin.tray",
       instance: "top",
       fields: ["floorFillet"],
-      text: `O fundo arredondado (até z = ${fmt(p.floorTop + r)}) passa do topo das divisórias (${fmt(top)}).`,
+      message: message("gridfinity.rules.bin.tray.top", { top: fmt(p.floorTop + r), dividers: fmt(top) }),
       measured: [{ key: "limit", value: limit }],
     })
   }
@@ -4957,9 +4945,9 @@ export function buildBin(
   params: BinParams,
   res: Resolution
 ): Manifold {
-  if (params.vaseMode) throw new Error("Modo vaso: use buildBinParts (corpo + pés).")
+  if (params.vaseMode) throw new Error("Vase mode: use buildBinParts (body + feet).")
   const errors = binParamErrors(params)
-  if (errors.length) throw new ValidationError(errors)
+  if (errors.length) throw new PartValidationError(errors)
 
   const { Manifold } = wasm
   const { cellsX, cellsY } = params
@@ -5640,8 +5628,8 @@ function patternErrors(p: BinParams): BinCheck[] {
   const out: BinCheck[] = []
   const w = p.wallPattern
   const f = p.floorPattern
-  if (w?.enabled) patternValueErrors("paredes", w).forEach((text, i) => out.push({ rule: "bin.pattern", instance: `walls:${i}`, fields: ["wallPattern"], text }))
-  if (f?.enabled) patternValueErrors("fundo", f).forEach((text, i) => out.push({ rule: "bin.pattern", instance: `floor:${i}`, fields: ["floorPattern"], text }))
+  if (w?.enabled) patternValueErrors("paredes", w).forEach((m, i) => out.push({ rule: "bin.pattern", instance: `walls:${i}`, fields: ["wallPattern"], message: m }))
+  if (f?.enabled) patternValueErrors("fundo", f).forEach((m, i) => out.push({ rule: "bin.pattern", instance: `floor:${i}`, fields: ["floorPattern"], message: m }))
   if (out.length) return out
   const holes = binPatternPlan(p).reduce((n, face) => n + face.layout.holes.length, 0)
   if (holes > MAX_PATTERN_HOLES) {
@@ -5650,7 +5638,7 @@ function patternErrors(p: BinParams): BinCheck[] {
       rule: "bin.pattern",
       instance: "count",
       fields,
-      text: `Muitos furos: ${formatCount(holes)} (o limite é ${formatCount(MAX_PATTERN_HOLES)}, para a prévia continuar rápida). Aumente o tamanho ou o espaçamento dos furos.`,
+      message: message("gridfinity.rules.bin.pattern.count", { holes: formatCount(holes), max: formatCount(MAX_PATTERN_HOLES) }),
       measured: [{ key: "holes", value: holes }],
     })
   }
@@ -5665,24 +5653,24 @@ function patternNotes(p: BinParams): BinCheck[] {
   if (binChecks(p).some((c) => (c.severity ?? "error") === "error")) return []
   const out: BinCheck[] = []
   const n = binPatternCounts(p)
-  const note = (instance: string, field: keyof BinParams, severity: "warning" | "info", text: string): void => {
-    out.push({ rule: "bin.pattern", instance, fields: [field], severity, text })
+  const note = (instance: string, field: keyof BinParams, severity: "warning" | "info", m: Message): void => {
+    out.push({ rule: "bin.pattern", instance, fields: [field], severity, message: m })
   }
   if (w?.enabled) {
-    if (!WALL_SIDES.some((side) => w.sides?.[side]) && !w.dividers) note("walls:none", "wallPattern", "warning", "Nenhuma parede escolhida para os furos.")
+    if (!WALL_SIDES.some((side) => w.sides?.[side]) && !w.dividers) note("walls:none", "wallPattern", "warning", message("gridfinity.rules.bin.pattern.note.wallsNone"))
     else if (n.walls + n.dividers === 0) {
       const band = plainWallTop(p) - p.floorTop - Math.max(0, p.floorFillet ?? 0) - 2 * w.border
       const need = w.style === "hex" ? (2 * w.size) / Math.sqrt(3) : w.style === "square" ? w.size * Math.SQRT2 : w.size
-      note("walls:empty", "wallPattern", "warning", `Nenhum furo cabe nas paredes: a faixa livre tem ${fmt(Math.max(0, band))} de altura e cada furo precisa de ${fmt(need)}. Diminua o furo ou a margem.`)
+      note("walls:empty", "wallPattern", "warning", message("gridfinity.rules.bin.pattern.note.wallsEmpty", { band: fmt(Math.max(0, band)), need: fmt(need) }))
     }
     const removable = new Set(removableIds(p))
     if (w.dividers && !walls(withIds(p.layout), cavityContext(p)).some((x) => !removable.has(x.id))) {
-      note("walls:noDividers", "wallPattern", "info", "Sem divisórias fixas, o padrão fica só nas paredes externas.")
+      note("walls:noDividers", "wallPattern", "info", message("gridfinity.rules.bin.pattern.note.noDividers"))
     }
   }
   if (f?.enabled) {
     if (n.floor === 0) {
-      note("floor:empty", "floorPattern", "warning", `Nenhum furo cabe no fundo: a face de baixo de cada pé tem ${fmt(footSections(p.footDivision ?? 1)[0].width)} e cada furo fica a ${fmt(f.border)} da borda e dos furos de fixação. Diminua o furo ou a margem.`)
+      note("floor:empty", "floorPattern", "warning", message("gridfinity.rules.bin.pattern.note.floorEmpty", { face: fmt(footSections(p.footDivision ?? 1)[0].width), border: fmt(f.border) }))
     }
   }
   return out

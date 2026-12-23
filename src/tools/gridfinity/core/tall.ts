@@ -1,6 +1,7 @@
 import type { Manifold, ManifoldToplevel, Mat4 } from "manifold-3d"
 
 import { formatMm } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import type { Scope } from "@/shared/geometry/scope"
 import { arcSteps, type Resolution } from "@/shared/geometry/shapes"
 import type { BinCheck, BinParams } from "./bin"
@@ -12,7 +13,7 @@ import {
   DEFAULT_TALL_TOP_RADIUS,
   TALL_STIFF_RATIO,
 } from "./conventions"
-import { WALL_SIDE_LABELS, type WallSide } from "./cutouts"
+import type { WallSide } from "./cutouts"
 import { other, span, type Axis, type Rect, type Wall } from "./layout"
 import type { WallModes } from "./removable"
 import { BIN_OUTER_RADIUS, FOOT_HEIGHT } from "./spec"
@@ -195,9 +196,12 @@ export interface TallFlags {
   slidingLid: boolean
 }
 
-function bladeName(c: TallContext, b: Pick<TallBlade, "axis" | "pos">): string {
-  return `Divisória alta em ${b.axis.toUpperCase()} = ${fmt(b.pos - span(c.cavity, b.axis)[0])}`
+/** A blade is named by its axis and position from the cavity's low side; mid-sentence the axis letter is lower case. */
+function blade(c: TallContext, b: Pick<TallBlade, "axis" | "pos">, suffix = "", lower = false): Record<string, string> {
+  return { [`axis${suffix}`]: lower ? b.axis : b.axis.toUpperCase(), [`pos${suffix}`]: fmt(b.pos - span(c.cavity, b.axis)[0]) }
 }
+
+const tallMessage = (key: string, values?: Record<string, string>): Message => message(`gridfinity.rules.bin.tall.${key}` as MessageKey, values)
 
 /** Tangent length per unit radius of a corner turning by `deg`. */
 const tangent = (deg: number) => Math.tan(rad(deg) / 2)
@@ -229,37 +233,37 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
   if (!plan.active) return []
   const out: BinCheck[] = []
   const tallWalls = plan.blades.map((b) => b.id)
-  const add = (instance: string, fields: (keyof BinParams)[], text: string, extra: Partial<BinCheck> = {}) =>
-    out.push({ rule: "bin.tall", instance, fields, text, ...extra })
+  const add = (instance: string, fields: (keyof BinParams)[], key: string, values?: Record<string, string>, extra: Partial<BinCheck> = {}) =>
+    out.push({ rule: "bin.tall", instance, fields, message: tallMessage(key, values), ...extra })
   const all = { walls: tallWalls }
-  if (flags.solid) add("solid", ["solid", "tall"], "Caixa sólida não tem divisórias altas.", all)
-  if (flags.floorFillet > 0) add("tray", ["floorFillet", "tall"], "Divisórias altas ainda não combinam com o fundo arredondado.", all)
-  if (flags.slidingLid) add("slidingLid", ["slidingLid", "tall"], "A tampa deslizante passa por cima da caixa; as divisórias altas a bloqueiam.", all)
+  if (flags.solid) add("solid", ["solid", "tall"], "solid", undefined, all)
+  if (flags.floorFillet > 0) add("tray", ["floorFillet", "tall"], "tray", undefined, all)
+  if (flags.slidingLid) add("slidingLid", ["slidingLid", "tall"], "slidingLid", undefined, all)
   if (out.length) return out
 
   const finite = [o.top, o.tilt, o.topInset, o.topAngle, o.topRadius].every(Number.isFinite)
   if (!finite || o.topInset < 0 || o.topRadius < 0) {
-    add("values", ["tall"], "Altura, inclinação, recuo, ângulo e raio das divisórias altas devem ser números (recuo e raio ≥ 0).")
+    add("values", ["tall"], "values")
     return out
   }
-  if (!(o.topAngle > 0 && o.topAngle < 90)) add("topAngle", ["tall"], "O ângulo do topo das divisórias altas deve ficar entre 0° e 90° (exclusivos).")
+  if (!(o.topAngle > 0 && o.topAngle < 90)) add("topAngle", ["tall"], "topAngle")
   if (Math.abs(o.tilt) > MAX_TALL_TILT + 1e-9) {
-    add("tilt", ["tall"], `Inclinação acima de ${MAX_TALL_TILT}° imprime com balanço demais.`, { measured: [{ key: "tilt", value: o.tilt }] })
+    add("tilt", ["tall"], "tilt", { max: String(MAX_TALL_TILT) }, { measured: [{ key: "tilt", value: o.tilt }] })
   }
   if (c.thickness < DEFAULT_MIN_WALL - 1e-9) {
-    add("thickness", ["dividerThickness", "tall"], `Divisórias altas precisam de pelo menos ${fmt(DEFAULT_MIN_WALL)} de espessura.`, {
+    add("thickness", ["dividerThickness", "tall"], "thickness", { min: fmt(DEFAULT_MIN_WALL) }, {
       measured: [{ key: "min", value: DEFAULT_MIN_WALL }],
     })
   }
   if (!(o.top > plan.pivot + 1e-9)) {
-    add("top", ["tall"], `As divisórias altas precisam passar da borda da caixa (${fmt(plan.pivot)}).`, { measured: [{ key: "rim", value: plan.pivot }] })
+    add("top", ["tall"], "top", { rim: fmt(plan.pivot) }, { measured: [{ key: "rim", value: plan.pivot }] })
   }
   if (out.length) return out
 
   const ramp = hasRamp(o)
   const anyFree = plan.blades.some((b) => b.ends.includes("free")) || plan.raised.length > 0
   if (ramp && anyFree && o.top - rampHeight(o) < plan.pivot - 1e-9) {
-    add("ramp", ["tall"], "O topo das divisórias altas desce abaixo da borda nas pontas: reduza o recuo ou o ângulo, ou aumente a altura.", {
+    add("ramp", ["tall"], "ramp", undefined, {
       measured: [{ key: "end", value: o.top - rampHeight(o) }],
     })
     return out
@@ -271,16 +275,16 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
   for (const b of plan.blades) {
     const free = b.ends.filter((e) => e === "free").length
     if (ramp && free * o.topInset >= b.u1 - b.u0 - 1e-9) {
-      add(`short:${b.id}`, ["tall"], `${bladeName(c, b)}: o recuo do topo não cabe no comprimento dela (${fmt(b.u1 - b.u0)}).`, { walls: [b.id] })
+      add(`short:${b.id}`, ["tall"], "short", { ...blade(c, b), length: fmt(b.u1 - b.u0) }, { walls: [b.id] })
     }
   }
   if (plan.raised.some((r) => ramp && 2 * o.topInset >= r.u1 - r.u0 - 1e-9)) {
-    add("short:raised", ["tall"], "O recuo do topo não cabe no comprimento das paredes externas altas.")
+    add("short:raised", ["tall"], "shortRaised")
   }
   if (!out.length && o.topRadius > 0) {
     const max = Math.min(...profiles.map((pr) => maxTopRadius(o, pr.length, pr.ends, plan.pivot)))
     if (o.topRadius > max + 1e-9) {
-      add("radius", ["tall"], `Raio do topo grande demais para a parte acima da borda (máx. ${fmt(Math.floor(max * 100) / 100)}).`, {
+      add("radius", ["tall"], "radius", { max: fmt(Math.floor(max * 100) / 100) }, {
         measured: [{ key: "max", value: max }],
       })
     }
@@ -296,8 +300,8 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
       const at = high ? w.to : w.from
       const j = c.walls.find((x) => x.axis === along && near(high ? x.pos - d / 2 : x.pos + d / 2, at) && x.from <= w.pos + 1e-6 && x.to >= w.pos - 1e-6)
       if (!j) continue
-      if (ids.has(j.id)) add(`junction:${b.id}`, ["wallModes"], "Uma divisória alta não pode terminar em outra divisória alta.", { walls: [b.id, j.id] })
-      else if (c.modes[j.id] === "removable") add(`junction:${b.id}`, ["wallModes"], "Uma divisória alta não pode terminar numa divisória removível.", { walls: [b.id, j.id] })
+      if (ids.has(j.id)) add(`junction:${b.id}`, ["wallModes"], "junctionTall", undefined, { walls: [b.id, j.id] })
+      else if (c.modes[j.id] === "removable") add(`junction:${b.id}`, ["wallModes"], "junctionRemovable", undefined, { walls: [b.id, j.id] })
     }
     const H = half(c, b.axis)
     const atOuter = b.sides.some((s) => s !== null)
@@ -307,28 +311,26 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
     const raisedLimit = H - raisedInner(c) - 1e-9
     const hit = [highSide(b.axis), lowSide(b.axis)].find((s) => o.sides[s] && (s === highSide(b.axis) ? b.n1 : -b.n0) >= raisedLimit)
     if (hit) {
-      add(`raised:${b.id}`, ["tall", "layout"], `${bladeName(c, b)}${hit === leanSide ? " inclinada" : ""} encosta na parede alta ${WALL_SIDE_LABELS[hit]}.`, {
+      add(`raised:${b.id}`, ["tall", "layout"], hit === leanSide ? "raisedLean" : "raised", { ...blade(c, b), side: hit }, {
         walls: [b.id],
         sides: [hit],
       })
     } else if (Math.max(b.n1, -b.n0) > limit + 1e-9) {
       const past = Math.max(b.n1, -b.n0) - limit
-      const text = leanSide
-        ? `${bladeName(c, b)} inclinada sai da caixa no topo (${fmt(past)} além).`
-        : `${bladeName(c, b)} perto demais da parede: cai no canto arredondado.`
-      add(`edge:${b.id}`, leanSide ? ["tall"] : ["layout"], text, { walls: [b.id], measured: [{ key: "past", value: past }] })
+      const values = leanSide ? { ...blade(c, b), past: fmt(past) } : blade(c, b)
+      add(`edge:${b.id}`, leanSide ? ["tall"] : ["layout"], leanSide ? "edgeLean" : "edgeCorner", values, { walls: [b.id], measured: [{ key: "past", value: past }] })
     }
     for (const side of b.sides) {
       if (!side) continue
       const cut = c.cutouts.find((x) => x.side === side && x.u0 < w.pos + d / 2 && w.pos - d / 2 < x.u1)
       if (cut && !o.sides[side]) {
-        add(`cutoutEnd:${side}:${b.id}`, ["wallCutouts", "tall"], `O recorte da parede ${WALL_SIDE_LABELS[side]} passa sob a ponta da ${bladeName(c, b).toLowerCase()} (ela ficaria sem apoio).`, {
+        add(`cutoutEnd:${side}:${b.id}`, ["wallCutouts", "tall"], "cutoutEnd", { ...blade(c, b, "", true), side }, {
           walls: [b.id],
           sides: [side],
         })
       }
     }
-    if (c.cutWalls.has(b.id)) add(`dividerCutout:${b.id}`, ["dividerCutouts"], "Recorte em divisória alta ainda não é suportado.", { walls: [b.id] })
+    if (c.cutWalls.has(b.id)) add(`dividerCutout:${b.id}`, ["dividerCutouts"], "dividerCutout", undefined, { walls: [b.id] })
   }
   if (o.tilt !== 0) {
     for (let i = 0; i < plan.blades.length; i++) {
@@ -340,16 +342,16 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
         const ra = a.axis === "y" ? { x0: a.u0, x1: a.u1, y0: a.n0, y1: a.n1 } : { x0: a.n0, x1: a.n1, y0: a.u0, y1: a.u1 }
         const rb = b.axis === "y" ? { x0: b.u0, x1: b.u1, y0: b.n0, y1: b.n1 } : { x0: b.n0, x1: b.n1, y0: b.u0, y1: b.u1 }
         if (ra.x0 < rb.x1 && rb.x0 < ra.x1 && ra.y0 < rb.y1 && rb.y0 < ra.y1) {
-          add(`cross:${a.id}+${b.id}`, ["tall"], `${bladeName(c, a)} inclinada cruza a ${bladeName(c, b).toLowerCase()} acima da borda.`, { walls: [a.id, b.id] })
+          add(`cross:${a.id}+${b.id}`, ["tall"], "cross", { ...blade(c, a), ...blade(c, b, "Other", true) }, { walls: [a.id, b.id] })
         }
       }
     }
     const removable = c.walls.filter((w) => c.modes[w.id] === "removable").map((w) => w.id)
-    if (removable.length) add("removableTilt", ["wallModes", "tall"], "Com divisórias altas inclinadas as placas removíveis não entram por cima.", { walls: removable })
+    if (removable.length) add("removableTilt", ["wallModes", "tall"], "removableTilt", undefined, { walls: removable })
   }
   for (const r of plan.raised) {
     if (c.cutouts.some((x) => x.side === r.side)) {
-      add(`cutout:${r.side}`, ["wallCutouts", "tall"], `O recorte da parede ${WALL_SIDE_LABELS[r.side]} corta a parede alta.`, { sides: [r.side] })
+      add(`cutout:${r.side}`, ["wallCutouts", "tall"], "cutout", { side: r.side }, { sides: [r.side] })
     }
     const axis = sideAxis(r.side)
     const along = other(axis)
@@ -358,7 +360,7 @@ export function tallChecks(o: TallOptions, c: TallContext, plan: TallPlan, flags
     for (const w of c.walls) {
       if (c.modes[w.id] !== "removable" || w.axis !== along) continue
       if (near(w.from, face) || near(w.to, face)) {
-        add(`removableRaised:${w.id}`, ["wallModes", "tall"], `Uma divisória removível não pode terminar na parede alta ${WALL_SIDE_LABELS[r.side]}.`, { walls: [w.id], sides: [r.side] })
+        add(`removableRaised:${w.id}`, ["wallModes", "tall"], "removableRaised", { side: r.side }, { walls: [w.id], sides: [r.side] })
       }
     }
   }
@@ -373,7 +375,7 @@ export function tallNotes(o: TallOptions, c: TallContext, plan: TallPlan): BinCh
       instance: "stack",
       fields: ["tall"],
       severity: "info",
-      text: "Nada empilha sobre esta caixa e ela não recebe tampa: as divisórias altas passam da borda.",
+      message: tallMessage("stack"),
     },
   ]
   const free = o.top - plan.pivot
@@ -383,7 +385,7 @@ export function tallNotes(o: TallOptions, c: TallContext, plan: TallPlan): BinCh
       instance: "stiffness",
       fields: ["dividerThickness", "tall"],
       severity: "warning",
-      text: `Placas de ${fmt(c.thickness)} subindo ${fmt(free)} acima da borda dobram com facilidade (3 mm aguentam 50 mm).`,
+      message: tallMessage("stiffness", { thickness: fmt(c.thickness), free: fmt(free) }),
       measured: [
         { key: "free", value: free },
         { key: "thickness", value: c.thickness },

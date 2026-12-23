@@ -1,5 +1,6 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
@@ -22,6 +23,7 @@ import {
   DEFAULT_TAB_WIDTH,
 } from "./conventions"
 import { LEAF, compartments, removeWall, splitLeaf, withIds } from "./layout"
+import { tabNotes } from "./tabs"
 
 // 2×1×3 bin (spec): cavity 83.5 − 1.9 = 81.6 by 41.5 − 1.9 = 39.6, back face y = 19.8, floor 7, cap
 // 21 − 0.35 = 20.65. Tab: depth 15.85, support 36°, edge 1.2, width 42.
@@ -163,7 +165,7 @@ describe("tab geometry", () => {
     const { tabs, noRoom } = binTabs(p)
     expect(noRoom).toEqual([2])
     expect(tabs.map((t) => t.compartmentId)).toEqual([frontComp.id])
-    expect(binNotes(p).join(" ")).toMatch(/sem espaço/)
+    expect(binNotes(p).map((m) => messageText(m)).join(" ")).toMatch(/sem espaço/)
     const m = make(p)
     expect(m.status()).toBe("NoError")
     expect(m.genus()).toBe(0)
@@ -186,7 +188,7 @@ describe("tab geometry", () => {
     const divider = BACK - 17
     expect(frontY(f, H_CAP - 0.01, 0, divider + 0.2)).toBeCloseTo(BACK - 15.85, 3)
     expect(material(f, H_CAP - 0.01, -1, divider + 0.05, 1, BACK - 15.85 - 0.05)).toBeCloseTo(0, 6)
-    expect(binNotes({ ...DEFAULT_BIN, tabStyle: "full", heightUnits: 2 }).join(" ")).toMatch(/etiqueta invade o interior/)
+    expect(binNotes({ ...DEFAULT_BIN, tabStyle: "full", heightUnits: 2 }).map((m) => messageText(m)).join(" ")).toMatch(/etiqueta invade o interior/)
     expect(binNotes({ ...DEFAULT_BIN, tabStyle: "full" })).toEqual([])
     expect(binParamErrors({ ...DEFAULT_BIN, tabStyle: "full", heightUnits: 2 })).toEqual([])
     const short = make({ tabStyle: "full", heightUnits: 2 })
@@ -324,7 +326,7 @@ describe("tab side selection (front, back, left, right)", () => {
     const withRemovable: BinParams = { ...p, wallModes: { [wallId]: "removable" } }
     expect(binTabs(withRemovable).tabs).toEqual([])
     expect(binTabs(withRemovable).onRemovable).toEqual([1, 2])
-    const notes = binNotes(withRemovable).join(" ")
+    const notes = binNotes(withRemovable).map((m) => messageText(m)).join(" ")
     expect(notes).toMatch(/parede da direita é removível/)
     expect(notes).toMatch(/parede da esquerda é removível/)
   })
@@ -352,5 +354,13 @@ describe("tab side selection (front, back, left, right)", () => {
 
     expect(binParamErrors({ ...DEFAULT_BIN, tabSide: "top" as never })).not.toHaveLength(0)
     expect(binParamErrors({ ...DEFAULT_BIN, tabSideOverrides: { c1: "bottom" as never } })).not.toHaveLength(0)
+  })
+})
+
+describe("tab notes", () => {
+  it("follow the language", () => {
+    const notes = tabNotes(4, { tabs: [], noRoom: [2] })
+    expect(notes.map((m) => messageText(m))).toEqual(["Compartimento 2: sem espaço para a etiqueta (omitida)."])
+    expect(messageText(notes[0], "en")).toBe("Compartment 2: no room for the label tab (left out).")
   })
 })

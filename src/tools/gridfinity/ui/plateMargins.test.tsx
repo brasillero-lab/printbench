@@ -1,5 +1,7 @@
 import { DOMParser, type Element as XElement } from "@xmldom/xmldom"
-import { renderToString as renderPlain } from "react-dom/server"
+import { renderToString as renderToStringRaw } from "react-dom/server"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
 
 import { BaseplatePanel } from "./BaseplatePanel"
@@ -8,10 +10,8 @@ import { baseplateSummary } from "@/tools/gridfinity/core/assembly"
 import { DEFAULT_BASEPLATE, withBedArea, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
-import { IntlProvider } from "@/i18n/testing"
-import type { ReactNode } from "react"
 
-const renderToString = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
+const renderToString = (el: ReactNode) => renderToStringRaw(<IntlProvider>{el}</IntlProvider>)
 
 const noop = () => {}
 

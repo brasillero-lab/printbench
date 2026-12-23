@@ -1,6 +1,7 @@
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { formatMm } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import type { Scope } from "@/shared/geometry/scope"
 import type { Resolution } from "@/shared/geometry/shapes"
 import {
@@ -14,11 +15,11 @@ export type WallSide = "front" | "back" | "left" | "right"
 
 export const WALL_SIDES: readonly WallSide[] = ["front", "back", "left", "right"]
 
-export const WALL_SIDE_LABELS: Record<WallSide, string> = {
-  front: "frente",
-  back: "trás",
-  left: "esquerda",
-  right: "direita",
+export const WALL_SIDE_LABELS: Record<WallSide, MessageKey> = {
+  front: "gridfinity.options.wallSide.front",
+  back: "gridfinity.options.wallSide.back",
+  left: "gridfinity.options.wallSide.left",
+  right: "gridfinity.options.wallSide.right",
 }
 
 export function oppositeSide(side: WallSide): WallSide {
@@ -178,40 +179,46 @@ export function notchOutline(shape: CutoutShape, top: number, res: Resolution): 
 
 const fmt = (v: number) => formatMm(v)
 
+/** What a notch cuts: an outer wall, or a divider at `axis` = `pos` (both shown as given, e.g. "X", "12,5 mm"). */
+export type NotchSubject = { kind: "wall"; side: WallSide } | { kind: "divider"; axis: string; pos: string }
+
+function notchMessage(check: string, subject: NotchSubject, values: Record<string, string> = {}): Message {
+  if (subject.kind === "wall") return message(`gridfinity.rules.bin.cutout.${check === "corners" ? check : `${check}.wall`}` as MessageKey, { ...values, side: subject.side })
+  return message(`gridfinity.rules.bin.cutout.${check}.divider` as MessageKey, { ...values, axis: subject.axis, pos: subject.pos })
+}
+
 /** `plateStrip`: plate above the bin floor (a removable plate's notch), for the message. */
-export function notchErrors(name: string, c: WallCutout, f: CutoutFrame, angleDeg: number, plateStrip?: number): string[] {
+export function notchErrors(subject: NotchSubject, c: WallCutout, f: CutoutFrame, angleDeg: number, plateStrip?: number): Message[] {
   const finite = [c.width, c.depth, c.radius, c.offset].every(Number.isFinite)
-  if (!finite || !["fraction", "mm"].includes(c.widthUnit) || !["fraction", "mm"].includes(c.depthUnit)) return [`${name}: valores inválidos.`]
-  const errors: string[] = []
-  if (!(c.width > 0) || (c.widthUnit === "fraction" && c.width > 1)) errors.push(`${name}: a largura deve ser maior que 0 (fração até 1).`)
-  if (!(c.depth > 0) || (c.depthUnit === "fraction" && c.depth > 1)) errors.push(`${name}: a profundidade deve ser maior que 0 (fração até 1, que chega ao piso).`)
-  if (!(c.radius >= 0)) errors.push(`${name}: o raio não pode ser negativo.`)
+  if (!finite || !["fraction", "mm"].includes(c.widthUnit) || !["fraction", "mm"].includes(c.depthUnit)) return [notchMessage("values", subject)]
+  const errors: Message[] = []
+  if (!(c.width > 0) || (c.widthUnit === "fraction" && c.width > 1)) errors.push(notchMessage("width", subject))
+  if (!(c.depth > 0) || (c.depthUnit === "fraction" && c.depth > 1)) errors.push(notchMessage("depth", subject))
+  if (!(c.radius >= 0)) errors.push(notchMessage("radius", subject))
   if (errors.length) return errors
   const s = cutoutShape(c, f, angleDeg)
   if (s.zBottom < f.floorTop - 1e-9) {
     errors.push(
       plateStrip !== undefined
-        ? `${name}: desceria a z = ${fmt(s.zBottom)}; a placa precisa de pelo menos ${fmt(plateStrip)} embaixo do recorte (até z = ${fmt(f.floorTop)}).`
-        : `${name}: desceria abaixo do piso (fundo em z = ${fmt(s.zBottom)}, piso em ${fmt(f.floorTop)}).`
+        ? notchMessage("plateStrip", subject, { bottom: fmt(s.zBottom), strip: fmt(plateStrip), floor: fmt(f.floorTop) })
+        : notchMessage("floor", subject, { bottom: fmt(s.zBottom), floor: fmt(f.floorTop) })
     )
   }
   if (s.bottomWidth < 2 * s.radius - 1e-9) {
-    errors.push(`${name}: a largura de baixo (${fmt(s.bottomWidth)}) precisa ser pelo menos 2 × o raio (${fmt(2 * s.radius)}).`)
+    errors.push(notchMessage("bottomWidth", subject, { width: fmt(s.bottomWidth), twice: fmt(2 * s.radius) }))
   }
   return errors
 }
 
-export function cutoutErrors(side: WallSide, c: WallCutout, f: CutoutFrame, angleDeg: number): string[] {
-  const name = `Recorte da parede ${WALL_SIDE_LABELS[side]}`
-  const errors = notchErrors(name, c, f, angleDeg)
+export function cutoutErrors(side: WallSide, c: WallCutout, f: CutoutFrame, angleDeg: number): Message[] {
+  const subject: NotchSubject = { kind: "wall", side }
+  const errors = notchErrors(subject, c, f, angleDeg)
   if (errors.length) return errors
   const s = cutoutShape(c, f, angleDeg)
   // Both ends stay: the opening (with its rounding) stays on the straight part of the wall.
   const straight = f.outer / 2 - BIN_OUTER_RADIUS
   if (!(s.u0 > -straight && s.u1 < straight)) {
-    errors.push(
-      `${name}: a abertura no topo (${fmt(s.topWidth)} + raios) chegaria aos cantos; a parede precisa ficar inteira nas duas pontas (trecho reto de ${fmt(2 * straight)}). Reduza largura, profundidade ou o deslocamento, ou aumente o ângulo.`
-    )
+    errors.push(notchMessage("corners", subject, { top: fmt(s.topWidth), straight: fmt(2 * straight) }))
   }
   return errors
 }

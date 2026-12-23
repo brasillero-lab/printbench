@@ -7,7 +7,6 @@ import { DEFAULT_LID, type LidParams } from "@/tools/gridfinity/core/lid"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { checkWeightedSeats } from "@/tools/gridfinity/core/weightedChecks"
 import { applyPatch, certified } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { buildSpec, type StoredPart } from "@/tools/gridfinity/core/project/part"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { buildPart } from "./build"
@@ -168,7 +167,7 @@ export function runBaseSweep(wasm: ManifoldToplevel, seed: number, from: number,
       if (analyze(q, bedArea).diagnostics.some((d) => d.severity === "error")) continue
       out.repairsBuilt++
       const failure = builds(wasm, q, bedArea, false)
-      if (failure) out.failures.push({ case: i, what: `repair “${formatMessage(r.label)}”`, part: q, failure })
+      if (failure) out.failures.push({ case: i, what: `repair ${JSON.stringify(r.label)}`, part: q, failure })
     }
   }
   return out

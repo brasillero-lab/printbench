@@ -1,11 +1,14 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
-import { DEFAULT_BIN, binParamErrors, buildBin, type BinParams } from "./bin"
+import { DEFAULT_BIN, binParamErrors as binParamMessages, buildBin, type BinParams } from "./bin"
 import { DEFAULT_LITE_BOTTOM, DEFAULT_LITE_WALL } from "./conventions"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Lite base (not in the spec): feet become 0.95 shells over a 1 mm bottom; hole bosses radius + 0.95,
 // depth + 1.9. Foot sections (spec): 35.6 (z 0), 37.2 (z 0.8–2.6), 41.5 (z 4.75); floor 7.

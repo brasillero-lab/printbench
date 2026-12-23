@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 
 import { CellMaskGrid } from "@/shared/ui/CellMaskGrid"
@@ -11,6 +12,7 @@ export function CellMaskEditor({
   params: BaseplateParams
   onChange: (offCells: [number, number][]) => void
 }) {
+  const t = useTranslations("gridfinity.ui")
   const { cellsX, cellsY } = params
   const stored = useMemo(() => occupiedMask(params), [params])
   const detached = useMemo(() => detachedCellIndices(stored, cellsX, cellsY), [stored, cellsX, cellsY])
@@ -19,7 +21,7 @@ export function CellMaskEditor({
       columns={cellsX}
       rows={cellsY}
       mask={stored}
-      ariaLabel="Células da base (frente embaixo)"
+      ariaLabel={t("cellMask")}
       detached={detached}
       allowClear
       onChange={onChange}

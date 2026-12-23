@@ -3,6 +3,8 @@
  * operation assigns missing ones first. Pure data, no mutation.
  */
 
+import { message, type Message } from "@/shared/message"
+
 export type Axis = "x" | "y"
 
 export type Layout =
@@ -421,33 +423,33 @@ export function setCompartmentSize(layout: Layout, path: Path, axis: Axis, mm: n
   return withNext(replaceAt(l, ownerPath, { ...split, weights }), l.nextId!)
 }
 
-export function layoutErrors(layout: unknown): string[] {
-  const errors: string[] = []
+export function layoutErrors(layout: unknown): Message[] {
+  const errors: Message[] = []
   const ids = new Set<string>()
   const check = (node: unknown, depth: number): void => {
     if (depth > MAX_DEPTH) {
-      errors.push("Layout de divisórias profundo demais.")
+      errors.push(message("gridfinity.rules.bin.layoutTree.tooDeep"))
       return
     }
     const n = node as Layout
     if (!n || typeof n !== "object") {
-      errors.push("Layout de divisórias inválido.")
+      errors.push(message("gridfinity.rules.bin.layoutTree.invalid"))
       return
     }
     if (n.id !== undefined) {
       if (typeof n.id !== "string" || ids.has(n.id)) {
-        errors.push("Layout de divisórias inválido (ids repetidos).")
+        errors.push(message("gridfinity.rules.bin.layoutTree.duplicateIds"))
         return
       }
       ids.add(n.id)
     }
     if (n.nextId !== undefined && !(Number.isInteger(n.nextId) && n.nextId >= 1)) {
-      errors.push("Layout de divisórias inválido.")
+      errors.push(message("gridfinity.rules.bin.layoutTree.invalid"))
       return
     }
     if (n.kind === "leaf") return
     if (n.kind !== "split" || (n.axis !== "x" && n.axis !== "y")) {
-      errors.push("Layout de divisórias inválido.")
+      errors.push(message("gridfinity.rules.bin.layoutTree.invalid"))
       return
     }
     if (
@@ -457,17 +459,17 @@ export function layoutErrors(layout: unknown): string[] {
       n.weights.length !== n.children.length ||
       !n.weights.every((w) => typeof w === "number" && Number.isFinite(w) && w > 0)
     ) {
-      errors.push("Layout de divisórias inválido.")
+      errors.push(message("gridfinity.rules.bin.layoutTree.invalid"))
       return
     }
     if (n.wallIds !== undefined) {
       if (!Array.isArray(n.wallIds) || n.wallIds.length !== n.children.length - 1) {
-        errors.push("Layout de divisórias inválido.")
+        errors.push(message("gridfinity.rules.bin.layoutTree.invalid"))
         return
       }
       for (const w of n.wallIds) {
         if (typeof w !== "string" || ids.has(w)) {
-          errors.push("Layout de divisórias inválido (ids repetidos).")
+          errors.push(message("gridfinity.rules.bin.layoutTree.duplicateIds"))
           return
         }
         ids.add(w)

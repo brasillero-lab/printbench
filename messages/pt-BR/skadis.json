@@ -65,22 +65,12 @@
     "series": "4 peças lado a lado",
     "onSide": "deitado de lado",
     "upright": "em pé",
-    "turned": "girado na mesa",
-    "fitsTurned": "A peça cabe na mesa girada 90°."
+    "turned": "girado na mesa"
   },
   "export": {
-    "bedFit": "Encaixe na mesa",
-    "busy": "Gerando…",
-    "part": "Exportar 3MF",
-    "series": "Exportar série (3MF)",
-    "more": "Outros formatos",
-    "threeMf": "3MF (recomendado)"
+    "series": "Exportar série (3MF)"
   },
-  "status": {
-    "loading": "Carregando motor de geometria…",
-    "invalid": "Corrija os parâmetros para gerar a prévia.",
-    "stale": "Parâmetros inválidos: mostrando a última peça válida."
-  },
+  "status": {},
   "board": {
     "label": "Painel",
     "description": "Mostra um trecho do painel atrás da peça (só na prévia, não exporta)",
@@ -155,11 +145,6 @@
     "series": "Os {count} corpos de prova lado a lado ocupam {size} e não cabem na mesa de {bed}. Exporte só esta variante."
   },
   "errors": {
-    "preview": "Não foi possível gerar a prévia.",
-    "workerFailed": "O motor de geometria foi interrompido. Tente novamente.",
-    "disposed": "Cliente de geometria encerrado.",
-    "unreadable": "Pedido ilegível.",
-    "unexpected": "Falha inesperada ao gerar a geometria.",
     "detail": "{detail}"
   }
 }

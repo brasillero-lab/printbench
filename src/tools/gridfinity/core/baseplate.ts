@@ -1,8 +1,8 @@
 import { countPlan } from "./planCount"
-import { ValidationError } from "@/shared/errors"
 import type { Manifold, ManifoldToplevel, Vec3 } from "manifold-3d"
 
 import { formatMm } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import { Scope, scoped } from "@/shared/geometry/scope"
 
 import {
@@ -44,7 +44,9 @@ import { magnetSection } from "./magnets"
 import { nutMajor, plateThumbscrewHole } from "./thumbscrew"
 import { cellSaving, lightArmHalf, lightCellSection, lightPaddingSection, type Rect2 } from "./light"
 import { MOUNT_CELLS, MOUNT_STYLES, mountChecks, mountCutter, mountHead, mountHoles, type MountCells, type MountHole, type MountInput, type MountStyle } from "./mount"
-import { check, texts, type Check } from "./checks"
+import { check, messagesOf, type Check } from "./checks"
+import { PartValidationError } from "./errors"
+import { MessageError } from "@/shared/errors"
 import { cellKey } from "./obstacles"
 import { cellIndex, cellOf, cellsBounds, components, occupiedCells, outlineLoops, type PlateGrid } from "./outline"
 import { DEFAULT_BED_AREA, type BedArea } from "@/shared/bed/bedArea"
@@ -74,9 +76,19 @@ export const ALIGNS: readonly Align[] = ["start", "center", "end"]
 
 export type PlateSizing = "grid" | "drawer"
 export const PLATE_SIZE_LABELS = {
-  grid: { cellsX: "Largura", cellsY: "Profundidade", fitWidth: "Largura externa", fitDepth: "Profundidade externa" },
-  drawer: { cellsX: "Colunas", cellsY: "Linhas", fitWidth: "Largura interna", fitDepth: "Profundidade interna" },
-} as const
+  grid: {
+    cellsX: "gridfinity.fields.plateSize.grid.cellsX",
+    cellsY: "gridfinity.fields.plateSize.grid.cellsY",
+    fitWidth: "gridfinity.fields.plateSize.grid.fitWidth",
+    fitDepth: "gridfinity.fields.plateSize.grid.fitDepth",
+  },
+  drawer: {
+    cellsX: "gridfinity.fields.plateSize.drawer.cellsX",
+    cellsY: "gridfinity.fields.plateSize.drawer.cellsY",
+    fitWidth: "gridfinity.fields.plateSize.drawer.fitWidth",
+    fitDepth: "gridfinity.fields.plateSize.drawer.fitDepth",
+  },
+} as const satisfies Record<PlateSizing, Record<"cellsX" | "cellsY" | "fitWidth" | "fitDepth", MessageKey>>
 export const PLATE_SIZINGS: readonly PlateSizing[] = ["grid", "drawer"]
 
 export type DrawerFill = "auto" | "manual"
@@ -410,16 +422,16 @@ export function normalizeOffCells(p: BaseplateParams): BaseplateParams {
 export type PlateCheck = Check<keyof BaseplateParams & string>
 
 function plateMagnetChecks(p: BaseplateParams): PlateCheck[] {
-  if (!PLATE_MAGNET_STYLES.includes(p.magnetStyle)) return [check("style", ["magnetStyle"], "Tipo de furo do ímã da base inválido.")]
-  if (!(Number.isFinite(p.magnetChamfer) && p.magnetChamfer >= 0)) return [check("chamferNegative", ["magnetChamfer"], "O chanfro de entrada não pode ser negativo.")]
+  if (!PLATE_MAGNET_STYLES.includes(p.magnetStyle)) return [check("style", ["magnetStyle"], message("gridfinity.rules.baseplate.magnet.style"))]
+  if (!(Number.isFinite(p.magnetChamfer) && p.magnetChamfer >= 0)) return [check("chamferNegative", ["magnetChamfer"], message("gridfinity.rules.baseplate.magnet.chamferNegative"))]
   if (!(p.magnetChamfer < p.magnetDepth)) {
-    return [check("chamferDepth", ["magnetChamfer", "magnetDepth"], `O chanfro de entrada (${fmt(p.magnetChamfer)}) precisa ser menor que a profundidade do ímã (${fmt(p.magnetDepth)}).`)]
+    return [check("chamferDepth", ["magnetChamfer", "magnetDepth"], message("gridfinity.rules.baseplate.magnet.chamferDepth", { chamfer: fmt(p.magnetChamfer), depth: fmt(p.magnetDepth) }))]
   }
   if (p.magnetStyle === "ribs") {
     if (!(Number.isFinite(p.magnetRibDiameter) && p.magnetRibDiameter > 0 && p.magnetRibDiameter < MAGNET_HOLE_DIAMETER)) {
-      return [check("ribDiameter", ["magnetRibDiameter"], `O diâmetro nas pontas das nervuras deve ficar entre 0 e o furo (Ø${fmt(MAGNET_HOLE_DIAMETER)}).`)]
+      return [check("ribDiameter", ["magnetRibDiameter"], message("gridfinity.rules.baseplate.magnet.ribDiameter", { hole: fmt(MAGNET_HOLE_DIAMETER) }))]
     }
-    if (!(Number.isInteger(p.magnetRibCount) && p.magnetRibCount >= 3 && p.magnetRibCount <= 30)) return [check("ribCount", ["magnetRibCount"], "O número de nervuras deve ser um inteiro de 3 a 30.")]
+    if (!(Number.isInteger(p.magnetRibCount) && p.magnetRibCount >= 3 && p.magnetRibCount <= 30)) return [check("ribCount", ["magnetRibCount"], message("gridfinity.rules.baseplate.magnet.ribCount"))]
   }
   return []
 }
@@ -427,39 +439,39 @@ function plateMagnetChecks(p: BaseplateParams): PlateCheck[] {
 /** The screwed join conflicts only on a seam (joinParamChecks), so a whole plate keeps a dormant join choice. */
 function plateThumbscrewChecks(p: BaseplateParams): PlateCheck[] {
   if (p.thumbscrewHoles !== true) return []
-  if (!(Number.isFinite(p.thumbscrewClearance) && p.thumbscrewClearance >= 0)) return [check("clearance", ["thumbscrewClearance"], "A folga do thumbscrew não pode ser negativa.")]
+  if (!(Number.isFinite(p.thumbscrewClearance) && p.thumbscrewClearance >= 0)) return [check("clearance", ["thumbscrewClearance"], message("gridfinity.rules.baseplate.thumbscrew.clearance"))]
   const out: PlateCheck[] = []
-  if (p.lightweight) out.push(check("light", ["thumbscrewHoles", "lightweight"], "O thumbscrew não combina com a base leve: a célula vazada não tem onde apoiar a cabeça."))
+  if (p.lightweight) out.push(check("light", ["thumbscrewHoles", "lightweight"], message("gridfinity.rules.baseplate.thumbscrew.light")))
   const d = nutMajor(p.thumbscrewClearance)
   if (!p.lightweight && !(d < p.weightPocketSize)) {
-    out.push(check("pocket", ["thumbscrewClearance", "weightPocketSize"], `O furo do thumbscrew (Ø${fmt(d)}) precisa caber no bolso do peso (${fmt(p.weightPocketSize)}), onde fica a cabeça.`))
+    out.push(check("pocket", ["thumbscrewClearance", "weightPocketSize"], message("gridfinity.rules.baseplate.thumbscrew.pocket", { hole: fmt(d), pocket: fmt(p.weightPocketSize) })))
   }
   const reach = Math.SQRT2 * HOLE_OFFSET - d / 2 - p.minWall
   const magnetR = p.magnetHoles ? MAGNET_HOLE_DIAMETER / 2 + p.magnetChamfer : 0
   const screwR = p.screwHoles ? SCREW_HOLE_DIAMETER / 2 : 0
-  if (Math.max(magnetR, screwR) >= reach) out.push(check("holes", ["thumbscrewClearance", "magnetChamfer", "minWall"], `O furo do thumbscrew fica a menos de ${fmt(p.minWall)} dos furos dos cantos.`))
-  if (p.mountCells !== "none" && p.mountStyle !== "none") out.push(check("mount", ["thumbscrewHoles", "mountCells"], "O thumbscrew e a fixação da base não combinam: os dois usam o centro da célula."))
+  if (Math.max(magnetR, screwR) >= reach) out.push(check("holes", ["thumbscrewClearance", "magnetChamfer", "minWall"], message("gridfinity.rules.baseplate.thumbscrew.holes", { wall: fmt(p.minWall) })))
+  if (p.mountCells !== "none" && p.mountStyle !== "none") out.push(check("mount", ["thumbscrewHoles", "mountCells"], message("gridfinity.rules.baseplate.thumbscrew.mount")))
   return out
 }
 
 export function lightChecks(p: BaseplateParams): PlateCheck[] {
-  if (typeof p.lightweight !== "boolean") return [check("option", ["lightweight"], "Opção de base leve inválida.")]
+  if (typeof p.lightweight !== "boolean") return [check("option", ["lightweight"], message("gridfinity.rules.baseplate.light.option"))]
   if (!p.lightweight) return []
   const magnets = p.style === "weighted" && p.magnetHoles
   const measures: (keyof BaseplateParams & string)[] = ["lightWall", "lightRadius", ...(magnets ? (["lightMinFloor"] as const) : [])]
-  if (!measures.every((k) => Number.isFinite(p[k]) && (p[k] as number) > 0)) return [check("values", measures, "As medidas da base leve devem ser maiores que 0.")]
+  if (!measures.every((k) => Number.isFinite(p[k]) && (p[k] as number) > 0)) return [check("values", measures, message("gridfinity.rules.baseplate.light.values"))]
   const out: PlateCheck[] = []
-  if (!(p.lightWall >= p.minWall - 1e-9)) out.push(check("wall", ["lightWall", "minWall"], `A parede da base leve (${fmt(p.lightWall)}) é mais fina que a parede mínima (${fmt(p.minWall)}).`))
+  if (!(p.lightWall >= p.minWall - 1e-9)) out.push(check("wall", ["lightWall", "minWall"], message("gridfinity.rules.baseplate.light.wall", { wall: fmt(p.lightWall), min: fmt(p.minWall) })))
   if (p.style === "weighted") {
     if (!(lightArmHalf(p.lightWall) > p.lightRadius)) {
-      out.push(check("window", ["lightWall", "lightRadius"], `Com parede de ${fmt(p.lightWall)} e raio de ${fmt(p.lightRadius)} a base leve não abre vão na célula: diminua a parede ou o raio.`))
+      out.push(check("window", ["lightWall", "lightRadius"], message("gridfinity.rules.baseplate.light.window", { wall: fmt(p.lightWall), radius: fmt(p.lightRadius) })))
     }
     if (magnets && !(p.weightedFloor - p.magnetDepth >= p.lightMinFloor - 1e-9)) {
       out.push(
         check(
           "magnetFloor",
           ["lightMinFloor", "weightedFloor", "magnetDepth"],
-          `Na base leve sobrariam ${fmt(p.weightedFloor - p.magnetDepth)} sob o ímã, menos que o mínimo de ${fmt(p.lightMinFloor)}: aumente o piso ou diminua a profundidade do ímã.`
+          message("gridfinity.rules.baseplate.light.magnetFloor", { left: fmt(p.weightedFloor - p.magnetDepth), min: fmt(p.lightMinFloor) })
         )
       )
     }
@@ -467,26 +479,26 @@ export function lightChecks(p: BaseplateParams): PlateCheck[] {
   return out
 }
 
-export const lightErrors = (p: BaseplateParams): string[] => texts(lightChecks(p))
+export const lightErrors = (p: BaseplateParams): Message[] => messagesOf(lightChecks(p))
 
 export function outlineChecks(p: BaseplateParams): PlateCheck[] {
-  if (!Array.isArray(p.offCells) || p.offCells.some((c) => !Array.isArray(c) || c.length !== 2)) return [check("list", ["offCells"], "Lista de células desligadas inválida.")]
+  if (!Array.isArray(p.offCells) || p.offCells.some((c) => !Array.isArray(c) || c.length !== 2)) return [check("list", ["offCells"], message("gridfinity.rules.baseplate.outline.list"))]
   const outside = p.offCells.filter(([ix, iy]) => !(Number.isInteger(ix) && Number.isInteger(iy) && ix >= 0 && iy >= 0 && ix < p.cellsX && iy < p.cellsY))
-  if (outside.length) return [check("outside", ["offCells"], `Células desligadas fora da grade ${p.cellsX} × ${p.cellsY}: ${outside.map(([x, y]) => `(${x + 1}, ${y + 1})`).join(", ")}.`)]
+  if (outside.length) return [check("outside", ["offCells"], message("gridfinity.rules.baseplate.outline.outside", { x: String(p.cellsX), y: String(p.cellsY), cells: outside.map(([x, y]) => `(${x + 1}, ${y + 1})`).join(", ") }))]
   const g = { cellsX: p.cellsX, cellsY: p.cellsY, xs: [], ys: [], on: occupiedMask(p) }
   const cells = occupiedCells(g)
-  if (!cells.length) return [check("empty", ["offCells"], "Ligue pelo menos uma célula da base.")]
+  if (!cells.length) return [check("empty", ["offCells"], message("gridfinity.rules.baseplate.outline.empty"))]
   return []
 }
 
 /** After outlineChecks passes. Loose islands still build, so they block exports but never the preview. */
 export function islandChecks(p: BaseplateParams): PlateCheck[] {
   const g = { cellsX: p.cellsX, cellsY: p.cellsY, xs: [], ys: [], on: occupiedMask(p) }
-  if (components(g, occupiedCells(g)).length > 1) return [check("islands", ["offCells"], "As células ligadas precisam formar uma peça só, vizinhas pelos lados (célula só encostando no canto não liga).")]
+  if (components(g, occupiedCells(g)).length > 1) return [check("islands", ["offCells"], message("gridfinity.rules.baseplate.outline.islands"))]
   return []
 }
 
-export const outlineErrors = (p: BaseplateParams): string[] => texts(outlineChecks(p))
+export const outlineErrors = (p: BaseplateParams): Message[] => messagesOf(outlineChecks(p))
 
 /** `allowIslands`: the preview builds a plate split into loose islands so the 3D follows the edit. */
 export interface PlateValidation {
@@ -575,31 +587,31 @@ const posInt = (v: number) => Number.isInteger(v) && v >= 1
 // Only active features are validated: a value its option does not use stays dormant. baseplateParamErrors and the
 // registry's rules run these groups in the same order and gating.
 export function plateGridChecks(p: Pick<BaseplateParams, "cellsX" | "cellsY">): PlateCheck[] {
-  return posInt(p.cellsX) && posInt(p.cellsY) ? [] : [check("cells", ["cellsX", "cellsY"], "Largura e profundidade devem ser inteiros ≥ 1.")]
+  return posInt(p.cellsX) && posInt(p.cellsY) ? [] : [check("cells", ["cellsX", "cellsY"], message("gridfinity.rules.baseplate.grid.cells"))]
 }
 
 export function plateValueChecks(p: BaseplateParams): PlateCheck[] {
   const out: PlateCheck[] = []
-  const labels = isDrawerSized(p) ? PLATE_SIZE_LABELS.drawer : PLATE_SIZE_LABELS.grid
+  const sizing = isDrawerSized(p) ? "drawer" : "grid"
   for (const k of ["fitWidth", "fitDepth", "profileStart"] as const) {
-    if (!Number.isFinite(p[k])) out.push(check(k, [k], `Valor inválido: ${k === "profileStart" ? "folga abaixo do perfil" : labels[k].toLowerCase()}.`))
+    if (!Number.isFinite(p[k])) out.push(check(k, [k], message(k === "profileStart" ? "gridfinity.rules.baseplate.values.invalid.profileStart" : `gridfinity.rules.baseplate.values.invalid.${k}.${sizing}`)))
   }
   const bad = [...(p.fitWidth > 0 && !ALIGNS.includes(p.alignX) ? (["alignX"] as const) : []), ...(p.fitDepth > 0 && !ALIGNS.includes(p.alignY) ? (["alignY"] as const) : [])]
-  if (bad.length) out.push(check("align", bad, "Alinhamento inválido."))
-  if (!BASEPLATE_STYLES.includes(p.style)) out.push(check("style", ["style"], "Estilo de base inválido."))
-  if (p.sizing !== undefined && !PLATE_SIZINGS.includes(p.sizing)) out.push(check("sizing", ["sizing"], "Modo de dimensionamento inválido."))
+  if (bad.length) out.push(check("align", bad, message("gridfinity.rules.baseplate.values.align")))
+  if (!BASEPLATE_STYLES.includes(p.style)) out.push(check("style", ["style"], message("gridfinity.rules.baseplate.values.style")))
+  if (p.sizing !== undefined && !PLATE_SIZINGS.includes(p.sizing)) out.push(check("sizing", ["sizing"], message("gridfinity.rules.baseplate.values.sizing")))
   return out
 }
 
 export function plateDrawerChecks(p: BaseplateParams): PlateCheck[] {
   const out: PlateCheck[] = isDrawerSized(p) ? drawerSizingChecks(p) : gridFitChecks(p)
-  if (!(p.profileStart >= 0)) out.push(check("profileStart", ["profileStart"], "O início do perfil não pode ser negativo."))
+  if (!(p.profileStart >= 0)) out.push(check("profileStart", ["profileStart"], message("gridfinity.rules.baseplate.drawer.profileStart")))
   return out
 }
 
 const AXES = [
-  ["largura", "fitWidth", "cellsX"],
-  ["profundidade", "fitDepth", "cellsY"],
+  ["width", "fitWidth", "cellsX"],
+  ["depth", "fitDepth", "cellsY"],
 ] as const
 
 function gridFitChecks(p: BaseplateParams): PlateCheck[] {
@@ -608,7 +620,7 @@ function gridFitChecks(p: BaseplateParams): PlateCheck[] {
     const fit = p[fitF]
     const cells = p[cellsF]
     if (fit !== 0 && fit < gridSize(cells) - FIT_EPS) {
-      out.push(check(fitF, [fitF, cellsF], `A ${name} externa (${fmt(fit)}) é menor que ${cells} × 42 = ${fmt(gridSize(cells))}. ` + `Cabem no máximo ${maxCellsFor(fit)} células.`))
+      out.push(check(fitF, [fitF, cellsF], message(`gridfinity.rules.baseplate.drawer.fit.${name}`, { fit: fmt(fit), cells: String(cells), grid: fmt(gridSize(cells)), max: String(maxCellsFor(fit)) })))
     }
   }
   return out
@@ -617,8 +629,8 @@ function gridFitChecks(p: BaseplateParams): PlateCheck[] {
 // fitWidth/fitDepth are the drawer interior minus the clearance, so the messages speak of the interior the user typed.
 function drawerSizingChecks(p: BaseplateParams): PlateCheck[] {
   const c = drawerClearanceOf(p)
-  if (!(Number.isFinite(c) && c >= 0)) return [check("drawerClearance", ["drawerClearance"], "A folga por lado deve ser um número maior ou igual a 0 mm.")]
-  if (!DRAWER_FILLS.includes(drawerFillOf(p))) return [check("drawerFill", ["drawerFill"], "Preenchimento inválido.")]
+  if (!(Number.isFinite(c) && c >= 0)) return [check("drawerClearance", ["drawerClearance"], message("gridfinity.rules.baseplate.drawer.clearance"))]
+  if (!DRAWER_FILLS.includes(drawerFillOf(p))) return [check("drawerFill", ["drawerFill"], message("gridfinity.rules.baseplate.drawer.fill"))]
   const auto = drawerFillOf(p) === "auto"
   const out: PlateCheck[] = []
   for (const [name, fitF, cellsF] of AXES) {
@@ -626,20 +638,20 @@ function drawerSizingChecks(p: BaseplateParams): PlateCheck[] {
     const cells = p[cellsF]
     const inner = fit + 2 * c
     const fields = c > 0 ? [fitF, "drawerClearance" as const] : [fitF]
-    const less = c > 0 ? ` Com ${fmt(c)} de folga por lado, sobram ${fmt(fit)}.` : ""
+    const variant = c > 0 ? "clearance" : "plain"
+    const sizes = { inner: fmt(inner), clearance: fmt(c), fit: fmt(fit) }
     if (!(fit >= PITCH - FIT_EPS)) {
-      const fix = c > 0 ? `Aumente a ${name} ou diminua a folga.` : `Aumente a ${name}.`
-      out.push(check(`${fitF}.small`, fields, `A ${name} interna da gaveta (${fmt(inner)}) não comporta uma célula de 42 mm.${less} ${fix}`))
+      out.push(check(`${fitF}.small`, fields, message(`gridfinity.rules.baseplate.drawer.small.${name}.${variant}`, sizes)))
       continue
     }
     const n = maxCellsFor(fit)
     if (auto) {
       const want = drawerAutoCells(fit)
       if (cells !== want) {
-        out.push(check(`${fitF}.auto`, [cellsF, fitF], `O preenchimento automático da ${name} está desatualizado: a gaveta comporta ${want} células e a base tem ${fmtCells(cells)}. Recalcule ou passe para quantidade manual.`))
+        out.push(check(`${fitF}.auto`, [cellsF, fitF], message(`gridfinity.rules.baseplate.drawer.auto.${name}`, { want: String(want), cells: fmtCells(cells) })))
       }
     } else if (fit < gridSize(cells) - FIT_EPS) {
-      out.push(check(fitF, [cellsF, ...fields], `${fmtCells(cells)} células (${fmt(gridSize(cells))}) não cabem na ${name} interna da gaveta (${fmt(inner)}).${less} Cabem no máximo ${n}: reduza a quantidade ou use o preenchimento automático.`))
+      out.push(check(fitF, [cellsF, ...fields], message(`gridfinity.rules.baseplate.drawer.over.${name}.${variant}`, { ...sizes, cells: fmtCells(cells), grid: fmt(gridSize(cells)), max: String(n) })))
     }
   }
   return out
@@ -656,7 +668,7 @@ export function plateWeightedValueChecks(p: BaseplateParams): PlateCheck[] {
     ...(p.lightweight ? [] : (["weightPocketSize", "weightPocketDepth", "weightSlotWidth", "weightSlotLength", "weightSlotDepth", "weightSlotOffset"] as const)),
   ]
   const bad = keys.filter((k) => !(Number.isFinite(p[k]) && (p[k] as number) > 0))
-  return bad.length ? [check("values", bad, "As medidas da base com piso devem ser maiores que 0.")] : []
+  return bad.length ? [check("values", bad, message("gridfinity.rules.baseplate.weighted.values"))] : []
 }
 
 export function plateWeightedChecks(p: BaseplateParams): PlateCheck[] {
@@ -664,11 +676,11 @@ export function plateWeightedChecks(p: BaseplateParams): PlateCheck[] {
   const out: PlateCheck[] = []
   const F = p.weightedFloor
   if (!p.lightweight && !(p.weightPocketDepth < F && p.weightSlotDepth < F)) {
-    out.push(check("pocketDepth", ["weightPocketDepth", "weightSlotDepth", "weightedFloor"], `O bolso do peso (${fmt(Math.max(p.weightPocketDepth, p.weightSlotDepth))}) atravessaria o piso (${fmt(F)}).`))
+    out.push(check("pocketDepth", ["weightPocketDepth", "weightSlotDepth", "weightedFloor"], message("gridfinity.rules.baseplate.weighted.pocketDepth", { depth: fmt(Math.max(p.weightPocketDepth, p.weightSlotDepth)), floor: fmt(F) })))
   }
-  if (p.magnetHoles && !(p.magnetDepth < F)) out.push(check("magnetDepth", ["magnetDepth", "weightedFloor"], `O furo de ímã (${fmt(p.magnetDepth)}) atravessaria o piso (${fmt(F)}).`))
+  if (p.magnetHoles && !(p.magnetDepth < F)) out.push(check("magnetDepth", ["magnetDepth", "weightedFloor"], message("gridfinity.rules.baseplate.weighted.magnetDepth", { depth: fmt(p.magnetDepth), floor: fmt(F) })))
   if (!p.lightweight && !(p.weightPocketSize / 2 + 0 < PITCH / 2 && p.weightSlotOffset + p.weightSlotLength / 2 + p.weightSlotWidth / 2 < PITCH / 2)) {
-    out.push(check("pocketSize", ["weightPocketSize", "weightSlotOffset", "weightSlotLength", "weightSlotWidth"], "O bolso do peso não cabe na célula de 42 mm."))
+    out.push(check("pocketSize", ["weightPocketSize", "weightSlotOffset", "weightSlotLength", "weightSlotWidth"], message("gridfinity.rules.baseplate.weighted.pocketSize")))
   }
   return out
 }
@@ -683,27 +695,27 @@ export function plateThumbscrewHoleChecks(p: BaseplateParams): PlateCheck[] {
 
 export function plateMountChecks(p: BaseplateBuild): PlateCheck[] {
   if (p.mountStyle === "none") return []
-  if (!MOUNT_STYLES.includes(p.mountStyle) || !MOUNT_CELLS.includes(p.mountCells)) return [check("choice", ["mountStyle", "mountCells"], "Fixação inválida.")]
+  if (!MOUNT_STYLES.includes(p.mountStyle) || !MOUNT_CELLS.includes(p.mountCells)) return [check("choice", ["mountStyle", "mountCells"], message("gridfinity.rules.baseplate.mount.choice"))]
   return mountChecks(mountInput(p))
 }
 
-export const plateGridErrors = (p: Pick<BaseplateParams, "cellsX" | "cellsY">) => texts(plateGridChecks(p))
-export const plateValueErrors = (p: BaseplateParams) => texts(plateValueChecks(p))
-export const plateDrawerErrors = (p: BaseplateParams) => texts(plateDrawerChecks(p))
-export const plateWeightedValueErrors = (p: BaseplateParams) => texts(plateWeightedValueChecks(p))
-export const plateWeightedErrors = (p: BaseplateParams) => texts(plateWeightedChecks(p))
-export const plateMagnetHoleErrors = (p: BaseplateParams) => texts(plateMagnetHoleChecks(p))
-export const plateThumbscrewHoleErrors = (p: BaseplateParams) => texts(plateThumbscrewHoleChecks(p))
-export const plateMountErrors = (p: BaseplateBuild) => texts(plateMountChecks(p))
+export const plateGridErrors = (p: Pick<BaseplateParams, "cellsX" | "cellsY">) => messagesOf(plateGridChecks(p))
+export const plateValueErrors = (p: BaseplateParams) => messagesOf(plateValueChecks(p))
+export const plateDrawerErrors = (p: BaseplateParams) => messagesOf(plateDrawerChecks(p))
+export const plateWeightedValueErrors = (p: BaseplateParams) => messagesOf(plateWeightedValueChecks(p))
+export const plateWeightedErrors = (p: BaseplateParams) => messagesOf(plateWeightedChecks(p))
+export const plateMagnetHoleErrors = (p: BaseplateParams) => messagesOf(plateMagnetHoleChecks(p))
+export const plateThumbscrewHoleErrors = (p: BaseplateParams) => messagesOf(plateThumbscrewHoleChecks(p))
+export const plateMountErrors = (p: BaseplateBuild) => messagesOf(plateMountChecks(p))
 
-export function baseplateParamErrors(p: BaseplateBuild, opts: PlateValidation = {}): string[] {
+export function baseplateParamErrors(p: BaseplateBuild, opts: PlateValidation = {}): Message[] {
   const grid = plateGridErrors(p)
   if (grid.length) return grid
   const values = plateValueErrors(p)
   if (values.length) return values
   const outline = outlineErrors(p)
   if (outline.length) return outline
-  const islands = opts.allowIslands ? [] : texts(islandChecks(p))
+  const islands = opts.allowIslands ? [] : messagesOf(islandChecks(p))
   if (islands.length) return islands
   const weightedValues = plateWeightedValueErrors(p)
   const errors = [
@@ -726,7 +738,7 @@ export function buildBaseplate(
   res: Resolution
 ): Manifold {
   const errors = baseplateParamErrors(params)
-  if (errors.length) throw new ValidationError(errors)
+  if (errors.length) throw new PartValidationError(errors)
   return buildPlateSolid(wasm, params, res, baseplateMountHoles(params), [])
 }
 
@@ -850,7 +862,7 @@ function buildPlateBase(wasm: ManifoldToplevel, params: BaseplateParams, res: Re
     const env = baseplateEnvelope(params)
     const grid = plateGrid(params)
     const cells = region ? region.cells.filter((i) => grid.on[i]) : occupiedCells(grid)
-    if (!cells.length) throw new Error("Parte da base sem células ligadas.")
+    if (!cells.length) throw new MessageError(message("gridfinity.rules.baseplate.build.noCells"))
     const plate = s.own(plateOutlinePrism(wasm, grid, cells, env.z, res))
     const bounds = cellsBounds(grid, cells)
     const weighted = params.style === "weighted"

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { Segmented, SwitchField, num } from "./controls"
 import { NumberField } from "./NumberField"
 import { DEFAULT_HOLE_CHAMFER } from "@/tools/gridfinity/core/conventions"
@@ -10,12 +11,7 @@ export interface MagnetVariant {
   magnetRibCount: number
 }
 
-const STYLE_OPTIONS: { value: MagnetStyle; label: string }[] = [
-  { value: "round", label: "Redondo" },
-  { value: "ribs", label: "Nervuras" },
-  { value: "refined", label: "Lateral" },
-  { value: "captive", label: "Cativo" },
-]
+const STYLES: readonly MagnetStyle[] = ["round", "ribs", "refined", "captive"]
 
 /** The Ø6 × 2 magnet the spec hole is for. */
 const MAGNET_DIAMETER = 6
@@ -36,23 +32,25 @@ export function MagnetFields<T extends MagnetVariant>({
   defaults?: MagnetVariant
   onChange: (patch: Partial<MagnetVariant>) => void
 }) {
+  const t = useTranslations("gridfinity.ui.magnet")
+  const f = useTranslations("gridfinity.fields.baseplate")
   const interference = (MAGNET_DIAMETER - value.magnetRibDiameter) / 2
   return (
     <>
       {styles.length > 1 && (
         <Segmented
-          label="Tipo de furo do ímã"
+          label={f("magnetStyle")}
           field={part ? `${part}.magnetStyle` : undefined}
           value={value.magnetStyle}
           defaultValue={defaults?.magnetStyle}
-          options={STYLE_OPTIONS.filter((o) => styles.includes(o.value))}
+          options={STYLES.filter((s) => styles.includes(s)).map((s) => ({ value: s, label: t(`style.${s}`) }))}
           onChange={(v) => onChange({ magnetStyle: v })}
         />
       )}
       {styles.length > 1 && value.magnetStyle === "ribs" && (
         <>
           <NumberField
-            label="Ø nas pontas das nervuras"
+            label={f("magnetRibDiameter")}
             unit="mm"
             field={part ? `${part}.magnetRibDiameter` : undefined}
             value={value.magnetRibDiameter}
@@ -63,7 +61,7 @@ export function MagnetFields<T extends MagnetVariant>({
             onChange={(v) => onChange({ magnetRibDiameter: v })}
           />
           <NumberField
-            label="Nervuras"
+            label={f("magnetRibCount")}
             field={part ? `${part}.magnetRibCount` : undefined}
             value={value.magnetRibCount}
             defaultValue={defaults?.magnetRibCount}
@@ -73,15 +71,13 @@ export function MagnetFields<T extends MagnetVariant>({
             onChange={(v) => onChange({ magnetRibCount: v })}
           />
           <p className="text-xs text-muted-foreground">
-            Fora da spec (furo Ø6,5): nervuras de esmagamento (Ø5,9 ×
-            8). Aperto num ímã Ø6: {num(interference, 3)} mm no raio. Ajuste
-            para o seu material depois de imprimir um teste.
+            {t("ribNote", { interference: num(interference, 3) })}
           </p>
         </>
       )}
       {chamferAllowed && (
         <SwitchField
-          label={`Chanfro de entrada (${num(DEFAULT_HOLE_CHAMFER)} mm, 45°)`}
+          label={t("chamferSwitch", { size: num(DEFAULT_HOLE_CHAMFER) })}
           field={part && !(value.magnetChamfer > 0) ? `${part}.magnetChamfer` : undefined}
           checked={value.magnetChamfer > 0}
           defaultValue={defaults && defaults.magnetChamfer > 0}
@@ -92,7 +88,7 @@ export function MagnetFields<T extends MagnetVariant>({
       )}
       {chamferAllowed && value.magnetChamfer > 0 && (
         <NumberField
-          label="Chanfro (a mais no raio)"
+          label={t("chamfer")}
           unit="mm"
           field={part ? `${part}.magnetChamfer` : undefined}
           value={value.magnetChamfer}

@@ -698,7 +698,7 @@ check((await request("/gridfinity/caixa/extra/")).status === 404, "an address pa
 
 // The language: an unknown address and the switch, which must also reach pages visited before it.
 await send("Emulation.clearDeviceMetricsOverride", {}, page)
-const heading = (lang, text) => `document.documentElement.lang === "${lang}" && document.querySelector("h1")?.textContent.trim() === ${JSON.stringify(text)}`
+const heading = (lang, text) => `document.documentElement?.lang === "${lang}" && document.querySelector("h1")?.textContent.trim() === ${JSON.stringify(text)}`
 await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
 await waitFor(heading("pt-BR", "Página não encontrada"))
 check((await evaluate("document.title")) === "Página não encontrada · printbench", "an unknown address shows the translated 404", await evaluate("document.title"))
@@ -720,6 +720,25 @@ check(true, "a page visited before the switch opens in the new language")
 await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
 await waitFor(heading("en", "Page not found"))
 check(true, "the choice survives a reload, on the 404 too")
+
+// Every page in English shows no Portuguese: a literal left in the code would.
+const portuguese = String.raw`/[ãõçáéíóúâêôà]|\b(de|da|do|para|com|sem|uma|peça|largura|altura|profundidade|parede|mesa|caixa|tampa|gaveta|placa|encaixe|folga|furo|parafuso|bandeja|gancho|exportar|restaurar|configurações|mostrar|ocultar)\b/i`
+// A page that lacks a namespace shows the message key instead.
+const rawKey = String.raw`/^(app|catalog|shared|ui|gridfinity|chargers|opengrid|skadis|furniture|sofa)(\.\w+)+$/`
+const paths = "gridfinity/caixa gridfinity/base gridfinity/tampa gridfinity/gaveteiro gridfinity/porta-carregadores opengrid/placa opengrid/snap opengrid/pino-de-borda opengrid/teste-de-encaixe painel/gancho painel/pote painel/prateleira painel/corpo-de-prova sofa/bandeja sofa/aba-articulada moveis/puxador-de-alca favoritos recentes gridfinity opengrid painel sofa moveis"
+for (const path of paths.split(" ")) {
+  await send("Page.navigate", { url: `${base}/${path}/` }, page)
+  await waitFor(`location.pathname === "/${path}/" && document.documentElement?.lang === "en" && Boolean(document.querySelector('[data-slot="workbench"] canvas, .pb-title h1'))`)
+  await sleep(300)
+  const found = await evaluate(`(() => {
+    const texts = new Set([document.title])
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest("script, style")) texts.add(walk.currentNode.textContent.trim())
+    for (const name of ["aria-label", "title", "placeholder", "alt"]) for (const el of document.querySelectorAll("[" + name + "]")) texts.add(el.getAttribute(name))
+    return [...texts].filter((text) => ${portuguese}.test(text) || ${rawKey}.test(text)).slice(0, 5)
+  })()`)
+  check(found.length === 0, `/${path}/ shows no Portuguese and no message keys in English`, found.join(" | "))
+}
 
 ws.close()
 cleanup()

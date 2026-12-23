@@ -6,8 +6,9 @@ import { addEntry, emptySet } from "@/tools/gridfinity/core/project/set"
 import { snapshotPart } from "@/tools/gridfinity/core/project/snapshot"
 import { acceptPreview } from "@/shared/ui/previewSequence"
 import { DEFAULT_BASEPLATE_BUILD } from "@/tools/gridfinity/core/baseplate"
-import { CLIENT_DISPOSED, GeometryClient, WORKER_FAILED, type WorkerLike } from "./client"
-import { BuildError } from "./failure"
+import { errorText } from "@/tools/gridfinity/core/textTesting"
+import { GeometryClient, type WorkerLike } from "./client"
+import { BuildError, rawMessage } from "./failure"
 import type { Failure, NamedMeshData, PartSpec, WorkerMessage, WorkerRequest } from "./protocol"
 
 const tetra = () => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]) })
@@ -48,7 +49,7 @@ class FakeWorker implements WorkerLike {
   failOpen(message: string, extra: Partial<Failure> = {}) {
     const req = this.open()[0]
     this.requests.splice(this.requests.indexOf(req), 1)
-    this.reply({ id: req.id, type: "error", failure: { operation: req.id, stage: "build", message, retryable: true, ...extra } })
+    this.reply({ id: req.id, type: "error", failure: { operation: req.id, stage: "build", messages: [rawMessage(message)], retryable: true, ...extra } })
   }
   crash() {
     this.onerror?.({ message: "boom", preventDefault() {} } as ErrorEvent)
@@ -88,13 +89,13 @@ describe("geometry client lifecycle", () => {
     expect(preview().open()).toHaveLength(1)
     const created = workers.length
     client.dispose()
-    await expect(queued).rejects.toThrow(CLIENT_DISPOSED)
+    await expect(queued).rejects.toThrow("Cliente de geometria encerrado.")
     await expect(running).rejects.toThrow()
     await tick()
     expect(workers.length).toBe(created)
     expect(workers.every((w) => w.terminated)).toBe(true)
-    await expect(client.build(bin, "preview")).rejects.toThrow(CLIENT_DISPOSED)
-    await expect(client.exportFile(bin, "3mf", DEFAULT_BED_AREA)).rejects.toThrow(CLIENT_DISPOSED)
+    await expect(client.build(bin, "preview")).rejects.toThrow("Cliente de geometria encerrado.")
+    await expect(client.exportFile(bin, "3mf", DEFAULT_BED_AREA)).rejects.toThrow("Cliente de geometria encerrado.")
     expect(workers.length).toBe(created)
   })
 
@@ -104,7 +105,9 @@ describe("geometry client lifecycle", () => {
     await tick()
     const dead = preview()
     dead.crash()
-    await expect(first).rejects.toThrow(WORKER_FAILED)
+    const err = await rejection(first)
+    expect(errorText(err)).toBe("O motor de geometria parou de responder. Tente de novo; se continuar, recarregue a página.")
+    expect(errorText(err, "en")).toBe("The geometry kernel stopped responding. Try again; if it keeps happening, reload the page.")
     expect(dead.terminated).toBe(true)
     const next = client.build(bin, "preview")
     await tick()
@@ -121,7 +124,7 @@ describe("geometry client lifecycle", () => {
     const queued = client.build(bin, "preview")
     await tick()
     preview().onmessageerror?.({ data: null } as MessageEvent)
-    await expect(first).rejects.toThrow(WORKER_FAILED)
+    expect(errorText(await rejection(first))).toMatch(/^O motor de geometria parou de responder/)
     await tick()
     const fresh = workers[workers.length - 1]
     expect(fresh.open()).toHaveLength(1)
@@ -137,7 +140,7 @@ describe("geometry client lifecycle", () => {
     const dead = exporter()
     expect(dead.open()).toHaveLength(1)
     dead.crash()
-    await expect(exp).rejects.toThrow(WORKER_FAILED)
+    expect(errorText(await rejection(exp))).toMatch(/^O motor de geometria parou de responder/)
     const before = workers.length
     const again = client.exportFile(bin, "stl", DEFAULT_BED_AREA)
     await tick()
@@ -296,9 +299,9 @@ describe("set export on the export workers", () => {
   it("an entry with invalid parameters fails before any build, naming it", async () => {
     const { client, workers } = setup()
     const s = set([1, 1], (i) => ({ ...DEFAULT_BIN, cellsX: i === 1 ? 0 : 2 }))
-    await expect(client.exportSet(s, "3mf", DEFAULT_BED_AREA)).rejects.toThrow(/^“Caixa 0×1×3”: /)
+    expect(errorText(await rejection(client.exportSet(s, "3mf", DEFAULT_BED_AREA)))).toMatch(/^“Caixa 0×1×3”: /)
     expect(builds(workers)).toHaveLength(0)
-    await expect(client.exportSet(emptySet(), "3mf", DEFAULT_BED_AREA)).rejects.toThrow("O conjunto está vazio.")
+    expect(errorText(await rejection(client.exportSet(emptySet(), "3mf", DEFAULT_BED_AREA)))).toBe("O conjunto está vazio.")
   })
 
   it("a failed build in an extra worker: every export worker stops, the error names the entry, a retry runs on a fresh worker", async () => {
@@ -311,7 +314,7 @@ describe("set export on the export workers", () => {
     const kept = exporter()
     const extra = workers[2]
     extra.failOpen("falhou")
-    await expect(exp).rejects.toThrow("“Gaveta B”: falhou")
+    expect(errorText(await rejection(exp))).toBe("“Gaveta B”: falhou")
     await expect(exp).rejects.toMatchObject({ failure: { kind: "set", entry: "Gaveta B", stage: "build" } })
     expect(kept.terminated).toBe(true)
     expect(extra.terminated).toBe(true)
@@ -332,7 +335,7 @@ describe("set export on the export workers", () => {
     await tick()
     abort.abort()
     const err = await exp.catch((e: Error) => e)
-    expect(err).toMatchObject({ name: "AbortError", message: "Exportação cancelada." })
+    expect(err).toMatchObject({ name: "AbortError", message: "gridfinity.worker.cancelled" })
   })
 
   it("a failed build stops the queue: no new jobs start, the export rejects", async () => {
@@ -341,7 +344,7 @@ describe("set export on the export workers", () => {
     await tick()
     const w = exporter()
     w.failOpen("falhou")
-    await expect(exp).rejects.toThrow("falhou")
+    expect(errorText(await rejection(exp))).toMatch(/: falhou$/)
     await tick()
     expect(workers.flatMap((x) => x.posted.filter((m) => m.message.type === "build"))).toHaveLength(4)
   })
@@ -494,7 +497,7 @@ describe("typed failures, revisions and recovery (P1a)", () => {
     extra.failOpen("Não foi possível gerar “Caixa — corpo (modo vaso)”: o sólido ficou vazio.", { stage: "solid", role: "body", retryable: false })
     const err = await rejection(exp)
     expect(err.failure).toMatchObject({ kind: "set", entry: "Vaso B", stage: "solid", role: "body", retryable: false })
-    expect(err.message).toMatch(/^“Vaso B”: Não foi possível gerar/)
+    expect(errorText(err)).toMatch(/^“Vaso B”: Não foi possível gerar/)
     expect(workers.some((w) => w.posted.some((m) => m.message.type === "encodeSet"))).toBe(false)
   })
 
@@ -518,7 +521,7 @@ describe("a part over the computation budget", () => {
     const huge: PartSpec = { kind: "bin", params: { ...DEFAULT_BIN, cellsX: 300, vaseMode: true } }
     const preview = await rejection(client.build(huge, "preview", 7))
     expect(preview.failure).toMatchObject({ stage: "input", rule: "worker.input.structure", retryable: false, revision: 7 })
-    expect(preview.message).toMatch(/excede a capacidade de cálculo/)
+    expect(errorText(preview)).toMatch(/excede a capacidade de cálculo/)
     const exported = await rejection(client.exportFile(huge, "3mf", { bedWidth: 260, bedDepth: 260 }))
     expect(exported.failure).toMatchObject({ stage: "input", retryable: false })
     await tick()

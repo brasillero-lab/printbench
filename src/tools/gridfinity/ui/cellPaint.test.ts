@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 
 import {
   cellAt,
@@ -40,10 +41,12 @@ import {
 } from "./viewportModes"
 import { DEFAULT_BASEPLATE, normalizeOffCells, occupiedMask, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { preflight } from "@/tools/gridfinity/core/project/preflight"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { certified } from "@/tools/gridfinity/core/project/diagnostics"
+import type { Message } from "@/shared/message"
+
+const shown = (m: Message | null) => m && shownText(m)
 
 // 42 mm per cell (spec, no clearance on the plate); Frame top 0,35 + 4,65 = 5 mm (spec).
 
@@ -327,7 +330,7 @@ describe("cells: the release", () => {
 })
 
 describe("cells: an invalid request and its repair", () => {
-  const errors = (p: BaseplateParams) => analyze({ kind: "baseplate", params: p }, DEFAULT_BED_AREA).diagnostics.filter((x) => x.severity === "error").map((x) => formatMessage(x.message))
+  const errors = (p: BaseplateParams) => analyze({ kind: "baseplate", params: p }, DEFAULT_BED_AREA).diagnostics.filter((x) => x.severity === "error").map((x) => shownText(x.message))
 
   it("an empty request is diagnosed (no clamp), the painter stays mounted, and the next stroke repairs it", () => {
     const P = plate({ cellsX: 2, cellsY: 1 })
@@ -421,15 +424,15 @@ describe("cells: the mode", () => {
       expect(shouldMountCutOverlay({ ...base, valid: true, hasSummary: true, canCut: true, maskIssue: true, split: true, mode })).toBe(false)
     }
     expect(shouldMountPlatePaintOverlay({ kind: "bin", hasPlatePreview: false, overBudget: false, maskIssue: false, mode: "cells" })).toBe(false)
-    expect(plateCellsModeTitle()).toBe("Ligue ou desligue células da base clicando ou arrastando no 3D")
+    expect(shown(plateCellsModeTitle())).toBe("Ligue ou desligue células da base clicando ou arrastando no 3D")
   })
 
   it("the hints match openGrid's, and preflight: a grid past the budget mounts no painter and the hint sends to the panel", () => {
     expect(plateViewportModeHint("none", { fit: { x: false, y: false } })).toBeNull()
     expect(plateViewportModeHint("cells", { fit: { x: false, y: false } })).toBe(PLATE_PAINT_HINT)
-    expect(PLATE_PAINT_HINT).toBe("Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha")
+    expect(shown(PLATE_PAINT_HINT)).toBe("Clique ou arraste para desligar (−) ou ligar (+) · Esc fecha")
     expect(plateViewportModeHint("cuts", { fit: { x: false, y: false }, canCut: true })).toBe(PLATE_CUTS_HINT)
-    expect(PLATE_CUTS_HINT).toBe("Clique no tracejado para cortar ou na linha contínua para remover · Arraste para mover · Esc fecha")
+    expect(shown(PLATE_CUTS_HINT)).toBe("Clique no tracejado para cortar ou na linha contínua para remover · Arraste para mover · Esc fecha")
     expect(plateViewportModeHint("cuts", { fit: { x: false, y: false }, canCut: false })).toBeNull()
     // Broken cells: the toolbar alert replaces the paint hint.
     expect(plateViewportModeHint("cells", { fit: { x: false, y: false }, maskIssue: true })).toBeNull()
@@ -438,6 +441,6 @@ describe("cells: the mode", () => {
     expect(preflight({ kind: "baseplate", params: wide }).length).toBeGreaterThan(0)
     expect(shouldMountPlatePaintOverlay({ ...base, overBudget: true, maskIssue: true, mode: "cells" })).toBe(false)
     expect(plateViewportModeHint("cells", { fit: { x: false, y: false }, overBudget: true })).toBe(PLATE_PAINT_OVER_BUDGET_HINT)
-    expect(PLATE_PAINT_OVER_BUDGET_HINT).toBe("Acima do limite de cálculo: ajuste a grade no painel")
+    expect(shown(PLATE_PAINT_OVER_BUDGET_HINT)).toBe("Acima do limite de cálculo: ajuste a grade no painel")
   })
 })

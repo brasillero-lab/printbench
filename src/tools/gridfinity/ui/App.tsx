@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl"
+import { message, type Message } from "@/shared/message"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type MouseEvent } from "react"
 import { useOpenPart, useRoutePart } from "@/shared/ui/editorRoute"
 import {
@@ -154,7 +156,7 @@ import type { PocketItem, PocketShape } from "@/tools/gridfinity/core/pockets"
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { ScoopStyle } from "@/tools/gridfinity/core/scoops"
 import type { TabStyle } from "@/tools/gridfinity/core/tabs"
-import { shortPartName } from "@/tools/gridfinity/core/project/naming"
+import { partLabel } from "@/tools/gridfinity/core/project/naming"
 import { partObjects } from "@/tools/gridfinity/core/project/objects"
 import { certified, fieldKey, type EntityRef, type Repair } from "@/tools/gridfinity/core/project/diagnostics"
 import { binEditKey } from "@/tools/gridfinity/core/project/binRules"
@@ -162,7 +164,8 @@ import { repairUpdate } from "./repairs"
 import type { StoredPart } from "@/tools/gridfinity/core/project/part"
 import { preflight } from "@/tools/gridfinity/core/project/preflight"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, useMessageText, type Translate } from "./messageText"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
 import { DiagnosticsContext, type DiagnosticsUI, type FocusOptions, type FocusRequest } from "./diagnosticsContext"
 import { DiagnosticSummary } from "./Diagnostics"
 import { BedFitNotice } from "./BedFit"
@@ -175,7 +178,7 @@ import { freezeSnapshot, revisionOf } from "./revision"
 import { ControlDragContext, type ControlDrag } from "@/shared/ui/controlDrag"
 import { getGeometryClient } from "@/tools/gridfinity/worker/client"
 import type { ExportFormat } from "@/tools/gridfinity/worker/encode"
-import { failureOf } from "@/tools/gridfinity/worker/failure"
+import { causeMessages, failureOf } from "@/tools/gridfinity/worker/failure"
 import type { BuildStats, Failure, NamedMeshData, PartKind, PartSpec } from "@/tools/gridfinity/worker/protocol"
 import type { SetExportFormat } from "@/tools/gridfinity/worker/sets"
 
@@ -233,6 +236,7 @@ export function createViewportModeActions(deps: {
   setRemoveArmed: (id: string | null) => void
   setPocketSelection: (next: PocketSelection) => void
   setCutoutSelection?: (next: CutoutSelection) => void
+  text: Translate
 }) {
   const changeViewportMode = (next: ViewportMode) => {
     if (deps.effectiveMode === "dividers" && next !== "dividers") {
@@ -268,7 +272,7 @@ export function createViewportModeActions(deps: {
   }
 
   const onAddPocketFromCompartment = (comp: Pick<Compartment, "id" | "rect">): PocketRefusal | null => {
-    const res = addCompartmentPocket(deps.stored, comp, deps.bedArea)
+    const res = addCompartmentPocket(deps.stored, comp, deps.bedArea, deps.text)
     if (!res.ok) return { reason: res.reason, fixes: res.fixes }
     insert(res.params, res.item)
     return null
@@ -302,15 +306,18 @@ export function App() {
   const [stats, setStats] = useState<BuildStats | null>(null)
   const [previewFailure, setPreviewFailure] = useState<Failure | null>(null)
   const [exportFailure, setExportFailure] = useState<Failure | null>(null)
-  const [exportNote, setExportNote] = useState<string | null>(null)
+  const [exportNote, setExportNote] = useState<Message | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [meshWarning, setMeshWarning] = useState<string | null>(null)
+  const [meshWarning, setMeshWarning] = useState<MessageList | null>(null)
+  const text = useMessageText()
+  const t = useTranslations("gridfinity.ui.app")
+  const common = useTranslations("shared.editor")
   const exports = useExportRunner({ mapFailure: failureOf })
   const exporting = exports.exporting
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
   const partSet = usePartSet()
   const [setOpen, setSetOpen] = useState(false)
-  const [setMessage, setSetMessage] = useState<{ text: string; tone: "error" | "warning" } | null>(null)
+  const [setMessage, setSetMessage] = useState<{ text: MessageList; tone: "error" | "warning" } | null>(null)
   const [added, setAdded] = useState<string | null>(null)
 
   const [viewportMode, setViewportMode] = useState<ViewportMode>("select")
@@ -497,7 +504,7 @@ export function App() {
     start: Parameters<typeof exports.run>[0],
     asked = revision,
     current = currentRevision,
-    note = "O arquivo corresponde à peça como estava quando a exportação começou."
+    note = message("gridfinity.ui.app.notePart")
   ): Promise<{ ok: true; warning?: string } | null> {
     setExportFailure(null)
     setExportNote(null)
@@ -506,33 +513,43 @@ export function App() {
       if (current.current !== asked) setExportNote(note)
       return out
     }
-    if ("error" in out) setExportFailure(out.failure ?? { operation: 0, stage: "build", message: out.error, retryable: true })
+    if ("error" in out) setExportFailure(out.failure ?? { operation: 0, stage: "build", messages: causeMessages(new Error(out.error)), retryable: true })
     return null
   }
 
+  // The export runner holds warnings as text; the meshes' own warning is captured as a message list instead.
+  const exported = <R extends { warning?: MessageList }>(r: R) => ({ ...r, warning: undefined })
+
   async function exportFile(format: ExportFormat) {
     const target = freezeSnapshot(part)
-    const out = await runExport((o) => client.exportFile(target, format, bedArea, { ...o, revision }))
-    if (out) setMeshWarning(out.warning ?? null)
+    let warning: MessageList | undefined
+    const out = await runExport((o) => client.exportFile(target, format, bedArea, { ...o, revision }).then((r) => ((warning = r.warning), exported(r))))
+    if (out) setMeshWarning(warning ?? null)
   }
 
   async function exportClipKit() {
     const target: PartSpec = freezeSnapshot({ kind: "baseplate", params: plateBuild })
     const asked = kitRevision
-    const out = await runExport((o) => client.exportClipCoupon(target, { ...o, revision: asked }), asked, currentKitRevision, "O kit corresponde à base como estava quando a exportação começou.")
-    if (out) setMeshWarning(out.warning ?? null)
+    let warning: MessageList | undefined
+    const out = await runExport(
+      (o) => client.exportClipCoupon(target, { ...o, revision: asked }).then((r) => ((warning = r.warning), exported(r))),
+      asked,
+      currentKitRevision,
+      message("gridfinity.ui.app.noteKit")
+    )
+    if (out) setMeshWarning(warning ?? null)
   }
 
   async function exportSet(format: SetExportFormat) {
     setSetMessage(null)
     const target = freezeSnapshot(partSet.set)
     const asked = setRevision
-    const out = await exports.run((o) => client.exportSet(target, format, bedArea, { ...o, revision: asked }))
+    let warning: MessageList | undefined
+    const out = await exports.run((o) => client.exportSet(target, format, bedArea, { ...o, revision: asked }).then((r) => ((warning = r.warning), exported(r))))
     if (out.ok) {
-      const changed = currentSetRevision.current !== asked ? "O arquivo corresponde ao conjunto como estava quando a exportação começou." : ""
-      const text = [out.warning, changed].filter(Boolean).join(" ")
-      setSetMessage(text ? { text, tone: "warning" } : null)
-    } else if ("error" in out) setSetMessage({ text: out.error, tone: "error" })
+      const shown = [...(warning ?? []), ...(currentSetRevision.current !== asked ? [message("gridfinity.ui.app.noteSet")] : [])]
+      setSetMessage(shown.length ? { text: shown, tone: "warning" } : null)
+    } else if ("error" in out) setSetMessage({ text: out.failure ? out.failure.messages : [message("shared.text", { text: out.error })], tone: "error" })
   }
 
   function addCurrentToSet() {
@@ -555,7 +572,7 @@ export function App() {
     try {
       return decodeSet(JSON.parse(await file.text()))
     } catch (e) {
-      return e instanceof SyntaxError ? "O arquivo não é um JSON válido." : (e as Error).message
+      return e instanceof SyntaxError ? t("badJson") : text(causeMessages(e))
     }
   }
 
@@ -733,8 +750,9 @@ export function App() {
         setRemoveArmed,
         setPocketSelection,
         setCutoutSelection,
+        text,
       }),
-    [effectiveMode, bin.value, bedArea, setBin]
+    [effectiveMode, bin.value, bedArea, setBin, text]
   )
   const changeViewportMode = viewportActions.changeViewportMode
   const onSplitCompartmentEqual = useCallback(
@@ -1100,7 +1118,7 @@ export function App() {
     () => (kind === "bin" && effectiveMode === "pockets" && !binOver ? resolvePocketEditorTarget(bin.value.pocketItems ?? [], bin.value.pocketFills ?? {}, binComps, placedPockets, pocketSelection) : null),
     [kind, effectiveMode, binOver, bin.value.pocketItems, bin.value.pocketFills, binComps, placedPockets, pocketSelection]
   )
-  const pocketEditorNotes = useMemo(() => (pocketEditorTarget ? pocketEditorMessages(analysis, pocketEditorTarget.entity) : []), [analysis, pocketEditorTarget])
+  const pocketEditorNotes = useMemo(() => (pocketEditorTarget ? pocketEditorMessages(analysis, pocketEditorTarget.entity, text) : []), [analysis, pocketEditorTarget, text])
   const onPocketEditorChange = useCallback(
     (patch: Partial<PocketShape>, key: string) => {
       if (!pocketEditorTarget) return
@@ -1117,15 +1135,15 @@ export function App() {
   )
   const summary = useMemo<WorkbenchSummary>(
     () => ({
-      dimensions: plateEmpty ? "Base vazia" : readout.dimensions,
-      details: [...(readout.secondary ? [readout.secondary] : []), ...readout.chips],
+      dimensions: plateEmpty ? t("emptyPlate") : readout.dimensions,
+      details: [...(readout.secondary ? [readout.secondary] : []), ...readout.chips].map((m) => text(m)),
     }),
-    [readout, plateEmpty]
+    [readout, plateEmpty, t, text]
   )
   const bedStatus = useMemo<WorkbenchBedStatus>(() => {
     const bedDiag = analysis.diagnostics.find((d) => d.rule === "project.bed")
-    return { overflows: !!bedDiag, reason: bedDiag ? formatMessage(bedDiag.message) : undefined }
-  }, [analysis])
+    return { overflows: !!bedDiag, reason: bedDiag ? text(diagnosticText(bedDiag)) : undefined }
+  }, [analysis, text])
   const firstErrorDiagnostic = useMemo(
     () => analysis.diagnostics.find((d) => d.severity === "error" && d.fields.length > 0) ?? null,
     [analysis]
@@ -1152,11 +1170,11 @@ export function App() {
           size="default"
           variant="outline"
           onClick={openSet}
-          aria-label="Abrir o conjunto"
-          title={`Abrir o conjunto (${formatCount(setCount)} ${setCount === 1 ? "peça" : "peças"} para imprimir)`}
+          aria-label={t("openSet")}
+          title={t("openSetTitle", { count: setCount, formatted: formatCount(setCount) })}
         >
           <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} data-icon="inline-start" />
-          <span className="max-[370px]:sr-only">Conjunto</span>
+          <span className="max-[370px]:sr-only">{t("set")}</span>
           <Badge variant="secondary" className="ml-0.5 h-4.5 px-1.5 text-xs tabular-nums">
             {formatCount(setCount)}
           </Badge>
@@ -1211,21 +1229,21 @@ export function App() {
           <DiagnosticSummary sizing={plateParams.sizing} />
           <ButtonGroup className="w-full">
             <ExportButton className="flex-1" onClick={() => exportFile("3mf")} disabled={exporting || !exportable}>
-              {exporting ? "Gerando…" : "Exportar 3MF"}
+              {exporting ? common("exporting") : common("export3mf")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="lg" aria-label="Outros formatos" disabled={exporting || !exportable} className="px-2">
+                <Button size="lg" aria-label={common("otherFormats")} disabled={exporting || !exportable} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-72">
                 <DropdownMenuItem onSelect={() => exportFile("3mf")}>
-                  {batched ? "3MF único (organize as mesas no fatiador)" : "3MF (recomendado)"}
+                  {batched ? t("single") : common("recommended")}
                 </DropdownMenuItem>
                 {batched && (
                   <DropdownMenuItem disabled={!certified(analysis, "beds")} onSelect={() => exportFile("beds")}>
-                    Um 3MF por mesa (.zip, mesa {bedLabel(bedArea)})
+                    {t("perBed", { size: bedLabel(bedArea) })}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onSelect={() => exportFile("stl")}>STL</DropdownMenuItem>
@@ -1239,36 +1257,44 @@ export function App() {
             className="w-full"
             onClick={addCurrentToSet}
             disabled={!valid || !certified(analysis, "set") || setFull}
-            title={setFull ? `O conjunto chegou a ${MAX_SET_ENTRIES} peças, o máximo que o printbench abre de volta.` : "Guardar uma cópia desta peça no conjunto, para exportar várias juntas"}
+            title={setFull ? t("setFull", { max: String(MAX_SET_ENTRIES) }) : t("addTitle")}
           >
             <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
-            Adicionar cópia ao conjunto
+            {t("add")}
           </Button>
           {added && (
             <p className="text-xs text-muted-foreground" aria-live="polite">
-              “{added}” adicionada ao conjunto ·{" "}
-              <button className="underline underline-offset-2" onClick={openSet}>
-                ver
-              </button>
+              {t.rich("added", {
+                name: added,
+                view: (chunks) => (
+                  <button className="underline underline-offset-2" onClick={openSet}>
+                    {chunks}
+                  </button>
+                ),
+              })}
             </p>
           )}
-          {partSet.notice && <p className="text-xs text-warning">{partSet.notice}</p>}
-          {meshWarning && <p className="text-xs text-warning">{meshWarning}</p>}
-          {exportNote && <p className="text-xs text-muted-foreground">{exportNote}</p>}
-          <PreviewStatus previewError={currentFailure?.message} exportError={exportFailure?.message} onRetry={currentFailure?.retryable ? retryPreview : undefined}>
+          {partSet.notice && <p className="text-xs text-warning">{text(partSet.notice)}</p>}
+          {meshWarning && meshWarning.length > 0 && <p className="text-xs text-warning">{text(meshWarning)}</p>}
+          {exportNote && <p className="text-xs text-muted-foreground">{text(exportNote)}</p>}
+          <PreviewStatus previewError={currentFailure ? text(currentFailure.messages) : undefined} exportError={exportFailure ? text(exportFailure.messages) : undefined} onRetry={currentFailure?.retryable ? retryPreview : undefined}>
             {stats ? (
               kind === "baseplate" &&
               shown?.kind === "baseplate" &&
               !plateEmpty &&
               stats.plate && (
                 <span className="block">
-                  Material: {formatNumber(stats.plate.volume / 1000, 1)} cm³
-                  {stats.plate.saved > 0 &&
-                    ` · base leve: −${formatNumber(stats.plate.saved / 1000, 1)} cm³ (−${formatNumber((100 * stats.plate.saved) / (stats.plate.volume + stats.plate.saved), 0)} %)`}
+                  {stats.plate.saved > 0
+                    ? t("materialSaved", {
+                        volume: formatNumber(stats.plate.volume / 1000, 1),
+                        saved: formatNumber(stats.plate.saved / 1000, 1),
+                        percent: formatNumber((100 * stats.plate.saved) / (stats.plate.volume + stats.plate.saved), 0),
+                      })
+                    : t("material", { volume: formatNumber(stats.plate.volume / 1000, 1) })}
                 </span>
               )
             ) : (
-              valid ? "Carregando motor de geometria…" : "Corrija os parâmetros para gerar a prévia."
+              valid ? common("loading") : common("fixParameters")
             )}
           </PreviewStatus>
         </ExportDock>
@@ -1282,7 +1308,7 @@ export function App() {
         bedArea={bedArea}
         onChange={partSet.update}
         onAddCurrent={valid && certified(analysis, "set") ? addCurrentToSet : null}
-        currentLabel={shortPartName(part)}
+        currentLabel={text(partLabel(part))}
         onOpen={openInEditor}
         onExport={exportSet}
         exporting={exporting}
@@ -1294,8 +1320,8 @@ export function App() {
           partSet.update(() => s)
           setSetMessage(null)
         }}
-        message={setMessage}
-        notice={partSet.notice}
+        message={setMessage && { text: text(setMessage.text), tone: setMessage.tone }}
+        notice={partSet.notice && text(partSet.notice)}
       />
       <PreviewPane
         // For the browser checks: a slow machine builds for longer than any fixed quiet time.
@@ -1442,7 +1468,7 @@ export function App() {
         <PreviewGuidance ref={viewportTopBarRef}>
           {viewportHint && (
             <PreviewHint aria-hidden={hideModeHint}>
-              {viewportHint}
+              {text(viewportHint)}
             </PreviewHint>
           )}
           {plateViewportNotice && (
@@ -1459,19 +1485,19 @@ export function App() {
               >
                 {plateEmpty
                   ? plateMode === "cells"
-                    ? "Nenhuma célula ligada — clique na grade para ligar."
-                    : "Nenhuma célula ligada — ligue células na grade ao lado ou em Células."
-                  : `Base dividida em ${formatNumber(plateParts)} partes. Ligue as partes pelos lados para exportar.`}
+                    ? t("noCellsPaint")
+                    : t("noCells")
+                  : t("islands", { count: formatNumber(plateParts) })}
               </p>
             ) : !valid && shown && (
               analysis.readiness === "pending" && !analysis.diagnostics.some((d) => d.severity === "error") ? (
                 <p className="text-xs text-muted-foreground md:rounded-md md:border md:bg-card md:px-2.5 md:py-1 md:shadow-sm" role="status">
-                  {formatMessage(analysis.pending[0].reason)}
-                  {shownParts.length > 0 && " Mostrando a última prévia."}
+                  {text(analysis.pending[0].reason)}
+                  {shownParts.length > 0 && ` ${t("pendingLast")}`}
                 </p>
               ) : (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                  <span>{shownParts.length > 0 ? "Parâmetros inválidos: mostrando a última peça válida." : "Parâmetros inválidos: sem prévia válida."}</span>
+                  <span>{shownParts.length > 0 ? common("lastValid") : t("invalidNone")}</span>
                   {firstErrorDiagnostic && firstErrorField && (
                     <Button
                       size="xs"
@@ -1484,13 +1510,13 @@ export function App() {
                             : firstErrorField.entity
                               ? [firstErrorField.entity]
                               : [],
-                          label: formatMessage(firstErrorDiagnostic.message),
+                          label: text(diagnosticText(firstErrorDiagnostic)),
                           severity: "error",
                           diagnostic: { rule: firstErrorDiagnostic.rule, instance: firstErrorDiagnostic.instance },
                         })
                       }
                     >
-                      Ver problema
+                      {t("seeIssue")}
                     </Button>
                   )}
                 </div>
@@ -1498,12 +1524,12 @@ export function App() {
             )}
             {valid && !currentFailure && dragging && shown?.intermediate && shown.revision !== revision && (
               <p className="text-xs text-muted-foreground md:rounded-md md:border md:bg-card md:px-2.5 md:py-1 md:shadow-sm" role="status">
-                Prévia intermediária: atualização pendente.
+                {t("intermediate")}
               </p>
             )}
             {valid && currentFailure && (
               <p className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                {shownParts.length > 0 ? "Mostrando a última prévia válida." : "Sem prévia válida."}
+                {shownParts.length > 0 ? t("lastValid") : t("noValid")}
               </p>
             )}
             {activeDiagnosticHighlight && shown && (
@@ -1517,7 +1543,7 @@ export function App() {
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {activeDiagnosticHighlight.label ?? "Região destacada no 3D"}
+                  {activeDiagnosticHighlight.label ?? t("highlight")}
                 </span>
                 <Button
                   size="xs"
@@ -1525,7 +1551,7 @@ export function App() {
                   className="h-5 shrink-0 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                   onClick={() => setDiagnosticHighlight(null)}
                 >
-                  Limpar destaque
+                  {t("clearHighlight")}
                 </Button>
               </div>
             )}
@@ -1545,19 +1571,19 @@ export function App() {
               />
               {kind === "drawers" && (
                 <ActionTooltip
-                  label="Gavetas abertas"
-                  description={drawersOpen ? "Fechar as gavetas no móvel" : "Puxar as gavetas até o curso da trava"}
+                  label={t("drawersOpen")}
+                  description={drawersOpen ? t("drawersClose") : t("drawersPull")}
                 >
                   <Button
                     size="sm"
                     variant={drawersOpen ? "default" : "ghost"}
                     aria-pressed={drawersOpen}
-                    aria-label="Gavetas abertas"
+                    aria-label={t("drawersOpen")}
                     className="gap-1.5 px-2"
                     onClick={() => setDrawersOpen((v) => !v)}
                   >
                     <HugeiconsIcon icon={Archive02Icon} className="size-4" />
-                    <span className="@max-[580px]/preview:sr-only">Gavetas abertas</span>
+                    <span className="@max-[580px]/preview:sr-only">{t("drawersOpen")}</span>
                   </Button>
                 </ActionTooltip>
               )}
@@ -1579,8 +1605,8 @@ export function App() {
             kind === "baseplate" ? (
               <>
                 <ActionTooltip
-                  label="Cortes"
-                  description={plateCutsModeTitle({ canCut: canCutPlate, maskIssue: plateMaskIssue })}
+                  label={t("cuts")}
+                  description={text(plateCutsModeTitle({ canCut: canCutPlate, maskIssue: plateMaskIssue }))}
                   shortcut={canCutPlate ? "Esc" : undefined}
                   disabled={!canCutPlate}
                 >
@@ -1593,10 +1619,10 @@ export function App() {
                     onClick={() => setPlateMode((m) => (m === "cuts" ? "none" : "cuts"))}
                   >
                     <HugeiconsIcon icon={Scissor01Icon} className="size-3.5" />
-                    <span>Cortes</span>
+                    <span>{t("cuts")}</span>
                   </Button>
                 </ActionTooltip>
-                <ActionTooltip label="Redimensionar" description={plateResizeModeTitle({ fit: plateFit })} shortcut="Esc">
+                <ActionTooltip label={t("resize")} description={text(plateResizeModeTitle({ fit: plateFit }))} shortcut="Esc">
                   <Button
                     size="sm"
                     variant={plateMode === "resize" ? "default" : "ghost"}
@@ -1605,10 +1631,10 @@ export function App() {
                     onClick={() => setPlateMode((m) => (m === "resize" ? "none" : "resize"))}
                   >
                     <HugeiconsIcon icon={ArrowExpandDiagonal01Icon} className="size-3.5" />
-                    <span>Redimensionar</span>
+                    <span>{t("resize")}</span>
                   </Button>
                 </ActionTooltip>
-                <ActionTooltip label="Células" description={plateCellsModeTitle()} shortcut="Esc">
+                <ActionTooltip label={t("cells")} description={text(plateCellsModeTitle())} shortcut="Esc">
                   <Button
                     size="sm"
                     variant={plateMode === "cells" ? "default" : "ghost"}
@@ -1617,15 +1643,15 @@ export function App() {
                     onClick={() => setPlateMode((m) => (m === "cells" ? "none" : "cells"))}
                   >
                     <HugeiconsIcon icon={Grid2X2Icon} className="size-3.5" />
-                    <span>Células</span>
+                    <span>{t("cells")}</span>
                   </Button>
                 </ActionTooltip>
               </>
             ) : kind === "bin" ? (
               <>
                 <ActionTooltip
-                  label="Selecionar"
-                  description="Clique em um compartimento no 3D para editar etiqueta, concha, divisão ou bolsão"
+                  label={t("select")}
+                  description={t("selectHint")}
                 >
                   <Button
                     size="sm"
@@ -1635,12 +1661,12 @@ export function App() {
                     onClick={() => changeViewportMode("select")}
                   >
                     <HugeiconsIcon icon={Cursor01Icon} className="size-3.5" />
-                    <span>Selecionar</span>
+                    <span>{t("select")}</span>
                   </Button>
                 </ActionTooltip>
                 <ActionTooltip
-                  label="Divisórias"
-                  description={binBuild.solid ? "Indisponível na caixa sólida" : "Clique para dividir compartimentos ou arraste paredes para mover"}
+                  label={t("dividers")}
+                  description={binBuild.solid ? t("solidUnavailable") : t("dividersHint")}
                   disabled={binBuild.solid}
                 >
                   <Button
@@ -1652,12 +1678,12 @@ export function App() {
                     onClick={() => changeViewportMode("dividers")}
                   >
                     <HugeiconsIcon icon={Layout01Icon} className="size-3.5" />
-                    <span>Divisórias</span>
+                    <span>{t("dividers")}</span>
                   </Button>
                 </ActionTooltip>
                 <ActionTooltip
-                  label="Recortes"
-                  description={binBuild.solid ? "Indisponível na caixa sólida" : "Clique em uma parede ou divisória para ativar e ajustar recortes em U"}
+                  label={t("cutouts")}
+                  description={binBuild.solid ? t("solidUnavailable") : t("cutoutsHint")}
                   disabled={binBuild.solid}
                 >
                   <Button
@@ -1669,12 +1695,12 @@ export function App() {
                     onClick={() => changeViewportMode("cutouts")}
                   >
                     <HugeiconsIcon icon={CropIcon} className="size-3.5" />
-                    <span>Recortes</span>
+                    <span>{t("cutouts")}</span>
                   </Button>
                 </ActionTooltip>
                 <ActionTooltip
-                  label="Bolsões"
-                  description={binBuild.vaseMode ? "Indisponível no modo vaso" : "Selecione, mova e redimensione bolsões diretamente no 3D"}
+                  label={t("pockets")}
+                  description={binBuild.vaseMode ? t("vaseUnavailable") : t("pocketsHint")}
                   disabled={binBuild.vaseMode}
                 >
                   <Button
@@ -1686,12 +1712,12 @@ export function App() {
                     onClick={() => changeViewportMode("pockets")}
                   >
                     <HugeiconsIcon icon={Square01Icon} className="size-3.5" />
-                    <span>Bolsões</span>
+                    <span>{t("pockets")}</span>
                   </Button>
                 </ActionTooltip>
                 <ActionTooltip
-                  label="Redimensionar"
-                  description={resizeModeTitle(binBuild.heightMode !== "units")}
+                  label={t("resize")}
+                  description={text(resizeModeTitle(binBuild.heightMode !== "units"))}
                 >
                   <Button
                     size="sm"
@@ -1701,7 +1727,7 @@ export function App() {
                     onClick={() => changeViewportMode("resize")}
                   >
                     <HugeiconsIcon icon={ArrowExpandDiagonal01Icon} className="size-3.5" />
-                    <span>Redimensionar</span>
+                    <span>{t("resize")}</span>
                   </Button>
                 </ActionTooltip>
               </>
@@ -1710,13 +1736,13 @@ export function App() {
           editSecondary={
             kind === "bin" && effectiveMode === "dividers" && !binBuild.solid ? (
               <>
-                <span className="text-xs font-medium text-muted-foreground">Eixo</span>
+                <span className="text-xs font-medium text-muted-foreground">{t("axis")}</span>
                 <div className="w-28">
                   <Segmented
-                    label="Eixo da nova parede"
+                    label={t("axisLabel")}
                     value={axisMode}
                     options={[
-                      { value: "auto", label: "Auto" },
+                      { value: "auto", label: t("auto") },
                       { value: "x", label: "X" },
                       { value: "y", label: "Y" },
                     ]}

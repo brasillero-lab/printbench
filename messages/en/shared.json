@@ -97,12 +97,12 @@
     "workers": "Parallel workers",
     "workerSum": "Worker total",
     "recent": "Recent edits",
-    "recentCount": "<n></n> samples",
+    "recentCount": "Samples: <n></n>",
     "median": "Median",
     "p90": "p90",
     "worst": "Worst",
     "burst": "Last drag",
-    "skipped": "<n></n> edits skipped",
+    "skipped": "Edits skipped: <n></n>",
     "frames": "Frames",
     "perSecond": "Per second",
     "worstGap": "Worst gap"
@@ -230,5 +230,29 @@
   "worker": {
     "cancelled": "Operation canceled.",
     "disposed": "Worker pool shut down."
+  },
+  "editor": {
+    "export3mf": "Export 3MF",
+    "exporting": "Generating…",
+    "otherFormats": "Other formats",
+    "recommended": "3MF (recommended)",
+    "loading": "Loading the geometry kernel…",
+    "fixParameters": "Fix the parameters to generate the preview.",
+    "lastValid": "Invalid parameters: showing the last valid part.",
+    "bedFit": "Bed fit",
+    "bedTurned": "The part fits the bed turned 90°."
+  },
+  "kernel": {
+    "previewFailed": "Couldn’t generate the preview.",
+    "stopped": "The geometry kernel stopped. Try again.",
+    "closed": "Geometry client closed.",
+    "badRequest": "Unreadable request.",
+    "unexpected": "Unexpected failure while generating the geometry."
+  },
+  "feet": {
+    "label": "Foot style",
+    "solid": "Solid",
+    "recessed": "Recessed",
+    "recessNote": "Each foot has a {depth} mm deep recess and a fixed {rim} mm band touching the bed. The 45° slopes leave a bridge of up to {span} mm."
   }
 }

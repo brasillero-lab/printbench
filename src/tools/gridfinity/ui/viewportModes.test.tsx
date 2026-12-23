@@ -32,6 +32,18 @@ import {
 import { DEFAULT_BIN, binParamErrors, cavityContext, type BinParams } from "@/tools/gridfinity/core/bin"
 import { compartments, splitEqual, withIds } from "@/tools/gridfinity/core/layout"
 import { DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
+import type { Message } from "@/shared/message"
+
+const shown = (m: Message | null) => m && shownText(m)
+
+// Views here are also called as plain functions, outside a render: their translator can't read a provider.
+vi.mock("next-intl", async (load) => {
+  const intl = await load<typeof import("next-intl")>()
+  const { default: messages } = await import("../../../../messages/pt-BR")
+  return { ...intl, useTranslations: (namespace?: string) => intl.createTranslator({ locale: "pt-BR", messages, namespace: namespace as never }) }
+})
+
 
 type AnyElement = ReactElement<Record<string, unknown>>
 
@@ -122,10 +134,10 @@ describe("viewportModes helpers", () => {
   })
 
   it("Redimensionar: its hint, and its handles mounted for a shown bin whatever the size asked for", () => {
-    expect(viewportModeHint("resize", { solid: true, vaseMode: true, pocketCount: 0, canEditDividers: false })).toBe("Arraste uma alça para mudar a medida · Esc cancela")
-    expect(viewportModeHint("resize", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true, heightInMm: true })).toBe("Arraste uma alça para mudar a medida · altura em mm: edite no painel · Esc cancela")
-    expect(resizeModeTitle(false)).toBe("Arrastar alças para mudar a largura, a profundidade e a altura da caixa")
-    expect(resizeModeTitle(true)).toBe("Arrastar alças para mudar a largura e a profundidade da caixa (altura em mm: no painel)")
+    expect(shown(viewportModeHint("resize", { solid: true, vaseMode: true, pocketCount: 0, canEditDividers: false }))).toBe("Arraste uma alça para mudar a medida · Esc cancela")
+    expect(shown(viewportModeHint("resize", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true, heightInMm: true }))).toBe("Arraste uma alça para mudar a medida · altura em mm: edite no painel · Esc cancela")
+    expect(shown(resizeModeTitle(false))).toBe("Arrastar alças para mudar a largura, a profundidade e a altura da caixa")
+    expect(shown(resizeModeTitle(true))).toBe("Arrastar alças para mudar a largura e a profundidade da caixa (altura em mm: no painel)")
     expect(shouldMountResizeOverlay({ kind: "bin", hasBinPreview: true, mode: "resize" })).toBe(true)
     expect(shouldMountResizeOverlay({ kind: "bin", hasBinPreview: true, mode: "select" })).toBe(false)
     expect(shouldMountResizeOverlay({ kind: "bin", hasBinPreview: false, mode: "resize" })).toBe(false)
@@ -134,9 +146,7 @@ describe("viewportModes helpers", () => {
   })
 
   it("returns contextual pt-BR hints and handles edge cases", () => {
-    expect(
-      viewportModeHint("select", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true })
-    ).toMatch(/compartimento/i)
+    expect(shown(viewportModeHint("select", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true }))).toMatch(/compartimento/i)
     expect(
       viewportModeHint("select", { solid: true, vaseMode: false, pocketCount: 0, canEditDividers: true })
     ).toBeNull()
@@ -144,9 +154,7 @@ describe("viewportModes helpers", () => {
       viewportModeHint("select", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: false })
     ).toBeNull()
 
-    expect(
-      viewportModeHint("dividers", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true })
-    ).toMatch(/dividir/i)
+    expect(shown(viewportModeHint("dividers", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true }))).toMatch(/dividir/i)
     expect(
       viewportModeHint("dividers", { solid: true, vaseMode: false, pocketCount: 0, canEditDividers: true })
     ).toBeNull()
@@ -154,22 +162,14 @@ describe("viewportModes helpers", () => {
       viewportModeHint("dividers", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: false })
     ).toBeNull()
 
-    expect(
-      viewportModeHint("pockets", { solid: false, vaseMode: false, pocketCount: 2, canEditDividers: true })
-    ).toMatch(/arrast/i)
-    expect(
-      viewportModeHint("pockets", { solid: true, vaseMode: false, pocketCount: 0, canEditDividers: false })
-    ).toMatch(/adicion/i)
+    expect(shown(viewportModeHint("pockets", { solid: false, vaseMode: false, pocketCount: 2, canEditDividers: true }))).toMatch(/arrast/i)
+    expect(shown(viewportModeHint("pockets", { solid: true, vaseMode: false, pocketCount: 0, canEditDividers: false }))).toMatch(/adicion/i)
     expect(
       viewportModeHint("pockets", { solid: false, vaseMode: true, pocketCount: 2, canEditDividers: true })
     ).toBeNull()
 
-    expect(
-      viewportModeHint("cutouts", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true, canEditCutouts: true })
-    ).toContain("parede externa ou divisória")
-    expect(
-      viewportModeHint("cutouts", { solid: false, vaseMode: true, pocketCount: 0, canEditDividers: true, canEditCutouts: true })
-    ).toContain("parede externa")
+    expect(shown(viewportModeHint("cutouts", { solid: false, vaseMode: false, pocketCount: 0, canEditDividers: true, canEditCutouts: true }))).toContain("parede externa ou divisória")
+    expect(shown(viewportModeHint("cutouts", { solid: false, vaseMode: true, pocketCount: 0, canEditDividers: true, canEditCutouts: true }))).toContain("parede externa")
     expect(
       viewportModeHint("cutouts", { solid: false, vaseMode: true, pocketCount: 0, canEditDividers: true, canEditCutouts: true })
     ).not.toContain("ou divisória")
@@ -424,7 +424,7 @@ describe("revealPocketEditor sidebar navigation", () => {
     const fakeDoc = {
       getElementById: (id: string) => (id === "sec-bin-bolsoes" ? section : null),
       querySelector: (selector: string) =>
-        selector === '#sec-bin-bolsoes [aria-label="Bolsões a editar"]' ? { focus: selectFocus } : null,
+        selector === "#sec-bin-bolsoes [data-pocket-select]" ? { focus: selectFocus } : null,
     } as unknown as Document
 
     expect(revealPocketEditor(fakeDoc)).toBe(true)

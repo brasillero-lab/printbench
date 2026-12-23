@@ -1,5 +1,6 @@
 import type { ManifoldToplevel } from "manifold-3d"
 import { beforeAll, describe, expect, it } from "vitest"
+import { thrownText } from "@/tools/gridfinity/core/textTesting"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { DEFAULT_BASEPLATE_BUILD, type BaseplateBuild } from "@/tools/gridfinity/core/baseplate"
@@ -35,9 +36,11 @@ describe("beds ZIP on the final list", () => {
           stage: "encode",
           rule: "project.bed",
           retryable: false,
-          message: "A peça “Base Gridfinity 3×1 — Base 2/2 (col 2, lin 1)” mede 84 × 42 mm e não cabe na mesa de 60 × 60 mm. Exporte sem separar por mesa (3MF único).",
         }),
       })
+    )
+    expect(thrownText(() => encodePartExport(part, parts, "beds", [60, 60]))).toBe(
+      "A peça “Base Gridfinity 3×1 — Base 2/2 (col 2, lin 1)” mede 84 × 42 mm e não cabe na mesa de 60 × 60 mm. Exporte sem separar por mesa (3MF único)."
     )
     expect(encodePartExport(part, parts, "3mf", [60, 60]).file.filename).toBe("baseplate-3x1.3mf")
   })
@@ -51,6 +54,6 @@ describe("beds ZIP on the final list", () => {
     const tri = { positions: new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]), indices: new Uint32Array([0, 1, 2]) }
     expect(() => checkBeds([{ name: "x", mesh: tri }], [10, 10])).not.toThrow()
     expect(() => checkBeds([{ name: "x", mesh: tri, transform: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0009, 0, 0] }], [10, 10])).not.toThrow()
-    expect(() => checkBeds([{ name: "x", mesh: tri, transform: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0.002, 0, 0] }], [10, 10])).toThrow(/mede 10 × 10 mm/)
+    expect(thrownText(() => checkBeds([{ name: "x", mesh: tri, transform: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0.002, 0, 0] }], [10, 10]))).toMatch(/mede 10 × 10 mm/)
   })
 })

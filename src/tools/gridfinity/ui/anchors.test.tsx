@@ -1,5 +1,8 @@
 // A field's anchor must be in the markup, or a collapsed group must declare the field (it opens on the request).
-import { renderToString as renderPlain } from "react-dom/server"
+import { renderToString as renderToStringRaw } from "react-dom/server"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import { describe, expect, it } from "vitest"
 
 import { BaseplatePanel } from "./BaseplatePanel"
@@ -14,10 +17,8 @@ import { DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { fieldKey, type Analysis } from "@/tools/gridfinity/core/project/diagnostics"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
-import { IntlProvider } from "@/i18n/testing"
-import type { ReactNode } from "react"
 
-const renderToString = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
+const renderToString = (el: ReactNode) => renderToStringRaw(<IntlProvider>{el}</IntlProvider>)
 
 const ui = (analysis: Analysis): DiagnosticsUI => ({ analysis, focus: null, requestFocus: () => {}, claim: () => false, applyRepair: () => {}, leaveVase: () => {}, dragging: false })
 const noop = () => {}
@@ -127,12 +128,13 @@ describe("every blocking field diagnostic has a reachable target", () => {
 describe("the live announcement", () => {
   it("says the count and the first problem, or what is loading; holds during a drag and catches up after", () => {
     const bad = analyze({ kind: "bin", params: { ...V, layout: CENTRE, vaseDividerGap: 50 } }, DEFAULT_BED_AREA)
-    expect(announcementOf(bad)).toMatch(/^1 problema impede a exportação: A folga de 50 mm/)
-    expect(announcementOf(analyze({ kind: "bin", params: DEFAULT_BIN }, DEFAULT_BED_AREA))).toBe("")
+    expect(announcementOf(bad, shownText)).toMatch(/^1 problema impede a exportação: A folga de 50 mm/)
+    expect(announcementOf(bad, (m) => shownText(m, "en"))).toMatch(/^1 problem blocks the export: /)
+    expect(announcementOf(analyze({ kind: "bin", params: DEFAULT_BIN }, DEFAULT_BED_AREA), shownText)).toBe("")
     let said = ""
-    for (const gap of [10, 20, 30, 50]) said = nextAnnouncement(said, announcementOf(analyze({ kind: "bin", params: { ...V, layout: CENTRE, vaseDividerGap: gap } }, DEFAULT_BED_AREA)), true)
+    for (const gap of [10, 20, 30, 50]) said = nextAnnouncement(said, announcementOf(analyze({ kind: "bin", params: { ...V, layout: CENTRE, vaseDividerGap: gap } }, DEFAULT_BED_AREA), shownText), true)
     expect(said).toBe("")
-    said = nextAnnouncement(said, announcementOf(bad), false)
-    expect(said).toBe(announcementOf(bad))
+    said = nextAnnouncement(said, announcementOf(bad, shownText), false)
+    expect(said).toBe(announcementOf(bad, shownText))
   })
 })

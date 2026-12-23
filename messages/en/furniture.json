@@ -5,11 +5,8 @@
     "bedTurned": "The pull fits the bed turned 90°.",
     "turnedNote": "The pull will be turned 90° to fit the bed.",
     "printHint": "Print the pull lying flat, as in the preview. Check the top of the horizontal holes in the slicer.",
-    "export": "Export 3MF",
-    "exporting": "Generating…",
     "exportBusy": "Generating the file…",
     "exportHint": "A pull lying flat, with horizontal holes.",
-    "loading": "Loading geometry kernel…",
     "fixToPreview": "Fix the dimensions to see the preview.",
     "lastValid": "Showing the last valid pull.",
     "previewFailed": "The preview could not be generated."
@@ -148,7 +145,6 @@
     }
   },
   "errors": {
-    "build": "The pull could not be generated.",
-    "engineStopped": "The geometry kernel stopped. Try again."
+    "build": "The pull could not be generated."
   }
 }

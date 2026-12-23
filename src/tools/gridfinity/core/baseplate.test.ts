@@ -1,5 +1,6 @@
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { loftSections, roundedPrism, type Resolution, type Section } from "@/shared/geometry/shapes"
@@ -208,7 +209,7 @@ describe("fit to a drawer", () => {
   })
 
   it("validates the fit size and suggests the max cell count", () => {
-    const errs = (patch: Partial<BaseplateBuild>) => baseplateParamErrors({ ...DEFAULT_BASEPLATE_BUILD, ...patch })
+    const errs = (patch: Partial<BaseplateBuild>) => baseplateParamErrors({ ...DEFAULT_BASEPLATE_BUILD, ...patch }).map((m) => messageText(m))
     expect(errs({})).toEqual([])
     expect(errs({ cellsX: 3, fitWidth: 125.9 })).toHaveLength(1)
     expect(errs({ cellsX: 3, fitWidth: 126 })).toEqual([])

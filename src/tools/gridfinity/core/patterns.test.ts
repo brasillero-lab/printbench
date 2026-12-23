@@ -1,5 +1,6 @@
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
@@ -25,7 +26,8 @@ import {
 } from "./bin"
 import { DEFAULT_WALL_CUTOUT } from "./cutouts"
 import { LEAF, splitEqual, withIds } from "./layout"
-import { DEFAULT_FLOOR_PATTERN, DEFAULT_WALL_PATTERN, type FloorPattern, type WallPattern } from "./patterns"
+import { errorMessages } from "./errors"
+import { DEFAULT_FLOOR_PATTERN, DEFAULT_WALL_PATTERN, FLOOR_PATTERN_STYLE_LABELS, WALL_PATTERN_STYLE_LABELS, patternValueErrors, type FloorPattern, type WallPattern } from "./patterns"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -303,14 +305,14 @@ describe("floor pattern (sieve)", () => {
 
 describe("pattern validation", () => {
   it("refuses webs and borders under the 0.9 minimum wall", () => {
-    expect(binParamErrors(walls({ strength: 0.6 }))).toContain("A parede entre os furos nas paredes (0,6 mm) é mais fina que a parede mínima (0,9 mm, duas linhas de extrusão).")
-    expect(binParamErrors(floor({ border: 0.5 }))).toContain("A margem dos furos no fundo (0,5 mm) é mais fina que a parede mínima (0,9 mm).")
-    expect(binParamErrors(walls({ size: 1.7 }))).toContain("O furo nas paredes (1,7 mm) é menor que o mínimo de 1,8 mm (quatro linhas de extrusão): com bico de 0,4 um furo assim não sai limpo.")
+    expect(binParamErrors(walls({ strength: 0.6 })).map((m) => messageText(m))).toContain("A parede entre os furos nas paredes (0,6 mm) é mais fina que a parede mínima (0,9 mm, duas linhas de extrusão).")
+    expect(binParamErrors(floor({ border: 0.5 })).map((m) => messageText(m))).toContain("A margem dos furos no fundo (0,5 mm) é mais fina que a parede mínima (0,9 mm).")
+    expect(binParamErrors(walls({ size: 1.7 })).map((m) => messageText(m))).toContain("O furo nas paredes (1,7 mm) é menor que o mínimo de 1,8 mm (quatro linhas de extrusão): com bico de 0,4 um furo assim não sai limpo.")
     expect(binParamErrors(walls({ size: 1.8 }))).toEqual([])
   })
 
   it("refuses patterns in vase mode", () => {
-    const texts = vaseChecks({ ...walls({}), floorPattern: { ...DEFAULT_FLOOR_PATTERN, enabled: true }, vaseMode: true }).map((c) => c.text)
+    const texts = vaseChecks({ ...walls({}), floorPattern: { ...DEFAULT_FLOOR_PATTERN, enabled: true }, vaseMode: true }).map((c) => messageText(c.message))
     expect(texts).toContain("O modo vaso não aceita furos nas paredes: cada furo abre a parede e a camada deixa de ter um contorno só.")
     expect(texts).toContain("O modo vaso não aceita fundo furado: o fundo do vaso fica sobre pés-inserto colados.")
   })
@@ -327,16 +329,22 @@ describe("pattern validation", () => {
       floorPattern: { ...DEFAULT_FLOOR_PATTERN, enabled: true, size: 2, strength: 0.9, border: 0.9 },
     })
     const refusal = binChecks(dense).find((c) => c.rule === "bin.pattern" && c.instance === "count")!
-    expect(refusal.text).toMatch(/^Muitos furos: 2\.\d{3} \(o limite é 1\.500, para a prévia continuar rápida\)\. Aumente o tamanho ou o espaçamento dos furos\.$/)
+    expect(messageText(refusal.message)).toMatch(/^Muitos furos: 2\.\d{3} \(o limite é 1\.500, para a prévia continuar rápida\)\. Aumente o tamanho ou o espaçamento dos furos\.$/)
     expect(refusal.fields).toEqual(["wallPattern", "floorPattern"])
-    expect(() => bin(dense, PREVIEW_RESOLUTION)).toThrow(/Muitos furos/)
+    let thrown: unknown
+    try {
+      bin(dense, PREVIEW_RESOLUTION)
+    } catch (e) {
+      thrown = e
+    }
+    expect((errorMessages(thrown) ?? []).map((m) => messageText(m)).join(" ")).toMatch(/Muitos furos/)
   })
 
   it("warns when no hole fits, with the band it measured", () => {
     const notes = binAdvisories(walls({ size: 10 })).filter((c) => c.rule === "bin.pattern")
     // 3-unit bin: 7 + 2 to 19.35 − 2 = 8.35; a point-up hex of 10 is 11.55 tall.
-    expect(notes.map((c) => c.text)).toEqual(["Nenhum furo cabe nas paredes: a faixa livre tem 8,35 mm de altura e cada furo precisa de 11,55 mm. Diminua o furo ou a margem."])
-    expect(binAdvisories(walls({ dividers: true, sides: NO_WALLS })).map((c) => c.text)).toContain("Sem divisórias fixas, o padrão fica só nas paredes externas.")
+    expect(notes.map((c) => messageText(c.message))).toEqual(["Nenhum furo cabe nas paredes: a faixa livre tem 8,35 mm de altura e cada furo precisa de 11,55 mm. Diminua o furo ou a margem."])
+    expect(binAdvisories(walls({ dividers: true, sides: NO_WALLS })).map((c) => messageText(c.message))).toContain("Sem divisórias fixas, o padrão fica só nas paredes externas.")
   })
 })
 
@@ -375,5 +383,21 @@ describe("pattern sweep", { tags: ["deep"] }, () => {
         }
       }
     }
+  })
+})
+
+describe("pattern messages", () => {
+  it("name the walls or the floor, in both languages", () => {
+    const [wall] = patternValueErrors("paredes", { ...DEFAULT_WALL_PATTERN, enabled: true, strength: 0.6 })
+    expect(messageText(wall)).toBe("A parede entre os furos nas paredes (0,6 mm) é mais fina que a parede mínima (0,9 mm, duas linhas de extrusão).")
+    expect(messageText(wall, "en")).toBe("The wall between the holes in the walls (0,6 mm) is thinner than the minimum wall (0,9 mm, two extrusion lines).")
+    const [floor] = patternValueErrors("fundo", { ...DEFAULT_FLOOR_PATTERN, enabled: true, border: 0.5 })
+    expect(messageText(floor)).toBe("A margem dos furos no fundo (0,5 mm) é mais fina que a parede mínima (0,9 mm).")
+  })
+
+  it("style labels are keys, wall and floor apart", () => {
+    expect(messageText({ key: WALL_PATTERN_STYLE_LABELS.square })).toBe("Losangos")
+    expect(messageText({ key: FLOOR_PATTERN_STYLE_LABELS.square })).toBe("Quadrados")
+    expect(messageText({ key: FLOOR_PATTERN_STYLE_LABELS.square }, "en")).toBe("Squares")
   })
 })

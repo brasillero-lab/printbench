@@ -1,5 +1,6 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold, zeroAreaCount } from "@/shared/geometry/mesh"
@@ -9,7 +10,7 @@ import { DEFAULT_BIN, binNotes, binParamErrors, binScoops, buildBin, cavityConte
 import { DEFAULT_SCOOP_HEIGHT_FRACTION } from "./conventions"
 import { LEAF, compartments, removeWall, splitLeaf, walls, withIds } from "./layout"
 import { trayScoopNear, trayScoopRadius } from "./pockets"
-import { scoopPlacements, scoopSolids } from "./scoops"
+import { scoopNotes, scoopPlacements, scoopSolids } from "./scoops"
 
 // 2×1×3 bin (spec): cavity 81.6 × 39.6, front face y = −19.8, floor 7, wall-top cap 21 − 0.35 = 20.65 →
 // compartment height 13.65. Automatic radius: half the height = 6.825.
@@ -122,7 +123,7 @@ describe("scoop geometry", () => {
     expect(back).toBeDefined()
     expect(back.radius).toBeCloseTo(20 - 15.85, 6)
     expect(back.reduced).toBe(true)
-    expect(binNotes(p).join(" ")).toMatch(/reduzida/)
+    expect(binNotes(p).map((m) => messageText(m)).join(" ")).toMatch(/reduzida/)
     const m = make(p)
     expect(m.status()).toBe("NoError")
     expect(m.genus()).toBe(0)
@@ -524,5 +525,13 @@ describe("a scoop over the tray: one cavity profile (bin sweep 42#112)", () => {
       expect(there.bounds().max[1]).toBeCloseTo(FRONT + v, 6)
       for (const c of [strip, slice, there]) c.delete()
     }
+  })
+})
+
+describe("scoop notes", () => {
+  it("follow the language", () => {
+    const notes = scoopNotes({ scoops: [], omitted: [3] })
+    expect(notes.map((m) => messageText(m))).toEqual(["Compartimento 3: sem espaço para a concha (omitida)."])
+    expect(messageText(notes[0], "en")).toBe("Compartment 3: no room for the scoop (left out).")
   })
 })

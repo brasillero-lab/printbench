@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, expect, it, vi } from "vitest"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
@@ -83,7 +84,7 @@ it("ignores the plugs and the clearance of removed cells", () => {
   const grid = draw([".o"], { clearance: 1 })
   expect(hasPlugs(grid)).toBe(false)
   expect(clearanceError(grid)).toBeUndefined()
-  expect(clearanceError(setOffCells(grid, []))).toMatch(/folga/)
+  expect(messageText(clearanceError(setOffCells(grid, []))!)).toMatch(/folga/)
 })
 
 it("refuses an empty grid and loose parts, even when they face each other across a corner", () => {
@@ -94,9 +95,11 @@ it("refuses an empty grid and loose parts, even when they face each other across
   ]
   for (const [rows, message] of cases) {
     const grid = draw(rows)
-    expect(maskError(grid)).toMatch(message)
-    expect(() => encode(wasm, grid, DEFAULT_BED_AREA, "3mf")).toThrow(message)
+    const error = maskError(grid)!
+    expect(messageText(error)).toMatch(message)
+    expect(() => encode(wasm, grid, DEFAULT_BED_AREA, "3mf")).toThrow(expect.objectContaining({ detail: error }))
   }
+  expect(messageText(maskError(draw(["#.", "..", ".#"]))!, "en")).toBe("Part split into 2 pieces. Join the pieces along their sides or keep only the largest.")
   expect(maskError(draw(["##", "#."]))).toBeUndefined()
   expect(keepLargest(draw(["#.##"])).cells.map((c) => !!c.off)).toEqual([true, true, false, false])
 })

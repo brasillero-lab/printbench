@@ -1,5 +1,6 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
@@ -17,7 +18,7 @@ import {
   buildDrawerFloor,
   buildDrawersParts,
   disposeDrawersRefCache,
-  drawersErrors,
+  drawersErrors as drawersErrorsMessages,
   drawersPlan,
   withDrawersBedArea,
   type DrawersBuild,
@@ -32,6 +33,8 @@ import { decodePartSnapshot, snapshotPart } from "./project/snapshot"
 import { buildPart, createBuildCaches, disposeBuildCaches } from "@/tools/gridfinity/worker/build"
 import { objectManifest } from "@/tools/gridfinity/worker/jobs"
 import { encodePartExport } from "@/tools/gridfinity/worker/sets"
+
+const drawersErrors = (...args: Parameters<typeof drawersErrorsMessages>) => drawersErrorsMessages(...args).map((m) => messageText(m))
 
 // Literals from the spec and our conventions:
 // - drawer inside 42·4 + 0.25 = 168.25 × 42·3 + 0.25 = 126.25 (spec pitch), walls 2 → 172.25 × 130.25;
@@ -408,6 +411,9 @@ describe("validation", () => {
     expect(errors({ columns: 5 })).toEqual([
       "O gaveteiro tem de 1 a 4 colunas.",
     ])
+    expect(
+      drawersErrorsMessages({ ...DEFAULT_DRAWERS, columns: 5, bedWidth: 260, bedDepth: 260 }).map((m) => messageText(m, "en"))
+    ).toEqual(["The drawer cabinet has 1 to 4 columns."])
     expect(errors({ rows: [] })).toEqual([
       "O gaveteiro tem de 1 a 8 gavetas por coluna, cada uma com pelo menos 1 unidade (7 mm) de altura.",
     ])

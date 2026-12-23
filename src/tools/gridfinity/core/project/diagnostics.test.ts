@@ -1,18 +1,23 @@
+import { messageText } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
+import { message } from "@/shared/message"
 
 import { baseplateSummary } from "@/tools/gridfinity/core/assembly"
 import { DEFAULT_BASEPLATE, withBedArea, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
-import { DEFAULT_BIN, binNotes, cavityContext, withWallMode, type BinParams } from "@/tools/gridfinity/core/bin"
+import { DEFAULT_BIN, binNotes as binNoteMessages, cavityContext, withWallMode, type BinParams } from "@/tools/gridfinity/core/bin"
 import { splitLeaf, walls, withIds, type Layout } from "@/tools/gridfinity/core/layout"
 import { DEFAULT_LID } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { loadAllFonts } from "@/shared/text/fonts"
 import { analyzePart, applyPatch, certified, diagnosticKey, type Analysis, type Rule } from "./diagnostics"
-import { formatMessage } from "./messages"
 import { buildSpec, partErrors, type StoredPart } from "./part"
-import { RULES, analyze, errorTexts, noteTexts } from "./rules"
+import { RULES, analyze, errorTexts as errorMessageList, noteTexts as noteMessageList } from "./rules"
 import { partObjects } from "./objects"
 import { planJobs } from "@/tools/gridfinity/worker/jobs"
+
+const binNotes = (...args: Parameters<typeof binNoteMessages>) => binNoteMessages(...args).map((m) => messageText(m))
+const errorTexts = (...args: Parameters<typeof errorMessageList>) => errorMessageList(...args).map((m) => messageText(m))
+const noteTexts = (...args: Parameters<typeof noteMessageList>) => noteMessageList(...args).map((m) => messageText(m))
 
 const P = DEFAULT_BED_AREA
 const bin = (params: BinParams): StoredPart => ({ kind: "bin", params })
@@ -52,7 +57,7 @@ describe("evaluator", () => {
       kinds: ["bin"],
       scopes: ["export"],
       requires: ["bin.test.thrower"],
-      evaluate: () => ({ diagnostics: [{ rule: "bin.test.dependant", instance: "x", severity: "error", fields: [], entities: [], message: { key: "text", values: { text: "nunca" } } }] }),
+      evaluate: () => ({ diagnostics: [{ rule: "bin.test.dependant", instance: "x", severity: "error", fields: [], entities: [], message: message("gridfinity.pending.font") }] }),
     }
     const at = RULES.findIndex((r) => r.id === "bin.vase.slicer")
     const rules = [...RULES.slice(0, at), thrower, dependant, ...RULES.slice(at)]
@@ -61,7 +66,9 @@ describe("evaluator", () => {
     expect(refs(a)).toEqual(["bin.vase.mode#slidingLid", "project.internal#bin.test.thrower"])
     const internal = a.diagnostics.find((d) => d.rule === "project.internal")!
     expect(internal.blocks).toEqual(["export"])
-    expect(formatMessage(internal.message)).toMatch(/Não foi possível verificar esta peça \(regra bin\.test\.thrower\)/)
+    expect(messageText(internal.message)).toMatch(/Não foi possível verificar esta peça \(regra bin\.test\.thrower\)/)
+    expect(messageText(internal.message, "en")).toMatch(/^This part couldn’t be checked \(rule bin\.test\.thrower\)/)
+    expect(messageText(internal.message, "en")).toMatch(/This part couldn’t be checked \(rule bin\.test\.thrower\)/)
     expect(a.readiness).toBe("failed")
     const clean = analyzePart(rules, bin(VASE), P)
     expect(refs(clean)).toEqual(["project.internal#bin.test.thrower"])
@@ -109,7 +116,7 @@ describe("legacy adapters", () => {
     ["over-budget", bin({ ...DEFAULT_BIN, cellsX: 2 ** 32 })],
   ]
   it.each(stored)("%s: the error texts match partErrors (same strings, same order)", (_, s) => {
-    expect(errorTexts(analyze(s, P))).toEqual(partErrors(buildSpec(s, P)))
+    expect(errorTexts(analyze(s, P))).toEqual(partErrors(buildSpec(s, P)).map((m) => messageText(m)))
   })
 
   it("notes: binNotes of a valid bin, with the vase fillet note moved to the fillet's dormant state", () => {
@@ -155,7 +162,7 @@ describe("diagnostics and build planning", () => {
 
 describe("pending required checks", () => {
   it("a pending rule: its dependants wait, nothing it covers is certified for its scopes, other scopes still are", () => {
-    const waits: Rule = { id: "bin.test.waits", kinds: ["bin"], scopes: ["export"], requires: ["project.preflight"], evaluate: () => ({ pending: { key: "pending.font" } }) }
+    const waits: Rule = { id: "bin.test.waits", kinds: ["bin"], scopes: ["export"], requires: ["project.preflight"], evaluate: () => ({ pending: message("gridfinity.pending.font") }) }
     let ran = false
     const dependant: Rule = {
       id: "bin.test.after",
@@ -170,7 +177,7 @@ describe("pending required checks", () => {
     const a = analyzePart([...RULES, waits, dependant], bin(DEFAULT_BIN), P)
     expect(ran).toBe(false)
     expect(a.readiness).toBe("pending")
-    expect(a.pending.map((w) => [w.rule, w.scopes.join(), formatMessage(w.reason)])).toEqual([
+    expect(a.pending.map((w) => [w.rule, w.scopes.join(), messageText(w.reason)])).toEqual([
       ["bin.test.waits", "export", "Carregando a fonte…"],
       ["bin.test.after", "export,set", "Carregando a fonte…"],
     ])
@@ -183,7 +190,7 @@ describe("pending required checks", () => {
     const p: BinParams = { ...DEFAULT_BIN, textFree: "M3", textFont: "atkinson" }
     const before = analyze(bin(p), P)
     expect(before.readiness).toBe("pending")
-    expect(before.pending.map((w) => formatMessage(w.reason))).toEqual(["Carregando a fonte…"])
+    expect(before.pending.map((w) => messageText(w.reason))).toEqual(["Carregando a fonte…"])
     expect(certified(before, "export")).toBe(false)
     expect(certified(before, "preview")).toBe(true)
     const vase = analyze(bin({ ...p, vaseMode: true }), P)

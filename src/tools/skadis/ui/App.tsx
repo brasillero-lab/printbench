@@ -153,6 +153,7 @@ function inTextField(e: KeyboardEvent): boolean {
 
 export function App() {
   const t = useTranslations("skadis")
+  const common = useTranslations("shared.editor")
   const msg = useMessage()
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
   const routePart = useRoutePart(PARTS)
@@ -237,7 +238,7 @@ export function App() {
       },
       (err: unknown) => {
         if (!accept(false)) return
-        setPreviewError({ target, messages: err instanceof Error ? failureMessages(err) : [message("skadis.errors.preview")] })
+        setPreviewError({ target, messages: err instanceof Error ? failureMessages(err) : [message("shared.kernel.previewFailed")] })
       }
     )
   }, [previewable, target, timer, retry, sequence])
@@ -338,7 +339,7 @@ export function App() {
       }
   const bedStatus: WorkbenchBedStatus = {
     overflows: !!bedWarning,
-    reason: bedWarning ?? (!setPlan && onBed.turned ? t("summary.fitsTurned") : undefined),
+    reason: bedWarning ?? (!setPlan && onBed.turned ? common("bedTurned") : undefined),
   }
 
   const parts = useMemo<ViewPart[]>(() => (shown ? shown.meshes.map(({ mesh, offset }) => ({ mesh, offset, color: PART_COLOR })) : []), [shown])
@@ -376,7 +377,7 @@ export function App() {
             </p>
           )}
 
-          <ParameterGroup title={t("groups.fit")}>
+          <ParameterGroup title={t("groups.fit")} icon="connect">
             <NumberField
               label={t("fields.thickness")}
               hint={t("fields.thicknessHint")}
@@ -495,7 +496,7 @@ export function App() {
 
         <ExportDock>
           {bedWarning && (
-            <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning" role="note" aria-label={t("export.bedFit")}>
+            <p className="rounded-lg border border-warning/30 bg-warning/10 p-2.5 text-xs leading-snug text-warning" role="note" aria-label={common("bedFit")}>
               {bedWarning}
             </p>
           )}
@@ -503,16 +504,16 @@ export function App() {
 
           <ButtonGroup className="w-full">
             <ExportButton className="flex-1" onClick={() => exportCurrent("3mf")} disabled={!canExport}>
-              {t(exportsRunner.exporting ? "export.busy" : setSeries ? "export.series" : "export.part")}
+              {exportsRunner.exporting ? common("exporting") : setSeries ? t("export.series") : common("export3mf")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="lg" aria-label={t("export.more")} disabled={!canExport || !!setSeries} className="px-2">
+                <Button size="lg" aria-label={common("otherFormats")} disabled={!canExport || !!setSeries} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-56">
-                <DropdownMenuItem onSelect={() => exportCurrent("3mf")}>{t("export.threeMf")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => exportCurrent("3mf")}>{common("recommended")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => exportCurrent("stl")}>STL</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -522,7 +523,7 @@ export function App() {
           {exportWarning && <p className="text-xs text-warning">{msg(exportWarning)}</p>}
 
           <PreviewStatus previewError={failed} exportError={exportErrorText} onRetry={retryPreview}>
-            {!shown && t(previewable ? "status.loading" : "status.invalid")}
+            {!shown && common(previewable ? "loading" : "fixParameters")}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -553,7 +554,7 @@ export function App() {
           <PreviewNotice>
             {stale && (
               <p className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                {t("status.stale")}
+                {common("lastValid")}
               </p>
             )}
           </PreviewNotice>

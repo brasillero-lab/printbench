@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { errorText } from "@/tools/gridfinity/core/textTesting"
 
 import { DEFAULT_BIN } from "@/tools/gridfinity/core/bin"
 
@@ -21,7 +22,8 @@ describe("the worker's resources (P1a)", () => {
     const err = await prepareBuild({ part }).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(BuildError)
     expect((err as InstanceType<typeof BuildError>).failure).toMatchObject({ stage: "resource", rule: "worker.font", retryable: true })
-    expect((err as Error).message).toMatch(/^Não foi possível carregar a fonte do texto \(falha de rede\)\.$/)
+    expect(errorText(err)).toMatch(/^Não foi possível carregar a fonte do texto \(falha de rede\)\.$/)
+    expect(errorText(err, "en")).toBe("The text font couldn’t be loaded (falha de rede).")
     await expect(prepareBuild({ part })).resolves.toBeUndefined()
   })
 })

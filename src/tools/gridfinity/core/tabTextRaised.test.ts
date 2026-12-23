@@ -1,3 +1,5 @@
+import { messageText } from "@/i18n/testing"
+import { message } from "@/shared/message"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -10,7 +12,7 @@ import {
   DEFAULT_BIN,
   binAdvisories,
   binChecks,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   binTabText,
   buildBin,
   buildSlidingLid,
@@ -22,6 +24,10 @@ import {
 import { LEAF, compartments, splitLeaf, withIds } from "./layout"
 import type { Rect } from "./layout"
 import type { TabTextIssue, TabTextPlan } from "./tabText"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+// A placeholder: verifiedReliefs replaces the message of every issue it touches.
+const NONE = message("gridfinity.rules.bin.tabText.font")
 
 // 2×1×3 bin (spec): tab top 21 − 0.35 = 20.65; tab depth 15.85 → front face y = 3.95;
 // support 36°, front edge 1.2; minimum wall 0.9. Raised 0.4:
@@ -334,7 +340,7 @@ describe("raised tab text: validation", () => {
   it("the thin-stroke warning stays", () => {
     const p = bin({ tabStyle: "left", tabWidth: 12, tabText: "Parafusos sextavados M3" })
     expect(binParamErrors(p)).toEqual([])
-    expect(binAdvisories(p).find((a) => a.rule === "bin.tabText")?.text).toMatch(/^Compartimento 1: traço das letras da etiqueta ≈/)
+    expect(messageText(binAdvisories(p).find((a) => a.rule === "bin.tabText")!.message)).toMatch(/^Compartimento 1: traço das letras da etiqueta ≈/)
   })
 
   it("two compartments too high: each with its maximum, one value (all) that clears both", () => {
@@ -354,7 +360,7 @@ describe("raised tab text: validation", () => {
   })
 
   it("verifiedReliefs: a maximum that fails at itself is lowered until it holds; the least is checked on the whole bin", () => {
-    const issue = (id: string, max: number): TabTextIssue => ({ kind: "relief", compartmentId: id, index: id === "a" ? 1 : 2, max, relief: { at: 1, limit: { max, kind: "tab" } }, text: "" })
+    const issue = (id: string, max: number): TabTextIssue => ({ kind: "relief", compartmentId: id, index: id === "a" ? 1 : 2, max, relief: { at: 1, limit: { max, kind: "tab" } }, message: NONE })
     const planAt = (r: number): TabTextPlan => {
       const errors: TabTextIssue[] = []
       const a = r <= 0.5 + 1e-9 ? 0.3 : 0.5
@@ -367,8 +373,8 @@ describe("raised tab text: validation", () => {
       ["a", 0.3, 0.3],
       ["b", 0.6, 0.3],
     ])
-    expect(out[0].text).toBe("Compartimento 1: o relevo de 1 mm na etiqueta deixaria menos de 0,9 mm de material entre o rebaixo em volta das letras e a borda frontal ou o apoio inclinado da etiqueta. Use até 0,3 mm.")
-    const missing: TabTextIssue[] = [{ kind: "missing", compartmentId: "a", index: 1, text: "x" }]
+    expect(messageText(out[0].message)).toBe("Compartimento 1: o relevo de 1 mm na etiqueta deixaria menos de 0,9 mm de material entre o rebaixo em volta das letras e a borda frontal ou o apoio inclinado da etiqueta. Use até 0,3 mm.")
+    const missing: TabTextIssue[] = [{ kind: "missing", compartmentId: "a", index: 1, message: NONE }]
     expect(verifiedReliefs(missing, 1, planAt)).toBe(missing)
   })
 
@@ -376,8 +382,8 @@ describe("raised tab text: validation", () => {
     // a: too high above 0.5, no fit from 0.5 to 0.3; b: too high above 0.6; c never fits.
     const issue = (id: string, kind: "relief" | "fit", max: number): TabTextIssue =>
       kind === "relief"
-        ? { kind, compartmentId: id, index: 1, max, relief: { at: 1, limit: { max, kind: "tab" } }, text: "" }
-        : { kind, compartmentId: id, index: id === "a" ? 1 : 3, max, text: "" }
+        ? { kind, compartmentId: id, index: 1, max, relief: { at: 1, limit: { max, kind: "tab" } }, message: NONE }
+        : { kind, compartmentId: id, index: id === "a" ? 1 : 3, max, message: NONE }
     const planAt = (r: number, band = r): TabTextPlan => {
       const errors: TabTextIssue[] = []
       if (r > 0.5 + 1e-6) errors.push(issue("a", "relief", 0.5))
@@ -395,7 +401,7 @@ describe("raised tab text: validation", () => {
     expect(planAt(0.3).errors.map((e) => e.compartmentId)).toEqual(["c"])
     const [fit, own] = verifiedReliefs(planAt(0.4).errors, 0.4, planAt)
     expect([fit.max, fit.all, fit.reliefMax]).toEqual([2.2, 0.3, 0.3])
-    expect(fit.text).toBe("Compartimento 1: com o relevo de 0,4 mm o texto não cabe na etiqueta. Encurte o texto, use letras de até 2,2 mm ou um relevo de até 0,3 mm.")
+    expect(messageText(fit.message)).toBe("Compartimento 1: com o relevo de 0,4 mm o texto não cabe na etiqueta. Encurte o texto, use letras de até 2,2 mm ou um relevo de até 0,3 mm.")
     expect(own.all).toBeUndefined()
   })
 })

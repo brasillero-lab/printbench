@@ -4,6 +4,7 @@ import { formatMm } from "@/shared/format"
 import { segmentDistance } from "@/shared/geometry/planar"
 import { scoped } from "@/shared/geometry/scope"
 import type { Resolution } from "@/shared/geometry/shapes"
+import { message, type Message } from "@/shared/message"
 import { FONT_IDS, FONT_LABELS, capHeightUnits, getFont, type FontId } from "@/shared/text/fonts"
 import {
   LINE_GAP_FRACTION,
@@ -46,7 +47,9 @@ export interface Capsule {
 
 export interface TextFoot {
   foot: Vec2
-  label: string
+  /** 1-based column and row of the foot. */
+  col: number
+  row: number
   capsules: readonly Capsule[]
 }
 
@@ -57,13 +60,14 @@ export interface TextArea {
   margin: number
   room: number
   roomWall: number
-  roomLabel: string
+  /** What the engraving must keep `roomWall` to. */
+  roomKind: "footTop" | "top" | "liteFloor" | "floor"
 }
 
 export interface BottomTextPlan {
   lines: string[]
   foot: Vec2
-  footLabel: string
+  footLabel: Message
   font: FontId
   size: number
   auto: boolean
@@ -119,24 +123,22 @@ export function planBottomText(
   s: BottomTextSettings,
   lines: readonly string[],
   area: TextArea
-): { plan: BottomTextPlan | null; errors: string[]; notes: string[] } {
-  const none = { plan: null, errors: [] as string[], notes: [] as string[] }
+): { plan: BottomTextPlan | null; errors: Message[]; notes: Message[] } {
+  const none = { plan: null, errors: [] as Message[], notes: [] as Message[] }
   if (!lines.length) return none
-  const errors: string[] = []
-  if (!FONT_IDS.includes(s.font)) errors.push("Fonte do texto inválida.")
-  if (!TEXT_ALIGNS.includes(s.align)) errors.push("Alinhamento do texto inválido.")
-  if (!(Number.isFinite(s.size) && s.size >= 0)) errors.push("O tamanho do texto não pode ser negativo (0 = automático).")
-  if (!(Number.isFinite(s.depth) && s.depth > 0)) errors.push("A profundidade do texto deve ser maior que 0.")
-  if (!(Number.isFinite(s.offsetX) && Number.isFinite(s.offsetY))) errors.push("Deslocamento do texto inválido.")
+  const errors: Message[] = []
+  if (!FONT_IDS.includes(s.font)) errors.push(message("gridfinity.rules.bin.text.font"))
+  if (!TEXT_ALIGNS.includes(s.align)) errors.push(message("gridfinity.rules.bin.text.align"))
+  if (!(Number.isFinite(s.size) && s.size >= 0)) errors.push(message("gridfinity.rules.bin.text.size"))
+  if (!(Number.isFinite(s.depth) && s.depth > 0)) errors.push(message("gridfinity.rules.bin.text.depth"))
+  if (!(Number.isFinite(s.offsetX) && Number.isFinite(s.offsetY))) errors.push(message("gridfinity.rules.bin.text.offset"))
   if (errors.length) return { ...none, errors }
   const missing = missingChars(s.font, lines.join(""))
   if (missing.length) {
-    return { ...none, errors: [`A fonte ${FONT_LABELS[s.font]} não tem ${missing.length > 1 ? "os caracteres" : "o caractere"} ${quoted(missing)}; tire-os do texto.`] }
+    return { ...none, errors: [message("gridfinity.rules.bin.text.missing", { count: String(missing.length), font: FONT_LABELS[s.font], chars: quoted(missing) })] }
   }
   if (s.depth + area.roomWall > area.room + EPS) {
-    errors.push(
-      `Texto de ${fmt(s.depth)} de profundidade deixaria menos de ${fmt(area.roomWall)} até ${area.roomLabel} (${fmt(area.room)} acima da face de baixo); reduza a profundidade.`
-    )
+    errors.push(message(`gridfinity.rules.bin.text.room.${area.roomKind}`, { depth: fmt(s.depth), wall: fmt(area.roomWall), room: fmt(area.room) }))
     return { ...none, errors }
   }
   const auto = s.size === 0
@@ -169,13 +171,12 @@ export function planBottomText(
   const pick = area.feet.findIndex((f, i) => (auto ? sizes[i] >= 1e-3 : fits(s.size, f)))
   const maxSize = Math.max(0, ...sizes)
   if (pick < 0) {
-    const where = `(a ${fmt(area.margin)} da borda do pé, dos furos e dos alívios)`
     return {
       ...none,
       errors: [
         auto || maxSize < 1e-3
-          ? `O texto não cabe em nenhum pé: o ponto escolhido fica perto demais da borda, de um furo ou de um alívio ${where}. Ajuste o deslocamento, use pés maiores ou mude os furos.`
-          : `Texto de ${fmt(s.size)} não cabe em nenhum pé ${where}; o máximo com este texto é ${fmt(Math.floor(maxSize * 100) / 100)}. Use 0 (automático), um tamanho menor ou menos texto.`,
+          ? message("gridfinity.rules.bin.text.noFoot", { margin: fmt(area.margin) })
+          : message("gridfinity.rules.bin.text.tooBig", { size: fmt(s.size), margin: fmt(area.margin), max: fmt(Math.floor(maxSize * 100) / 100) }),
       ],
     }
   }
@@ -183,17 +184,13 @@ export function planBottomText(
   const size = auto ? sizes[pick] : s.size
   const font = getFont(s.font)
   const stroke = (strokeUnits(s.font) * size) / capHeightUnits(font)
-  const notes: string[] = []
-  if (stroke < TEXT_MIN_STROKE) {
-    notes.push(
-      `Texto no fundo: traço das letras ≈ ${fmt(stroke)}, menos que um perímetro (${fmt(TEXT_MIN_STROKE)} com bico de 0,4); pode não aparecer na impressão. Aumente o tamanho ou encurte o texto.`
-    )
-  }
+  const notes: Message[] = []
+  if (stroke < TEXT_MIN_STROKE) notes.push(message("gridfinity.rules.bin.text.stroke", { stroke: fmt(stroke), min: fmt(TEXT_MIN_STROKE) }))
   return {
     plan: {
       lines: [...lines],
       foot: chosen.foot,
-      footLabel: chosen.label,
+      footLabel: message("gridfinity.rules.bin.text.foot", { col: String(chosen.col), row: String(chosen.row) }),
       font: s.font,
       size,
       auto,

@@ -1,6 +1,7 @@
-import { ValidationError } from "@/shared/errors"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
+import { message } from "@/shared/message"
+import { PartValidationError } from "./errors"
 import { IntegrityError } from "@/shared/geometry/mesh"
 import { scoped } from "@/shared/geometry/scope"
 import { loftSections, roundedPrism, type Resolution, type Section } from "@/shared/geometry/shapes"
@@ -78,7 +79,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
 
 export function vaseSlitCutter(wasm: ManifoldToplevel, p: BinParams): Manifold {
   const plan = vaseSlitPlan(p)
-  if (plan.u === null || plan.problem) throw new ValidationError(["Modo vaso: sem lugar para a fenda."])
+  if (plan.u === null || plan.problem) throw new PartValidationError([message("gridfinity.rules.bin.vase.build.slit")])
   const W = binOuterSize(p.cellsX)
   const D = binOuterSize(p.cellsY)
   const floor = vaseFloorTop(p)
@@ -136,9 +137,9 @@ export function vaseDividerBars(wasm: ManifoldToplevel, p: BinParams, res: Resol
   if (!ws.length) return null
   const { CrossSection, Manifold } = wasm
   const plans = vaseBars(p)
-  if (plans.some((b) => !(b.free > 0) || !b.bonded)) throw new ValidationError(["Modo vaso: divisória sem trecho útil."])
+  if (plans.some((b) => !(b.free > 0) || !b.bonded)) throw new PartValidationError([message("gridfinity.rules.bin.vase.build.bar")])
   const layers = vaseLayers(p)
-  if (vaseStepBlocks(p) > vaseStepLimit(p)) throw new ValidationError(["Modo vaso: divisórias demais para a altura de camada."])
+  if (vaseStepBlocks(p) > vaseStepLimit(p)) throw new PartValidationError([message("gridfinity.rules.bin.vase.build.steps")])
   const W = binOuterSize(p.cellsX)
   const D = binOuterSize(p.cellsY)
   const d = ctx.thickness
@@ -471,9 +472,7 @@ export function checkVaseContour(body: Manifold, p: BinParams, ids?: VaseIds): v
       const at = formatNumber(z - FOOT_HEIGHT, 3)
       throw new IntegrityError(
         "bin.vase.contour",
-        n === 0
-          ? `a seção do corpo a ${at} mm do fundo ficou vazia; o modo vaso precisa de um contorno por camada`
-          : `a seção do corpo a ${at} mm do fundo tem ${n} contornos; o modo vaso precisa de um só por camada (a fenda não atravessa a parede)`,
+        n === 0 ? message("gridfinity.rules.bin.vase.build.contourEmpty", { at }) : message("gridfinity.rules.bin.vase.build.contours", { at, count: String(n) }),
         `z=${+z.toFixed(4)}`
       )
     }
@@ -497,7 +496,7 @@ function buildInsert(wasm: ManifoldToplevel, p: BinParams, res: Resolution, temp
 export function buildBinParts(wasm: ManifoldToplevel, p: BinParams, res: Resolution): BinPart[] {
   if (!p.vaseMode) return regularParts(wasm, p, res)
   const errors = binParamErrors(p)
-  if (errors.length) throw new ValidationError(errors)
+  if (errors.length) throw new PartValidationError(errors)
   const feet = vaseInsertFeet(p)
   const parts: BinPart[] = []
   const template = foot(wasm, res, p.footDivision ?? 1)

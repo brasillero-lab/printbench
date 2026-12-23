@@ -1,5 +1,6 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { cleanPath, exportMesh, isClosedManifold, manifoldRebuilder, toMeshData } from "@/shared/geometry/mesh"
@@ -23,6 +24,7 @@ import {
   type BinParams,
 } from "./bin"
 import { canFileSorter, fileSorterIssue, withFileSorter } from "./fileSorter"
+import { DEFAULT_POCKET_ITEM } from "./pockets"
 import { splitLeaf, walls, withIds, type Layout } from "./layout"
 import { applyPatch } from "./project/diagnostics"
 import { vaseActivation } from "./project/modes"
@@ -57,7 +59,7 @@ function fixedOf(p: BinParams): BinParams {
   void _t
   return { ...rest, wallModes: {} }
 }
-const texts = (p: BinParams) => binChecks(p).map((c) => c.text)
+const texts = (p: BinParams) => binChecks(p).map((c) => messageText(c.message))
 const area = (m: Manifold, z: number) => {
   const cs = m.slice(z)
   const a = cs.area()
@@ -99,7 +101,8 @@ describe("quick start (Organizador de pastas)", () => {
     const notes = binAdvisories(SORTER).filter((c) => c.rule === "bin.tall")
     expect(notes.map((c) => c.instance)).toEqual(["stack"])
     const thin = binAdvisories({ ...SORTER, dividerThickness: 2 }).find((c) => c.instance === "stiffness")
-    expect(thin?.text).toBe("Placas de 2 mm subindo 45,2 mm acima da borda dobram com facilidade (3 mm aguentam 50 mm).")
+    expect(thin && messageText(thin.message)).toBe("Placas de 2 mm subindo 45,2 mm acima da borda dobram com facilidade (3 mm aguentam 50 mm).")
+    expect(thin && messageText(thin.message, "en")).toBe("2 mm plates rising 45,2 mm above the rim bend easily (3 mm holds up to 50 mm).")
   })
 })
 
@@ -128,7 +131,15 @@ describe("quick start on every bin size", () => {
   })
 
   it("no fit: disabled with the reason (1 u: no room for walls above the floor)", () => {
-    expect(fileSorterIssue({ ...CUP, heightUnits: 1 })).toBe("Não há altura para divisórias acima do piso.")
+    const issue = fileSorterIssue({ ...CUP, heightUnits: 1 })
+    expect(issue?.map((m) => messageText(m))).toEqual(["Não há altura para divisórias acima do piso."])
+  })
+
+  it("no room for the divider fillet: the reason comes with its advice", () => {
+    const issue = fileSorterIssue({ ...DEFAULT_BIN, cellsX: 1, dividerFilletMode: "custom", pocketItems: [{ ...DEFAULT_POCKET_ITEM, id: "p1", x: -13, depth: 6 }] })
+    expect(issue?.map((m) => messageText(m)).at(-1)).toMatch(/^Desligue o filete/)
+    expect(issue?.map((m) => messageText(m, "en")).join(" ")).toMatch(/fillet/)
+    expect(issue).toHaveLength(2)
   })
 })
 
@@ -291,10 +302,11 @@ describe("refusals", () => {
   })
 
   it("vase mode, and its repair turns the walls fixed and the raised sides off in one patch", () => {
-    expect(vaseModeChecks({ ...SORTER, vaseMode: true }).map((c) => c.text)).toContain("O modo vaso não suporta divisórias altas.")
+    expect(vaseModeChecks({ ...SORTER, vaseMode: true }).map((c) => messageText(c.message))).toContain("O modo vaso não suporta divisórias altas.")
     const act = vaseActivation(SORTER)
     expect(act.blockers).toEqual([])
-    expect(act.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`)).toEqual(["Paredes altas: frente, trás → nenhuma", "Divisória 1: alta → fixa", "Divisória 2: alta → fixa"])
+    expect(act.changes.map((c) => `${messageText(c.label)}: ${messageText(c.from)} → ${messageText(c.to)}`)).toEqual(["Paredes altas: frente, trás → nenhuma", "Divisória 1: alta → fixa", "Divisória 2: alta → fixa"])
+    expect(act.changes.map((c) => `${messageText(c.label, "en")}: ${messageText(c.from, "en")} → ${messageText(c.to, "en")}`)).toEqual(["Tall walls: front, back → none", "Divider 1: tall → fixed", "Divider 2: tall → fixed"])
     const on = applyPatch({ kind: "bin", params: SORTER }, act.patch).params as BinParams
     expect(on.vaseMode).toBe(true)
     expect(on.wallModes).toEqual({})

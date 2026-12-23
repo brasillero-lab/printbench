@@ -1,6 +1,8 @@
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
+import { MessageError } from "@/shared/errors"
 import { verifySeamPairing } from "@/shared/geometry/mesh"
 import { rawManifold } from "@/shared/geometry/raw"
+import { message } from "@/shared/message"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import {
   loftSections,
@@ -270,7 +272,7 @@ function cellCutters(
     const stepped = template(`${type}:${part}`, () => {
       const steps = recessSteps(wasm, type, grid.clearance, part, s)
       if (!steps.length)
-        throw new Error(`Sem degraus de ponte para ${type} a ${90 * part}°.`)
+        throw new MessageError(message("chargers.errors.noSteps", { plug: type, angle: String(90 * part) }))
       // The few triangles of the steps join first: a batch with the plug costs about half as much again.
       return turned(plug, part).add(s.own(wasm.Manifold.union(steps)))
     })
@@ -409,12 +411,11 @@ export function buildHolderRegion(
   region?: HolderRegion,
   cache?: HolderCellCache
 ): Manifold {
-  if (!isGrid(grid))
-    throw new Error("Confira o tamanho da grade e o encaixe de cada célula.")
+  if (!isGrid(grid)) throw new MessageError(message("chargers.errors.grid"))
   const error = clearanceError(grid)
-  if (error) throw new Error(error)
+  if (error) throw new MessageError(error)
   if (grid.cells.every((c) => c.off))
-    throw new Error("Ligue pelo menos uma célula.")
+    throw new MessageError(message("chargers.errors.empty"))
   const { columns: cols, rows } = grid
   const area = region ?? { c0: 0, c1: cols, r0: 0, r1: rows }
   const { c0, c1, r0, r1 } = area

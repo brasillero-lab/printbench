@@ -53,12 +53,6 @@
       "bars": "{count} bars",
       "bend": "bend {forward}° / −{reverse}°"
     },
-    "bedRotated": "The part fits the bed turned 90°.",
-    "bedFitLabel": "Bed fit",
-    "export": "Export 3MF",
-    "exporting": "Generating…",
-    "otherFormats": "Other formats",
-    "format3mf": "3MF (recommended)",
     "set": {
       "menu": "Set: 1 tray + 2 flaps (3MF)",
       "unavailable": "Set unavailable",
@@ -67,11 +61,7 @@
       "export": "Export set (3MF)",
       "invalidTray": "Invalid tray: {reason}",
       "invalidChain": "Invalid flap: {reason}"
-    },
-    "loading": "Loading geometry kernel…",
-    "fixToPreview": "Fix the settings to generate the preview.",
-    "lastValid": "Invalid settings: showing the last valid part.",
-    "previewFailed": "The preview could not be generated."
+    }
   },
   "bedFit": {
     "rotated": {
@@ -126,9 +116,5 @@
     "railLongerThanGroove": "The flap rail ({rail}) is longer than the tray groove ({groove}). Shorten the flap or lengthen the tray."
   },
   "errors": {
-    "badRequest": "Unreadable request.",
-    "unexpected": "Unexpected failure while generating the geometry.",
-    "engineStopped": "The geometry kernel stopped. Try again.",
-    "disposed": "Geometry client closed."
   }
 }

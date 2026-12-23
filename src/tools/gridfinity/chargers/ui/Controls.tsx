@@ -1,4 +1,6 @@
+import { useTranslations } from "next-intl"
 import { formatCount, formatNumber, formatMm } from "@/shared/format"
+import { useMessage } from "@/shared/ui/useMessage"
 import { ModifiedMark } from "@/shared/ui/FieldReset"
 import { CellMaskGrid } from "@/shared/ui/CellMaskGrid"
 import { MeasureField } from "@/shared/ui/MeasureField"
@@ -19,14 +21,13 @@ import {
   DEFAULT_TURN,
   MAX_SIDE,
   HEIGHT,
-  PLUGS,
   DEFAULT_GRID,
   TYPES,
   type Plug,
 } from "../core/grid"
 import { BIN_GAP, binOuterSize } from "../../core/spec"
 import { SwitchField } from "../../ui/controls"
-import { FOOT_OPTIONS, RecessNote } from "../../ui/RecessNote"
+import { useFootOptions, RecessNote } from "../../ui/RecessNote"
 import { RECESS_STEP_MAX_LAYER } from "../../core/conventions"
 import { opensIntoRecess } from "../core/plugs"
 import { requestSize, sizeError, type Axis, type Draft } from "../core/draft"
@@ -66,12 +67,15 @@ export function PlugIcon({ type, large }: { type: Plug; large?: boolean }) {
 }
 
 function SizeField({ axis, history }: { axis: Axis; history: History<Draft> }) {
+  const t = useTranslations("chargers.controls")
+  const msg = useMessage()
   const grid = history.value
-  const error = sizeError(grid, axis)
+  const issue = sizeError(grid, axis)
+  const error = issue && msg(issue)
   return (
     <MeasureField
       id={`charger-${axis}`}
-      label={axis === "columns" ? "Colunas (X)" : "Linhas (Y)"}
+      label={t(axis)}
       unit="u"
       min={1}
       max={MAX_SIDE}
@@ -89,14 +93,19 @@ function SizeField({ axis, history }: { axis: Axis; history: History<Draft> }) {
 }
 
 export function Controls({ history }: { history: History<Draft> }) {
+  const t = useTranslations("chargers")
+  const feet = useTranslations("shared.feet")
+  const footOptions = useFootOptions()
+  const msg = useMessage()
   const { value: grid, set } = history
-  const error = clearanceError(grid)
+  const issue = clearanceError(grid)
+  const error = issue && msg(issue)
   const active = hasPlugs(grid)
   const cells = grid.cells.filter((c) => !c.off)
   return (
     <>
       <ParameterGroup
-        title="Grade"
+        title={t("controls.grid")}
         badge={
           <span className="text-xs text-muted-foreground">
             {formatNumber(UNITS)} U · {formatNumber(HEIGHT)} mm
@@ -110,7 +119,7 @@ export function Controls({ history }: { history: History<Draft> }) {
           columns={grid.columns}
           rows={grid.rows}
           mask={activeMask(grid)}
-          ariaLabel="Células do porta-carregadores (frente embaixo)"
+          ariaLabel={t("controls.cells")}
           cellName={(x, y) =>
             address(grid, (grid.rows - 1 - y) * grid.columns + x)
           }
@@ -119,7 +128,7 @@ export function Controls({ history }: { history: History<Draft> }) {
           onChange={(offCells) => set((g) => setOffCells(g, offCells))}
         />
         <SwitchField
-          label="Canal entre células"
+          label={t("controls.grooves")}
           checked={grid.grooves}
           defaultValue={DEFAULT_GRID.grooves}
           describedBy="charger-grooves-hint"
@@ -129,12 +138,11 @@ export function Controls({ history }: { history: History<Draft> }) {
           id="charger-grooves-hint"
           className="text-xs text-muted-foreground"
         >
-          Separa o topo das células com um canal de {formatNumber(BIN_GAP)} mm
-          de largura e {formatNumber(GROOVE_DEPTH)} mm de profundidade.
+          {t("controls.groovesHint", { width: formatNumber(BIN_GAP), depth: formatNumber(GROOVE_DEPTH) })}
         </p>
         <Segments
-          label="Tipo de pé"
-          options={FOOT_OPTIONS}
+          label={feet("label")}
+          options={footOptions}
           value={grid.footStyle}
           defaultValue={DEFAULT_GRID.footStyle}
           onChange={(footStyle) => set((g) => ({ ...g, footStyle }), "footStyle")}
@@ -146,20 +154,16 @@ export function Controls({ history }: { history: History<Draft> }) {
               (c) => c.type !== "none" && opensIntoRecess(c.type)
             ) && (
               <p className="text-xs text-muted-foreground">
-                Os furos dos plugues do Brasil e da Europa atravessam até o
-                rebaixo. O pino não encosta na mesa nem na base. Em volta deles,
-                o teto fecha em degraus que imprimem sem suporte. Use camadas de
-                até {formatNumber(RECESS_STEP_MAX_LAYER)} mm e deixe desligada a
-                ponte para furos rebaixados do fatiador.
+                {t("controls.throughNote", { layer: formatNumber(RECESS_STEP_MAX_LAYER) })}
               </p>
             )}
           </>
         )}
       </ParameterGroup>
-      <ParameterGroup title="Ajuste dos pinos">
+      <ParameterGroup title={t("controls.pins")} icon="size">
         <MeasureField
           id="charger-clearance"
-          label="Folga por lado"
+          label={t("controls.clearance")}
           min={CLEARANCE.min}
           max={CLEARANCE.max}
           step={CLEARANCE.step}
@@ -168,7 +172,7 @@ export function Controls({ history }: { history: History<Draft> }) {
           unit="mm"
           disabled={!active}
           hint={
-            active ? "Em todos os encaixes" : "Escolha um encaixe para ajustar"
+            active ? t("controls.clearanceAll") : t("controls.clearancePick")
           }
           error={error}
           onChange={(clearance) =>
@@ -177,19 +181,18 @@ export function Controls({ history }: { history: History<Draft> }) {
         />
         {error && <p className="text-xs text-destructive">{error}</p>}
         <p className="text-xs text-muted-foreground">
-          Somente para guardar fontes desconectadas. Teste o encaixe em uma
-          célula antes de imprimir a grade.
+          {t("controls.storageNote")}
         </p>
       </ParameterGroup>
       <ParameterGroup
-        title="Encaixes na grade"
+        title={t("controls.plugs")}
+        icon="connect"
         badge={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             {cells.some(
               (c) => c.type !== "br10" || c.turn !== DEFAULT_TURN
             ) && <ModifiedMark />}
-            {formatCount(cells.length)}{" "}
-            {cells.length === 1 ? "célula" : "células"}
+            {t("controls.cellCount", { count: cells.length, formatted: formatCount(cells.length) })}
           </span>
         }
       >
@@ -200,7 +203,7 @@ export function Controls({ history }: { history: History<Draft> }) {
               count > 0 && (
                 <li className="flex items-center gap-2 text-control" key={type}>
                   <PlugIcon type={type} />
-                  {PLUGS[type].label}
+                  {t(`plugs.${type}.label`)}
                   <span className="ml-auto text-muted-foreground tabular-nums">
                     {formatCount(count)}
                   </span>

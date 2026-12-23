@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { shownText } from "@/tools/gridfinity/core/textTesting"
 import { describe, expect, it } from "vitest"
 
 import { mapCutoutDrag, pointerGeoRay, projectGeoToClient, type CutoutView, type GeoRay } from "./CutoutOverlay"
@@ -43,7 +44,6 @@ import { compartments, splitEqual, walls, withIds } from "@/tools/gridfinity/cor
 import { DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { binEditKey } from "@/tools/gridfinity/core/project/binRules"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 
 /** Outer 83,5 × 83,5 mm; rim at 21 + 3,8 = 24,8 mm (4,4 lip, flat top). */
@@ -72,7 +72,7 @@ describe("resize handles: where they sit and how they snap", () => {
     const m = binResizeModel({ ...BIN, cellsX: 3 })
     // 42n − 0,5: 125,5 × 83,5 mm; rim = body 3 × 7 + lip as built 3,8.
     expect(resizeTop(m)).toBeCloseTo(24.8, 9)
-    expect(resizeHandles(m).map((h) => [h.key, h.position, h.label])).toEqual([
+    expect(resizeHandles(m).map((h) => [h.key, h.position, shownText(h.label)])).toEqual([
       ["x+", [62.75, 0], "Redimensionar largura"],
       ["x-", [-62.75, 0], "Redimensionar largura"],
       ["y+", [0, 41.75], "Redimensionar profundidade"],
@@ -81,8 +81,8 @@ describe("resize handles: where they sit and how they snap", () => {
       ["z+", [62.75, -41.75], "Redimensionar altura"],
     ])
     expect(resizeHandles(binResizeModel({ ...BIN, cellsX: Number.NaN })).map((h) => h.key)).toEqual(["y+", "y-"])
-    expect(m.readout([3, 2, 3], 0)).toBe("3 × 2 u · 125,5 × 83,5 mm")
-    expect(m.readout([7 / 3, 0.25, 3], 1)).toBe("2,33 × 0,25 u · 97,5 × 10 mm")
+    expect(shownText(m.readout([3, 2, 3], 0))).toBe("3 × 2 u · 125,5 × 83,5 mm")
+    expect(shownText(m.readout([7 / 3, 0.25, 3], 1))).toBe("2,33 × 0,25 u · 97,5 × 10 mm")
   })
 
   it("keep the part centred: 21 mm outward on either face is one grid unit (42 mm) on the whole width, on whole feet", () => {
@@ -517,7 +517,7 @@ describe("what a resize changes", () => {
     // 2 u is 83,5 mm wide: the pocket at 45 mm is outside.
     const errors = analyze({ kind: "bin", params: after }, DEFAULT_BED_AREA).diagnostics.filter((d) => d.severity === "error")
     const pocket = errors.find((d) => d.entities.some((e) => e.kind === "pocket" && e.id === "p1"))
-    expect(pocket && formatMessage(pocket.message)).toMatch(/bolsão livre 1/i)
+    expect(pocket && shownText(pocket.message)).toMatch(/bolsão livre 1/i)
     ed.undo()
     expect(ed.h.present).toBe(params)
   })
@@ -570,12 +570,12 @@ describe("the height handle (Z): where it sits and how it snaps", () => {
 
   it("the readout: units and the body in mm, the lip apart and only when there is one", () => {
     const m = binResizeModel(BIN)
-    expect(m.readout([2, 2, 4], 2)).toBe("4 u · 28 mm de corpo + lip 3,8 mm")
-    expect(m.readout([2, 2, 1], 2)).toBe("1 u · 7 mm de corpo + lip 3,8 mm")
-    expect(binResizeModel({ ...BIN, lip: false }).readout([2, 2, 4], 2)).toBe("4 u · 28 mm de corpo")
+    expect(shownText(m.readout([2, 2, 4], 2))).toBe("4 u · 28 mm de corpo + lip 3,8 mm")
+    expect(shownText(m.readout([2, 2, 1], 2))).toBe("1 u · 7 mm de corpo + lip 3,8 mm")
+    expect(shownText(binResizeModel({ ...BIN, lip: false }).readout([2, 2, 4], 2))).toBe("4 u · 28 mm de corpo")
     // 4,4 − 0,6·√2 = 3,55 as built.
-    expect(binResizeModel({ ...BIN, lipTop: "rounded", lipFilletRadius: 0.6 }).readout([2, 2, 4], 2)).toBe("4 u · 28 mm de corpo + lip 3,55 mm")
-    expect(m.readout([3, 2, 4], 0)).toBe("3 × 2 u · 125,5 × 83,5 mm")
+    expect(shownText(binResizeModel({ ...BIN, lipTop: "rounded", lipFilletRadius: 0.6 }).readout([2, 2, 4], 2))).toBe("4 u · 28 mm de corpo + lip 3,55 mm")
+    expect(shownText(m.readout([3, 2, 4], 0))).toBe("3 × 2 u · 125,5 × 83,5 mm")
   })
 
   it("only in the units mode: no height handle with a height in mm (external or internal)", () => {
@@ -902,8 +902,8 @@ describe("the height handle (Z): history and what it changes", () => {
     shrink.end()
     expect(ed.h.present.floorTop).toBe(25)
     expect(limitFloorToHeight(ed.h.present)).toMatchObject({ floorLimited: true, params: { floorTop: 21 } })
-    const info = analyze({ kind: "bin", params: ed.h.present }, DEFAULT_BED_AREA).diagnostics.find((d) => /Piso limitado/.test(formatMessage(d.message)))
-    expect(info && formatMessage(info.message)).toBe("Piso limitado a 21 mm pela altura (pedido: 25 mm).")
+    const info = analyze({ kind: "bin", params: ed.h.present }, DEFAULT_BED_AREA).diagnostics.find((d) => /Piso limitado/.test(shownText(d.message)))
+    expect(info && shownText(info.message)).toBe("Piso limitado a 21 mm pela altura (pedido: 25 mm).")
     const grow = gesture(ed, units("heightUnits", 3, 2), () => 2)
     grow.to(5)
     grow.end()
@@ -923,7 +923,7 @@ describe("the height handle (Z): history and what it changes", () => {
     // 3 u: the dividers' room is 20,65 − 7 = 13,65 mm.
     expect(ed.h.present).toMatchObject({ heightUnits: 3, dividerHeight: 20 })
     const [err] = errors(ed.h.present)
-    expect(formatMessage(err.message)).toBe("Divisórias de 20 mm passam do máximo (13,65 mm acima do piso), onde encostariam no pé de um bin empilhado.")
+    expect(shownText(err.message)).toBe("Divisórias de 20 mm passam do máximo (13,65 mm acima do piso), onde encostariam no pé de um bin empilhado.")
     expect(err.repairs).toContain("bin.dividerHeight=13.65")
   })
 

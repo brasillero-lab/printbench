@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { segmentDistance } from "@/shared/geometry/planar"
@@ -26,13 +27,15 @@ import {
 } from "./bin"
 import { DEFAULT_WALL_CUTOUT } from "./cutouts"
 import { LEAF, compartments, splitEqual, splitLeaf, walls, withIds } from "./layout"
-import { catalogItem, catalogItemErrors, decodeCatalog, pocketFromCatalog, type CatalogItem, type ItemPose } from "./pocketCatalog"
+import { CATALOG, CATALOG_GROUPS, POSE_LABELS, catalogGroupLabel, catalogItem, catalogItemErrors, catalogItemLabel, decodeCatalog, pocketFromCatalog, type CatalogItem, type ItemPose } from "./pocketCatalog"
 import {
   DEFAULT_POCKET_FILL,
   DEFAULT_POCKET_ITEM,
   normalizeCore,
+  placedIssues,
   pocketCutters,
   pocketItemSolid,
+  shapeErrors,
   shapeOf,
   type PocketFill,
   type PocketItem,
@@ -218,14 +221,14 @@ describe("minimum walls on real solids", () => {
   it("validation refuses walls under 0.9 between pockets, to the wall, to a divider, a spacing under 0.9", () => {
     const close = { ...BASE, pocketItems: [item({ id: "a", x: -6 }), item({ id: "b", x: 6 })] }
     // Ø10 + 0.25, 1 mm chamfer: mouths Ø12.25, centres 12 apart
-    expect(binParamErrors(close).join(" ")).toMatch(/bolsão livre 1 e o bolsão livre 2 ficam a 0 mm/)
+    expect(binParamErrors(close).map((m) => messageText(m)).join(" ")).toMatch(/bolsão livre 1 e o bolsão livre 2 ficam a 0 mm/)
     const ok = { ...BASE, pocketItems: [item({ id: "a", x: -7 }), item({ id: "b", x: 7 })] }
     expect(binParamErrors(ok)).toEqual([])
     const wall = { ...BASE, pocketItems: [item({ x: 34 })] }
-    expect(binParamErrors(wall).join(" ")).toMatch(/parede da caixa/)
+    expect(binParamErrors(wall).map((m) => messageText(m)).join(" ")).toMatch(/parede da caixa/)
     const split = { ...BASE, layout: splitEqual(withIds(LEAF), [], "x", 2, cavityContext(BASE)), pocketItems: [item({ x: 0 })] }
-    expect(binParamErrors(split).join(" ")).toMatch(/de uma divisória/)
-    expect(binParamErrors({ ...BASE, pocketFills: { c1: fill({ spacing: 0.5 }) }, layout: withIds(LEAF) }).join(" ")).toMatch(/pelo menos a parede mínima/)
+    expect(binParamErrors(split).map((m) => messageText(m)).join(" ")).toMatch(/de uma divisória/)
+    expect(binParamErrors({ ...BASE, pocketFills: { c1: fill({ spacing: 0.5 }) }, layout: withIds(LEAF) }).map((m) => messageText(m)).join(" ")).toMatch(/pelo menos a parede mínima/)
   })
 })
 
@@ -233,10 +236,10 @@ describe("pockets stay out of the feet, the holes and the stacking zone", () => 
   it("bottom ≥ 4.75 + 0.9 = 5.65 (above the feet); over a magnet+screw hole ≥ 6 + 0.9 = 6.9, elsewhere 5.65 still", () => {
     const one: BinParams = { ...DEFAULT_BIN, cellsX: 1, cellsY: 1, heightUnits: 3, floorTop: 15, holes: "magnet+screw" }
     expect(binParamErrors({ ...one, pocketItems: [item({ depth: 15 - 5.65, chamfer: 0 })] })).toEqual([])
-    expect(binParamErrors({ ...one, pocketItems: [item({ depth: 15 - 5.6, chamfer: 0 })] }).join(" ")).toMatch(/abaixo de z = 5,65 mm/)
+    expect(binParamErrors({ ...one, pocketItems: [item({ depth: 15 - 5.6, chamfer: 0 })] }).map((m) => messageText(m)).join(" ")).toMatch(/abaixo de z = 5,65 mm/)
     const over = (depth: number) => ({ ...one, pocketItems: [item({ x: 12, y: 12, depth, chamfer: 0, width: 6 })] })
     expect(binParamErrors(over(15 - 6.9))).toEqual([])
-    expect(binParamErrors(over(15 - 6.8)).join(" ")).toMatch(/furo do pé \(até z = 6 mm\).*z ≥ 6,9 mm/)
+    expect(binParamErrors(over(15 - 6.8)).map((m) => messageText(m)).join(" ")).toMatch(/furo do pé \(até z = 6 mm\).*z ≥ 6,9 mm/)
     const plain = bin(one)
     const cut = bin(over(15 - 6.9))
     const removed = own(plain.subtract(cut))
@@ -250,7 +253,7 @@ describe("pockets stay out of the feet, the holes and the stacking zone", () => 
     const square = (x: number) => ({ ...one, pocketItems: [item({ shape: "rect", width: 10, length: 10, clearance: 0, chamfer: 0, depth: 5, x })] })
     // Edge 20.75 − 2.59 = 18.16; centre ≤ 18.16 − 0.9 − 5 = 12.26.
     expect(binParamErrors(square(12.25))).toEqual([])
-    expect(binParamErrors(square(12.28)).join(" ")).toMatch(/parede da caixa/)
+    expect(binParamErrors(square(12.28)).map((m) => messageText(m)).join(" ")).toMatch(/parede da caixa/)
     const plain = bin(one)
     const cut = bin(square(12.25))
     const removed = own(plain.subtract(cut))
@@ -266,7 +269,7 @@ describe("pockets stay out of the feet, the holes and the stacking zone", () => 
     const aa = pocketFromCatalog(catalogItem("battery-aa")!, "upright", { chamfer: 0.5 })
     // Mouth edge 31.9 + 7.875 within 40.8 − 0.9; item (r 7.375) past the lip's edge 41.75 − 2.6 = 39.15.
     const near = { ...BASE, pocketItems: [item({ ...aa, x: 31.9 })] }
-    expect(binParamErrors(near).join(" ")).toMatch(/bate no chanfro de apoio, no lip/)
+    expect(binParamErrors(near).map((m) => messageText(m)).join(" ")).toMatch(/bate no chanfro de apoio, no lip/)
     const filled = { ...BASE, layout: withIds(LEAF), pocketFills: { c1: fill({ ...aa }) } }
     expect(binParamErrors(filled)).toEqual([])
     const b = bin(filled)
@@ -277,18 +280,18 @@ describe("pockets stay out of the feet, the holes and the stacking zone", () => 
   })
 
   it("lite floor and vase mode refuse pockets; the sliding lid needs the item's headroom", () => {
-    expect(binParamErrors({ ...BASE, floorTop: 7, floorStyle: "lite", pocketItems: [item({ depth: 1 })] }).join(" ")).toMatch(/piso leve/)
-    expect(binParamErrors({ ...BASE, vaseMode: true, pocketItems: [item()] }).join(" ")).toMatch(/modo vaso não suporta bolsões/)
+    expect(binParamErrors({ ...BASE, floorTop: 7, floorStyle: "lite", pocketItems: [item({ depth: 1 })] }).map((m) => messageText(m)).join(" ")).toMatch(/piso leve/)
+    expect(binParamErrors({ ...BASE, vaseMode: true, pocketItems: [item()] }).map((m) => messageText(m)).join(" ")).toMatch(/modo vaso não suporta bolsões/)
     const lid = { ...BASE, slidingLid: true, pocketItems: [item({ itemHeight: 20 })] }
     // 28 − 0.8 − 1.9 = 25.3; item top 21 − 5 + 20 = 36
-    expect(binParamErrors(lid).join(" ")).toMatch(/tampa deslizante passa em z = 25,3 mm/)
+    expect(binParamErrors(lid).map((m) => messageText(m)).join(" ")).toMatch(/tampa deslizante passa em z = 25,3 mm/)
     expect(binParamErrors({ ...lid, pocketItems: [item({ itemHeight: 9 })] })).toEqual([])
   })
 
   it("an item above a stacked foot is a note, not an error", () => {
     const p = { ...BASE, pocketItems: [item({ itemHeight: 20 })] }
     expect(binParamErrors(p)).toEqual([])
-    expect(binNotes(p).join(" ")).toMatch(/acima de onde desce o pé/)
+    expect(binNotes(p).map((m) => messageText(m)).join(" ")).toMatch(/acima de onde desce o pé/)
   })
 })
 
@@ -492,9 +495,9 @@ describe("tray: rounded floor in every compartment", () => {
   })
 
   it("refused when it does not fit a compartment, with the lite floor or a solid bin", () => {
-    expect(binParamErrors({ ...tray, floorFillet: 20 }).join(" ")).toMatch(/não cabe no compartimento 1/)
-    expect(binParamErrors({ ...tray, floorStyle: "lite" }).join(" ")).toMatch(/piso leve/)
-    expect(binParamErrors({ ...tray, solid: true }).join(" ")).toMatch(/caixa sólida/)
+    expect(binParamErrors({ ...tray, floorFillet: 20 }).map((m) => messageText(m)).join(" ")).toMatch(/não cabe no compartimento 1/)
+    expect(binParamErrors({ ...tray, floorStyle: "lite" }).map((m) => messageText(m)).join(" ")).toMatch(/piso leve/)
+    expect(binParamErrors({ ...tray, solid: true }).map((m) => messageText(m)).join(" ")).toMatch(/caixa sólida/)
   })
 
   it("a pocket under the fillet stays open to the top (the fillet is cut above it)", () => {
@@ -574,7 +577,7 @@ describe("pockets against the engraving, grid counts, sliding lids and removable
   it("a pocket over the bottom engraving keeps 0.9 above it: 14 floor, an 8-deep \"I\", an 8-deep pocket over it is refused (it made a through-hole)", () => {
     const one: BinParams = { ...DEFAULT_BIN, cellsX: 1, cellsY: 1, heightUnits: 3, floorTop: 14, textFree: "I", textDepth: 8, textSize: 5 }
     const over = (depth: number) => ({ ...one, pocketItems: [item({ depth, chamfer: 0 })] })
-    expect(binParamErrors(over(8)).join(" ")).toMatch(/texto gravado no fundo \(até z = 8 mm\).*z ≥ 8,9 mm/)
+    expect(binParamErrors(over(8)).map((m) => messageText(m)).join(" ")).toMatch(/texto gravado no fundo \(até z = 8 mm\).*z ≥ 8,9 mm/)
     expect(binParamErrors(over(14 - 8.9))).toEqual([])
     const b = bin(over(14 - 8.9))
     expect(b.genus()).toBe(0)
@@ -598,10 +601,10 @@ describe("pockets against the engraving, grid counts, sliding lids and removable
     expect(four.reads() - single.reads()).toBeGreaterThanOrEqual(3)
     // the wording may change
     const huge = run(130000, 1, 4.03)
-    expect(huge.errors.join(" ")).toMatch(/2 × 2[^]*130000 × 1/)
+    expect(huge.errors.map((m) => messageText(m)).join(" ")).toMatch(/2 × 2[^]*130000 × 1/)
     expect(huge.placed).toEqual([])
     const larger = run(1300000, 1, 4.04)
-    expect(larger.errors.join(" ")).toMatch(/2 × 2[^]*1300000 × 1/)
+    expect(larger.errors.map((m) => messageText(m)).join(" ")).toMatch(/2 × 2[^]*1300000 × 1/)
     expect(larger.reads()).toBe(huge.reads())
     expect(huge.reads()).toBeLessThan(single.reads())
     expect(binPockets({ ...one, pocketFills: { c1: fill({ width: 1e-6, clearance: 0, chamfer: 0, spacing: 0 }) } }).length).toBeLessThanOrEqual(2000)
@@ -612,7 +615,7 @@ describe("pockets against the engraving, grid counts, sliding lids and removable
     const one: BinParams = { ...DEFAULT_BIN, cellsX: 1, cellsY: 1, heightUnits: 6, floorTop: 14, slidingLid: true, slidingLidThickness: 4 }
     const at = (x: number) => ({ ...one, pocketItems: [item({ shape: "rect", width: 10, length: 10, clearance: 0, chamfer: 0, depth: 5, itemHeight: 28, x })] })
     // Mouth edge 18.5 within 19.8 − 0.9; the item (top 37) past 20.75 − 3.0086 = 17.74.
-    expect(binParamErrors(at(13.5)).join(" ")).toMatch(/guias da tampa deslizante/)
+    expect(binParamErrors(at(13.5)).map((m) => messageText(m)).join(" ")).toMatch(/guias da tampa deslizante/)
     expect(binParamErrors(at(12.5))).toEqual([])
     const p = at(12.5)
     const b = bin(p)
@@ -630,7 +633,7 @@ describe("pockets against the engraving, grid counts, sliding lids and removable
     const p = withWallMode(split, w.id, true)
     // Rail at x −1.95 … −0.75 near the ends (y ±15.95 … 20.275); y −16 is clear of the rail-root fillet (1.4 from the wall).
     const pocket = (x: number) => ({ ...p, pocketItems: [item({ shape: "rect", width: 2, length: 2, clearance: 0, chamfer: 0, depth: 3, x, y: -16 })] })
-    expect(binParamErrors(pocket(-1.95 - 0.7 - 1)).join(" ")).toMatch(/trilho de divisória removível/)
+    expect(binParamErrors(pocket(-1.95 - 0.7 - 1)).map((m) => messageText(m)).join(" ")).toMatch(/trilho de divisória removível/)
     expect(binParamErrors(pocket(-1.95 - 0.95 - 1))).toEqual([])
   })
 
@@ -694,5 +697,38 @@ describe("pockets against the engraving, grid counts, sliding lids and removable
     bare.items[0].source.url = "https://"
     expect(() => decodeCatalog(bare)).toThrow(/https válido/)
     expect(catalogItemErrors({ ...bare.items[1], source: { ...bare.items[1].source, url: "https://example.org/x.pdf" } })).toEqual([])
+  })
+})
+
+describe("pocket messages", () => {
+  it("shape errors name the pocket being edited, a fill or a free pocket", () => {
+    const bad = { ...DEFAULT_POCKET_ITEM, clearance: -1 }
+    expect(shapeErrors(bad).map((m) => messageText(m))).toEqual(["A folga do bolsão não pode ser negativa."])
+    expect(shapeErrors(bad, { kind: "fill", compartment: "2" }).map((m) => messageText(m))).toEqual(["A folga do bolsão do compartimento 2 não pode ser negativa."])
+    expect(shapeErrors(bad, { kind: "item", number: 3 }).map((m) => messageText(m, "en"))).toEqual(["The clearance of free pocket 3 can’t be negative."])
+  })
+
+  it("placed issues name each pocket, the holes and the keep-outs", () => {
+    const area = { hx: 20, hy: 20, radius: 0 }
+    const placed = (index: number, x: number) => ({ shape: shapeOf(DEFAULT_POCKET_ITEM), x, y: 0, rotation: 0, source: { kind: "item" as const, id: `p${index}`, index } })
+    const ctx = { surface: 20, area, minBottom: 0, keepOut: [], holes: [{ part: { core: [[0, 0]] as [number, number][], r: 3 }, top: 18, kind: "thumbscrew" as const }], lidBottom: null, itemArea: () => area }
+    const issues = placedIssues([placed(0, 0), placed(1, 0)], ctx)
+    expect(issues.map((x) => messageText(x.message))).toEqual([
+      "O bolsão livre 1 passa sobre o furo do thumbscrew (até z = 18 mm): o fundo precisa ficar em z ≥ 18,9 mm.",
+      "O bolsão livre 1 e o bolsão livre 2 ficam a 0 mm um do outro (mínimo 0,9 mm).",
+      "O bolsão livre 2 passa sobre o furo do thumbscrew (até z = 18 mm): o fundo precisa ficar em z ≥ 18,9 mm.",
+    ])
+    expect(messageText(issues[1].message, "en")).toBe("Free pocket 1 and free pocket 2 are 0 mm apart (minimum 0,9 mm).")
+  })
+
+  it("every catalog group, item and pose has a label in both languages", () => {
+    for (const locale of ["pt-BR", "en"] as const) {
+      for (const g of CATALOG_GROUPS) expect(messageText({ key: catalogGroupLabel(g) }, locale)).not.toMatch(/^gridfinity\./)
+      for (const it of CATALOG.items) expect(messageText({ key: catalogItemLabel(it.id) }, locale)).not.toMatch(/^gridfinity\./)
+    }
+    expect(CATALOG.items.map((it) => messageText({ key: catalogItemLabel(it.id) }))).toEqual(CATALOG.items.map((it) => it.name))
+    expect(messageText({ key: catalogGroupLabel("Cartões") }, "en")).toBe("Cards")
+    expect(messageText({ key: POSE_LABELS.flat })).toBe("Deitado")
+    expect(messageText({ key: POSE_LABELS.flat }, "en")).toBe("Flat")
   })
 })

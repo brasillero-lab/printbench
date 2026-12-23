@@ -1,6 +1,7 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { ExportProgress } from "@/shared/export"
 import type { MeshData } from "@/shared/geometry/stl"
+import type { Message } from "@/shared/message"
 import type { WorkerClock } from "@/shared/timing/trace"
 import type { Grid, PlugType } from "../core/grid"
 import type { HolderRegion } from "../core/holder"
@@ -27,5 +28,6 @@ export type Response = { id: number } & (
     }
   | { type: "export"; result: ReturnType<typeof encode> }
   | { type: "progress"; progress: ExportProgress }
-  | { type: "error"; message: string }
+  // A string is foreign error text, shown as it came.
+  | { type: "error"; message: Message | string }
 )

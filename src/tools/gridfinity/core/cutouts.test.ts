@@ -1,5 +1,6 @@
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
 import { loadKernel } from "@/shared/geometry/kernel"
@@ -7,7 +8,7 @@ import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import { DEFAULT_BIN, binEnvelope, binNotes, binParamErrors, binScoops, buildBin, cutoutInset, enabledCutouts, type BinParams } from "./bin"
 import { DEFAULT_WALL_CUTOUT_ANGLE, DEFAULT_WALL_CUTOUT_RADIUS, DEFAULT_WALL_CUTOUT_WIDTH_FRACTION } from "./conventions"
 import { scoped } from "@/shared/geometry/scope"
-import { DEFAULT_WALL_CUTOUT, DEFAULT_WALL_CUTOUTS, cutoutCutter, type WallCutout, type WallSide } from "./cutouts"
+import { DEFAULT_WALL_CUTOUT, DEFAULT_WALL_CUTOUTS, WALL_SIDE_LABELS, cutoutCutter, cutoutErrors, notchErrors, type WallCutout, type WallSide } from "./cutouts"
 import { scoopSolids } from "./scoops"
 
 // 70° sides, R5, width L/3, down to the floor. 2 × 1 × 3 bin: 83.5 × 41.5, wall 0.95, body top 21,
@@ -95,7 +96,7 @@ describe("wall cutouts", () => {
     expect(gap).toBeCloseTo((W - 1.9) / 3 + (2 * (z - 7)) / TAN, 2)
     expect(sliceArea(plain, z) - sliceArea(m, z)).toBeCloseTo(gap * 2.2, 2)
     expect(piecesIn(m, z, [-W / 2 - 1, D / 2 - 3, W / 2 + 1, D / 2 + 1], 0)).toHaveLength(1)
-    expect(binNotes(params({ front: {} })).join(" ")).toMatch(/empilhamento/)
+    expect(binNotes(params({ front: {} })).map((m) => messageText(m)).join(" ")).toMatch(/empilhamento/)
   })
 
   it("side walls and offsets: a right-wall notch centred at y = 3, mm units", () => {
@@ -143,34 +144,34 @@ describe("wall cutouts", () => {
   it("validation: never below the floor, both ends kept, no tab or scoop in the way", () => {
     const errs = (c: Partial<Record<WallSide, Partial<WallCutout>>>, patch: Partial<BinParams> = {}) => binParamErrors(params(c, patch))
     expect(errs({ front: {} })).toEqual([])
-    expect(errs({ front: { depth: 14.01, depthUnit: "mm" } }).join(" ")).toMatch(/abaixo do piso/)
+    expect(errs({ front: { depth: 14.01, depthUnit: "mm" } }).map((m) => messageText(m)).join(" ")).toMatch(/abaixo do piso/)
     expect(errs({ front: { depth: 14, depthUnit: "mm" } })).toEqual([])
     // 26.16 + 2 × 5 · tan 35° = 33.16 fits the 34 straight part.
     expect(errs({ front: {} }, { cellsX: 1 })).toEqual([])
     expect(errs({ front: { offset: 0.4 } }, { cellsX: 1 })).toEqual([])
-    expect(errs({ front: { offset: 0.5 } }, { cellsX: 1 }).join(" ")).toMatch(/cantos/)
-    expect(errs({ front: { offset: 0.5 } }, { cellsX: 1, wallCutoutAngle: 60 }).join(" ")).toMatch(/cantos/)
-    expect(errs({ front: { offset: 25 } }).join(" ")).toMatch(/cantos/)
-    expect(errs({ front: { width: 8, widthUnit: "mm" } }).join(" ")).toMatch(/2 × o raio/)
+    expect(errs({ front: { offset: 0.5 } }, { cellsX: 1 }).map((m) => messageText(m)).join(" ")).toMatch(/cantos/)
+    expect(errs({ front: { offset: 0.5 } }, { cellsX: 1, wallCutoutAngle: 60 }).map((m) => messageText(m)).join(" ")).toMatch(/cantos/)
+    expect(errs({ front: { offset: 25 } }).map((m) => messageText(m)).join(" ")).toMatch(/cantos/)
+    expect(errs({ front: { width: 8, widthUnit: "mm" } }).map((m) => messageText(m)).join(" ")).toMatch(/2 × o raio/)
     expect(errs({ front: {} }, { solid: true })).toEqual([])
     expect(errs({ front: { offset: 25 } }, { solid: true })).toEqual([])
     expect(enabledCutouts({ ...DEFAULT_BIN, solid: true, wallCutouts: { ...DEFAULT_WALL_CUTOUTS, front: { ...DEFAULT_WALL_CUTOUT, enabled: true } } })).toEqual([])
     expect(errs({ front: {} }, { vaseMode: true })).toEqual([])
-    expect(errs({ front: {}, back: {} }, { vaseMode: true }).join(" ")).toMatch(/só uma parede/)
+    expect(errs({ front: {}, back: {} }, { vaseMode: true }).map((m) => messageText(m)).join(" ")).toMatch(/só uma parede/)
     expect(errs({ front: {} }, { wallCutoutAngle: 0 })).not.toHaveLength(0)
     // Default sides: tabs on the back (+Y) wall, scoops on the front (−Y).
-    expect(errs({ back: {} }, { tabStyle: "full" }).join(" ")).toMatch(/etiqueta/)
+    expect(errs({ back: {} }, { tabStyle: "full" }).map((m) => messageText(m)).join(" ")).toMatch(/etiqueta/)
     expect(errs({ front: {} }, { tabStyle: "full" })).toEqual([])
-    expect(errs({ front: {} }, { scoopStyle: "rounded" }).join(" ")).toMatch(/concha/)
+    expect(errs({ front: {} }, { scoopStyle: "rounded" }).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(errs({ back: {} }, { scoopStyle: "rounded" })).toEqual([])
     expect(errs({ front: { depth: 0.3 } }, { scoopStyle: "rounded" })).toEqual([])
-    expect(errs({ front: {} }, { tabStyle: "full", tabSide: "front" }).join(" ")).toMatch(/etiqueta/)
+    expect(errs({ front: {} }, { tabStyle: "full", tabSide: "front" }).map((m) => messageText(m)).join(" ")).toMatch(/etiqueta/)
     expect(errs({ back: {} }, { tabStyle: "full", tabSide: "front" })).toEqual([])
-    expect(errs({ left: {} }, { tabStyle: "full", tabSide: "left" }).join(" ")).toMatch(/etiqueta/)
+    expect(errs({ left: {} }, { tabStyle: "full", tabSide: "left" }).map((m) => messageText(m)).join(" ")).toMatch(/etiqueta/)
     expect(errs({ right: {} }, { tabStyle: "full", tabSide: "left" })).toEqual([])
-    expect(errs({ right: {} }, { scoopStyle: "rounded", scoopSide: "right" }).join(" ")).toMatch(/concha/)
+    expect(errs({ right: {} }, { scoopStyle: "rounded", scoopSide: "right" }).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(errs({ left: {} }, { scoopStyle: "rounded", scoopSide: "right" })).toEqual([])
-    expect(errs({ back: {} }, { scoopStyle: "rounded", scoopSide: "back" }).join(" ")).toMatch(/concha/)
+    expect(errs({ back: {} }, { scoopStyle: "rounded", scoopSide: "back" }).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(errs({ front: {} }, { scoopStyle: "rounded", scoopSide: "back" })).toEqual([])
   })
 
@@ -202,7 +203,7 @@ describe("wall cutouts", () => {
       { front: { width: 4, widthUnit: "mm", depth: 13, depthUnit: "mm", radius: 2, offset: -26.5 } },
       { lip: false, wallCutoutAngle: 60, scoopStyle: "chamfered", scoopRadius: 14, scoopSide: "left" }
     )
-    expect(binParamErrors(hitsCloser).join(" ")).toMatch(/concha/)
+    expect(binParamErrors(hitsCloser).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(overlapOf(hitsCloser)).toBeGreaterThan(0.1)
 
     const roundedClear = { ...hitsCloser, scoopStyle: "rounded" as const }
@@ -212,14 +213,14 @@ describe("wall cutouts", () => {
       { front: { width: 4, widthUnit: "mm", depth: 14, depthUnit: "mm", radius: 2, offset: -26.5 } },
       { lip: false, wallCutoutAngle: 60, scoopStyle: "rounded", scoopRadius: 14, scoopSide: "left" }
     )
-    expect(binParamErrors(roundedHit).join(" ")).toMatch(/concha/)
+    expect(binParamErrors(roundedHit).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(overlapOf(roundedHit)).toBeGreaterThan(0.001)
 
     const sharp90Hit = params(
       { front: { width: 4, widthUnit: "mm", depth: 13, depthUnit: "mm", radius: 0, offset: -25.85 } },
       { lip: false, wallCutoutAngle: 90, scoopStyle: "chamfered", scoopRadius: 14, scoopSide: "left" }
     )
-    expect(binParamErrors(sharp90Hit).join(" ")).toMatch(/concha/)
+    expect(binParamErrors(sharp90Hit).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(overlapOf(sharp90Hit)).toBeGreaterThan(0)
 
     // bw === 2 · radius limit (width 4, R2): collision at depth 8, tangent graze at 7, clear at 6.5.
@@ -227,14 +228,14 @@ describe("wall cutouts", () => {
       { front: { width: 4, widthUnit: "mm", depth: 8, depthUnit: "mm", radius: 2, offset: -33 } },
       { lip: false, wallCutoutAngle: 90, scoopStyle: "chamfered", scoopRadius: 14, scoopSide: "left" }
     )
-    expect(binParamErrors(round90Hit).join(" ")).toMatch(/concha/)
+    expect(binParamErrors(round90Hit).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(overlapOf(round90Hit)).toBeGreaterThan(0.1)
 
     const round90Graze = params(
       { front: { width: 4, widthUnit: "mm", depth: 7, depthUnit: "mm", radius: 2, offset: -33 } },
       { lip: false, wallCutoutAngle: 90, scoopStyle: "chamfered", scoopRadius: 14, scoopSide: "left" }
     )
-    expect(binParamErrors(round90Graze).join(" ")).toMatch(/concha/)
+    expect(binParamErrors(round90Graze).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(overlapOf(round90Graze)).toBeGreaterThan(0)
 
     const round90Clear = params(
@@ -256,7 +257,7 @@ describe("wall cutouts", () => {
       { front: { width: 4, widthUnit: "mm", depth: 9.093, depthUnit: "mm", radius: 0, offset: -35.442 } },
       { lip: false, wallCutoutAngle: 90, scoopStyle: "rounded", scoopRadius: 14, scoopSide: "left" }
     )
-    expect(binParamErrors(chordHit90).join(" ")).toMatch(/concha/)
+    expect(binParamErrors(chordHit90).map((m) => messageText(m)).join(" ")).toMatch(/concha/)
     expect(overlapOf(chordHit90)).toBeGreaterThan(0)
   })
 
@@ -275,6 +276,26 @@ describe("wall cutouts", () => {
       { front: { width: 10, widthUnit: "mm", depth: 0.6, depthUnit: "mm", radius: 5, offset: 32 } },
       { lip: false, wallCutoutAngle: 90 }
     )
-    expect(binParamErrors(shallowPastCorner).join(" ")).toMatch(/cantos/)
+    expect(binParamErrors(shallowPastCorner).map((m) => messageText(m)).join(" ")).toMatch(/cantos/)
+  })
+})
+
+describe("cutout messages", () => {
+  const frame = { outer: 41.5, inner: 39.1, bodyTop: 21, floorTop: 7, top: 25.4 }
+  const deep: WallCutout = { ...DEFAULT_WALL_CUTOUT, enabled: true, depth: 30, depthUnit: "mm" }
+
+  it("name the wall or the divider, in both languages", () => {
+    expect(cutoutErrors("back", deep, frame, 35).map((m) => messageText(m))).toEqual([
+      "Recorte da parede trás: desceria abaixo do piso (fundo em z = -9 mm, piso em 7 mm).",
+    ])
+    expect(messageText(cutoutErrors("back", deep, frame, 35)[0], "en")).toBe("Back wall cutout: it would go below the floor (bottom at z = -9 mm, floor at 7 mm).")
+    const divider = notchErrors({ kind: "divider", axis: "X", pos: "12,5 mm" }, { ...deep, radius: -1 }, frame, 35)
+    expect(divider.map((m) => messageText(m))).toEqual(["Recorte da divisória em X = 12,5 mm: o raio não pode ser negativo."])
+    expect(messageText(divider[0], "en")).toBe("Divider cutout at X = 12,5 mm: the radius can’t be negative.")
+  })
+
+  it("wall side labels follow the language", () => {
+    expect(messageText({ key: WALL_SIDE_LABELS.back })).toBe("trás")
+    expect(messageText({ key: WALL_SIDE_LABELS.back }, "en")).toBe("back")
   })
 })

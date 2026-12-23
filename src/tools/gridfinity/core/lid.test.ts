@@ -1,5 +1,6 @@
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold, zeroAreaCount } from "@/shared/geometry/mesh"
@@ -10,15 +11,19 @@ import {
   DEFAULT_LID,
   buildLid,
   lidCells,
-  lidErrors,
+  lidErrors as lidErrorsMessages,
   lidFootWall,
   lidMagnetCentres,
   lidMagnetMinBottom,
-  lidSummary,
+  lidSummary as lidSummaryMessages,
   lidTopZ,
   seatedFootZOnLid,
   type LidParams,
 } from "./lid"
+
+const lidSummary = (...args: Parameters<typeof lidSummaryMessages>) => lidSummaryMessages(...args).map((m) => messageText(m))
+
+const lidErrors = (...args: Parameters<typeof lidErrorsMessages>) => lidErrorsMessages(...args).map((m) => messageText(m))
 
 // The spec has no lid; literals from spec interfaces:
 // - feet spec (35.6 R0.8 at 0; 37.2 R1.6 at 0.8–2.6; 41.5 R3.75 at 4.75): seat at 7N − 0.35, 20.65 on a 3-unit bin;
@@ -291,6 +296,8 @@ describe("lid validation", () => {
   it("summary names the seats", () => {
     expect(lidSummary(DEFAULT_LID).join(" ")).toContain("6,65")
     expect(lidSummary({ ...DEFAULT_LID, top: "flat" }).join(" ")).toContain("Nada trava")
+    expect(messageText(lidSummaryMessages({ ...DEFAULT_LID, top: "flat" })[1], "en")).toMatch(/^Flat top .* Nothing locks a bin on top\.$/)
+    expect(messageText(lidErrorsMessages({ ...DEFAULT_LID, topTruncation: 1.95 })[0], "en")).toMatch(/top cut must be between 0 \(exclusive\) and/)
   })
 
   it("preview builds too", () => {

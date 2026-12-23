@@ -1,4 +1,6 @@
 import { Html } from "@react-three/drei"
+import { useTranslations } from "next-intl"
+import { HtmlIntl, useHtmlIntl } from "./HtmlIntl"
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react"
 import * as THREE from "three"
@@ -9,7 +11,7 @@ import { ClickGestureTracker, acceptClick, trackPointerTravel } from "@/shared/u
 import { mm, num } from "./controls"
 import { useDiagnostics } from "./diagnosticsContext"
 import type { DividerSelection } from "./DividerOverlay"
-import { SCOOP_OPTIONS, TAB_OPTIONS, WALL_SIDE_OPTIONS } from "./options"
+import { useCompartmentOptions } from "./options"
 import { retains, sectionKey, useSection, type SectionPlane } from "@/shared/ui/sectionPlane"
 import { canSplitCompartmentEqual, type PocketFix, type PocketRefusal } from "./viewportModes"
 import { Button } from "@/components/ui/button"
@@ -17,7 +19,7 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import type { BinParams } from "@/tools/gridfinity/core/bin"
 import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, useMessageText, type Translate } from "./messageText"
 import { WALL_SIDES, type WallSide } from "@/tools/gridfinity/core/cutouts"
 import {
   compartments as listCompartments,
@@ -119,6 +121,7 @@ function PopoverSelect<T extends string>({
   options: readonly { value: T; label: string }[]
   onChange: (v: T | undefined) => void
 }) {
+  const c = useTranslations("gridfinity.ui.common")
   return (
     <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
       <span className="shrink-0">{label}</span>
@@ -129,7 +132,7 @@ function PopoverSelect<T extends string>({
         value={value ?? ""}
         onChange={(e) => onChange((e.currentTarget.value || undefined) as T | undefined)}
       >
-        <NativeSelectOption value="">Padrão ({options.find((o) => o.value === fallback)?.label})</NativeSelectOption>
+        <NativeSelectOption value="">{c("default", { label: options.find((o) => o.value === fallback)?.label ?? fallback })}</NativeSelectOption>
         {options.map((o) => (
           <NativeSelectOption key={o.value} value={o.value}>
             {o.label}
@@ -158,6 +161,7 @@ function PopoverTabText({
   onClaimFocus?: (n: number) => boolean
   onChange: (v: string | undefined) => void
 }) {
+  const t = useTranslations("gridfinity.ui.compartment")
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (focus === null || !onClaimFocus?.(focus)) return
@@ -170,17 +174,17 @@ function PopoverTabText({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
-        <label htmlFor={id}>Texto da etiqueta</label>
-        <span className="truncate">{value === undefined ? "padrão" : value.trim() === "" ? "sem texto" : "próprio"}</span>
+        <label htmlFor={id}>{t("tabText")}</label>
+        <span className="truncate">{value === undefined ? t("textDefault") : value.trim() === "" ? t("textNone") : t("textOwn")}</span>
       </div>
       <div className="flex items-center gap-1">
         <Input
           ref={ref}
           id={id}
-          aria-label={`Texto da etiqueta do compartimento ${n}`}
+          aria-label={t("tabTextLabel", { number: String(n) })}
           className="h-6.5 min-w-0 flex-1 px-1.5 text-xs"
           value={draft.value}
-          placeholder="sem texto"
+          placeholder={t("textNone")}
           maxLength={80}
           aria-invalid={issues.some((i) => i.severity === "error") || undefined}
           aria-describedby={issues.length ? `${id}-msg` : undefined}
@@ -192,7 +196,7 @@ function PopoverTabText({
         />
         {value !== undefined && (
           <Button size="xs" variant="ghost" className="shrink-0 px-1.5" onClick={() => onChange(undefined)}>
-            Usar padrão
+            {t("useDefault")}
           </Button>
         )}
       </div>
@@ -286,7 +290,10 @@ export function CompartmentPopoverView({
   onEditPocketFill,
   onClose,
 }: CompartmentPopoverViewProps) {
+  const t = useTranslations("gridfinity.ui.compartment")
+  const options = useCompartmentOptions()
   const n = index + 1
+  const number = String(n)
   const effectiveTab = tabStyle ?? tabFallback
   const effectiveScoop = scoopStyle ?? scoopFallback
   const showTabSide = effectiveTab !== "none" || (tabSide !== undefined && !WALL_SIDES.includes(tabSide))
@@ -310,7 +317,7 @@ export function CompartmentPopoverView({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 flex-col flex">
-          <span className="truncate font-medium">Compartimento {n}</span>
+          <span className="truncate font-medium">{t("title", { number })}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
             {num(mm(width))} × {num(mm(depth))} mm
           </span>
@@ -319,20 +326,20 @@ export function CompartmentPopoverView({
           type="button"
           className="shrink-0 text-muted-foreground hover:text-foreground"
           onClick={onClose}
-          aria-label="Fechar"
+          aria-label={t("close")}
         >
           ×
         </button>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-muted-foreground">Dividir</span>
+        <span className="text-xs text-muted-foreground">{t("split")}</span>
         <div className="grid grid-cols-4 gap-1">
           <Button
             size="xs"
             variant="outline"
             disabled={!canSplitX2}
-            aria-label="Dividir em 2 no eixo X"
+            aria-label={t("splitLabel", { count: "2", axis: "X" })}
             onClick={() => onSplitEqual("x", 2)}
           >
             ÷2 X
@@ -341,7 +348,7 @@ export function CompartmentPopoverView({
             size="xs"
             variant="outline"
             disabled={!canSplitX3}
-            aria-label="Dividir em 3 no eixo X"
+            aria-label={t("splitLabel", { count: "3", axis: "X" })}
             onClick={() => onSplitEqual("x", 3)}
           >
             ÷3 X
@@ -350,7 +357,7 @@ export function CompartmentPopoverView({
             size="xs"
             variant="outline"
             disabled={!canSplitY2}
-            aria-label="Dividir em 2 no eixo Y"
+            aria-label={t("splitLabel", { count: "2", axis: "Y" })}
             onClick={() => onSplitEqual("y", 2)}
           >
             ÷2 Y
@@ -359,7 +366,7 @@ export function CompartmentPopoverView({
             size="xs"
             variant="outline"
             disabled={!canSplitY3}
-            aria-label="Dividir em 3 no eixo Y"
+            aria-label={t("splitLabel", { count: "3", axis: "Y" })}
             onClick={() => onSplitEqual("y", 3)}
           >
             ÷3 Y
@@ -371,20 +378,20 @@ export function CompartmentPopoverView({
         <>
           <div className="flex flex-col gap-1 border-t pt-1.5">
             <PopoverSelect
-              label="Etiqueta"
-              ariaLabel={`Etiqueta do compartimento ${n}`}
+              label={t("tab")}
+              ariaLabel={t("tabLabel", { number })}
               value={tabStyle}
               fallback={tabFallback}
-              options={TAB_OPTIONS}
+              options={options.tab}
               onChange={onTabStyle}
             />
             {showTabSide && (
               <PopoverSelect
-                label="Lado"
-                ariaLabel={`Lado da etiqueta do compartimento ${n}`}
+                label={t("side")}
+                ariaLabel={t("tabSideLabel", { number })}
                 value={tabSide}
                 fallback={tabSideFallback}
-                options={WALL_SIDE_OPTIONS}
+                options={options.side}
                 onChange={onTabSide}
               />
             )}
@@ -395,20 +402,20 @@ export function CompartmentPopoverView({
 
           <div className="flex flex-col gap-1 border-t pt-1.5">
             <PopoverSelect
-              label="Concha"
-              ariaLabel={`Concha do compartimento ${n}`}
+              label={t("scoop")}
+              ariaLabel={t("scoopLabel", { number })}
               value={scoopStyle}
               fallback={scoopFallback}
-              options={SCOOP_OPTIONS}
+              options={options.scoop}
               onChange={onScoopStyle}
             />
             {showScoopSide && (
               <PopoverSelect
-                label="Lado"
-                ariaLabel={`Lado da concha do compartimento ${n}`}
+                label={t("side")}
+                ariaLabel={t("scoopSideLabel", { number })}
                 value={scoopSide}
                 fallback={scoopSideFallback}
-                options={WALL_SIDE_OPTIONS}
+                options={options.side}
                 onChange={onScoopSide}
               />
             )}
@@ -417,17 +424,17 @@ export function CompartmentPopoverView({
           <div className="flex flex-col gap-1 border-t pt-1.5">
             <div className="flex flex-wrap items-center gap-1">
               <Button size="xs" variant="outline" className="flex-1" onClick={onAddPocket}>
-                Adicionar bolsão
+                {t("addPocket")}
               </Button>
               {hasPocketFill && onEditPocketFill && (
                 <Button size="xs" variant="ghost" onClick={onEditPocketFill}>
-                  Editar grade
+                  {t("editGrid")}
                 </Button>
               )}
             </div>
             {pocketNote && (
               <p className="text-xs leading-snug text-muted-foreground" role="status">
-                {pocketNote} {pocketFixes.length ? "Ou posicione-o" : "Posicione-o"} à mão no modo Bolsões.
+                {pocketNote} {pocketFixes.length ? t("placeOr") : t("place")}
               </p>
             )}
             {pocketFixes.map((f) => (
@@ -454,7 +461,8 @@ export function compartmentPopoverProps(
   >,
   refusal: PocketRefusal | null = null,
   onApplyPocketFix: (fix: PocketFix) => void = () => {},
-  analysis: Analysis | null = null
+  analysis: Analysis | null = null,
+  text: Translate = (m) => (typeof m === "string" ? m : "")
 ): CompartmentPopoverViewProps {
   return {
     index,
@@ -472,7 +480,7 @@ export function compartmentPopoverProps(
     tabText: params.tabTextOverrides?.[comp.id],
     tabTextFallback: params.tabText,
     tabTextAvailable: !params.solid,
-    tabTextIssues: tabTextIssuesOf(analysis, comp.id),
+    tabTextIssues: tabTextIssuesOf(analysis, comp.id, text),
     scoopStyle: params.scoopOverrides?.[comp.id],
     scoopFallback: params.scoopStyle,
     scoopSide: params.scoopSideOverrides?.[comp.id],
@@ -484,11 +492,11 @@ export function compartmentPopoverProps(
   }
 }
 
-export function tabTextIssuesOf(analysis: Analysis | null, compartmentId: string): { key: string; text: string; severity: "error" | "warning" }[] {
+export function tabTextIssuesOf(analysis: Analysis | null, compartmentId: string, text: Translate): { key: string; text: string; severity: "error" | "warning" }[] {
   if (!analysis) return []
   return analysis.diagnostics
     .filter((d) => d.rule === "bin.tabText" && d.severity !== "info" && d.entities.some((e) => e.kind === "compartment" && e.id === compartmentId))
-    .map((d) => ({ key: `${d.rule}#${d.instance}`, text: formatMessage(d.message), severity: d.severity === "error" ? "error" : "warning" }))
+    .map((d) => ({ key: `${d.rule}#${d.instance}`, text: text(diagnosticText(d)), severity: d.severity === "error" ? "error" : "warning" }))
 }
 
 export function compartmentAtHit(comps: readonly Compartment[], x: number, y: number, z: number, section: SectionPlane | null): Compartment | undefined {
@@ -539,6 +547,8 @@ export function CompartmentOverlay({
 }: Props) {
   // React Three Fiber bridges context into the canvas, but the popover's own root does not, so diagnostics go down as props.
   const diagnostics = useDiagnostics()
+  const text = useMessageText()
+  const intl = useHtmlIntl()
   const get = useThree((s) => s.get)
   const size = useThree((s) => s.size)
   const group = useRef<THREE.Group>(null)
@@ -725,36 +735,39 @@ export function CompartmentOverlay({
             zIndexRange={[30, 0]}
             calculatePosition={calculatePopoverPos}
           >
-            <CompartmentPopoverView
-              {...compartmentPopoverProps(
-                params,
-                layout,
-                ctx,
-                selectedComp,
-                selectedIndex,
-                {
-                  onSplitEqual: (axis, count) => onSplitEqual(selectedComp.path, axis, count),
-                  onTabStyle: (v) => onTabStyle(selectedComp.id, v),
-                  onTabSide: (v) => onTabSide(selectedComp.id, v),
-                  ...(onTabText ? { onTabText: (v: string | undefined) => onTabText(selectedComp.id, v) } : {}),
-                  onScoopStyle: (v) => onScoopStyle(selectedComp.id, v),
-                  onScoopSide: (v) => onScoopSide(selectedComp.id, v),
-                  onAddPocket: () => {
-                    const r = onAddPocket(selectedComp)
-                    setRefusal(r ? { params, compId: selectedComp.id, refusal: r } : null)
+            <HtmlIntl intl={intl}>
+              <CompartmentPopoverView
+                {...compartmentPopoverProps(
+                  params,
+                  layout,
+                  ctx,
+                  selectedComp,
+                  selectedIndex,
+                  {
+                    onSplitEqual: (axis, count) => onSplitEqual(selectedComp.path, axis, count),
+                    onTabStyle: (v) => onTabStyle(selectedComp.id, v),
+                    onTabSide: (v) => onTabSide(selectedComp.id, v),
+                    ...(onTabText ? { onTabText: (v: string | undefined) => onTabText(selectedComp.id, v) } : {}),
+                    onScoopStyle: (v) => onScoopStyle(selectedComp.id, v),
+                    onScoopSide: (v) => onScoopSide(selectedComp.id, v),
+                    onAddPocket: () => {
+                      const r = onAddPocket(selectedComp)
+                      setRefusal(r ? { params, compId: selectedComp.id, refusal: r } : null)
+                    },
+                    onEditPocketFill: () => onEditPocketFill(selectedComp.id),
+                    onClose: () => onSelect(null),
                   },
-                  onEditPocketFill: () => onEditPocketFill(selectedComp.id),
-                  onClose: () => onSelect(null),
-                },
-                shownRefusal,
-                onApplyPocketFix,
-                diagnostics.analysis
-              )}
-              tabTextFocus={diagnostics.focus?.key === "bin.tabTextOverrides" && (!diagnostics.focus.entity || (diagnostics.focus.entity.kind === "compartment" && diagnostics.focus.entity.id === selectedComp.id)) ? diagnostics.focus.n : null}
-              onClaimFocus={diagnostics.claim}
-              containerRef={popoverRef}
-              style={popoverStyle}
-            />
+                  shownRefusal,
+                  onApplyPocketFix,
+                  diagnostics.analysis,
+                  text
+                )}
+                tabTextFocus={diagnostics.focus?.key === "bin.tabTextOverrides" && (!diagnostics.focus.entity || (diagnostics.focus.entity.kind === "compartment" && diagnostics.focus.entity.id === selectedComp.id)) ? diagnostics.focus.n : null}
+                onClaimFocus={diagnostics.claim}
+                containerRef={popoverRef}
+                style={popoverStyle}
+              />
+            </HtmlIntl>
           </Html>
         </>
       )}

@@ -1,5 +1,7 @@
 import catalogData from "./pocketCatalog.json"
 
+import type { MessageKey } from "@/shared/message"
+
 import { DEFAULT_UPRIGHT_DEPTH_FRACTION } from "./conventions"
 import type { PocketShape } from "./pockets"
 
@@ -95,7 +97,30 @@ export function catalogItem(id: string): CatalogItem | undefined {
   return CATALOG.items.find((i) => i.id === id)
 }
 
-export const POSE_LABELS: Record<ItemPose, string> = { upright: "Em pé", flat: "Deitado" }
+export const POSE_LABELS: Record<ItemPose, MessageKey> = { upright: "gridfinity.options.pose.upright", flat: "gridfinity.options.pose.flat" }
+
+// Groups are identified by their name in the catalog file.
+const GROUP_KEYS: Readonly<Record<string, string>> = {
+  "Pilhas e baterias": "batteries",
+  "Baterias de moeda": "coinCells",
+  Cartões: "cards",
+  USB: "usb",
+  Bits: "bits",
+  'Soquetes 1/4" (ISO, métricos)': "sockets14Metric",
+  'Soquetes 3/8" (ISO, métricos)': "sockets38Metric",
+  'Soquetes 3/8" (polegadas, longos)': "sockets38Inch",
+  "Bastões e marcadores": "sticks",
+}
+
+/** The label of a catalog group; every group in the catalog has one (a test checks it). */
+export function catalogGroupLabel(group: string): MessageKey {
+  return `gridfinity.options.catalog.groups.${GROUP_KEYS[group]}` as MessageKey
+}
+
+/** The label of a catalog item; a dot in the id would split the key, so it becomes "_". */
+export function catalogItemLabel(id: string): MessageKey {
+  return `gridfinity.options.catalog.items.${id.replaceAll(".", "_")}` as MessageKey
+}
 
 /**
  * Upright depth is h / 4 (or `uprightDepth`); flat cylinders sink half (d / 2); coins lie flat at their thickness;

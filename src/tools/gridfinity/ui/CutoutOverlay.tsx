@@ -1,4 +1,8 @@
 import { Html } from "@react-three/drei"
+import { useTranslations } from "next-intl"
+import { message, type Message } from "@/shared/message"
+import { HtmlIntl, useHtmlIntl } from "./HtmlIntl"
+import { useMessageText } from "./messageText"
 import { useThree, type ThreeEvent } from "@react-three/fiber"
 import { Delete02Icon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -25,7 +29,6 @@ import {
 import {
   DEFAULT_WALL_CUTOUT,
   WALL_SIDES,
-  WALL_SIDE_LABELS,
   cutoutShape,
   notchOutline,
   type CutoutFrame,
@@ -45,7 +48,7 @@ export type CutoutHandleKind = "offset" | "width-left" | "width-right" | "depth"
 
 export interface CutoutWallPlane {
   target: CutoutTarget
-  label: string
+  label: Message
   origin: [number, number, number]
   uAxis: [number, number, number]
   nAxis: [number, number, number]
@@ -77,7 +80,8 @@ export interface CutoutDragStart {
 export interface CutoutDragResult {
   patch: Partial<WallCutout>
   readout: string
-  label: string
+  /** Under `gridfinity.ui.cutoutOverlay.drag`. */
+  label: "center" | "width" | "depth"
 }
 
 export type CutoutGestureOwner = "none" | "orbit" | "handle"
@@ -155,7 +159,7 @@ export function outerWallPlane(params: BinParams, side: WallSide): CutoutWallPla
   const env = binEnvelope(params)
   const frame = cutoutFrame(effective, side)
   const cutout = params.wallCutouts?.[side] ?? DEFAULT_WALL_CUTOUT
-  const label = `Parede ${WALL_SIDE_LABELS[side]}`
+  const label = message("gridfinity.ui.cutoutOverlay.outer", { side })
   const thickness = Math.max(effective.wallThickness, 0.8)
   if (side === "front") {
     return {
@@ -223,7 +227,7 @@ export function dividerWallPlane(
   const cutout = params.dividerCutouts?.[wall.id] ?? DEFAULT_WALL_CUTOUT
   const mid = (wall.from + wall.to) / 2
   const relPos = wall.pos - span(ctx.rect, wall.axis)[0]
-  const label = `Divisória ${wall.axis.toUpperCase()} = ${formatMm(relPos)}`
+  const label = message("gridfinity.ui.cutoutOverlay.divider", { axis: wall.axis.toUpperCase(), position: formatMm(relPos) })
   const thickness = Math.max(params.dividerThickness, 0.8)
   const origin: [number, number, number] = wall.axis === "y" ? [mid, wall.pos, 0] : [wall.pos, mid, 0]
   const uAxis: [number, number, number] = wall.axis === "y" ? [1, 0, 0] : [0, 1, 0]
@@ -447,7 +451,7 @@ export function computeCutoutDragPatch(
     const offset = Object.is(snapped, -0) ? 0 : snapped
     return {
       patch: { offset },
-      label: "Centro",
+      label: "center",
       readout: `${formatNumber(offset, 1)} mm`,
     }
   }
@@ -460,14 +464,14 @@ export function computeCutoutDragPatch(
       const width = du === 0 ? initialCutout.width : clamp(snapValue(clamp(rawBottomMm, 2, maxMm), alt ? 0.1 : 0.5), 2, maxMm)
       return {
         patch: { width },
-        label: "Largura",
+        label: "width",
         readout: `${formatNumber(width, 1)} mm`,
       }
     }
     const width = du === 0 || !(frame.inner > 0) ? initialCutout.width : clamp(snapValue(clamp(rawBottomMm / frame.inner, 0.05, 1), alt ? 0.01 : 0.05), 0.05, 1)
     return {
       patch: { width },
-      label: "Largura",
+      label: "width",
       readout: `${formatNumber(width * frame.inner, 1)} mm (${Math.round(width * 100)}%)`,
     }
   }
@@ -478,14 +482,14 @@ export function computeCutoutDragPatch(
     const depth = dz === 0 ? initialCutout.depth : clamp(snapValue(clamp(rawDepthMm, 1, usableH), alt ? 0.1 : 0.5), Math.min(1, usableH), usableH)
     return {
       patch: { depth },
-      label: "Profundidade",
+      label: "depth",
       readout: `${formatNumber(depth, 1)} mm`,
     }
   }
   const depth = dz === 0 || !(usableH > 0) ? initialCutout.depth : clamp(snapValue(clamp(rawDepthMm / usableH, 0.05, 1), alt ? 0.01 : 0.05), 0.05, 1)
   return {
     patch: { depth },
-    label: "Profundidade",
+    label: "depth",
     readout: `${formatNumber(depth * usableH, 1)} mm (${Math.round(depth * 100)}%)`,
   }
 }
@@ -632,6 +636,7 @@ export function CutoutPopoverView({
   onOpenPanel,
   onClose,
 }: CutoutPopoverViewProps) {
+  const t = useTranslations("gridfinity.ui.cutoutOverlay")
   const depthMm = shape ? Math.max(0, frame.bodyTop - shape.zBottom) : null
   const currentRadius = Number.isFinite(cutout.radius) ? Number(cutout.radius.toFixed(2)) : 0
   const formattedRadius = formatNumber(currentRadius)
@@ -664,7 +669,7 @@ export function CutoutPopoverView({
       style={style}
       className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-popover/95 px-2 py-1 text-xs whitespace-nowrap text-popover-foreground shadow-md backdrop-blur-xs"
       role="dialog"
-      aria-label={`Recorte: ${label}`}
+      aria-label={t("label", { label })}
       onPointerDown={stop}
       onClick={stop}
       onWheel={stop}
@@ -675,7 +680,7 @@ export function CutoutPopoverView({
       {compactDims && (
         <span
           className="text-muted-foreground tabular-nums"
-          title={`Largura ${formatNumber(shape!.bottomWidth, 1)} mm · Profundidade ${formatNumber(depthMm!, 1)} mm · Deslocamento ${formatNumber(cutout.offset, 1)} mm`}
+          title={t("dims", { width: formatNumber(shape!.bottomWidth, 1), depth: formatNumber(depthMm!, 1), offset: formatNumber(cutout.offset, 1) })}
         >
           {compactDims}
         </span>
@@ -683,14 +688,14 @@ export function CutoutPopoverView({
 
       <span className="h-4 border-l" aria-hidden="true" />
 
-      <div className="flex items-center gap-0.5" role="group" aria-label="Raio dos cantos">
-        <span className="mr-0.5 text-muted-foreground">Raio</span>
+      <div className="flex items-center gap-0.5" role="group" aria-label={t("radiusGroup")}>
+        <span className="mr-0.5 text-muted-foreground">{t("radius")}</span>
         <Button
           type="button"
           size="xs"
           variant="ghost"
           className="h-6 w-5 px-0"
-          aria-label="Diminuir raio"
+          aria-label={t("radiusDown")}
           disabled={currentRadius <= 0}
           onClick={() => stepRadius(-0.5)}
         >
@@ -698,7 +703,7 @@ export function CutoutPopoverView({
         </Button>
         <Input
           key={formattedRadius}
-          aria-label="Raio dos cantos (mm)"
+          aria-label={t("radiusInput")}
           className="h-6 w-12 px-1 text-right text-xs tabular-nums"
           inputMode="decimal"
           defaultValue={formattedRadius}
@@ -717,7 +722,7 @@ export function CutoutPopoverView({
           size="xs"
           variant="ghost"
           className="h-6 w-5 px-0"
-          aria-label="Aumentar raio"
+          aria-label={t("radiusUp")}
           disabled={currentRadius >= MAX_RADIUS_MM}
           onClick={() => stepRadius(0.5)}
         >
@@ -733,20 +738,20 @@ export function CutoutPopoverView({
         size="xs"
         variant="ghost"
         className="h-6 gap-1 px-1.5"
-        aria-label="Abrir no painel"
-        title="Abrir opções completas no painel lateral"
+        aria-label={t("openPanel")}
+        title={t("openPanelTitle")}
         onClick={onOpenPanel}
       >
         <HugeiconsIcon icon={SlidersHorizontalIcon} className="size-3.5" />
-        <span>Painel</span>
+        <span>{t("panel")}</span>
       </Button>
       <Button
         type="button"
         size="xs"
         variant="ghost"
         className="h-6 w-6 px-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-        aria-label="Desativar recorte"
-        title="Desativar recorte (Del)"
+        aria-label={t("disable")}
+        title={t("disableTitle")}
         onClick={onDisable}
       >
         <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
@@ -755,8 +760,8 @@ export function CutoutPopoverView({
         type="button"
         className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={onClose}
-        aria-label="Fechar"
-        title="Desselecionar (Esc)"
+        aria-label={t("close")}
+        title={t("closeTitle")}
       >
         ×
       </button>
@@ -782,7 +787,7 @@ interface Props {
 
 interface ActiveDragView {
   handle: CutoutHandleKind
-  label: string
+  label: CutoutDragResult["label"]
   readout: string
   position: [number, number, number]
 }
@@ -802,6 +807,9 @@ export function CutoutOverlay({
   onDragStart,
   onDragEnd,
 }: Props) {
+  const t = useTranslations("gridfinity.ui.cutoutOverlay")
+  const text = useMessageText()
+  const intl = useHtmlIntl()
   const get = useThree((s) => s.get)
   const size = useThree((s) => s.size)
   const hasControls = useThree((s) => s.controls !== null)
@@ -1332,7 +1340,7 @@ export function CutoutOverlay({
       {activeDrag && (
         <Html position={activeDrag.position} center zIndexRange={[35, 0]} style={{ pointerEvents: "none" }}>
           <div className="rounded bg-background/95 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-foreground tabular-nums shadow-md ring-1 ring-border">
-            {activeDrag.label}: {activeDrag.readout}
+            {t("readout", { label: t(`drag.${activeDrag.label}`), value: activeDrag.readout })}
           </div>
         </Html>
       )}
@@ -1348,18 +1356,20 @@ export function CutoutOverlay({
           zIndexRange={[30, 0]}
           calculatePosition={calculatePopoverPos}
         >
-          <CutoutPopoverView
-            label={selectedPlane.label}
-            cutout={selectedPlane.cutout}
-            shape={selectedShape}
-            frame={selectedPlane.frame}
-            containerRef={popoverRef}
-            style={popoverStyle}
-            onChangeRadius={(radius) => onChangeCutout(selectedPlane.target, { radius })}
-            onDisable={() => onDisableCutout(selectedPlane.target)}
-            onOpenPanel={() => onOpenInPanel(selectedPlane.target)}
-            onClose={() => onSelect(null)}
-          />
+          <HtmlIntl intl={intl}>
+            <CutoutPopoverView
+              label={text(selectedPlane.label)}
+              cutout={selectedPlane.cutout}
+              shape={selectedShape}
+              frame={selectedPlane.frame}
+              containerRef={popoverRef}
+              style={popoverStyle}
+              onChangeRadius={(radius) => onChangeCutout(selectedPlane.target, { radius })}
+              onDisable={() => onDisableCutout(selectedPlane.target)}
+              onOpenPanel={() => onOpenInPanel(selectedPlane.target)}
+              onClose={() => onSelect(null)}
+            />
+          </HtmlIntl>
         </Html>
       )}
     </group>

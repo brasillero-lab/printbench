@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -7,12 +8,14 @@ import { type Resolution } from "@/shared/geometry/shapes"
 import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import {
   DEFAULT_BIN,
+  binChecks,
   binJunctions,
-  binNotes,
-  binParamErrors,
+  binNotes as binNoteMessages,
+  binParamErrors as binParamMessages,
   binRemovable,
   buildBin,
   cavityContext,
+  checkMessages,
   dividerTop,
   enabledCutouts,
   plateTop,
@@ -25,6 +28,9 @@ import { walls, withIds, type Layout } from "./layout"
 import { DEFAULT_POCKET_ITEM } from "./pockets"
 import { filletKeepOut, filletPolygon, filletSegments, quarterProfile } from "./removable"
 import { buildBinParts } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+const binNotes = (...args: Parameters<typeof binNoteMessages>) => binNoteMessages(...args).map((m) => messageText(m))
 
 // A layout that validates with the fillets off validates at every multiple (the fillet shrinks where it doesn't fit,
 // with a note): each fillet's fit uses validation's own checks, so the clamp, the custom refusal and validation agree.
@@ -241,8 +247,13 @@ describe("geometry follow-ups", () => {
 
   it("the custom radius suggested is the bin-wide room: 5 / 5 / 69.2 names 0,85 everywhere, and 0,85 validates", () => {
     const p = (r: number) => make(split("x", [5, 5, 69.2]), [0, 1], { railFilletMode: "custom", railFilletRadius: r }, [2, 1])
-    const msgs = binParamErrors(p(1.4))
+    // One check per plate: its head sentence, then the advice as a detail.
+    const msgs = binChecks(p(1.4)).map((c) => checkMessages(c).map((m) => messageText(m)).join(" "))
     expect(msgs).toHaveLength(2)
+    expect(binChecks(p(1.4)).map((c) => c.details?.map((m) => messageText(m, "en")))).toEqual([
+      ['Choose "a quarter of the bin corner" (0,7 mm), a custom radius up to 0,85 mm (what fits the whole bin) or turn off the fillet.'],
+      ['Choose "a quarter of the bin corner" (0,7 mm), a custom radius up to 0,85 mm (what fits the whole bin) or turn off the fillet.'],
+    ])
     expect(msgs[0]).toMatch(/Divisória removível 1: .*cabe no máximo 0,85 mm ali\. .*até 0,85 mm \(o que cabe em toda a caixa\)/)
     expect(msgs[1]).toMatch(/Divisória removível 2: .*cabe no máximo 1,15 mm ali\. .*até 0,85 mm \(o que cabe em toda a caixa\)/)
     expect(binParamErrors(p(0.85))).toEqual([])

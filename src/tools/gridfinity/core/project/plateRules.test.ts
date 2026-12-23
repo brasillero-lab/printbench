@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { DEFAULT_BASEPLATE, withBedArea, type BaseplateParams } from "@/tools/gridfinity/core/baseplate"
 import { DEFAULT_LID, type LidParams } from "@/tools/gridfinity/core/lid"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { analyzePart, applyPatch, certified, diagnosticKey, fieldKey, type Analysis, type Diagnostic, type Rule } from "./diagnostics"
-import { formatMessage } from "./messages"
 import type { StoredPart } from "./part"
 import { PLATE_RULES } from "./plateRules"
 import { analyze } from "./rules"
@@ -90,7 +90,7 @@ describe("row rules", () => {
     it(name, () => {
       const [d] = find(trigger, rule)
       expect(d, `${name}: ${rule}`).toBeDefined()
-      expect(formatMessage(d.message)).toMatch(re)
+      expect(messageText(d.message)).toMatch(re)
       expect(fieldKey(d.fields[0])).toBe(field)
       expect(find(valid, rule), "valid side").toEqual([])
       if (inactive) expect(find(inactive, rule), "inactive").toEqual([])
@@ -118,7 +118,7 @@ describe("lid recess repairs", () => {
 
   it("states a minimum the rejected value does not meet", () => {
     const [d] = find(lid({ footStyle: "recessed", magnetDepth: 2.8 }), "lid.magnets")
-    expect(formatMessage(d.message)).toContain("(z = 4,2 mm) precisa ficar em z ≥ 4,21 mm")
+    expect(messageText(d.message)).toContain("(z = 4,2 mm) precisa ficar em z ≥ 4,21 mm")
   })
 })
 
@@ -126,7 +126,7 @@ describe("availability", () => {
   it("dormant states with their reasons; the values are kept", () => {
     const of = (part: StoredPart, key: string) => {
       const av = analyze(part, P).availability[key]
-      return av && av.state !== "available" ? [av.state, formatMessage(av.reason)] : null
+      return av && av.state !== "available" ? [av.state, messageText(av.reason)] : null
     }
     expect(of(plate({ ...W, lightweight: true }), "baseplate.weightPocketDepth")).toEqual(["dormant", "Inativo na base leve: o vão sob cada célula substitui o bolso do peso (valor guardado)."])
     expect(of(plate({ fitWidth: 126 }), "baseplate.alignX")).toEqual(["dormant", "Sem sobra na largura: o alinhamento não muda nada."])
@@ -137,6 +137,8 @@ describe("availability", () => {
     expect(of(lid({ top: "flat", floorTop: 6 }), "lid.magnets")).toEqual(["dormant", "Inativo com topo plano (a preferência fica guardada)."])
     expect(of(lid({ footDivision: 2, cellsX: 0.5 }), "lid.magnets")).toEqual(["unavailable", "Furos de ímã exigem pelo menos uma célula inteira."])
     expect(of(lid({}), "lid.magnets")).toBeNull()
+    const en = analyze(plate({ magnetHoles: true, thumbscrewHoles: true, screwHoles: true }), P).availability["baseplate.style"]
+    expect(en.state !== "available" && messageText(en.reason, "en")).toBe("Inactive on the Frame: magnet holes, thumbscrew, screw holes (values kept; they return on the Weighted).")
   })
 
   it("a Weighted value kept on a Frame is not validated (dormant), and comes back with Weighted", () => {
@@ -177,7 +179,7 @@ describe("only active features are validated", () => {
     }
     expect(errors(analyze(plate({ style: "weighted", magnetHoles: true, magnetDepth: 0 }), P)).length).toBe(1)
     expect(errors(analyze(plate({ style: "weighted", weightPocketDepth: 0 }), P)).length).toBe(1)
-    expect(errors(analyze(plate({ mountStyle: "countersink", mountCells: "bogus" as never }), P)).map((d) => formatMessage(d.message))).toEqual(["Fixação inválida."])
+    expect(errors(analyze(plate({ mountStyle: "countersink", mountCells: "bogus" as never }), P)).map((d) => messageText(d.message))).toEqual(["Fixação inválida."])
   })
 
   it("lids: a flat top uses only its height; the magnet depth only with magnet holes", () => {
@@ -199,7 +201,7 @@ describe("messages and anchors from the validation itself", () => {
   it("a single column carries the padding of both sides: an 82 mm 1 × 1 on a 70 mm bed (it said 62 mm)", () => {
     const part = plate({ cellsX: 1, cellsY: 1, fitWidth: 82, splitMode: "auto" })
     const [d] = analyze(part, { bedWidth: 70, bedDepth: 70 }).diagnostics.filter((x) => x.rule === "baseplate.split")
-    expect(formatMessage(d.message)).toBe("Nenhuma divisão cabe na mesa de 70 mm × 70 mm: a única coluna, com 40 mm de margem impressa, mede 82 mm e a menor peça possível já passa da mesa.")
+    expect(messageText(d.message)).toBe("Nenhuma divisão cabe na mesa de 70 mm × 70 mm: a única coluna, com 40 mm de margem impressa, mede 82 mm e a menor peça possível já passa da mesa.")
     expect(d.fields.map(fieldKey)).toEqual(["baseplate.splitMode", "baseplate.fitWidth", "project.bedWidth", "project.bedDepth"])
   })
 
@@ -306,7 +308,7 @@ describe("messages and anchors from the validation itself", () => {
           blocks: ["preview", "export", "beds", "set", "coupon"],
           fields: [{ part: "baseplate", field: "profileStart" }],
           entities: [],
-          message: { key: "text", values: { text: "synthetic" } },
+          message: { key: "gridfinity.rules.baseplate.values.align" },
         }
         return {
           diagnostics: [d],
@@ -314,7 +316,7 @@ describe("messages and anchors from the validation itself", () => {
             {
               id: "baseplate.profileStart=0",
               resolves: [{ rule: d.rule, instance: d.instance }],
-              label: { key: "text", values: { text: "zero" } },
+              label: { key: "gridfinity.repairs.defaults" },
               patch: { part: "baseplate", set: { profileStart: 0 } },
             },
           ],
@@ -340,7 +342,7 @@ describe("messages and anchors from the validation itself", () => {
     const blocked = plate({ cellsX: 7, cellsY: 3, fitWidth: 600, fitDepth: 400, alignX: "end", alignY: "start", offCells, splitMode: "auto" })
     const [d] = find(blocked, "baseplate.split")
     expect(d.instance).toBe("auto")
-    expect(formatMessage(d.message)).toMatch(/a linha de trás, com 274 mm de margem impressa, mede 316 mm/)
+    expect(messageText(d.message)).toMatch(/a linha de trás, com 274 mm de margem impressa, mede 316 mm/)
     expect(d.fields.map(fieldKey)).toEqual(["baseplate.splitMode", "baseplate.fitDepth", "project.bedWidth", "project.bedDepth"])
     expect(checkRepairs(blocked, d)).toEqual(["baseplate.fitDepth=0", "baseplate.splitMode=off"])
   })

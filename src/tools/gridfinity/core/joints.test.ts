@@ -1,15 +1,16 @@
 import type { Manifold } from "manifold-3d"
 import { describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { roundedPrism } from "@/shared/geometry/shapes"
 import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 
-import { baseplateErrors, baseplateSummary } from "./assembly"
+import { baseplateErrors as baseplateErrorsMessages, baseplateSummary } from "./assembly"
 import {
   DEFAULT_BASEPLATE_BUILD,
   baseplateEnvelope,
   baseplateMountHoles,
-  baseplateParamErrors,
+  baseplateParamErrors as baseplateParamErrorsMessages,
   buildBaseplate,
   joinMethodOf,
   seatedFootZOnBaseplate,
@@ -30,6 +31,10 @@ import {
   type Joint,
 } from "./joints"
 import { setupJointTests, wasm, FRAME_7x3, HIT, SMALL, SMALL_WEIGHTED, TALL, VOL_EPS, WEIGHTED_7x3, dirs, interVol, loops, overlap, own, plate, scale, seated, vol } from "./joints.fixtures"
+
+const baseplateParamErrors = (...args: Parameters<typeof baseplateParamErrorsMessages>) => baseplateParamErrorsMessages(...args).map((m) => messageText(m))
+
+const baseplateErrors = (...args: Parameters<typeof baseplateErrorsMessages>) => baseplateErrorsMessages(...args).map((m) => messageText(m))
 
 setupJointTests()
 
@@ -116,8 +121,8 @@ describe("butterfly key", () => {
   })
 
   it("Frame: no room in the 4.3 mm ridges with two-perimeter walls; fits in the padding", () => {
-    const errs = baseplateErrors(plate({ ...SMALL, joinMethod: "butterfly" }))
-    expect(errs[0]).toMatch(/^O plano atual não encontrou posição para borboleta na emenda 1–2: .*parede fina demais junto ao encaixe/)
+    const errs = baseplateErrors(plate({ ...SMALL, joinMethod: "butterfly" })).join(" ")
+    expect(errs).toMatch(/^O plano atual não encontrou posição para borboleta na emenda 1–2: .*parede fina demais junto ao encaixe/)
     const s = seated({ joinMethod: "butterfly", fitDepth: 120 })
     expect(s.joints.map((j) => j.kind)).toEqual(["padding", "padding"])
     s.joints.forEach((_, i) => {
@@ -300,15 +305,17 @@ describe("joint placement", () => {
   })
 
   it("a seam with no room is refused with the pieces named", () => {
-    const errs = baseplateErrors(plate({ cellsX: 7, cellsY: 1, style: "weighted" }))
-    expect(errs).toHaveLength(1)
-    expect(errs[0]).toMatch(/^O plano atual não encontrou posição para borboleta na emenda 1–2: /)
+    // One failure: its head, then the reasons as fragments of the same sentence.
+    const list = baseplateErrorsMessages(plate({ cellsX: 7, cellsY: 1, style: "weighted" }))
+    expect(list.filter((m) => m.key.startsWith("gridfinity.rules.joints.failure."))).toHaveLength(1)
+    expect(list.map((m) => messageText(m)).join(" ")).toMatch(/^O plano atual não encontrou posição para borboleta na emenda 1–2: .*\.$/)
+    expect(messageText(list[0], "en")).toBe("The current plan found no position for a butterfly on seam 1–2:")
     expect(baseplateErrors(plate({ cellsX: 7, cellsY: 1 }))).toEqual([])
   })
 
   it("screw-together: the error comes with the settings that fix it", () => {
     const frame = screwLayout(plate({ ...FRAME_7x3, joinMethod: "screws" }))
-    expect(frame.error).toMatch(/Frame alta/)
+    expect(messageText(frame.error!)).toMatch(/Frame alta/)
     expect(frame.fix).toEqual({ profileStart: 7.1 })
     // Halfway up the 6.75 raise.
     expect(screwLayout(plate({ ...TALL, joinMethod: "screws" })).z).toBeCloseTo(3.375, 6)
@@ -327,7 +334,8 @@ describe("joint placement", () => {
     expect(s.printed).toBe(s.joints.joints.length)
     const pins = baseplateSummary(plate({ cellsX: 10, cellsY: 8, joinMethod: "pins" }))
     expect(pins.printed).toBe(0)
-    expect(pins.hardware).toMatch(/filamento 1,75 × até 16 mm/)
+    expect(messageText(pins.hardware!)).toMatch(/filamento 1,75 × até 16 mm/)
+    expect(messageText(pins.hardware!, "en")).toMatch(/pieces of 1,75 filament × up to 16 mm/)
   })
 })
 

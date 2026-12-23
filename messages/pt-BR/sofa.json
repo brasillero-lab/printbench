@@ -53,12 +53,6 @@
       "bars": "{count} ripas",
       "bend": "dobra {forward}° / −{reverse}°"
     },
-    "bedRotated": "A peça cabe na mesa girada 90°.",
-    "bedFitLabel": "Encaixe na mesa",
-    "export": "Exportar 3MF",
-    "exporting": "Gerando…",
-    "otherFormats": "Outros formatos",
-    "format3mf": "3MF (recomendado)",
     "set": {
       "menu": "Conjunto: 1 bandeja + 2 abas (3MF)",
       "unavailable": "Conjunto indisponível",
@@ -67,11 +61,7 @@
       "export": "Exportar conjunto (3MF)",
       "invalidTray": "Bandeja inválida: {reason}",
       "invalidChain": "Aba inválida: {reason}"
-    },
-    "loading": "Carregando motor de geometria…",
-    "fixToPreview": "Corrija os parâmetros para gerar a prévia.",
-    "lastValid": "Parâmetros inválidos: mostrando a última peça válida.",
-    "previewFailed": "Não foi possível gerar a prévia."
+    }
   },
   "bedFit": {
     "rotated": {
@@ -126,9 +116,5 @@
     "railLongerThanGroove": "O trilho da aba ({rail}) é mais comprido que o canal da bandeja ({groove}). Encurte a aba ou alongue a bandeja."
   },
   "errors": {
-    "badRequest": "Pedido ilegível.",
-    "unexpected": "Falha inesperada ao gerar a geometria.",
-    "engineStopped": "O motor de geometria foi interrompido. Tente novamente.",
-    "disposed": "Cliente de geometria encerrado."
   }
 }

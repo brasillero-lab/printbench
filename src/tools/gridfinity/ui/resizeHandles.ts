@@ -1,3 +1,4 @@
+import { message, type Message } from "@/shared/message"
 import { GRAZING_DOT, mapCutoutDrag, verticalDragMapping, type CutoutDragMapping, type GeoRay } from "./CutoutOverlay"
 import { pocketDragMapping } from "./PocketEditor"
 import { formatPruneNotice, pruneCutsWithReport, type PruneNoticeState, type PruneReport } from "./platePrune"
@@ -25,7 +26,7 @@ export interface ResizeModel {
   snap: (axis: ResizeAxis, initial: number, du: number) => number
   /** mm */
   step: (axis: ResizeAxis) => number
-  readout: (values: ResizeValues, axis: ResizeAxis) => string
+  readout: (values: ResizeValues, axis: ResizeAxis) => Message
   /** mm above the body top: the lip as built, 0 without one. */
   lip: number
   /** mm along the face (Y for ±X, X for ±Y); only the anchor moves, travel and snap stay along the axis. */
@@ -56,10 +57,14 @@ export interface ResizeHandleSpec {
   position: [number, number]
   /** Null for the plan handles, which sit on the overlay's plane. */
   z: number | null
-  label: string
+  label: Message
 }
 
-export const RESIZE_LABELS: Record<ResizeAxis, string> = { 0: "Redimensionar largura", 1: "Redimensionar profundidade", 2: "Redimensionar altura" }
+export const RESIZE_LABELS: Record<ResizeAxis, Message> = {
+  0: message("gridfinity.ui.resize.handle.0"),
+  1: message("gridfinity.ui.resize.handle.1"),
+  2: message("gridfinity.ui.resize.handle.2"),
+}
 
 const SIDES: readonly { key: PlanHandleKey; axis: PlanAxis; dir: Vec3 }[] = [
   { key: "x+", axis: 0, dir: [1, 0, 0] },
@@ -118,14 +123,14 @@ export function binResizeUnits(initial: number, du: number): number {
 }
 
 /** Outer envelope 42n − 0,5. */
-export function formatBinResizeReadout(values: readonly [number, number]): string {
+export function formatBinResizeReadout(values: readonly [number, number]): Message {
   const [x, y] = values
-  return `${formatNumber(x)} × ${formatNumber(y)} u · ${formatNumber(binOuterSize(x))} × ${formatNumber(binOuterSize(y))} mm`
+  return message("gridfinity.ui.resize.bin", { x: formatNumber(x), y: formatNumber(y), width: formatNumber(binOuterSize(x)), depth: formatNumber(binOuterSize(y)) })
 }
 
-export function formatBinHeightReadout(units: number, lip: number): string {
-  const body = `${formatNumber(units)} u · ${formatNumber(binNominalHeight(units))} mm de corpo`
-  return lip > 0 ? `${body} + lip ${formatNumber(lip)} mm` : body
+export function formatBinHeightReadout(units: number, lip: number): Message {
+  const body = { units: formatNumber(units), body: formatNumber(binNominalHeight(units)) }
+  return lip > 0 ? message("gridfinity.ui.resize.heightLip", { ...body, lip: formatNumber(lip) }) : message("gridfinity.ui.resize.height", body)
 }
 
 export function binResizeModel(p: BinParams): ResizeModel {
@@ -155,10 +160,15 @@ export function plateResizeCells(initial: number, du: number): number {
 }
 
 /** With a drawer fit the millimetres are the grid's (42n, spec), not the outside. */
-export function formatPlateResizeReadout(values: readonly [number, number], fitted = false): string {
+export function formatPlateResizeReadout(values: readonly [number, number], fitted = false): Message {
   const [x, y] = values
-  const grid = `${formatNumber(gridSize(x))} × ${formatNumber(gridSize(y))} mm`
-  return `${formatNumber(x)} × ${formatNumber(y)} ${x === 1 && y === 1 ? "célula" : "células"} · ${fitted ? `grade ${grid}` : grid}`
+  return message(fitted ? "gridfinity.ui.resize.plateFitted" : "gridfinity.ui.resize.plate", {
+    x: formatNumber(x),
+    y: formatNumber(y),
+    one: x === 1 && y === 1 ? "yes" : "no",
+    width: formatNumber(gridSize(x)),
+    depth: formatNumber(gridSize(y)),
+  })
 }
 
 export function plateFittedAxes(p: Pick<BaseplateParams, "fitWidth" | "fitDepth" | "sizing">): { x: boolean; y: boolean } {

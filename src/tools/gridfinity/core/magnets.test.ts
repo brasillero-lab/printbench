@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -8,7 +9,7 @@ import { EXPORT_RESOLUTION, PREVIEW_RESOLUTION } from "@/tools/gridfinity/core/r
 import {
   DEFAULT_BASEPLATE_BUILD,
   buildBaseplate,
-  baseplateParamErrors,
+  baseplateParamErrors as baseplateParamErrorsMessages,
   lightSaving,
   seatedFootZOnBaseplate,
   type BaseplateBuild,
@@ -17,7 +18,7 @@ import {
   DEFAULT_BIN,
   binBottomText,
   binHoleSites,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   buildBin,
   footCentres,
   litePocketSections,
@@ -28,6 +29,10 @@ import {
 import { loadAllFonts } from "@/shared/text/fonts"
 import { ribPoints } from "./magnets"
 import { buildBinParts } from "./vase"
+
+const baseplateParamErrors = (...args: Parameters<typeof baseplateParamErrorsMessages>) => baseplateParamErrorsMessages(...args).map((m) => messageText(m))
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Spec: Ø6.5 magnet hole, Ø3 screw hole, centres (±13, ±13); magnet Ø6 × 2. Spec: foot 35.6 (R0.8) at 0,
 // 37.2 from 0.8 to 2.6, 41.5 at 4.75. Variants: crush ribs Ø5.9 across the tips, 8 ribs;

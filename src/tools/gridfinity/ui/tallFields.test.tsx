@@ -1,4 +1,6 @@
-import { renderToStaticMarkup as renderPlain } from "react-dom/server"
+import { renderToStaticMarkup as renderToStaticMarkupRaw } from "react-dom/server"
+import type { ReactNode } from "react"
+import { IntlProvider } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
 
 import { historyReducer, type State } from "@/shared/ui/useHistory"
@@ -6,10 +8,8 @@ import { TallFields } from "./TallFields"
 import { DEFAULT_BIN, cavityContext, setWallMode, type BinParams } from "@/tools/gridfinity/core/bin"
 import { withAllTall, withFileSorter } from "@/tools/gridfinity/core/fileSorter"
 import { walls } from "@/tools/gridfinity/core/layout"
-import { IntlProvider } from "@/i18n/testing"
-import type { ReactNode } from "react"
 
-const renderToStaticMarkup = (node: ReactNode) => renderPlain(<IntlProvider>{node}</IntlProvider>)
+const renderToStaticMarkup = (el: ReactNode) => renderToStaticMarkupRaw(<IntlProvider>{el}</IntlProvider>)
 
 const CUP: BinParams = { ...DEFAULT_BIN, cellsX: 2, cellsY: 3 }
 

@@ -1,4 +1,6 @@
+import { messageText } from "@/i18n/testing"
 import { describe, expect, it } from "vitest"
+import { message } from "@/shared/message"
 
 import {
   DEFAULT_BIN,
@@ -18,19 +20,20 @@ import { splitLeaf, walls, withIds, type Layout } from "@/tools/gridfinity/core/
 import { DEFAULT_POCKET_ITEM, DEFAULT_POCKET_SHAPE, type PocketFill } from "@/tools/gridfinity/core/pockets"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { analyzePart, applyPatch, diagnosticKey, fieldKey, type Analysis, type Diagnostic, type RepairCandidate, type Rule } from "./diagnostics"
-import { formatMessage } from "./messages"
 import type { StoredPart } from "./part"
-import { analyze, errorTexts } from "./rules"
+import { analyze, errorTexts as errorMessageList } from "./rules"
 import { binEditKey } from "./binRules"
 import { binSweepCase } from "@/tools/gridfinity/worker/binSweep"
 import { loadAllFonts } from "@/shared/text/fonts"
+
+const errorTexts = (...args: Parameters<typeof errorMessageList>) => errorMessageList(...args).map((m) => messageText(m))
 
 const P = DEFAULT_BED_AREA
 const bin = (params: BinParams): StoredPart => ({ kind: "bin", params })
 const A = (p: BinParams, lastEdited?: string) => analyze(bin(p), P, lastEdited ? { lastEdited } : {})
 const errors = (a: Analysis) => a.diagnostics.filter((d) => d.severity === "error")
 const find = (a: Analysis, rule: string, instance?: string): Diagnostic | undefined => a.diagnostics.find((d) => d.rule === rule && (instance === undefined || d.instance === instance))
-const text = (d: Diagnostic | undefined) => (d ? formatMessage(d.message) : "")
+const text = (d: Diagnostic | undefined) => (d ? messageText(d.message) : "")
 const ONE: BinParams = { ...DEFAULT_BIN, cellsX: 1, cellsY: 1 }
 const CENTRE: Layout = withIds(splitLeaf(ONE.layout, [], "x", 0, cavityContext(ONE)))
 const notch = { ...DEFAULT_WALL_CUTOUT, enabled: true }
@@ -55,7 +58,7 @@ function checkRepairs(p: BinParams, min = 1): Analysis {
       }
       expect(next[k], `${r.id} keeps ${k}`).toEqual(p[k])
     }
-    expect(formatMessage(r.label).length).toBeGreaterThan(3)
+    expect(messageText(r.label).length).toBeGreaterThan(3)
   }
   return a
 }
@@ -107,7 +110,7 @@ describe("bin.slidingLid × wall cutouts: the cutout is named, with its repairs"
     expect(d.fields.map(fieldKey)).toEqual(["bin.wallCutouts", "bin.slidingLid"])
     expect(d.entities).toEqual([{ kind: "side", id: "front" }])
     expect(d.repairs).toEqual(["bin.wallCutouts.off:front", "bin.slidingLid.off"])
-    expect(a.repairs.map((r) => formatMessage(r.label))).toEqual(["Desligar o recorte da parede frente", "Desligar a tampa deslizante"])
+    expect(a.repairs.map((r) => messageText(r.label))).toEqual(["Desligar o recorte da parede frente", "Desligar a tampa deslizante"])
     checkRepairs(front, 2)
   })
 
@@ -151,7 +154,7 @@ describe("bin.slidingLid × wall cutouts: the cutout is named, with its repairs"
     const p: BinParams = { ...lid, heightUnits: 3, floorTop: 17, heightMm: 25 }
     const a = checkRepairs(p)
     const r = a.repairs.find((x) => x.id === "bin.heightUnits=4")!
-    expect(formatMessage(r.label)).toBe("Aumentar a altura para 4 u")
+    expect(messageText(r.label)).toBe("Aumentar a altura para 4 u")
     expect(r.patch).toEqual({ part: "bin", set: { heightUnits: 4 } })
     expect(r.changed.map(fieldKey)).toEqual(["bin.heightUnits"])
     // 4 u = 4 × 7 = 28 mm, not the stale 25.
@@ -262,7 +265,7 @@ describe("solid mode: the wall features go dormant, the cavity features are refu
   it("no phantom divider: a centred pocket on a solid bin with a stored centre wall is valid (hollow: refused)", () => {
     const p: BinParams = { ...ONE, layout: CENTRE, pocketItems: [{ ...DEFAULT_POCKET_ITEM, id: "p1" }] }
     expect(errorTexts(A({ ...p, solid: true }))).toEqual([])
-    expect(pocketContext({ ...p, solid: true }).keepOut.some((k) => k.name === "uma divisória")).toBe(false)
+    expect(pocketContext({ ...p, solid: true }).keepOut.some((k) => k.kind === "divider")).toBe(false)
     expect(errorTexts(A(p)).join()).toContain("fica a menos de 0,9 mm de uma divisória")
   })
 
@@ -273,7 +276,7 @@ describe("solid mode: the wall features go dormant, the cavity features are refu
     for (const k of ["bin.dividers", "bin.wallCutouts", "bin.tabStyle", "bin.scoopStyle"]) {
       const av = a.availability[k]
       expect(av?.state, k).toBe("dormant")
-      if (av && av.state !== "available") expect(formatMessage(av.reason)).toMatch(/^Inativo no modo sólido: /)
+      if (av && av.state !== "available") expect(messageText(av.reason)).toMatch(/^Inativo no modo sólido: /)
     }
     expect(binTabs(p).tabs).toEqual([])
     expect(binScoops(p).scoops).toEqual([])
@@ -422,7 +425,7 @@ describe("the other rows: their listed repairs", () => {
     const d = a.diagnostics.find((x) => x.rule === "bin.pocketPlace" && x.instance.startsWith("keepOut:p1"))!
     expect(text(d)).toContain("de uma divisória")
     const move = a.repairs.find((r) => r.id.startsWith("bin.pocket.move:p1="))!
-    expect(formatMessage(move.label)).toBe("Mover o bolsão para um lugar livre")
+    expect(messageText(move.label)).toBe("Mover o bolsão para um lugar livre")
     const moved = (applyPatch(bin(p), move.patch).params as BinParams).pocketItems
     expect(moved).toHaveLength(1)
     expect({ ...moved[0], x: 1, y: 0 }).toEqual(p.pocketItems[0])
@@ -569,9 +572,9 @@ describe("the evaluator", () => {
     id: "bin.test.warns",
     kinds: ["bin"],
     scopes: [],
-    evaluate: (i) => ({ diagnostics: (i.requested.params as BinParams).tabWidth > 40 ? [{ rule: "bin.test.warns", instance: "w", severity: "warning", fields: [], entities: [], message: { key: "text", values: { text: "w" } } }] : [] }),
+    evaluate: (i) => ({ diagnostics: (i.requested.params as BinParams).tabWidth > 40 ? [{ rule: "bin.test.warns", instance: "w", severity: "warning", fields: [], entities: [], message: message("gridfinity.pending.font") }] : [] }),
   }
-  const candidate = (tabWidth: number): RepairCandidate => ({ id: `t=${tabWidth}`, resolves: [{ rule: "bin.test.warns", instance: "w" }], label: { key: "text", values: { text: "t" } }, patch: { part: "bin", set: { tabWidth } } })
+  const candidate = (tabWidth: number): RepairCandidate => ({ id: `t=${tabWidth}`, resolves: [{ rule: "bin.test.warns", instance: "w" }], label: message("gridfinity.repairs.defaults"), patch: { part: "bin", set: { tabWidth } } })
 
   it("candidates given as a function are generated only when repairs are verified: never with repairs off, nor in the verification passes", () => {
     let calls = 0

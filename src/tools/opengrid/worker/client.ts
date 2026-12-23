@@ -9,8 +9,8 @@ import type { ExportTarget, PreviewItem, PreviewTarget, WorkerMessage, WorkerReq
 
 const openGridWorker: WorkerFactory = () => new Worker(new URL("./opengrid.worker.ts", import.meta.url), { type: "module" })
 
-const workerFailed = () => new WorkerFailure([message("opengrid.errors.workerFailed")])
-const disposed = () => new WorkerFailure([message("opengrid.errors.disposed")])
+const workerFailed = () => new WorkerFailure([message("shared.kernel.stopped")])
+const disposed = () => new WorkerFailure([message("shared.kernel.closed")])
 
 /** One mesh per job (a board's strips, or a part's distinct pieces), placed by `items`. */
 export interface PreviewResult {

@@ -1,5 +1,6 @@
 import { ScissorsLineDashedIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
 import { Segmented } from "./controls"
@@ -14,12 +15,6 @@ import { HEIGHT_UNIT, PITCH } from "@/tools/gridfinity/core/spec"
 
 export function sectionGridUnits(axis: SectionAxis, distance: number): number {
   return distance / (axis === "z" ? HEIGHT_UNIT : PITCH)
-}
-
-export const SECTION_SIDES: Record<SectionAxis, { from: string; low: string; high: string }> = {
-  x: { from: "da esquerda", low: "esquerda", high: "direita" },
-  y: { from: "da frente", low: "frente", high: "trás" },
-  z: { from: "da base", low: "baixo", high: "cima" },
 }
 
 /** mm */
@@ -51,11 +46,6 @@ export function parseMm(text: string): number | null {
   return text.trim() !== "" && Number.isFinite(v) ? v : null
 }
 
-export function keptSideLabel(plane: Pick<SectionPlane, "axis" | "flip">): string {
-  const side = SECTION_SIDES[plane.axis]
-  return `Mantém: ${plane.flip ? side.high : side.low}`
-}
-
 export function SectionControl({
   plane,
   available,
@@ -67,6 +57,7 @@ export function SectionControl({
   onOpenChange?: (open: boolean) => void
   onToggle: () => void
 }) {
+  const t = useTranslations("gridfinity.ui.section")
   const on = plane !== null
   const toggle = () => {
     onOpenChange?.(!on)
@@ -74,21 +65,21 @@ export function SectionControl({
   }
   return (
     <ActionTooltip
-      label="Plano de corte"
-      description="Corta a vista para inspecionar o interior sem alterar a peça nem a exportação"
+      label={t("label")}
+      description={t("description")}
       disabled={!available && !on}
     >
       <Button
         size="sm"
         variant={on ? "default" : "ghost"}
         aria-pressed={on}
-        aria-label="Plano de corte"
+        aria-label={t("label")}
         disabled={!available && !on}
         className="gap-1.5 px-2"
         onClick={toggle}
       >
         <HugeiconsIcon icon={ScissorsLineDashedIcon} className="size-4" />
-        <span className="@max-[580px]/preview:sr-only">Corte</span>
+        <span className="@max-[580px]/preview:sr-only">{t("short")}</span>
       </Button>
     </ActionTooltip>
   )
@@ -110,6 +101,7 @@ export function SectionAdjuster({
   onPosition: (position: number) => void
 }) {
   // Lives here so Escape can tell a draft from a close (Radix sees the key first, in capture).
+  const t = useTranslations("gridfinity.ui.section")
   const [draft, setDraft] = useState<SectionDraft | null>(null)
   const openPanel = (next: boolean) => {
     onOpenChange(next)
@@ -120,12 +112,12 @@ export function SectionAdjuster({
     <Popover open={open} onOpenChange={openPanel}>
       <div className="flex items-center gap-1.5 text-xs">
         <span className="font-medium text-foreground tabular-nums">
-          Corte {plane.axis.toUpperCase()} · {distanceText} mm
+          {t("status", { axis: plane.axis.toUpperCase(), distance: distanceText })}
         </span>
         <PopoverTrigger asChild>
-          <Button size="xs" variant="ghost" className="h-6 gap-1 px-1.5 text-xs" aria-label="Ajustar o plano de corte">
+          <Button size="xs" variant="ghost" className="h-6 gap-1 px-1.5 text-xs" aria-label={t("adjustLabel")}>
             <HugeiconsIcon icon={SlidersHorizontalIcon} className="size-3.5" strokeWidth={2} />
-            <span>Ajustar</span>
+            <span>{t("adjust")}</span>
           </Button>
         </PopoverTrigger>
       </div>
@@ -134,7 +126,7 @@ export function SectionAdjuster({
         align="start"
         collisionPadding={8}
         className="w-64 gap-2.5"
-        aria-label="Plano de corte"
+        aria-label={t("label")}
         // Orbiting the canvas keeps the panel open.
         onInteractOutside={(e) => {
           if (e.target instanceof HTMLCanvasElement) e.preventDefault()
@@ -169,8 +161,8 @@ export function SectionFields({
   onFlip: () => void
   onPosition: (position: number) => void
 }) {
+  const t = useTranslations("gridfinity.ui.section")
   const id = useId()
-  const side = SECTION_SIDES[plane.axis]
   const span = Math.max(0, plane.max - plane.min)
   const distance = +(plane.position - plane.min).toFixed(2)
   const shown = sectionDistanceText(plane)
@@ -193,10 +185,10 @@ export function SectionFields({
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium">Eixo</span>
+        <span className="text-xs font-medium">{t("axis")}</span>
         <div className="w-32">
           <Segmented
-            label="Eixo do plano de corte"
+            label={t("axisLabel")}
             value={plane.axis}
             options={[
               { value: "x", label: "X" },
@@ -209,17 +201,17 @@ export function SectionFields({
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {keptSideLabel(plane)}
+          {t(`kept.${plane.axis}.${plane.flip ? "high" : "low"}`)}
         </span>
         <Button size="xs" variant="outline" onClick={onFlip}>
-          Inverter lado
+          {t("flip")}
         </Button>
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor={id} className="flex min-w-0 items-baseline gap-1.5 text-xs font-medium">
-            Posição
-            <span className="truncate text-xs font-normal text-muted-foreground">{side.from}</span>
+            {t("position")}
+            <span className="truncate text-xs font-normal text-muted-foreground">{t(`from.${plane.axis}`)}</span>
           </label>
           <div className="flex shrink-0 items-center gap-1">
             <Input
@@ -243,15 +235,15 @@ export function SectionFields({
           min={0}
           max={slider.max}
           step={SECTION_STEP}
-          thumbLabel="Posição do plano de corte (mm)"
+          thumbLabel={t("positionLabel")}
           onValueChange={([v]) => onPosition(plane.min + v)}
         />
         <span
           id={`${id}-units`}
           className="text-xs text-muted-foreground tabular-nums"
-          title={plane.axis === "z" ? `Unidades de altura (${formatNumber(HEIGHT_UNIT)} mm)` : `Unidades de grade (${formatNumber(PITCH)} mm)`}
+          title={plane.axis === "z" ? t("heightUnits", { size: formatNumber(HEIGHT_UNIT) }) : t("gridUnits", { size: formatNumber(PITCH) })}
         >
-          {formatNumber(units, 2)} {plane.axis === "z" ? "un. de altura" : "un. de grade"} · de {formatNumber(span, 2)} mm
+          {t(plane.axis === "z" ? "heightSpan" : "gridSpan", { units: formatNumber(units, 2), span: formatNumber(span, 2) })}
         </span>
       </div>
     </>

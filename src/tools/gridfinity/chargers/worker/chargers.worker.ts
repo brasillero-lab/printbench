@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
+import { errorMessage } from "@/shared/errors"
 import { loadKernel } from "@/shared/geometry/kernel"
+import { message } from "@/shared/message"
 import { workerClock } from "@/shared/timing/trace"
 import { createHolderCellCache } from "../core/holder"
 import { buildExampleDelta, encode, preview, type ExampleDelta } from "./build"
@@ -50,11 +52,6 @@ self.onmessage = async ({ data: req }: MessageEvent<Request>) => {
       ...exampleBuffers(examples),
     ])
   } catch (e) {
-    post({
-      id,
-      type: "error",
-      message:
-        e instanceof Error ? e.message : "Falha ao gerar o porta-carregadores.",
-    })
+    post({ id, type: "error", message: errorMessage(e, message("chargers.errors.worker")) })
   }
 }

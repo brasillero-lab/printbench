@@ -3,13 +3,14 @@ import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { formatMm } from "@/shared/format"
 import type { Scope } from "@/shared/geometry/scope"
 import type { Resolution } from "@/shared/geometry/shapes"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import { FONT_IDS, FONT_LABELS, capHeightUnits, getFont, type FontId } from "@/shared/text/fonts"
 import { blockContours, layoutText, missingChars, type TextBlock } from "@/shared/text/layout"
 import { strokeUnits } from "@/shared/text/outline"
 import { TEXT_AUTO_MAX_SIZE, TEXT_MIN_STROKE } from "./conventions"
 import type { WallSide } from "./cutouts"
 import type { Rect } from "./layout"
-import { partGap, type Part } from "./pockets"
+import { partGap, type HoleKind, type Part } from "./pockets"
 
 /**
  * Label text is read from above (not mirrored), the letter tops towards the wall the tab hangs on. Raised text is a
@@ -55,10 +56,10 @@ export interface TabDepthContext {
   section: Omit<TabSection, "zTop" | "front">
   /** Along the axis across the tab: Y for back/front tabs, X for left/right. */
   face: number
-  /** The floor top, or the minimum wall over a lite floor; `why` is pt-BR. */
-  floor: { z: number; why: string }
+  /** The floor top, or the minimum wall over a lite floor. */
+  floor: { z: number; why: TabDepthWhy }
   /** Cuts from below; the engraving keeps the minimum wall over each one within the minimum wall of the ink in XY. */
-  cuts: { part: Part; top: number; name: string }[]
+  cuts: { part: Part; top: number; kind: HoleKind }[]
 }
 
 export interface RoundedOpen {
@@ -67,11 +68,14 @@ export interface RoundedOpen {
   r: number
 }
 
-/** "tab": the material to the tab's front face, underside or floor; "below": a level under the tab (`why`, pt-BR). */
+/** What bounds the depth below the tab: the floor (lite or solid), or a cut from below named by its underside token. */
+export type TabDepthWhy = { kind: "liteFloor" | "floor"; wall: number; floor: number } | { kind: "cut"; hole: HoleKind; wall: number; top: number }
+
+/** "tab": the material to the tab's front face, underside or floor; "below": a level under the tab (`why`). */
 export interface TabDepthLimit {
   max: number
   kind: "tab" | "below"
-  why?: string
+  why?: TabDepthWhy
 }
 
 /**
@@ -114,7 +118,7 @@ export interface TabTextIssue {
   kind: "font" | "size" | "mode" | "depth" | "relief" | "gap" | "missing" | "fit" | "area" | "stroke" | "omitted"
   compartmentId?: string
   index?: number
-  text: string
+  message: Message
   /** mm: the size that fits, or the depth (relief) that leaves the wall. */
   max?: number
   relief?: { at: number; limit: TabDepthLimit }
@@ -134,6 +138,22 @@ const EPS = 1e-6
 
 const fmt = (v: number, digits = 2) => formatMm(v, digits)
 const quoted = (chars: string[]) => chars.map((c) => `“${c}”`).join(", ")
+
+const CUT_KEYS: Record<HoleKind, string> = { footHole: "footHole", thumbscrew: "thumbscrewHole", text: "bottomText" }
+
+/** The catalog variant naming what bounds the depth. */
+function whyKey(lim: TabDepthLimit): string {
+  const why = lim.why
+  if (lim.kind === "tab" || !why) return "tab"
+  if (why.kind === "cut") return CUT_KEYS[why.hole]
+  return why.kind
+}
+
+function whyValues(lim: TabDepthLimit, minWall: number): Record<string, string> {
+  const why = lim.why
+  if (lim.kind === "tab" || !why) return { wall: fmt(minWall) }
+  return why.kind === "cut" ? { wall: fmt(why.wall), top: fmt(why.top) } : { wall: fmt(why.wall), floor: fmt(why.floor) }
+}
 
 export function halfExtents(side: WallSide, w: number, h: number): [number, number] {
   return side === "front" || side === "back" ? [w / 2, h / 2] : [h / 2, w / 2]
@@ -243,12 +263,12 @@ export function inkFrontDistance(side: WallSide, face: number, ink: Rect): numbe
 export function tabDepthLimit(region: TabTextRegion, ink: Rect, minWall: number): TabDepthLimit {
   const c = region.depth
   let z = c.floor.z
-  let why = c.floor.why
+  let why: TabDepthWhy = c.floor.why
   const box: Part = { core: [[ink.x0, ink.y0], [ink.x1, ink.y0], [ink.x1, ink.y1], [ink.x0, ink.y1]], r: 0 }
   for (const h of c.cuts) {
     if (h.top + minWall > z + 1e-9 && partGap(h.part, box) < minWall - 1e-9) {
       z = h.top + minWall
-      why = `deixaria menos de ${fmt(minWall)} sobre ${h.name} (topo em z = ${fmt(h.top)})`
+      why = { kind: "cut", hole: h.kind, wall: minWall, top: h.top }
     }
   }
   const cap = region.zTop - z
@@ -314,12 +334,12 @@ export function planTabTexts(s: TabTextSettings, entries: readonly { region: Tab
   const plan: TabTextPlan = { labels: [], errors: [], notes: [] }
   if (!entries.length) return plan
   const { errors, notes } = plan
-  if (!FONT_IDS.includes(s.font)) errors.push({ kind: "font", text: "Fonte da etiqueta inválida." })
-  if (!(Number.isFinite(s.size) && s.size >= 0)) errors.push({ kind: "size", text: "A altura das letras da etiqueta não pode ser negativa (0 = automático)." })
-  if (!TAB_TEXT_MODES.includes(s.mode)) errors.push({ kind: "mode", text: "Estilo do texto da etiqueta inválido." })
-  else if (s.mode === "engraved" && !(Number.isFinite(s.depth) && s.depth > 0)) errors.push({ kind: "depth", text: "A profundidade da gravação da etiqueta deve ser maior que 0." })
-  else if (s.mode === "raised" && !(Number.isFinite(s.relief) && s.relief > 0)) errors.push({ kind: "relief", text: "A altura do relevo da etiqueta deve ser maior que 0." })
-  if (s.mode === "raised" && !(Number.isFinite(s.gap) && s.gap >= 0)) errors.push({ kind: "gap", text: "A folga em volta das letras da etiqueta deve ser um número ≥ 0." })
+  if (!FONT_IDS.includes(s.font)) errors.push({ kind: "font", message: message("gridfinity.rules.bin.tabText.font") })
+  if (!(Number.isFinite(s.size) && s.size >= 0)) errors.push({ kind: "size", message: message("gridfinity.rules.bin.tabText.size") })
+  if (!TAB_TEXT_MODES.includes(s.mode)) errors.push({ kind: "mode", message: message("gridfinity.rules.bin.tabText.mode") })
+  else if (s.mode === "engraved" && !(Number.isFinite(s.depth) && s.depth > 0)) errors.push({ kind: "depth", message: message("gridfinity.rules.bin.tabText.depthValue") })
+  else if (s.mode === "raised" && !(Number.isFinite(s.relief) && s.relief > 0)) errors.push({ kind: "relief", message: message("gridfinity.rules.bin.tabText.reliefValue") })
+  if (s.mode === "raised" && !(Number.isFinite(s.gap) && s.gap >= 0)) errors.push({ kind: "gap", message: message("gridfinity.rules.bin.tabText.gap") })
   if (errors.length) return plan
   for (const { region, regionKey, text } of entries) {
     const key = `${JSON.stringify([s, text, minWall])}${regionKey ?? JSON.stringify(region)}`
@@ -349,7 +369,7 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
       kind: "missing",
       compartmentId: id,
       index: n,
-      text: `Compartimento ${n}: a fonte ${FONT_LABELS[s.font]} não tem ${missing.length > 1 ? "os caracteres" : "o caractere"} ${quoted(missing)}; tire-${missing.length > 1 ? "os" : "o"} do texto da etiqueta.`,
+      message: message("gridfinity.rules.bin.tabText.missing", { count: String(missing.length), n: String(n), font: FONT_LABELS[s.font], chars: quoted(missing) }),
     })
     return out
   }
@@ -363,7 +383,7 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
       kind: "area",
       compartmentId: id,
       index: n,
-      text: `Compartimento ${n}: a etiqueta não tem área livre para o texto (a ${fmt(minWall)} da borda, do lip e das placas). Tire o texto ou aumente a etiqueta.`,
+      message: message("gridfinity.rules.bin.tabText.area", { n: String(n), wall: fmt(minWall) }),
     })
     return out
   }
@@ -375,10 +395,7 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
       compartmentId: id,
       index: n,
       max,
-      text:
-        max > 0
-          ? `Compartimento ${n}: o texto não cabe na etiqueta. Encurte o texto ou use até ${fmt(max, 1)}.`
-          : `Compartimento ${n}: o texto não cabe na etiqueta nem com letras de ${fmt(0.1, 1)}. Encurte o texto ou use o tamanho automático.`,
+      message: max > 0 ? message("gridfinity.rules.bin.tabText.fit", { n: String(n), max: fmt(max, 1) }) : message("gridfinity.rules.bin.tabText.fitMin", { n: String(n), min: fmt(0.1, 1) }),
     })
     return out
   }
@@ -390,22 +407,17 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
   const lim = tabDepthLimit(region, pocket ?? ink, minWall)
   if (raised && s.relief > lim.max + EPS) {
     const max = Math.floor(lim.max * 100 + 1e-6) / 100
-    out.errors.push({ kind: "relief", compartmentId: id, index: n, max, relief: { at: s.relief, limit: lim }, text: reliefIssueText(n, s.relief, max, lim, minWall) })
+    out.errors.push({ kind: "relief", compartmentId: id, index: n, max, relief: { at: s.relief, limit: lim }, message: reliefIssueText(n, s.relief, max, lim, minWall) })
     return out
   }
   if (!raised && s.depth > lim.max + EPS) {
     const max = Math.floor(lim.max * 100 + 1e-6) / 100
-    const why =
-      lim.kind === "tab"
-        ? `deixaria menos de ${fmt(minWall)} de material entre as letras e a borda frontal ou o apoio inclinado da etiqueta`
-        : lim.why
-    const fix = lim.kind === "tab" ? "aumente a borda frontal da etiqueta, use letras menores ou tire o texto" : "tire o texto"
     out.errors.push({
       kind: "depth",
       compartmentId: id,
       index: n,
       max,
-      text: `Compartimento ${n}: gravação de ${fmt(s.depth)} na etiqueta ${why}; ${max > 0 ? `use até ${fmt(max)}` : fix}.`,
+      message: message(`gridfinity.rules.bin.tabText.depth.${whyKey(lim)}.${max > 0 ? "max" : "fix"}` as MessageKey, { n: String(n), depth: fmt(s.depth), max: fmt(max), ...whyValues(lim, minWall) }),
     })
     return out
   }
@@ -416,7 +428,7 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
       kind: "stroke",
       compartmentId: id,
       index: n,
-      text: `Compartimento ${n}: traço das letras da etiqueta ≈ ${fmt(stroke)}, menos que um perímetro (${fmt(TEXT_MIN_STROKE)} com bico de 0,4); pode não aparecer na impressão. Encurte o texto ou aumente a etiqueta.`,
+      message: message("gridfinity.rules.bin.tabText.stroke", { n: String(n), stroke: fmt(stroke), min: fmt(TEXT_MIN_STROKE) }),
     })
   }
   const { rect } = region
@@ -444,30 +456,16 @@ function planLabel(s: TabTextSettings, region: TabTextRegion, text: string, minW
 const grow = (r: Rect, d: number): Rect => ({ x0: r.x0 - d, x1: r.x1 + d, y0: r.y0 - d, y1: r.y1 + d })
 
 /** `max` 0: no relief works there, so the message lists the fixes that can help. */
-export function reliefIssueText(n: number, relief: number, max: number, lim: TabDepthLimit, minWall: number): string {
-  const why =
-    lim.kind === "tab" ? `deixaria menos de ${fmt(minWall)} de material entre o rebaixo em volta das letras e a borda frontal ou o apoio inclinado da etiqueta` : lim.why
-  const fix =
-    max > 0
-      ? `Use até ${fmt(max)}.`
-      : lim.kind === "tab"
-        ? "Aumente a borda frontal da etiqueta, use letras menores ou o texto “Gravado”."
-        : "Encurte o texto ou use o texto “Gravado”."
-  return `Compartimento ${n}: o relevo de ${fmt(relief)} na etiqueta ${why}. ${fix}`
+export function reliefIssueText(n: number, relief: number, max: number, lim: TabDepthLimit, minWall: number): Message {
+  return message(`gridfinity.rules.bin.tabText.relief.${whyKey(lim)}.${max > 0 ? "max" : "fix"}` as MessageKey, { n: String(n), relief: fmt(relief), max: fmt(max), ...whyValues(lim, minWall) })
 }
 
 /** At a lower relief the recess band no longer reaches what stands in it (a boss, a scoop, the lip's chamfer). */
-export function reliefFitText(e: TabTextIssue, relief: number, max: number, minWall: number): string {
-  const n = e.index!
-  const lower = max > 0 ? `um relevo de até ${fmt(max)}` : "o texto “Gravado”"
-  const at = `com o relevo de ${fmt(relief)}`
-  if (e.kind === "area") {
-    return `Compartimento ${n}: ${at} a etiqueta não tem área livre para o texto (a ${fmt(minWall)} da borda, do lip e das placas). Use ${lower}, tire o texto ou aumente a etiqueta.`
-  }
+export function reliefFitText(e: TabTextIssue, relief: number, max: number, minWall: number): Message {
+  const lower = max > 0 ? "max" : "engraved"
   const size = e.max ?? 0
-  return size > 0
-    ? `Compartimento ${n}: ${at} o texto não cabe na etiqueta. Encurte o texto, use letras de até ${fmt(size, 1)} ou ${lower}.`
-    : `Compartimento ${n}: ${at} o texto não cabe na etiqueta nem com letras de ${fmt(0.1, 1)}. Use ${lower}, o tamanho automático ou encurte o texto.`
+  const kind = e.kind === "area" ? "area" : size > 0 ? "fit" : "fitMin"
+  return message(`gridfinity.rules.bin.tabText.reliefFit.${kind}.${lower}`, { n: String(e.index!), relief: fmt(relief), wall: fmt(minWall), max: fmt(max), size: fmt(size, 1), min: fmt(0.1, 1) })
 }
 
 /** Degrees about +Z: turns the reading frame's "up" towards the mounting wall. */

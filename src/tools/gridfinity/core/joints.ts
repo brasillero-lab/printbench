@@ -7,6 +7,7 @@ import { nutMajor } from "./thumbscrew"
 import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import { formatMm, formatNumber } from "@/shared/format"
+import { message, type Message, type MessageKey } from "@/shared/message"
 import { loftSections, type Resolution } from "@/shared/geometry/shapes"
 import {
   baseplateCellCentres,
@@ -56,9 +57,9 @@ import {
   clipHalfAcross,
   type ClipShape,
 } from "./clip"
-import { check, texts, type Check } from "./checks"
+import { check, messagesOf, type Check } from "./checks"
 import { circleSegments, mountDiscs } from "./mount"
-import { blocked, boxHitsBox, cellKey, grow, pointInSolid, TOUCH, type Box3, type FitOptions, type SolidModel } from "./obstacles"
+import { blocked, type BlockReason, boxHitsBox, cellKey, grow, pointInSolid, TOUCH, type Box3, type FitOptions, type SolidModel } from "./obstacles"
 import { lightArmHalf, lightPadRadius } from "./light"
 import { cellIndex, outlineModel } from "./outline"
 import type { Piece, SplitPlan } from "./split"
@@ -89,12 +90,12 @@ export interface Joint {
   y: number
 }
 
-export const JOIN_LABELS: Record<Exclude<JoinMethod, "auto">, string> = {
-  none: "sem conexão",
-  butterfly: "borboleta",
-  clip: "clipe",
-  pins: "pino de filamento",
-  screws: "parafuso",
+export const JOIN_LABELS: Record<Exclude<JoinMethod, "auto">, MessageKey> = {
+  none: "gridfinity.options.join.none",
+  butterfly: "gridfinity.options.join.butterfly",
+  clip: "gridfinity.options.join.clip",
+  pins: "gridfinity.options.join.pins",
+  screws: "gridfinity.options.join.screws",
 }
 
 export function butterflyFit(p: BaseplateParams): { side: number; top: number } {
@@ -106,27 +107,28 @@ export function butterflySeparation(p: BaseplateParams): number {
   return (2 * butterflyFit(p).side) / Math.sin((p.butterflyAngle * Math.PI) / 180)
 }
 
-export function joinFitText(p: BaseplateParams, method: JointMethod): { text: string; source: string } {
+/** The fit the method's clearances give, and the defaults they come from. */
+export function joinFitText(p: BaseplateParams, method: JointMethod): { message: Message; source: Message } {
   switch (method) {
     case "butterfly":
       return {
-        text: `${formatNumber(butterflyFit(p).side, 3)} mm por lado, ${formatNumber(butterflyFit(p).top, 3)} acima; a emenda abre até ${formatNumber(butterflySeparation(p), 3)} mm`,
-        source: `padrão ${formatNumber(DEFAULT_BUTTERFLY_TOLERANCE)}`,
+        message: message("gridfinity.rules.joints.fit.butterfly.value", { side: formatNumber(butterflyFit(p).side, 3), top: formatNumber(butterflyFit(p).top, 3), opens: formatNumber(butterflySeparation(p), 3) }),
+        source: message("gridfinity.rules.joints.fit.butterfly.source", { tolerance: formatNumber(DEFAULT_BUTTERFLY_TOLERANCE) }),
       }
     case "clip":
       return {
-        text: clipFitText(p),
-        source: `padrões ${formatNumber(DEFAULT_CLIP_CLEARANCE, 3)} e ${formatNumber(DEFAULT_CLIP_APERTO, 3)}, calibrados em PLA`,
+        message: clipFitText(p),
+        source: message("gridfinity.rules.joints.fit.clip.source", { clearance: formatNumber(DEFAULT_CLIP_CLEARANCE, 3), aperto: formatNumber(DEFAULT_CLIP_APERTO, 3) }),
       }
     case "pins":
       return {
-        text: `furo Ø${formatNumber(p.pinHole, 3)} para filamento Ø${formatNumber(FILAMENT_DIAMETER)} (${formatNumber((p.pinHole - FILAMENT_DIAMETER) / 2, 3)} mm por lado)`,
-        source: `padrão Ø${formatNumber(DEFAULT_PIN_HOLE_DIAMETER)}`,
+        message: message("gridfinity.rules.joints.fit.pins.value", { hole: formatNumber(p.pinHole, 3), filament: formatNumber(FILAMENT_DIAMETER), side: formatNumber((p.pinHole - FILAMENT_DIAMETER) / 2, 3) }),
+        source: message("gridfinity.rules.joints.fit.pins.source", { hole: formatNumber(DEFAULT_PIN_HOLE_DIAMETER) }),
       }
     case "screws":
       return {
-        text: `furo Ø${formatNumber(p.screwHole, 3)} para M3 (${formatNumber((p.screwHole - 3) / 2, 3)} mm por lado), cabeça Ø${formatNumber(DEFAULT_JOIN_SCREW_HEAD)}`,
-        source: `padrão Ø${formatNumber(DEFAULT_JOIN_SCREW_DIAMETER)}`,
+        message: message("gridfinity.rules.joints.fit.screws.value", { hole: formatNumber(p.screwHole, 3), side: formatNumber((p.screwHole - 3) / 2, 3), head: formatNumber(DEFAULT_JOIN_SCREW_HEAD) }),
+        source: message("gridfinity.rules.joints.fit.screws.source", { hole: formatNumber(DEFAULT_JOIN_SCREW_DIAMETER) }),
       }
   }
 }
@@ -231,7 +233,7 @@ export interface ScrewLayout {
   z: number
   reach: number
   offsets: number[]
-  error: string | null
+  error: Message | null
   fix: Partial<BaseplateParams> | null
 }
 
@@ -249,15 +251,15 @@ export function screwLayout(p: BaseplateParams): ScrewLayout {
     const pitch = DEFAULT_JOIN_SCREW_HEAD + DEFAULT_JOIN_SCREW_SPACING
     const offsets = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * pitch)
     const straight = lightArmHalf(p.lightWall) - p.lightRadius
-    let error: string | null = null
+    let error: Message | null = null
     let fix: Partial<BaseplateParams> | null = null
     if (!(z + rh <= F + 1e-9 && z + rs + m <= F + 1e-9)) {
       const need = Math.ceil(Math.max(z + rh, z + rs + m) * 10 - 1e-9) / 10
-      error = `Parafusos na base leve: o piso precisa de ${formatMm(need)} (cabeça Ø${formatNumber(2 * rh)} e ${formatMm(m)} de parede sobre o furo); está com ${formatMm(F)}.`
+      error = message("gridfinity.rules.joints.screws.lightFloor", { need: formatMm(need), head: formatNumber(2 * rh), wall: formatMm(m), floor: formatMm(F) })
       fix = { weightedFloor: need }
     } else if (!(Math.max(...offsets.map(Math.abs)) + rh <= straight + 1e-9)) {
       const fits = Math.max(1, Math.floor((2 * (straight - rh)) / pitch + 1 + 1e-9))
-      error = `Na base leve cabe${fits > 1 ? "m" : ""} ${fits} parafuso${fits > 1 ? "s" : ""} por lado de célula entre os cantos (vão de ${formatMm(2 * straight)}).`
+      error = message("gridfinity.rules.joints.screws.lightFit", { count: String(fits), gap: formatMm(2 * straight) })
       fix = straight >= rh ? { screwsPerCell: fits } : null
     }
     return { z, reach: BASEPLATE_PROFILE_DEPTH, offsets, error, fix }
@@ -267,15 +269,15 @@ export function screwLayout(p: BaseplateParams): ScrewLayout {
     const need = Math.ceil((z + rh) * 10 - 1e-9) / 10
     const lo = p.weightSlotWidth / 2 + rs + m
     const hi = Math.min(HOLE_OFFSET - MAGNET_HOLE_DIAMETER / 2 - rs - m, HOLE_OFFSET - SCREW_HOLE_DIAMETER / 2 - rs - m, p.weightPocketSize / 2 - rh)
-    let error: string | null = null
+    let error: Message | null = null
     let fix: Partial<BaseplateParams> | null = null
     if (!(p.weightPocketDepth >= z + rh - 1e-9)) {
-      error = `Parafusos na base com piso: o bolso do peso precisa de ${formatMm(need)} de profundidade (cabeça Ø${formatNumber(2 * rh)} e ${formatMm(m)} de parede sob o furo); está com ${formatMm(p.weightPocketDepth)}.`
+      error = message("gridfinity.rules.joints.screws.weightedPocket", { need: formatMm(need), head: formatNumber(2 * rh), wall: formatMm(m), depth: formatMm(p.weightPocketDepth) })
       fix = { weightPocketDepth: need }
     } else if (!(p.weightedFloor - p.weightPocketDepth >= m - 1e-9)) {
-      error = `O piso acima do bolso do peso (${formatMm(p.weightedFloor - p.weightPocketDepth)}) fica mais fino que a parede mínima (${formatMm(m)}).`
+      error = message("gridfinity.rules.joints.screws.weightedFloor", { floor: formatMm(p.weightedFloor - p.weightPocketDepth), wall: formatMm(m) })
     } else if (!(lo <= hi)) {
-      error = "Não cabe parafuso entre a fenda e o furo de ímã com a parede mínima."
+      error = message("gridfinity.rules.joints.screws.weightedRoom")
     }
     const o = (lo + hi) / 2
     return { z, reach: PITCH / 2 - p.weightPocketSize / 2, offsets: [-o, o], error, fix }
@@ -292,7 +294,7 @@ export function screwLayout(p: BaseplateParams): ScrewLayout {
     offsets,
     error: ok
       ? null
-      : `Parafusos na base vazada exigem a Frame alta (para parafusos): o perfil começa a ${formatMm(TALL_FRAME_PROFILE_START)} do fundo, e a cabeça fica abaixo do pé da caixa.`,
+      : message("gridfinity.rules.joints.screws.frame", { start: formatMm(TALL_FRAME_PROFILE_START) }),
     fix: ok ? null : { profileStart: TALL_FRAME_PROFILE_START },
   }
 }
@@ -412,12 +414,12 @@ function candidates(ctx: JointContext, seam: Seam, method: JointMethod): { along
   return out
 }
 
-function whyNot(ctx: JointContext, seam: Seam, along: number, method: JointMethod, kind: JointKind): string | null {
+function whyNot(ctx: JointContext, seam: Seam, along: number, method: JointMethod, kind: JointKind): JointReason | null {
   const fp = footprint(ctx, seam, along, method, kind)
   const m = ctx.p.minWall
   for (const b of [grow(fp.cut, m)]) {
-    for (const x of ctx.linesX) if (!(seam.axis === "x" && x === seam.at) && b.x0 < x - TOUCH && b.x1 > x + TOUCH) return "cruza outro corte"
-    for (const y of ctx.linesY) if (!(seam.axis === "y" && y === seam.at) && b.y0 < y - TOUCH && b.y1 > y + TOUCH) return "cruza outro corte"
+    for (const x of ctx.linesX) if (!(seam.axis === "x" && x === seam.at) && b.x0 < x - TOUCH && b.x1 > x + TOUCH) return "cut"
+    for (const y of ctx.linesY) if (!(seam.axis === "y" && y === seam.at) && b.y0 < y - TOUCH && b.y1 > y + TOUCH) return "cut"
   }
   if (method === "screws" && ctx.model.weighted) {
     // Both cavities must be weight pockets (not a cell kept solid for a mounting screw).
@@ -425,19 +427,20 @@ function whyNot(ctx: JointContext, seam: Seam, along: number, method: JointMetho
     const cellAlong = g0 + (Math.floor((along - g0) / PITCH) + 0.5) * PITCH
     for (const side of [-1, 1]) {
       const c: [number, number] = seam.axis === "x" ? [seam.at + side * PITCH / 2, cellAlong] : [cellAlong, seam.at + side * PITCH / 2]
-      if (ctx.model.solidCells.has(cellKey(c))) return "a célula não tem bolso (furo de fixação)"
+      if (ctx.model.solidCells.has(cellKey(c))) return "solidCell"
     }
   }
   const why = blocked(ctx.model, fp.boxes, fp.opts)
   if (why) return why
-  if (fp.points.some(([x, y, z]) => !pointInSolid(ctx.model, x, y, z))) return `deixa menos de ${formatMm(m)} de parede`
+  if (fp.points.some(([x, y, z]) => !pointInSolid(ctx.model, x, y, z))) return "wall"
   return null
 }
 
 export interface JointPlan {
   joints: Joint[]
   perSeam: number[]
-  errors: string[]
+  /** Sentences shown joined by a space (a seam failure spans several). */
+  errors: Message[]
   failures: JointFailure[]
   ctx: JointContext
 }
@@ -448,12 +451,20 @@ export interface JointFailure {
   b: number
   seam: number
   method: JointMethod
-  reasons: string[]
+  reasons: JointReason[]
+  /** The parameter the "wall" reason names, mm. */
+  minWall: number
 }
 
-export function jointFailureText(f: Pick<JointFailure, "a" | "b" | "method" | "reasons">): string {
-  const why = f.reasons.length ? f.reasons.join("; ") : "nenhuma posição candidata na emenda"
-  return `O plano atual não encontrou posição para ${JOIN_LABELS[f.method]} na emenda ${f.a}–${f.b}: ${why}.`
+/** Why a candidate position was refused, in the order first met. */
+export type JointReason = BlockReason | "cut" | "solidCell" | "wall" | "touches"
+
+/** The failure sentence, as fragments shown joined by a space: the head, then each reason ending in ";" or ".". */
+export function jointFailureText(f: Pick<JointFailure, "a" | "b" | "method" | "reasons" | "minWall">): Message[] {
+  const head = message(`gridfinity.rules.joints.failure.${f.method}`, { a: String(f.a), b: String(f.b) })
+  if (!f.reasons.length) return [head, message("gridfinity.rules.joints.reason.none")]
+  const wall = formatMm(f.minWall)
+  return [head, ...f.reasons.map((r, i) => message(`gridfinity.rules.joints.reason.${r}.${i === f.reasons.length - 1 ? "last" : "more"}`, r === "wall" ? { wall } : undefined))]
 }
 
 const finitePos = (...v: number[]) => v.every((x) => Number.isFinite(x) && x > 0)
@@ -479,37 +490,37 @@ type JoinField = keyof BaseplateParams & string
  * weight pocket, so they are refused together here.
  */
 export function joinParamChecks(p: BaseplateParams): Check<JoinField>[] {
-  if (!JOIN_METHODS.includes(p.joinMethod)) return [check("method", ["joinMethod"], "Método de conexão inválido.")]
-  if (!(Number.isInteger(p.joinMax) && p.joinMax >= 0)) return [check("max", ["joinMax"], "O máximo de conectores por emenda deve ser um inteiro ≥ 0.")]
-  if (!finitePos(p.minWall)) return [check("minWall", ["minWall"], "A parede mínima deve ser maior que 0.")]
+  if (!JOIN_METHODS.includes(p.joinMethod)) return [check("method", ["joinMethod"], message("gridfinity.rules.joints.params.method"))]
+  if (!(Number.isInteger(p.joinMax) && p.joinMax >= 0)) return [check("max", ["joinMax"], message("gridfinity.rules.joints.params.max"))]
+  if (!finitePos(p.minWall)) return [check("minWall", ["minWall"], message("gridfinity.rules.joints.params.minWall"))]
   switch (joinMethodOf(p)) {
     case "butterfly": {
       if (!finitePos(p.butterflyLength, p.butterflyWidth, p.butterflyNeck, p.butterflyThickness)) {
-        return [check("butterflySize", ["butterflyLength", "butterflyWidth", "butterflyNeck", "butterflyThickness"], "As medidas da borboleta devem ser maiores que 0.")]
+        return [check("butterflySize", ["butterflyLength", "butterflyWidth", "butterflyNeck", "butterflyThickness"], message("gridfinity.rules.joints.params.butterflySize"))]
       }
-      if (!(Number.isFinite(p.butterflyTolerance) && p.butterflyTolerance >= 0)) return [check("butterflyTolerance", ["butterflyTolerance"], "A folga da borboleta não pode ser negativa.")]
-      if (!(p.butterflyNeck < p.butterflyWidth)) return [check("butterflyNeck", ["butterflyNeck", "butterflyWidth"], "O pescoço da borboleta deve ser mais estreito que as cabeças.")]
-      if (!(p.butterflyAngle > 0 && p.butterflyAngle <= 90)) return [check("butterflyAngle", ["butterflyAngle"], "O ângulo do ombro da borboleta deve ficar entre 0° e 90°.")]
-      if (!(butterflyGeometry(p).x1 > 0)) return [check("butterflyShort", ["butterflyLength", "butterflyAngle"], "A borboleta é curta demais para o ombro com esse ângulo.")]
+      if (!(Number.isFinite(p.butterflyTolerance) && p.butterflyTolerance >= 0)) return [check("butterflyTolerance", ["butterflyTolerance"], message("gridfinity.rules.joints.params.butterflyTolerance"))]
+      if (!(p.butterflyNeck < p.butterflyWidth)) return [check("butterflyNeck", ["butterflyNeck", "butterflyWidth"], message("gridfinity.rules.joints.params.butterflyNeck"))]
+      if (!(p.butterflyAngle > 0 && p.butterflyAngle <= 90)) return [check("butterflyAngle", ["butterflyAngle"], message("gridfinity.rules.joints.params.butterflyAngle"))]
+      if (!(butterflyGeometry(p).x1 > 0)) return [check("butterflyShort", ["butterflyLength", "butterflyAngle"], message("gridfinity.rules.joints.params.butterflyShort"))]
       return []
     }
     case "clip":
       return clipParamChecks(p).map((c) => ({ ...c, id: `clip.${c.id}` }))
     case "pins":
-      if (!finitePos(p.pinDepth)) return [check("pinDepth", ["pinDepth"], "A profundidade do pino deve ser maior que 0.")]
-      if (!(p.pinHole > FILAMENT_DIAMETER)) return [check("pinHole", ["pinHole"], `O furo do pino precisa ser maior que o filamento (Ø${formatNumber(FILAMENT_DIAMETER)}).`)]
+      if (!finitePos(p.pinDepth)) return [check("pinDepth", ["pinDepth"], message("gridfinity.rules.joints.params.pinDepth"))]
+      if (!(p.pinHole > FILAMENT_DIAMETER)) return [check("pinHole", ["pinHole"], message("gridfinity.rules.joints.params.pinHole", { filament: formatNumber(FILAMENT_DIAMETER) }))]
       return []
     case "screws": {
-      if (!(p.screwHole > 3)) return [check("screwHole", ["screwHole"], "O furo do parafuso precisa ser maior que o M3 (Ø3).")]
+      if (!(p.screwHole > 3)) return [check("screwHole", ["screwHole"], message("gridfinity.rules.joints.params.screwHole"))]
       if ((p.style === "frame" || p.lightweight) && !(Number.isInteger(p.screwsPerCell) && p.screwsPerCell >= 1 && p.screwsPerCell <= 3)) {
-        return [check("screwsPerCell", ["screwsPerCell"], "Parafusos por célula: 1 a 3.")]
+        return [check("screwsPerCell", ["screwsPerCell"], message("gridfinity.rules.joints.params.screwsPerCell"))]
       }
       if (p.style === "weighted" && p.thumbscrewHoles) {
         return [
           check(
             "screwsThumbscrew",
             ["joinMethod", "thumbscrewHoles"],
-            "O thumbscrew e a base parafusada não combinam: as cabeças dos parafusos entre peças ficam no bolso do peso, onde vai a cabeça do thumbscrew."
+            message("gridfinity.rules.joints.params.screwsThumbscrew")
           ),
         ]
       }
@@ -521,7 +532,7 @@ export function joinParamChecks(p: BaseplateParams): Check<JoinField>[] {
   }
 }
 
-export const joinParamErrors = (p: BaseplateParams): string[] => texts(joinParamChecks(p))
+export const joinParamErrors = (p: BaseplateParams): Message[] => messagesOf(joinParamChecks(p))
 
 /** Intersections first, then edge midpoints, then padding, up to `joinMax` spread evenly; connectors stay `minWall` apart. */
 export function planJoints(p: BaseplateBuild, plan?: SplitPlan): JointPlan {
@@ -553,15 +564,15 @@ function computeJointPlan(p: BaseplateBuild, plan?: SplitPlan): JointPlan {
   if (paramErrors.length) return { joints: [], perSeam, errors: paramErrors, failures: [], ctx }
   const joints: Joint[] = []
   const placed: Box3[] = []
-  const errors: string[] = []
+  const errors: Message[] = []
   const half = p.minWall / 2
   const clash = (b: Box3, others: Box3[]) => others.some((o) => boxHitsBox(grow(b, half), grow(o, half)))
   // A custom outline can break the boundary between two pieces into several seams; one connector on any of them suffices.
   const pair = (seam: Seam) => `${seam.a.number}-${seam.b.number}`
   const joined = new Set<string>()
-  const failed = new Map<string, { seam: Seam; index: number; reasons: Set<string> }>()
+  const failed = new Map<string, { seam: Seam; index: number; reasons: Set<JointReason> }>()
   ctx.seams.forEach((seam, i) => {
-    const reasons = new Set<string>()
+    const reasons = new Set<JointReason>()
     const ok: { along: number; kind: JointKind; cut: Box3 }[] = []
     for (const c of candidates(ctx, seam, method)) {
       const why = whyNot(ctx, seam, c.along, method, c.kind)
@@ -571,7 +582,7 @@ function computeJointPlan(p: BaseplateBuild, plan?: SplitPlan): JointPlan {
       }
       const cut = footprint(ctx, seam, c.along, method, c.kind).cut
       if (clash(cut, placed)) {
-        reasons.add("encosta em outro conector")
+        reasons.add("touches")
         continue
       }
       if (clash(cut, ok.map((x) => x.cut))) continue
@@ -597,9 +608,9 @@ function computeJointPlan(p: BaseplateBuild, plan?: SplitPlan): JointPlan {
   for (const [key, { seam, index, reasons }] of failed) {
     if (joined.has(key)) continue
     const [a, b] = [seam.a.number, seam.b.number].sort((x, y) => x - y)
-    const f: JointFailure = { a, b, seam: index, method, reasons: [...reasons] }
+    const f: JointFailure = { a, b, seam: index, method, reasons: [...reasons], minWall: p.minWall }
     failures.push(f)
-    errors.push(jointFailureText(f))
+    errors.push(...jointFailureText(f))
   }
   return { joints, perSeam, errors, failures, ctx }
 }
@@ -898,14 +909,14 @@ export function seamCutters(wasm: ManifoldToplevel, ctx: JointContext): Manifold
 
 export const PRINTED: Record<Exclude<JoinMethod, "auto">, boolean> = { none: false, butterfly: true, clip: true, pins: false, screws: false }
 
-/** pt-BR, e.g. "12 pedaços de filamento 1,75 × até 16 mm". */
-export function jointHardware(p: BaseplateParams, count: number): string | null {
+/** e.g. "12 pedaços de filamento 1,75 × até 16 mm". */
+export function jointHardware(p: BaseplateParams, count: number): Message | null {
   if (!count) return null
   const method = joinMethodOf(p)
-  if (method === "pins") return `${count} pedaços de filamento ${formatNumber(FILAMENT_DIAMETER)} × até ${formatNumber(2 * p.pinDepth)} mm`
+  if (method === "pins") return message("gridfinity.rules.joints.hardware.pins", { count: String(count), filament: formatNumber(FILAMENT_DIAMETER), length: formatNumber(2 * p.pinDepth) })
   if (method === "screws") {
     const s = screwLayout(p)
-    return `${count} parafusos M3 com porca (atravessam ${formatMm(2 * s.reach)} entre as cavidades)`
+    return message("gridfinity.rules.joints.hardware.screws", { count: String(count), reach: formatMm(2 * s.reach) })
   }
   return null
 }

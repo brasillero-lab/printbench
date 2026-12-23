@@ -7,7 +7,9 @@ import { DEFAULT_POCKET_ITEM } from "@/tools/gridfinity/core/pockets"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import { seatedFootZOnBin } from "@/tools/gridfinity/core/bin"
 import { planJoints } from "@/tools/gridfinity/core/joints"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { createTranslator } from "next-intl"
+import type { MessageValues } from "@/shared/message"
+import ptBR from "../../../../messages/pt-BR"
 import { buildSpec, type PartSpec, type StoredPart } from "@/tools/gridfinity/core/project/part"
 import { analyze } from "@/tools/gridfinity/core/project/rules"
 import { BENCH_CASES } from "./cases"
@@ -78,6 +80,10 @@ function heavyPlans(spec: PartSpec): void {
   else if (spec.kind === "baseplate") planJoints(spec.params)
 }
 
+// Formatting the shown messages is part of the measured pass.
+// Loosely typed: resolving the arguments over every key of the catalog takes the compiler minutes.
+const t_ = createTranslator({ locale: "pt-BR", messages: ptBR }) as unknown as (key: string, values?: MessageValues) => string
+
 export function measureRules(id: string, revisions = 60, salt = 0): RuleTimes {
   const c = RULE_CASES.find((x) => x.id === id)
   if (!c) throw new Error(`unknown rule case ${id}`)
@@ -91,8 +97,8 @@ export function measureRules(id: string, revisions = 60, salt = 0): RuleTimes {
     const dp = performance.now() - t
     t = performance.now()
     const out = analyze(part, DEFAULT_BED_AREA, { revision: i })
-    for (const d of out.diagnostics) formatMessage(d.message)
-    for (const r of out.repairs) formatMessage(r.label)
+    for (const d of out.diagnostics) t_(d.message.key, d.message.values)
+    for (const r of out.repairs) t_(r.label.key, r.label.values)
     const dt = performance.now() - t
     if (i < 0) continue
     plans.push(dp)

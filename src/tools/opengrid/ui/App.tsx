@@ -183,6 +183,7 @@ function partSummary(t: Translate, list: (items: string[]) => string, p: OpenGri
 
 export function App() {
   const t = useTranslations("opengrid")
+  const common = useTranslations("shared.editor")
   const msg = useMessage()
   const format = useFormatter()
   const { bedArea, setBedArea, notice: bedAreaNotice } = useBedArea()
@@ -310,7 +311,7 @@ export function App() {
       })
       .catch((err: unknown) => {
         if (clientRef.current !== client) return
-        setPreviewError({ target, messages: err instanceof Error ? failureMessages(err) : [message("opengrid.errors.preview")] })
+        setPreviewError({ target, messages: err instanceof Error ? failureMessages(err) : [message("shared.kernel.previewFailed")] })
       })
   }, [target, previewBed, timer, retries])
 
@@ -570,7 +571,7 @@ export function App() {
       : { dimensions: sizeReadout, details: [summaryText] }
   const bedStatus: WorkbenchBedStatus = {
     overflows: !emptyPreview && !fit.fits,
-    reason: bedWarning ?? (!fit.fits ? msg(fit.message) : fit.rotated ? t("summary.rotated") : undefined),
+    reason: bedWarning ?? (!fit.fits ? msg(fit.message) : fit.rotated ? common("bedTurned") : undefined),
   }
   const manualCount = board.autoSplit ? 0 : (board.cutsX?.length ?? 0) + (board.cutsY?.length ?? 0)
   const activeCount = boardSplit ? boardSplit.plan.cutsX.length + boardSplit.plan.cutsY.length : 0
@@ -607,7 +608,7 @@ export function App() {
           )}
           {state.part === "board" && (
             <>
-              <ParameterGroup title={t("groups.board")}>
+              <ParameterGroup title={t("groups.board")} icon="grid">
                 {variantChoice}
                 <CountField
                   label={t("fields.columns")}
@@ -650,7 +651,7 @@ export function App() {
                   </p>
                 )}
               </ParameterGroup>
-              <ParameterGroup title={t("groups.details")}>
+              <ParameterGroup title={t("groups.details")} icon="advanced">
                 <Choice label={t("screws.label")} value={board.screws} options={screwOptions} error={fieldError("screws")} defaultValue={DEFAULT_SCREWS[board.variant]} onChange={onScrews} />
                 <ToggleField
                   label={t("fields.connectorSlots.label")}
@@ -661,7 +662,7 @@ export function App() {
                 />
                 <ToggleField label={t("fields.chamfers.label")} title={t("fields.chamfers.title")} checked={board.cornerChamfers} defaultValue={DEFAULT_STATE.board.cornerChamfers} onChange={onChamfers} />
               </ParameterGroup>
-              <ParameterGroup title={t("groups.split")}>
+              <ParameterGroup title={t("groups.split")} icon="cut">
                 <ToggleField
                   label={t("fields.autoSplit.label")}
                   title={t("fields.autoSplit.title")}
@@ -791,7 +792,7 @@ export function App() {
             </ParameterGroup>
           )}
           {state.part === "peg" && (
-            <ParameterGroup title={t("groups.pegs")}>
+            <ParameterGroup title={t("groups.pegs")} icon="layers">
               <CountField
                 label={t("fields.count")}
                 value={state.peg.count}
@@ -808,7 +809,7 @@ export function App() {
           )}
           {state.part === "kit" && (
             <>
-              <ParameterGroup title={t("groups.kit")}>
+              <ParameterGroup title={t("groups.kit")} icon="connect">
                 {variantChoice}
                 <p className="text-xs leading-snug text-muted-foreground">
                   {t("notes.kit")}
@@ -850,7 +851,7 @@ export function App() {
                 )}
               </ParameterGroup>
               {state.kit.peg && (
-                <ParameterGroup title={t("groups.peg")}>
+                <ParameterGroup title={t("groups.peg")} icon="layers">
                   {offsetField}
                 </ParameterGroup>
               )}
@@ -864,11 +865,11 @@ export function App() {
           {state.part === "board" && boardSplit?.isSplit ? (
             <ButtonGroup className="w-full">
               <ExportButton className="flex-1" onClick={() => void runExport("3mf")} disabled={exportsRunner.exporting || !exportable}>
-                {exportsRunner.exporting ? t("export.running") : t("export.button")}
+                {exportsRunner.exporting ? common("exporting") : common("export3mf")}
               </ExportButton>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="lg" aria-label={t("export.otherFormats")} disabled={exportsRunner.exporting || !exportable} className="px-2">
+                  <Button size="lg" aria-label={common("otherFormats")} disabled={exportsRunner.exporting || !exportable} className="px-2">
                     <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                   </Button>
                 </DropdownMenuTrigger>
@@ -884,14 +885,14 @@ export function App() {
             </ButtonGroup>
           ) : (
             <ExportButton className="w-full" onClick={() => void runExport("3mf")} disabled={exportsRunner.exporting || !exportable}>
-              {exportsRunner.exporting ? t("export.running") : t("export.button")}
+              {exportsRunner.exporting ? common("exporting") : common("export3mf")}
             </ExportButton>
           )}
           {exportsRunner.progress && <ExportProgressRow progress={exportsRunner.progress} onCancel={exportsRunner.cancel} />}
           {exportWarning && <p className="text-xs text-warning">{msg(exportWarning)}</p>}
           <PreviewStatus previewError={errorNow} exportError={exportErrorText} onRetry={retryPreview}>
             {!shown &&
-              (emptyBoard ? t("status.emptyBoard") : emptyKit ? t("status.emptyKit") : target ? t("status.loading") : t("status.invalid"))}
+              (emptyBoard ? t("status.emptyBoard") : emptyKit ? t("status.emptyKit") : target ? common("loading") : common("fixParameters"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>
@@ -974,7 +975,7 @@ export function App() {
               !previewable &&
               blocking && (
                 <p className="rounded-md border border-destructive/50 bg-background px-2.5 py-1 text-xs font-medium text-destructive shadow-sm" role="status">
-                  {t("notice.stale")}
+                  {common("lastValid")}
                 </p>
               )
             )}

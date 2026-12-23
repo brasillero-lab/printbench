@@ -1,3 +1,4 @@
+import { messageText } from "@/i18n/testing"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -11,7 +12,7 @@ import { partObjects } from "@/tools/gridfinity/core/project/objects"
 import { DEFAULT_BED_AREA } from "@/shared/bed/bedArea"
 import {
   DEFAULT_BIN,
-  binParamErrors,
+  binParamErrors as binParamMessages,
   binTabs,
   buildBin,
   buildSlidingLid,
@@ -26,6 +27,8 @@ import { DEFAULT_WALL_CUTOUT } from "./cutouts"
 import { slidingLidDetents } from "./slidingLid"
 import { LEAF, splitEqual, walls, withIds } from "./layout"
 import { buildBinParts } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
 
 // Defaults: thickness 2 × wall = 1.9, clearance 0.1, lip clearance 0.1,
 // headroom 0.8. On a 1×1×3 bin (H = 21, wall 0.95): lid top 21 − 0.8 = 20.2, underside 18.3; edge inset 1.05;

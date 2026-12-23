@@ -3,11 +3,12 @@ import { cn } from "cn"
 
 import { FieldSet } from "@/components/ui/field"
 
-import { StudioIcon } from "./studio/StudioIcon"
+import { StudioIcon, type SectionIcon } from "./studio/StudioIcon"
 
 export function ParameterGroup({
   id,
   title,
+  icon,
   sectionName = title,
   badge,
   className,
@@ -15,6 +16,7 @@ export function ParameterGroup({
 }: {
   id?: string
   title?: string
+  icon?: SectionIcon
   sectionName?: string
   badge?: ReactNode
   className?: string
@@ -42,7 +44,7 @@ export function ParameterGroup({
             data-section-heading=""
             className="text-sm font-semibold tracking-tight"
           >
-            <StudioIcon name={sectionName ?? title} />
+            <StudioIcon icon={icon} />
             {title}
           </h2>
           {badge}

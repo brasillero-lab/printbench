@@ -1,17 +1,19 @@
 import { Html } from "@react-three/drei"
 import { useThree } from "@react-three/fiber"
+import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type Ref } from "react"
 import * as THREE from "three"
 
 import { clampPopoverPosition, popoverBounds } from "./CompartmentOverlay"
 import { GRAZING_DOT, MIN_SCREEN_PX_PER_MM, snapValue, type CutoutDragMapping, type GeoRay } from "./CutoutOverlay"
-import { POCKET_SHAPE_LABELS, Num, hasPocketLength, type PocketSelection } from "./PocketPanel"
+import { Num, hasPocketLength, type PocketSelection } from "./PocketPanel"
 import { Button } from "@/components/ui/button"
 import { formatNumber } from "@/shared/format"
 import type { Compartment } from "@/tools/gridfinity/core/layout"
 import { drawableFootprint, partsBox, type PlacedPocket, type PocketFill, type PocketItem, type PocketShape, type PocketShapeKind } from "@/tools/gridfinity/core/pockets"
 import type { Analysis } from "@/tools/gridfinity/core/project/diagnostics"
-import { formatMessage } from "@/tools/gridfinity/core/project/messages"
+import { diagnosticText, type Translate } from "./messageText"
+import { HtmlIntl, useHtmlIntl } from "./HtmlIntl"
 
 type Vec3 = [number, number, number]
 
@@ -73,9 +75,10 @@ export function pocketHandleValue(initial: number, du: number, alt: boolean): nu
   return Math.max(step, snapValue(initial + 2 * du, step))
 }
 
-export function pocketDimensionName(kind: PocketHandleKind, shape: PocketShapeKind): string {
-  if (kind === "length") return "Comprimento"
-  return shape === "circle" ? "Diâmetro" : shape === "polygon" ? "Entre faces" : "Largura"
+/** The key under `gridfinity.ui.pocket.dimension` of the size a handle changes. */
+export function pocketDimensionName(kind: PocketHandleKind, shape: PocketShapeKind): "length" | "diameter" | "flats" | "width" {
+  if (kind === "length") return "length"
+  return shape === "circle" ? "diameter" : shape === "polygon" ? "flats" : "width"
 }
 
 export function pocketDragMapping(ray: GeoRay, anchor: Vec3, axis: [number, number], pointer: [number, number], project: (p: Vec3) => [number, number] | null): CutoutDragMapping {
@@ -105,8 +108,8 @@ export function pickPocketHandle(screen: readonly ([number, number] | null)[], x
 }
 
 export type PocketEditorTarget =
-  | { kind: "item"; id: string; title: string; shape: PocketShape; anchor: [number, number]; entity: string }
-  | { kind: "fill"; id: string; title: string; shape: PocketShape; anchor: [number, number]; entity: string; copies: number; auto: boolean }
+  | { kind: "item"; id: string; number: number; shape: PocketShape; anchor: [number, number]; entity: string }
+  | { kind: "fill"; id: string; number: number; shape: PocketShape; anchor: [number, number]; entity: string; copies: number; auto: boolean }
 
 /** A grid that places no pocket or a shape with no outline still resolves, so a bad draft stays editable. */
 export function resolvePocketEditorTarget(
@@ -121,7 +124,7 @@ export function resolvePocketEditorTarget(
     const index = items.findIndex((it) => it.id === selection.id)
     if (index < 0) return null
     const it = items[index]
-    return { kind: "item", id: it.id, title: `Bolsão livre ${index + 1}`, shape: it, anchor: pocketEditorAnchor(it), entity: it.id }
+    return { kind: "item", id: it.id, number: index + 1, shape: it, anchor: pocketEditorAnchor(it), entity: it.id }
   }
   const fill = fills[selection.id]
   const index = comps.findIndex((c) => c.id === selection.id)
@@ -131,7 +134,7 @@ export function resolvePocketEditorTarget(
   return {
     kind: "fill",
     id: selection.id,
-    title: `Grade do compartimento ${index + 1}`,
+    number: index + 1,
     shape: fill,
     anchor: [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2],
     entity: `fill:${selection.id}`,
@@ -145,12 +148,12 @@ export interface PocketEditorMessage {
   severity: "error" | "warning"
 }
 
-export function pocketEditorMessages(analysis: Analysis | null, entity: string): PocketEditorMessage[] {
+export function pocketEditorMessages(analysis: Analysis | null, entity: string, text: Translate): PocketEditorMessage[] {
   if (!analysis) return []
   const out: PocketEditorMessage[] = []
   for (const d of analysis.diagnostics) {
     if (d.severity === "info" || !d.entities.some((e) => e.kind === "pocket" && e.id === entity)) continue
-    out.push({ text: formatMessage(d.message), severity: d.severity })
+    out.push({ text: text(diagnosticText(d)), severity: d.severity })
   }
   return out.sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error"))
 }
@@ -168,8 +171,11 @@ export interface PocketEditorViewProps {
 }
 
 export function PocketEditorView({ target, messages, containerRef, style, onChange, onOpenPanel, onClose }: PocketEditorViewProps) {
+  const t = useTranslations("gridfinity.ui.pocket")
   const { shape } = target
   const s = shape.shape
+  const title = t(target.kind === "item" ? "free" : "fillTitle", { number: String(target.number) })
+  const widthName = t(`dimension.${pocketDimensionName("width", s)}`)
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
   const shown = messages.slice(0, MAX_EDITOR_MESSAGES)
   return (
@@ -178,7 +184,7 @@ export function PocketEditorView({ target, messages, containerRef, style, onChan
       style={style}
       className="flex w-56 flex-col gap-2 overflow-y-auto rounded-md border bg-popover p-2.5 text-xs text-popover-foreground shadow-md"
       role="dialog"
-      aria-label={`Medidas: ${target.title}`}
+      aria-label={t("editor.label", { title })}
       onPointerDown={stop}
       onPointerMove={stop}
       onClick={stop}
@@ -191,27 +197,26 @@ export function PocketEditorView({ target, messages, containerRef, style, onChan
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate font-medium" title={target.title}>
-          {target.title}
+        <span className="truncate font-medium" title={title}>
+          {title}
         </span>
-        <button type="button" className="shrink-0 text-muted-foreground hover:text-foreground" onClick={onClose} aria-label="Fechar">
+        <button type="button" className="shrink-0 text-muted-foreground hover:text-foreground" onClick={onClose} aria-label={t("editor.close")}>
           ×
         </button>
       </div>
-      <span className="text-xs text-muted-foreground">{POCKET_SHAPE_LABELS[s] ?? s} · medidas do item, sem folga (mm)</span>
+      <span className="text-xs text-muted-foreground">{t("editor.shapeNote", { shape: t(`shapeName.${s}`) })}</span>
       {target.kind === "fill" && (
         <p className="text-xs text-muted-foreground">
           {target.copies > 0
-            ? `Vale para as ${target.copies} cópias da grade.`
-            : "Vale para todas as cópias da grade; com estas medidas ela não gera nenhum bolsão."}
-          {target.auto ? " A quantidade automática segue as medidas." : ""}
+            ? t(target.auto ? "editor.copiesAuto" : "editor.copies", { count: String(target.copies) })
+            : t(target.auto ? "editor.noneAuto" : "editor.none")}
         </p>
       )}
       <div className="flex flex-col gap-1">
-        <Num label={pocketDimensionName("width", s)} ariaLabel={`${pocketDimensionName("width", s)} do bolsão (mm)`} title="Medida do item (sem folga)" value={shape.width} onChange={(v) => onChange({ width: v }, "width")} />
-        {hasPocketLength(s) && <Num label="Comprimento" ariaLabel="Comprimento do bolsão (mm)" value={shape.length} onChange={(v) => onChange({ length: v }, "length")} />}
-        {s === "rounded" && <Num label="Raio do canto" ariaLabel="Raio do canto do bolsão (mm)" value={shape.radius} onChange={(v) => onChange({ radius: v }, "radius")} />}
-        <Num label="Profundidade" ariaLabel="Profundidade do bolsão (mm)" title="Profundidade abaixo do piso" value={shape.depth} onChange={(v) => onChange({ depth: v }, "depth")} />
+        <Num label={widthName} ariaLabel={t("editor.dimensionLabel", { name: widthName })} title={t("itemSize")} value={shape.width} onChange={(v) => onChange({ width: v }, "width")} />
+        {hasPocketLength(s) && <Num label={t("dimension.length")} ariaLabel={t("editor.dimensionLabel", { name: t("dimension.length") })} value={shape.length} onChange={(v) => onChange({ length: v }, "length")} />}
+        {s === "rounded" && <Num label={t("editor.cornerRadius")} ariaLabel={t("editor.cornerRadiusLabel")} value={shape.radius} onChange={(v) => onChange({ radius: v }, "radius")} />}
+        <Num label={t("editor.depth")} ariaLabel={t("editor.depthLabel")} title={t("depthTitle")} value={shape.depth} onChange={(v) => onChange({ depth: v }, "depth")} />
       </div>
       {shown.length > 0 && (
         <ul className="flex flex-col gap-0.5 text-xs" role="status">
@@ -220,12 +225,12 @@ export function PocketEditorView({ target, messages, containerRef, style, onChan
               {m.text}
             </li>
           ))}
-          {messages.length > shown.length && <li className="text-muted-foreground">+{messages.length - shown.length} no painel</li>}
+          {messages.length > shown.length && <li className="text-muted-foreground">{t("editor.more", { count: String(messages.length - shown.length) })}</li>}
         </ul>
       )}
       <div className="flex flex-col gap-1 border-t pt-1.5">
         <Button type="button" size="xs" variant="outline" className="w-full" onClick={onOpenPanel}>
-          Abrir no painel
+          {t("editor.openPanel")}
         </Button>
       </div>
     </div>
@@ -242,6 +247,7 @@ export function PocketEditorOverlay({
 }: Omit<PocketEditorViewProps, "containerRef" | "style"> & { z: number; topInset?: number }) {
   const size = useThree((s) => s.size)
   const get = useThree((s) => s.get)
+  const intl = useHtmlIntl()
   const popoverRef = useRef<HTMLDivElement>(null)
   const tmp = useMemo(() => new THREE.Vector3(), [])
   const calculatePosition = useCallback(
@@ -270,9 +276,12 @@ export function PocketEditorOverlay({
   }, [key, topInset, size.width, size.height, get])
   return (
     <Html position={[target.anchor[0], target.anchor[1], z]} zIndexRange={[30, 0]} calculatePosition={calculatePosition}>
-      <PocketEditorView target={target} containerRef={popoverRef} style={style} {...view} />
+      <HtmlIntl intl={intl}>
+        <PocketEditorView target={target} containerRef={popoverRef} style={style} {...view} />
+      </HtmlIntl>
     </Html>
   )
 }
 
-export const formatPocketReadout = (kind: PocketHandleKind, shape: PocketShapeKind, value: number) => `${pocketDimensionName(kind, shape)}: ${formatNumber(value, 2)} mm`
+export const formatPocketReadout = (t: ReturnType<typeof useTranslations<"gridfinity.ui.pocket">>, kind: PocketHandleKind, shape: PocketShapeKind, value: number) =>
+  t("readout", { name: t(`dimension.${pocketDimensionName(kind, shape)}`), value: formatNumber(value, 2) })

@@ -2,6 +2,7 @@
 // at the top (5). Weighted floor 6.4. Concave corners are sharp.
 import type { CrossSection, Manifold, ManifoldToplevel, Vec3 } from "manifold-3d"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
@@ -14,7 +15,7 @@ import { baseplateErrors, buildBaseplateParts } from "./assembly"
 import {
   DEFAULT_BASEPLATE_BUILD,
   baseplateMountHoles,
-  baseplateParamErrors,
+  baseplateParamErrors as baseplateParamErrorsMessages,
   baseplateSplit,
   buildBaseplate,
   cellCentre,
@@ -26,6 +27,8 @@ import {
 import { DEFAULT_BIN, buildBin } from "./bin"
 import { jointContext, jointCutBox, jointCutter, jointInsert, planJoints, screwLayout, seamCutters } from "./joints"
 import { outlineLoops, outlineModel, pointInOutline, rectInOutline } from "./outline"
+
+const baseplateParamErrors = (...args: Parameters<typeof baseplateParamErrorsMessages>) => baseplateParamErrorsMessages(...args).map((m) => messageText(m))
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -142,6 +145,7 @@ describe("outline (plan)", () => {
     expect(baseplateParamErrors(plate({ cellsX: 2, cellsY: 1, offCells: [[0, 0], [1, 0]] }))).toEqual(["Ligue pelo menos uma célula da base."])
     expect(baseplateParamErrors(plate({ cellsX: 2, cellsY: 1, offCells: [[2, 0]] }))[0]).toMatch(/fora da grade 2 × 1: \(3, 1\)/)
     expect(baseplateParamErrors(plate({ cellsX: 2, cellsY: 1, offCells: [[0.5, 0]] }))[0]).toMatch(/fora da grade/)
+    expect(messageText(baseplateParamErrorsMessages(plate({ cellsX: 2, cellsY: 1, offCells: [[2, 0]] }))[0], "en")).toBe("Turned-off cells outside the 2 × 1 grid: (3, 1).")
   })
 })
 

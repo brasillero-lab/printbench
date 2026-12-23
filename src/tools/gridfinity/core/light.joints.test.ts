@@ -3,6 +3,7 @@
 // corner pads 3.25 + 2 about (±13, ±13), arm ends 2 · (13 − 5.25 − 2) = 11.5.
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { messageText } from "@/i18n/testing"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh, isClosedManifold } from "@/shared/geometry/mesh"
@@ -90,7 +91,8 @@ describe("split and joins on a lightweight plate", () => {
     expect(screwLayout(p).reach).toBeCloseTo(2.85, 9)
     expect(screwLayout({ ...p, screwsPerCell: 2 }).error).toBeNull()
     const three = screwLayout({ ...p, screwsPerCell: 3 })
-    expect(three.error).toMatch(/cabem 2 parafusos por lado de célula/)
+    expect(messageText(three.error!)).toMatch(/cabem 2 parafusos por lado de célula/)
+    expect(messageText(three.error!, "en")).toMatch(/2 screws fit per cell side/)
     expect(three.fix).toEqual({ screwsPerCell: 2 })
     expect(screwLayout({ ...p, weightedFloor: 4 }).fix).toEqual({ weightedFloor: 5.2 })
   })

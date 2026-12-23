@@ -2,6 +2,7 @@ import { Html } from "@react-three/drei"
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
+import { useTranslations } from "next-intl"
 
 import { OverlayLine } from "@/shared/ui/OverlayLine"
 import { isCameraAbovePlane } from "./CompartmentOverlay"
@@ -238,6 +239,7 @@ export function stepPocketGesture(
 }
 
 export function PocketOverlay({ pockets, z, width, depth, selection, interactive, onSelect, onMove, onResize, onDragStart, onDragEnd }: Props) {
+  const t = useTranslations("gridfinity.ui.pocket")
   const get = useThree((s) => s.get)
   const hasControls = useThree((s) => s.controls !== null)
   const plane = useRef<THREE.Mesh>(null)
@@ -466,11 +468,11 @@ export function PocketOverlay({ pockets, z, width, depth, selection, interactive
       d.value = value
       latest.current.onResize?.(d.id, { [d.kind]: value }, d.kind)
       const reach = value / 2 + d.grow
-      setReadout({ kind: d.kind, cursor: d.cursor, text: formatPocketReadout(d.kind, d.shape, value), position: [d.centre[0] + d.axis[0] * reach, d.centre[1] + d.axis[1] * reach, latest.current.zl] })
+      setReadout({ kind: d.kind, cursor: d.cursor, text: formatPocketReadout(t, d.kind, d.shape, value), position: [d.centre[0] + d.axis[0] * reach, d.centre[1] + d.axis[1] * reach, latest.current.zl] })
     }
     window.addEventListener("pointermove", onMoveResize, true)
     return () => window.removeEventListener("pointermove", onMoveResize, true)
-  }, [controller, currentView])
+  }, [controller, currentView, t])
 
   const planeKey = sectionKey(section)
   useEffect(() => {

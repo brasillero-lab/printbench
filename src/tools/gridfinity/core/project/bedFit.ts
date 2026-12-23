@@ -5,20 +5,29 @@ import { couponCrop, couponPlate } from "@/tools/gridfinity/core/clipCoupon"
 import { lidEnvelope } from "@/tools/gridfinity/core/lid"
 import { drawersPlan, drawersPlannable } from "@/tools/gridfinity/core/drawers"
 import type { BedArea } from "@/shared/bed/bedArea"
-import { fitsBed, pieceLabel } from "@/tools/gridfinity/core/split"
-import type { Message } from "./diagnostics"
+import { formatCount, formatNumber } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
+import { fitsBed } from "@/tools/gridfinity/core/split"
 import { buildSpec, type PartSpec, type StoredPart } from "./part"
 import { preflight } from "./preflight"
 import type { PartSet } from "./set"
 import { snapshotSpec } from "./snapshot"
 
+/** What a misfit message names: a part kind, a plate piece, a kit half, or a set entry by its saved name. */
+export type MisfitSubject =
+  | { kind: "bin" | "lid" | "chest" | "drawer" | "plate" }
+  | { kind: "piece"; number: number; total: number; col: number; row: number }
+  | { kind: "kitHalf"; number: number }
+  | { kind: "part"; name: string }
+  | { kind: "partPiece"; name: string; number: number; total: number; col: number; row: number }
+
 export interface Footprint {
-  /** pt-BR, with its article: "a caixa". */
-  name: string
+  subject: MisfitSubject
   w: number
   d: number
   piece?: number
-  hint?: string
+  /** Drawers: suggest fewer or smaller drawers. */
+  hint?: boolean
 }
 
 const usable = (p: BedArea) => Number.isFinite(p.bedWidth) && p.bedWidth > 0 && Number.isFinite(p.bedDepth) && p.bedDepth > 0
@@ -27,19 +36,18 @@ const usable = (p: BedArea) => Number.isFinite(p.bedWidth) && p.bedWidth > 0 && 
 export function partFootprints(part: PartSpec): Footprint[] {
   if (part.kind === "bin") {
     const e = binEnvelope(part.params)
-    return [{ name: "a caixa", w: e.x, d: e.y }]
+    return [{ subject: { kind: "bin" }, w: e.x, d: e.y }]
   }
   if (part.kind === "lid") {
     const e = lidEnvelope(part.params)
-    return [{ name: "a tampa", w: e.x, d: e.y }]
+    return [{ subject: { kind: "lid" }, w: e.x, d: e.y }]
   }
   if (part.kind === "drawers") {
     if (!drawersPlannable(part.params)) return []
     const plan = drawersPlan(part.params)
-    const hint = "Use menos gavetas, menos colunas ou gavetas menores."
     return [
-      { name: "o gaveteiro deitado", w: plan.chestW, d: plan.chestH, hint },
-      { name: "a gaveta", w: plan.outerW, d: plan.outerD + part.params.handleDepth, hint },
+      { subject: { kind: "chest" }, w: plan.chestW, d: plan.chestH, hint: true },
+      { subject: { kind: "drawer" }, w: plan.outerW, d: plan.outerD + part.params.handleDepth, hint: true },
     ]
   }
   return plateFootprints(part.params)
@@ -49,7 +57,12 @@ function plateFootprints(p: BaseplateBuild): Footprint[] {
   if (plateGridChecks(p).length) return []
   const plan = baseplateSplit(p)
   const n = plan.pieces.length
-  return plan.pieces.map((piece) => ({ name: n > 1 ? `a ${pieceLabel(piece, n)}` : "a base", w: piece.x1 - piece.x0, d: piece.y1 - piece.y0, piece: piece.number }))
+  return plan.pieces.map((piece) => ({
+    subject: n > 1 ? { kind: "piece" as const, number: piece.number, total: n, col: piece.col + 1, row: piece.row + 1 } : { kind: "plate" as const },
+    w: piece.x1 - piece.x0,
+    d: piece.y1 - piece.y0,
+    piece: piece.number,
+  }))
 }
 
 export function misfits(footprints: readonly Footprint[], bedArea: BedArea): Footprint[] {
@@ -70,21 +83,29 @@ export function kitMisfits(plate: BaseplateBuild): Footprint[] {
     baseplateSplit(q).pieces.map((piece) => {
       const w = Math.min(piece.x1, c.x1) - Math.max(piece.x0, c.x0)
       const d = Math.min(piece.y1, c.y1) - Math.max(piece.y0, c.y0)
-      return { name: `a metade ${piece.number} do kit`, w, d }
+      return { subject: { kind: "kitHalf" as const, number: piece.number }, w, d }
     }),
     { bedWidth: plate.bedWidth, bedDepth: plate.bedDepth }
   )
 }
 
+/** "<Subject> mede W × D mm e não cabe na mesa…", plus how many others don't fit and, for drawers, what to change. */
 export function misfitMessage(f: Footprint, bedArea: BedArea, others = 0): Message {
-  return {
-    key: "project.bed",
-    values: { name: f.name, w: f.w, d: f.d, bedW: bedArea.bedWidth, bedD: bedArea.bedDepth, others, ...(f.hint ? { hint: f.hint } : {}) },
-  }
+  return misfitAt(f, bedArea.bedWidth, bedArea.bedDepth, others)
+}
+
+export function misfitAt(f: Pick<Footprint, "subject" | "w" | "d" | "hint">, bedW: number, bedD: number, others = 0): Message {
+  const s = f.subject
+  const values: Record<string, string | number> = { count: Math.max(0, others), w: formatNumber(f.w), d: formatNumber(f.d), bedW: formatNumber(bedW), bedD: formatNumber(bedD), others: formatCount(others) }
+  if (s.kind === "piece" || s.kind === "partPiece") Object.assign(values, { number: String(s.number), total: String(s.total), col: String(s.col), row: String(s.row) })
+  if (s.kind === "kitHalf") values.number = String(s.number)
+  if (s.kind === "part" || s.kind === "partPiece") values.name = s.name
+  if (f.hint && (s.kind === "chest" || s.kind === "drawer" || s.kind === "part")) return message(`gridfinity.project.bed.hint.${s.kind}`, values)
+  return message(`gridfinity.project.bed.plain.${s.kind}`, values)
 }
 
 export function setMisfits(set: PartSet, bedArea: BedArea): Footprint[] {
   return set.entries.flatMap((e) =>
-    partMisfits(snapshotSpec(e.part), bedArea).map((f) => ({ ...f, name: f.piece !== undefined && f.name !== "a base" ? `${f.name} de “${e.part.name}”` : `a peça “${e.part.name}”` }))
+    partMisfits(snapshotSpec(e.part), bedArea).map((f): Footprint => ({ ...f, subject: f.subject.kind === "piece" ? { ...f.subject, kind: "partPiece", name: e.part.name } : { kind: "part", name: e.part.name } }))
   )
 }

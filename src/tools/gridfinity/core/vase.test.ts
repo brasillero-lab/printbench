@@ -1,3 +1,5 @@
+import { messageText } from "@/i18n/testing"
+import { errorMessages } from "./errors"
 import type { CrossSection, Manifold, ManifoldToplevel } from "manifold-3d"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
@@ -7,7 +9,7 @@ import { EXPORT_RESOLUTION } from "@/tools/gridfinity/core/resolution"
 import { toThreeMf } from "@/shared/geometry/threemf"
 import { CORE_NS, duplicateVertices, readThreeMf } from "@/shared/test/threemf"
 import { DEFAULT_BASEPLATE_BUILD, buildBaseplate } from "./baseplate"
-import { DEFAULT_BIN, binBody, binParamErrors, buildBin, cavityContext, openSpaceSolids, vaseBars, vaseBodyParams, type BinParams } from "./bin"
+import { DEFAULT_BIN, binBody, binParamErrors as binParamMessages, buildBin, cavityContext, openSpaceSolids, vaseBars, vaseBodyParams, type BinParams } from "./bin"
 import { roundedPrism } from "@/shared/geometry/shapes"
 import { applyPatch } from "@/tools/gridfinity/core/project/diagnostics"
 import { vaseActivation } from "@/tools/gridfinity/core/project/modes"
@@ -38,6 +40,17 @@ import {
   vertexHeights,
   type BinPart,
 } from "./vase"
+
+const binParamErrors = (...args: Parameters<typeof binParamMessages>) => binParamMessages(...args).map((m) => messageText(m))
+
+const thrown = (f: () => unknown): string => {
+  try {
+    f()
+  } catch (e) {
+    return (errorMessages(e) ?? []).map((m) => messageText(m)).join(" ")
+  }
+  return ""
+}
 
 // 2×1×3 envelope 83.5 × 41.5 × (21 + 3.8), foot 4.75. Vase: extrusion 0.6
 // (walls 1.2), floor top 4.75 + 3 × 0.35 = 5.8, magic slice 0.001, divider clearance 0.1.
@@ -439,7 +452,7 @@ describe("the contour check with alternating bars", () => {
       const ids = { shell: shell.originalID(), bars: broken.originalID() }
       // The breaks are bar triangles too, so the check still samples sparsely: 43 layers, fewer sections.
       expect(vaseContourHeights(body, p, ids).length).toBeLessThan(43 / 2)
-      expect(() => checkVaseContour(body, p, ids)).toThrow(/2 contornos/)
+      expect(thrown(() => checkVaseContour(body, p, ids))).toMatch(/2 contornos/)
     } finally {
       for (const m of sc) m.delete()
     }

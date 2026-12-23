@@ -4,9 +4,12 @@ import type { PartSet } from "@/tools/gridfinity/core/project/set"
 import { CLIP_COUPON_TITLE } from "@/tools/gridfinity/core/clipCoupon"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatNumber } from "@/shared/format"
+import { message } from "@/shared/message"
+import type { MessageList } from "@/tools/gridfinity/core/errors"
+import { MessageError } from "@/shared/errors"
 import { placedExtent, type EncodedFile, type ExportFormat } from "./encode"
 import { gatherParts, objectManifest, planJobs } from "./jobs"
-import { BuildError, WORKER_FAILED, toFailure, transportFailure } from "./failure"
+import { BuildError, WORKER_FAILED, entryMessages, failureOf, toFailure, transportFailure } from "./failure"
 import { gatherSet, planSetExport, setEncodeInput, type SetEncodeInput, type SetExportFormat } from "./sets"
 import type {
   BuildJob,
@@ -27,10 +30,24 @@ type Success = BuildSuccess
 
 export const CLIP_COUPON_NAMING: ExportNaming = { base: "kit-calibracao-clipe", title: CLIP_COUPON_TITLE }
 
-const aborted = () => new DOMException("Exportação cancelada.", "AbortError")
+// Its message is a key: an AbortError is never shown.
+const aborted = () => new DOMException("gridfinity.worker.cancelled", "AbortError")
 
 export { WORKER_FAILED }
-export const CLIENT_DISPOSED = "Cliente de geometria encerrado."
+const CLIENT_DISPOSED = message("shared.kernel.closed")
+const disposed = () => new MessageError(CLIENT_DISPOSED)
+
+/** One list; `distinct` drops a list equal to an earlier one (shares of a split plate repeat their warnings). */
+function joinWarnings(lists: (MessageList | undefined)[], distinct = false): MessageList {
+  const seen = new Set<string>()
+  return lists.flatMap((l) => {
+    if (!l?.length) return []
+    const id = JSON.stringify(l)
+    if (distinct && seen.has(id)) return []
+    seen.add(id)
+    return l
+  })
+}
 
 export type { WorkerFactory, WorkerLike }
 
@@ -68,14 +85,14 @@ async function encodeOn(
   bed: [number, number],
   naming?: ExportNaming,
   expected?: string[]
-): Promise<{ file: EncodedFile; warning?: string }> {
+): Promise<{ file: EncodedFile; warning?: MessageList }> {
   const transfer = [...new Set(parts.flatMap((p) => [p.mesh.positions.buffer, p.mesh.indices.buffer]))]
   const m = await handle.call({ type: "encode", id, part, parts, format, bed, ...(naming ? { naming } : {}), ...(expected ? { expected } : {}) }, transfer)
   if (m.type !== "file" || !(m.file?.data instanceof Uint8Array) || !m.file.data.length) throw new BuildError(transportFailure(id))
   return { file: m.file, ...(m.warning ? { warning: m.warning } : {}) }
 }
 
-async function encodeSetOn(handle: GeometryHandle, id: number, input: SetEncodeInput): Promise<{ file: EncodedFile; warning?: string }> {
+async function encodeSetOn(handle: GeometryHandle, id: number, input: SetEncodeInput): Promise<{ file: EncodedFile; warning?: MessageList }> {
   // Copies share meshes: each buffer is transferred once.
   const transfer = [...new Set(input.sources.flatMap((s) => s.objects.flatMap((p) => [p.mesh.positions.buffer, p.mesh.indices.buffer])))]
   const m = await handle.call({ type: "encodeSet", id, input }, transfer)
@@ -103,12 +120,12 @@ export class GeometryClient {
         parseError: (m, id) => {
           if (m.type !== "error") return null
           const failure: Failure =
-            m.failure && typeof m.failure.message === "string" ? { ...m.failure, operation: id } : { ...transportFailure(id), message: WORKER_FAILED }
+            m.failure && Array.isArray(m.failure.messages) ? { ...m.failure, operation: id } : transportFailure(id)
           return new BuildError(failure)
         },
         transportError: (id) => new BuildError(transportFailure(id)),
         abortError: aborted,
-        disposedError: () => new Error(CLIENT_DISPOSED),
+        disposedError: disposed,
         warmRequest: (id) => ({ type: "warm", id }),
       },
     })
@@ -151,13 +168,13 @@ export class GeometryClient {
         results.map((r) => r.parts),
         jobs
       )
-      const warning = [...new Set(results.map((r) => r.warning).filter(Boolean))].join(" ")
+      const warning = joinWarnings(results.map((r) => r.warning), true)
       return {
         id,
         ...(tag.revision !== undefined ? { revision: tag.revision } : {}),
         ok: true,
         parts,
-        ...(warning ? { warning } : {}),
+        ...(warning.length ? { warning } : {}),
         jobs: results.flatMap((r) => r.jobs ?? []),
         stats: {
           triangles: results.reduce((n, r) => n + r.stats.triangles, 0),
@@ -193,7 +210,7 @@ export class GeometryClient {
 
   build(part: PartSpec, quality: Quality = "preview", revision?: Revision): Promise<Success | null> {
     const id = this.workers.allocId()
-    if (this.workers.disposed) return Promise.reject(new Error(CLIENT_DISPOSED))
+    if (this.workers.disposed) return Promise.reject(disposed())
     if (quality === "export") return this.workers.withExportWorkers((workers) => this.run(id, part, "export", workers, undefined, { kind: "export", revision }))
     return new Promise((resolve, reject) => {
       if (this.queued) this.queued.waiter.resolve(null)
@@ -212,7 +229,7 @@ export class GeometryClient {
     format: ExportFormat,
     bedArea: BedArea,
     options: { onProgress?: (p: ExportProgress) => void; signal?: AbortSignal; revision?: Revision } = {}
-  ): Promise<{ file: EncodedFile; warning?: string; stats: BuildSuccess["stats"] }> {
+  ): Promise<{ file: EncodedFile; warning?: MessageList; stats: BuildSuccess["stats"] }> {
     const { onProgress, signal } = options
     const bed: [number, number] = [bedArea.bedWidth, bedArea.bedDepth]
     const id = this.workers.allocId()
@@ -223,17 +240,17 @@ export class GeometryClient {
       const encoded = await encodeOn(exporter, this.workers.allocId(), part, built.parts, format, bed, undefined, expected).catch((e) => {
         throw tagged(e, id, { kind: "export", revision: options.revision })
       })
-      const warning = [built.warning, encoded.warning].filter(Boolean).join(" ")
-      return { file: encoded.file, stats: built.stats, ...(warning ? { warning } : {}) }
+      const warning = joinWarnings([built.warning, encoded.warning])
+      return { file: encoded.file, stats: built.stats, ...(warning.length ? { warning } : {}) }
     }, signal)
   }
 
   exportClipCoupon(
     part: PartSpec,
     options: { onProgress?: (p: ExportProgress) => void; signal?: AbortSignal; revision?: Revision } = {}
-  ): Promise<{ file: EncodedFile; warning?: string; stats: BuildSuccess["stats"] }> {
+  ): Promise<{ file: EncodedFile; warning?: MessageList; stats: BuildSuccess["stats"] }> {
     const { onProgress, signal } = options
-    if (part.kind !== "baseplate") return Promise.reject(new Error("O kit de calibração do clipe vem de uma base."))
+    if (part.kind !== "baseplate") return Promise.reject(new MessageError(message("gridfinity.worker.couponNeedsBaseplate")))
     const bed: [number, number] = [part.params.bedWidth, part.params.bedDepth]
     const id = this.workers.allocId()
     return this.workers.withExportWorkers(async (_, exporter) => {
@@ -251,9 +268,13 @@ export class GeometryClient {
         })
         const zip = beds > 1 && !tooBig.length
         const encoded = await encodeOn(exporter, this.workers.allocId(), part, parts, zip ? "beds" : "3mf", bed, CLIP_COUPON_NAMING, expect.map((e) => e.key))
-        const misfit = tooBig.length ? `O kit não cabe na mesa de ${formatNumber(bed[0])} × ${formatNumber(bed[1])} mm: saiu num 3MF único.` : ""
-        const warning = [built.warning, encoded.warning, zip ? `O kit não coube numa mesa: ${beds} arquivos, um por mesa.` : "", misfit].filter(Boolean).join(" ")
-        return { file: encoded.file, stats: built.stats, ...(warning ? { warning } : {}) }
+        const warning = [
+          ...(built.warning ?? []),
+          ...(encoded.warning ?? []),
+          ...(zip ? [message("gridfinity.worker.coupon.perBed", { count: String(beds) })] : []),
+          ...(tooBig.length ? [message("gridfinity.worker.coupon.tooBig", { w: formatNumber(bed[0]), d: formatNumber(bed[1]) })] : []),
+        ]
+        return { file: encoded.file, stats: built.stats, ...(warning.length ? { warning } : {}) }
       } catch (e) {
         throw tagged(e, id, { kind: "coupon", revision: options.revision })
       }
@@ -266,11 +287,11 @@ export class GeometryClient {
     format: SetExportFormat,
     bedArea: BedArea,
     options: { onProgress?: (p: ExportProgress) => void; signal?: AbortSignal; revision?: Revision } = {}
-  ): Promise<{ file: EncodedFile; warning?: string; stats: BuildSuccess["stats"] }> {
+  ): Promise<{ file: EncodedFile; warning?: MessageList; stats: BuildSuccess["stats"] }> {
     const { onProgress, signal } = options
     const id = this.workers.allocId()
-    const fail = (message: string): never => {
-      throw new BuildError({ operation: id, kind: "set", stage: "input", rule: "project.set", message, retryable: false })
+    const fail = (messages: MessageList): never => {
+      throw new BuildError({ operation: id, kind: "set", stage: "input", rule: "project.set", messages, retryable: false })
     }
     return this.runSet(set, format, bedArea, id, fail, onProgress, signal).catch((e: unknown) => {
       throw tagged(e, id, { kind: "set", revision: options.revision })
@@ -282,15 +303,15 @@ export class GeometryClient {
     format: SetExportFormat,
     bedArea: BedArea,
     id: number,
-    fail: (message: string) => never,
+    fail: (messages: MessageList) => never,
     onProgress?: (p: ExportProgress) => void,
     signal?: AbortSignal
-  ): Promise<{ file: EncodedFile; warning?: string; stats: BuildSuccess["stats"] }> {
+  ): Promise<{ file: EncodedFile; warning?: MessageList; stats: BuildSuccess["stats"] }> {
     return this.workers.withExportWorkers(async (workers, exporter) => {
       const started = performance.now()
-      if (!set.entries.length) fail("O conjunto está vazio.")
+      if (!set.entries.length) fail([message("gridfinity.worker.set.empty")])
       const plan = planSetExport(set, bedArea, this.workers.size)
-      if (plan.errors.length) fail(plan.errors.join(" "))
+      if (plan.errors.length) fail(plan.errors)
       const handles = workers(Math.min(this.workers.size, plan.jobs.length))
       const results: NamedMeshData[][] = []
       const done = plan.jobs.map(() => 0)
@@ -299,7 +320,7 @@ export class GeometryClient {
       let failed = false
       let triangles = 0
       let volume = 0
-      let warning: string | undefined
+      let warning: MessageList | undefined
       report()
       // Each worker takes the next job when free; after a failure none does.
       await Promise.all(
@@ -320,8 +341,8 @@ export class GeometryClient {
               failed = true
               if ((e as Error).name === "AbortError") throw e
               const label = plan.distinct[source].label
-              const f = e instanceof BuildError ? e.failure : { operation: id, stage: "build" as const, message: (e as Error).message, retryable: true }
-              throw new BuildError({ ...f, operation: id, kind: "set", entry: label, message: `“${label}”: ${f.message}` })
+              const f = failureOf(e, id)
+              throw new BuildError({ ...f, operation: id, kind: "set", entry: label, messages: entryMessages(label, f.messages) })
             }
           }
         })
@@ -337,21 +358,21 @@ export class GeometryClient {
       const out = await encodeSetOn(exporter, this.workers.allocId(), setEncodeInput(plan, bedArea, built, format)).catch((e) => {
         throw tagged(e, id, { kind: "set" })
       })
-      const warn = [warning, out.warning].filter(Boolean).join(" ")
-      return { file: out.file, ...(warn ? { warning: warn } : {}), stats: { triangles, volume, ms: performance.now() - started } }
+      const warn = joinWarnings([warning, out.warning])
+      return { file: out.file, ...(warn.length ? { warning: warn } : {}), stats: { triangles, volume, ms: performance.now() - started } }
     }, signal)
   }
 
   dispose() {
     const queued = this.queued
     this.queued = null
-    queued?.waiter.reject(new Error(CLIENT_DISPOSED))
+    queued?.waiter.reject(disposed())
     this.workers.dispose()
   }
 }
 
 function tagged(e: unknown, id: number, tag: { kind: OperationKind; revision?: Revision }): unknown {
-  if ((e as Error)?.name === "AbortError" || (e as Error)?.message === CLIENT_DISPOSED) return e
+  if ((e as Error)?.name === "AbortError" || (e instanceof MessageError && e.detail.key === CLIENT_DISPOSED.key)) return e
   // A refusal raised on this side (gate or budget) stays an "input" failure; anything else is a retryable build failure.
   const f: Failure = toFailure(e, { operation: id, stage: "build" })
   return new BuildError({ ...f, operation: id, kind: f.kind ?? tag.kind, ...(tag.revision !== undefined ? { revision: tag.revision } : {}) })
