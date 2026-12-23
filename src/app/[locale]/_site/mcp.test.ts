@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 import type { Namespace } from "@/i18n/messages"
 import type { routing } from "@/i18n/routing"
 import { translator } from "@/i18n/testing"
@@ -7,6 +7,8 @@ import { aiCatalog, answerMcp, serverCard, wellKnownServerCard } from "./mcp"
 vi.mock("next-intl/server", () => ({
   getTranslations: async ({ locale, namespace }: { locale: (typeof routing.locales)[number]; namespace: Namespace }) => translator(namespace, locale),
 }))
+
+afterEach(() => vi.useRealTimers())
 
 // Requests of the 2025 protocol carry no version of their own; the 2026 one names it in every request.
 async function call(method: string, params: object = {}, modern = false) {
@@ -61,6 +63,27 @@ test("only the search tool is offered, and it is read-only", async () => {
 test("holds no stream open and refuses large requests", async () => {
   expect((await call("subscriptions/listen", { notifications: { toolsListChanged: true } }, true)).error.message).toBe("Subscription limit reached")
   expect((await call("tools/list", { padding: "a".repeat(70_000) })).status).toBe(413)
+})
+
+test("ends the stream of a call that was cancelled in the same batch", async () => {
+  vi.useFakeTimers()
+  const batch = [
+    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_generators", arguments: {} } },
+    { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } },
+  ]
+  const response = await answerMcp(
+    new Request("https://printbench.dev/mcp/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      body: JSON.stringify(batch),
+    })
+  )
+  let ended = false
+  void response.text().then(() => (ended = true))
+  await vi.advanceTimersByTimeAsync(9_999)
+  expect(ended).toBe(false)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(ended).toBe(true)
 })
 
 test("the cards say what the running server says", async () => {

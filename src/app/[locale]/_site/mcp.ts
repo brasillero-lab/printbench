@@ -78,8 +78,29 @@ const handler = createMcpHandler(
   { maxSubscriptions: 0, maxRequestBodySize: 64 * 1024 }
 )
 
+// An answer takes milliseconds. Without a limit, a client that sends a call and its cancellation together keeps the stream open.
+const DEADLINE_MS = 10_000
+
 /** Answers one MCP request. Nothing is kept between requests. */
-export const answerMcp = (request: Request) => handler.fetch(request)
+export async function answerMcp(request: Request) {
+  const response = await handler.fetch(request)
+  if (!response.body) return response
+  const reader = response.body.getReader()
+  const deadline = setTimeout(() => void reader.cancel(), DEADLINE_MS)
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read()
+      if (!done) return controller.enqueue(value)
+      clearTimeout(deadline)
+      controller.close()
+    },
+    cancel(reason) {
+      clearTimeout(deadline)
+      return reader.cancel(reason)
+    },
+  })
+  return new Response(body, response)
+}
 
 /** The MCP Server Card: who the server is and where it answers. */
 export const serverCard = {
@@ -101,7 +122,7 @@ export const wellKnownServerCard = {
 /** The AI Catalog that leads clients from the domain to the card. */
 export const aiCatalog = {
   specVersion: "1.0",
-  entries: [{ identifier: "urn:air:printbench.dev:mcp:generators", type: "application/mcp-server-card+json", url: CARD_URL }],
+  entries: [{ identifier: "urn:air:printbench.dev:generators:mcp", displayName: info.title, type: "application/mcp-server-card+json", url: CARD_URL }],
 }
 
 /** A public JSON document that pages on other sites may read. */

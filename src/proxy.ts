@@ -13,5 +13,5 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   // Pages only: no /_next assets, no MCP server and no files with an extension (images, the icon, fonts, robots.txt, llms.txt).
-  matcher: "/((?!_next|mcp(?:/|$)|.*\\..*).*)",
+  matcher: "/((?!_next|mcp(?:/server-card)?/?$|.*\\..*).*)",
 }

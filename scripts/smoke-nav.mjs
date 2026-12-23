@@ -695,6 +695,8 @@ check((await request("/")).cache === "private, no-store" && (await request("/gen
 const prefixed = await request("/en/gridfinity/caixa/")
 check(prefixed.status === 307 && prefixed.to?.endsWith("/gridfinity/caixa/") && !prefixed.to.includes("/en/") && prefixed.cookie.includes("NEXT_LOCALE=en"), "an address with a language sets it and drops the prefix", JSON.stringify(prefixed))
 check((await request("/gridfinity/caixa/extra/")).status === 404, "an address past a part is a 404")
+const pastMcp = await request("/mcp/extra/")
+check(pastMcp.status === 404 && pastMcp.cache === "private, no-store", "an address past the MCP server is a 404 that no cache keeps", JSON.stringify(pastMcp))
 
 // What crawlers and agents read: every page in the sitemap has its own head tags and a Markdown version.
 const site = "https://printbench.dev"
