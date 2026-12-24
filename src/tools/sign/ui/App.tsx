@@ -66,9 +66,10 @@ import { isDefault, session } from "./storage"
 const Scene = memo(Viewport)
 const exportFailure = (e: unknown) =>
   e instanceof MessageError ? e.detail : undefined
-// Letters alone take the first colour of the body, which contrasts with both themes.
 const BODY = "#2f7f7b"
 const LETTERS = "#f0b24a"
+// Letters with nothing behind them stand against the scene, so they are lighter for the dark theme.
+const ALONE = "#429e99"
 const NO_ISSUES: Issues = {}
 interface Shown {
   params: Sign
@@ -182,7 +183,7 @@ export function App() {
     () =>
       shown
         ? [
-            { mesh: shown.preview.letters, color: shown.preview.body ? LETTERS : BODY },
+            { mesh: shown.preview.letters, color: shown.preview.body ? LETTERS : ALONE },
             ...(shown.preview.body ? [{ mesh: shown.preview.body, color: BODY }] : []),
           ]
         : [],

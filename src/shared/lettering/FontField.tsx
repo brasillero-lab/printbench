@@ -52,7 +52,7 @@ export function FontField({
               value={font}
               aria-label={FONT_LABELS[font]}
               title={FONT_LABELS[font]}
-              className="h-9 min-w-0 shrink rounded-sm px-1.5 text-foreground/80 hover:bg-card/60 hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-primary data-[state=on]:shadow-xs data-[state=on]:ring-1 data-[state=on]:ring-border"
+              className="h-9 min-w-0 shrink rounded-sm px-1.5 text-foreground/80 hover:bg-card/60 hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-primary data-[state=on]:shadow-xs data-[state=on]:ring-2 data-[state=on]:ring-primary data-[state=on]:ring-inset"
             >
               <svg
                 aria-hidden="true"

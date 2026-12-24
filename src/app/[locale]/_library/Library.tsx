@@ -194,7 +194,7 @@ function SystemsHome({ ctx, recent }: { ctx: Context; recent: Piece[] | null }) 
       </div>
       <section className="pb-band">
         <h2>{t("independent")}</h2>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           <Link href={pathOf("moveis")} className="pb-solo">
             <img src="/generators/pull.webp" alt="" />
             <div>

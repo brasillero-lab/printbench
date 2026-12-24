@@ -107,9 +107,9 @@ export function Controls({
               value={p.join}
               options={joins.map((value) => ({ value, label: t(value) }))}
               defaultValue={defaults.join}
+              hint={t(joined ? "joinedHint" : "looseHint")}
               onChange={(join) => patch({ join })}
             />
-            <Hint>{t(joined ? "joinedHint" : "looseHint")}</Hint>
           </>
         )}
         {p.shape === "plate" && (
@@ -133,16 +133,14 @@ export function Controls({
             {field("baseMargin", t("baseMargin"))}
             {field("radius", t("radius"), t("radiusHint"))}
             {tailed && (
-              <>
-                <ChoiceField
-                  label={t("tails")}
-                  value={p.tails}
-                  options={tails.map((value) => ({ value, label: t(value) }))}
-                  defaultValue={defaults.tails}
-                  onChange={(tails) => patch({ tails })}
-                />
-                <Hint>{t(p.tails === "show" ? "showHint" : "hideHint")}</Hint>
-              </>
+              <ChoiceField
+                label={t("tails")}
+                value={p.tails}
+                options={tails.map((value) => ({ value, label: t(value) }))}
+                defaultValue={defaults.tails}
+                hint={t(p.tails === "show" ? "showHint" : "hideHint")}
+                onChange={(tails) => patch({ tails })}
+              />
             )}
           </>
         )}
@@ -155,10 +153,10 @@ export function Controls({
           value={p.edge}
           options={edges.map((value) => ({ value, label: t(value) }))}
           defaultValue={defaults.edge}
+          hint={p.edge === "balloon" ? t("balloonHint") : undefined}
           onChange={(edge) => patch({ edge })}
         />
         {p.edge === "chamfer" && field("chamfer", t("chamferWidth"))}
-        {p.edge === "balloon" && <Hint>{t("balloonHint")}</Hint>}
         {field("thicken", t("thicken"), t("thickenHint"))}
       </ParameterGroup>
       {p.shape !== "stand" && (
@@ -173,16 +171,14 @@ export function Controls({
             />
           )}
           {p.shape === "plate" && p.mount === "screws" ? (
-            <>
-              <ChoiceField
-                label={t("screw")}
-                value={p.screw}
-                options={screwSizes.map((value) => ({ value, label: formatMm(+value) }))}
-                defaultValue={defaults.screw}
-                onChange={(screw) => patch({ screw })}
-              />
-              <Hint>{t("screwHint", { head: formatMm(SCREWS[p.screw].head) })}</Hint>
-            </>
+            <ChoiceField
+              label={t("screw")}
+              value={p.screw}
+              options={screwSizes.map((value) => ({ value, label: formatMm(+value) }))}
+              defaultValue={defaults.screw}
+              hint={t("screwHint", { head: formatMm(SCREWS[p.screw].head) })}
+              onChange={(screw) => patch({ screw })}
+            />
           ) : (
             <Hint>{t("tapeHint")}</Hint>
           )}

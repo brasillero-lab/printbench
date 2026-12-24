@@ -13,7 +13,7 @@ const FONTS = {
   bungee: ["Bungee-Regular", "Bungee"],
   "alfa-slab": ["AlfaSlabOne-Regular", "Alfa Slab"],
   anton: ["Anton-Regular", "Anton"],
-  silkscreen: ["Silkscreen-Bold", "Silkscreen"],
+  silkscreen: ["Silkscreen-Bold", "Silk"],
   pacifico: ["Pacifico-Regular", "Pacifico"],
   damion: ["Damion-Regular", "Damion"],
   atkinson: ["AtkinsonHyperlegible-Bold", "Atkinson"],
