@@ -296,11 +296,21 @@ function CameraRig({
   useEffect(() => {
     const controls = get().controls as Controls | null
     if (!controls?.addEventListener || !controls.removeEventListener) return
-    const onStart = () => {
-      autoMode.current = null
+    // OrbitControls starts a gesture even for a click that never moves the camera.
+    let interacting = false
+    const onStart = () => { interacting = true }
+    const onChange = () => {
+      if (interacting) autoMode.current = null
     }
+    const onEnd = () => { interacting = false }
     controls.addEventListener("start", onStart)
-    return () => controls.removeEventListener?.("start", onStart)
+    controls.addEventListener("change", onChange)
+    controls.addEventListener("end", onEnd)
+    return () => {
+      controls.removeEventListener?.("start", onStart)
+      controls.removeEventListener?.("change", onChange)
+      controls.removeEventListener?.("end", onEnd)
+    }
   }, [get, hasControls])
 
   useEffect(() => {
@@ -316,7 +326,6 @@ function CameraRig({
     lastFit.current = fitKey
     lastRequest.current = viewRequest
     lastSize.current = [width, height]
-    autoMode.current = mode
 
     const aspect = width / Math.max(1, height)
     const pose = computeCameraPose(bounds, mode, camera.fov, aspect)
@@ -327,6 +336,7 @@ function CameraRig({
     camera.updateProjectionMatrix()
     controls.target.copy(pose.target)
     controls.update()
+    autoMode.current = mode
   }, [bounds, get, hasControls, fitKey, fitOnEdit, view, viewRequest, width, height])
 
   return null

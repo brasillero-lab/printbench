@@ -31,7 +31,7 @@ async function capture(name){
   await shot(name)
 }
 // Compare the rendered part against the same view requested explicitly, excluding the controls.
-async function checkTopView(label) {
+async function checkTopView(label, expected = true) {
   const clip = await evaluate(`(() => {
     const { x, y, width, height } = document.querySelector("main canvas").getBoundingClientRect()
     return {x, y: y + height / 4, width, height: height / 2, scale: 0.5}
@@ -57,7 +57,7 @@ async function checkTopView(label) {
     }
     return diff / (a.length / 4)
   })()`)
-  check(changed < 0.01, label, (changed * 100).toFixed(2) + "% changed")
+  check(expected ? changed < 0.01 : changed > 0.05, label, (changed * 100).toFixed(2) + "% changed")
 }
 await checkPreviewControls(evaluate, check)
 await capture("round")
@@ -142,6 +142,12 @@ await sleep(450)
 await change('edit("count",16)', 'count === 16')
 await capture("sixteen-top")
 await checkTopView("adding channels keeps the top view")
+const center = await evaluate(`(() => {
+  const {x, y, width, height} = document.querySelector("main canvas").getBoundingClientRect()
+  return [x + width / 2, y + height / 2]
+})()`)
+await mouse("mousePressed", ...center)
+await mouse("mouseReleased", ...center)
 const track = await evaluate(`(() => {
   const thumb = document.querySelector('aside [role=slider][aria-label="Diâmetro do canal (mm)"]')
   thumb.scrollIntoView({block:"center", behavior:"instant"})
@@ -155,5 +161,12 @@ await waitFor("holder.current().diameter === 16")
 await capture("dragging")
 await mouse("mouseReleased", track.end, track.y)
 await capture("expanded-top")
-await checkTopView("increasing the diameter keeps both ends in frame")
+await checkTopView("a stationary click still lets the diameter slider refit on release")
+await mouse("mousePressed", ...center)
+await mouse("mouseMoved", center[0]+180, center[1]+90)
+await mouse("mouseReleased", center[0]+180, center[1]+90)
+await sleep(800)
+await change('edit("count",15)', 'count === 15')
+await capture("manual")
+await checkTopView("a manual rotation survives a count edit", false)
 finish()
