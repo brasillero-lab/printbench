@@ -72,6 +72,15 @@ async function checkTopView(label) {
 }
 
 await checkPreviewControls(evaluate, check)
+// A group hands the focus to its current choice. Before any click, Tab must be able to land on every group.
+check(
+  await evaluate(`[...document.querySelectorAll("aside [data-slot=toggle-group]")].map((group) => {
+    const stop = group.tabIndex === 0
+    group.focus()
+    return stop && document.activeElement.dataset.state === "on" && group.contains(document.activeElement)
+  }).join()`) === "true,true,true",
+  "the keyboard reaches the profile, fill and mounting choices"
+)
 await capture("round")
 await evaluate('holder.button("Vista de cima").click()')
 await capture("round-top")

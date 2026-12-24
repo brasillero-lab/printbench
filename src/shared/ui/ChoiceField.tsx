@@ -40,7 +40,6 @@ export function Segments<Value extends string>({
   const group = (
     <ToggleGroup
       id={groupId}
-      tabIndex={groupId ? -1 : undefined}
       disabled={disabled}
       aria-label={label}
       aria-invalid={invalid || undefined}
