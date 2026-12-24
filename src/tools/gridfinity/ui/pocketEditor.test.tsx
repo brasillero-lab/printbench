@@ -286,12 +286,11 @@ describe("PocketEditorView", () => {
     const tree = PocketEditorView(p) as AnyElement
     const inputs = collectRendered(tree, (el) => typeof el.props["aria-label"] === "string" && (el.props["aria-label"] as string).endsWith("(mm)"))
     const byLabel = (l: string) => inputs.find((el) => el.props["aria-label"] === l)!
-    const fire = (l: string, v: number) => (byLabel(l).props.onChange as (e: unknown) => void)({ currentTarget: { valueAsNumber: v } })
+    const fire = (l: string, v: number) => (byLabel(l).props.onChange as (v: number) => void)(v)
     fire("Largura do bolsão (mm)", 14)
     fire("Comprimento do bolsão (mm)", 28)
     fire("Raio do canto do bolsão (mm)", 3)
     fire("Profundidade do bolsão (mm)", 6)
-    fire("Profundidade do bolsão (mm)", Number.NaN) // an emptied field changes nothing
     expect(vi.mocked(p.onChange).mock.calls).toEqual([
       [{ width: 14 }, "width"],
       [{ length: 28 }, "length"],

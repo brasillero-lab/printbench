@@ -230,7 +230,7 @@ async function section() {
   }
   const field = (sel) => `document.querySelector(${JSON.stringify(sel)})`
   const editor = `document.querySelector('[role=dialog][aria-label="Medidas: Bolsão livre 1"]')`
-  const pocketX = () => evaluate(`Number(${field('#sec-bin-bolsoes input[aria-label="X"]')}?.value)`)
+  const pocketX = () => evaluate(`Number(${field('#sec-bin-bolsoes input[aria-label="X"]')}?.value.replace(',', '.'))`)
 
   if (!(await evaluate("__s.button('Restaurar padrão').disabled"))) await evaluate("__s.click('Restaurar padrão')")
   await evaluate("__s.settle()")
@@ -293,7 +293,7 @@ async function section() {
   const disk = []
   for (let dx = handle - 6; dx < handle + 30; dx++) if ((await settledCursorAt(c[0] + dx, c[1])) === "ew-resize") disk.push(dx)
   const anchorPx = (disk[0] + disk[disk.length - 1]) / 2
-  const num = (label) => evaluate(`Number(${field(`#sec-bin-bolsoes input[aria-label="${label}"]`)}?.value)`)
+  const num = (label) => evaluate(`Number(${field(`#sec-bin-bolsoes input[aria-label="${label}"]`)}?.value.replace(',', '.'))`)
   const reach = (await num("Ø")) / 2 + (await num("Folga")) / 2 + (await num("Chanfro"))
   const pxPerMm = anchorPx / reach
   // Plane 0,5 mm past the anchor: the disk stops at the plane.
@@ -1204,7 +1204,7 @@ try {
   await evaluate("__s.click('Usar topo do piso de 10,65 mm e adicionar')")
   await evaluate("__s.settle()")
   const after7 = await evaluate("({ mode: [...document.querySelectorAll('[aria-label=\"Modo do 3D\"] button')].find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent.trim(), floor: __s.label('Topo do piso (z)').value, summary: __s.summary() })")
-  check(after7.mode === "Bolsões" && after7.floor === "10.65" && after7.summary === "", "the fix raises the floor and adds the pocket, valid, in Bolsões", JSON.stringify(after7))
+  check(after7.mode === "Bolsões" && after7.floor === "10,65" && after7.summary === "", "the fix raises the floor and adds the pocket, valid, in Bolsões", JSON.stringify(after7))
   await evaluate("__s.click('Desfazer')")
   await evaluate("__s.settle()")
   check((await evaluate("__s.label('Topo do piso (z)').value")) === "7", "one undo takes both back")
@@ -1247,7 +1247,7 @@ try {
   await waitFor(`Boolean(document.querySelector('#sec-bin-bolsoes input[aria-label="X"]'))`)
   const field = (sel) => `document.querySelector(${JSON.stringify(sel)})`
   const pocketState = () =>
-    evaluate(`({ d: Number(${field('[aria-label="Diâmetro do bolsão (mm)"]')}?.value), panel: Number(${field('#sec-bin-bolsoes input[aria-label="Ø"]')}?.value), x: Number(${field('#sec-bin-bolsoes input[aria-label="X"]')}?.value), y: Number(${field('#sec-bin-bolsoes input[aria-label="Y"]')}?.value), mode: [...document.querySelectorAll('[aria-label="Modo do 3D"] button')].find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent.trim(), editor: Boolean(${editor}) })`)
+    evaluate(`({ d: Number(${field('[aria-label="Diâmetro do bolsão (mm)"]')}?.value.replace(',', '.')), panel: Number(${field('#sec-bin-bolsoes input[aria-label="Ø"]')}?.value.replace(',', '.')), x: Number(${field('#sec-bin-bolsoes input[aria-label="X"]')}?.value.replace(',', '.')), y: Number(${field('#sec-bin-bolsoes input[aria-label="Y"]')}?.value.replace(',', '.')), mode: [...document.querySelectorAll('[aria-label="Modo do 3D"] button')].find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent.trim(), editor: Boolean(${editor}) })`)
   const s0 = await pocketState()
   check(s0.d === 10 && s0.panel === 10 && s0.mode === "Bolsões", "the editor and the panel show the same Ø", JSON.stringify(s0))
   await shot("9-pocket-editor")

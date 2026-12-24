@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl"
 import { Group, Segmented, SwitchField, num } from "./controls"
 import { AdvancedGroup } from "./Diagnostics"
 import { NumberField } from "./NumberField"
-import { Input } from "@/components/ui/input"
+import { NumberInput } from "@/shared/ui/NumberInput"
 import { FieldReset } from "@/shared/ui/FieldReset"
 import { formatMm } from "@/shared/format"
 import {
@@ -120,19 +120,13 @@ export function DrawersPanel({
                       onReset={() => change(standard)}
                       focusId={id}
                     />
-                    <Input
+                    <NumberInput
                       id={id}
-                      type="number"
                       aria-label={t("heightLabel", { number: String(r + 1) })}
                       title={t("heightTitle", { height: num(u * HEIGHT_UNIT) })}
                       className="h-6.5 w-14 px-2 text-right text-xs tabular-nums"
                       value={u}
-                      min={1}
-                      step={1}
-                      onChange={(e) => {
-                        const v = e.currentTarget.valueAsNumber
-                        if (Number.isFinite(v)) change(v)
-                      }}
+                      onChange={change}
                     />
                   </div>
                 )

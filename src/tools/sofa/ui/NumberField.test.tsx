@@ -21,7 +21,7 @@ describe("sofa NumberField non-integer count handling", () => {
         onChange={() => {}}
       />
     )
-    expect(chainHtml).toContain('value="2.0000001"')
+    expect(chainHtml).toContain('value="2,0000001"')
     expect(chainHtml).toContain('aria-invalid="true"')
     expect(chainHtml).toContain(chainErr!)
 
@@ -38,7 +38,7 @@ describe("sofa NumberField non-integer count handling", () => {
         onChange={() => {}}
       />
     )
-    expect(trayHtml).toContain('value="0.9999999"')
+    expect(trayHtml).toContain('value="0,9999999"')
     expect(trayHtml).toContain('aria-invalid="true"')
     expect(trayHtml).toContain(trayErr!)
   })

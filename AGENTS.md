@@ -61,6 +61,7 @@ Every geometry feature needs Vitest tests on the real solid:
 - Cover every new editor in `scripts/smoke-sliders.mjs`. Run it against the production build. Require a new displayed frame before pointer release and watch for even transient export button changes.
 - Keep the sidebar compact.
 - When you change labels, public selectors or the visual design, update each affected tool's browser smoke test in the same change.
+- Number fields use `NumberInput` in `src/shared/ui/NumberInput.tsx`. It takes a comma or a point and lets the field be cleared. `type="number"` reads the separator by the browser's language and drops the other one.
 - **A controlled input in a 3D overlay can revert after every keystroke.** `Html` renders in its own React root after the editor commits. Use `useInputDraft` in `src/shared/ui/useInputDraft.ts` for the displayed value.
 
 ## Environment

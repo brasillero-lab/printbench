@@ -4,8 +4,7 @@ import { useMessageText } from "./messageText"
 import { NumberField } from "./NumberField"
 import { nextFreePocketId } from "./viewportModes"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { useInputDraft } from "@/shared/ui/useInputDraft"
+import { NumberInput } from "@/shared/ui/NumberInput"
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select"
 import { DEFAULT_BIN, FLOOR_FILLET_ON, binPockets, cavityContext, deepestHole, freePocketSpot, pocketSurface, type BinParams } from "@/tools/gridfinity/core/bin"
 import { DEFAULT_MIN_WALL } from "@/tools/gridfinity/core/conventions"
@@ -61,24 +60,15 @@ export const pocketItemUpdate =
   (p: BinParams): BinParams => ({ ...p, pocketItems: p.pocketItems.map((it) => (it.id === id ? { ...it, ...patch } : it)) })
 
 export function Num({ label, value, onChange, step = 0.1, title, ariaLabel }: { label: string; value: number; onChange: (v: number) => void; step?: number; title?: string; ariaLabel?: string }) {
-  // Also used in the pocket popover, which renders in the 3D view's own React root: the typed text is held here
-  // until the value catches up.
-  const draft = useInputDraft(value, String(Number.isFinite(value) ? +value.toFixed(6) : value))
   return (
     <label className="flex items-center justify-between gap-1 text-xs" title={title}>
       <span className="truncate text-muted-foreground">{label}</span>
-      <Input
-        type="number"
+      <NumberInput
         aria-label={ariaLabel ?? label}
         className="h-6 w-14 shrink-0 text-right tabular-nums"
-        value={draft.value}
+        value={+value.toFixed(6)}
         step={step}
-        onChange={(e) => {
-          const v = e.currentTarget.valueAsNumber
-          draft.onType(e.currentTarget.value, Number.isFinite(v) ? { value: v } : undefined)
-          if (Number.isFinite(v)) onChange(v)
-        }}
-        onBlur={draft.onBlur}
+        onChange={onChange}
       />
     </label>
   )
@@ -154,14 +144,13 @@ function ShapeFields({ shape, set }: { shape: PocketShape; set: (patch: Partial<
         {shape.finger !== "none" && (
           <>
             <Pick label={t("fingerSide")} value={shape.fingerSide} options={SIDES.map((value) => ({ value, label: t(`side.${value}`) }))} onChange={(v) => set({ fingerSide: v }, "fingerSide")} />
-            <Input
-              type="number"
+            <NumberInput
               aria-label={t("fingerWidth")}
               title={t("fingerWidthTitle")}
               className="h-6 w-14 text-right tabular-nums"
               value={+shape.fingerWidth.toFixed(6)}
               step={1}
-              onChange={(e) => Number.isFinite(e.currentTarget.valueAsNumber) && set({ fingerWidth: e.currentTarget.valueAsNumber }, "fingerWidth")}
+              onChange={(v) => set({ fingerWidth: v }, "fingerWidth")}
             />
           </>
         )}
