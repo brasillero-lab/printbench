@@ -19,6 +19,7 @@ export interface SignPreview {
   pieces: number
   thin: boolean
   fused: boolean
+  loose?: [number, number][]
   chamfer?: number
 }
 

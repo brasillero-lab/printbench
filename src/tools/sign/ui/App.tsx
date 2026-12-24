@@ -22,6 +22,7 @@ import { errorMessage, MessageError } from "@/shared/errors"
 import { formatMm, formatNumber } from "@/shared/format"
 import { message, type Message } from "@/shared/message"
 import type { Trace } from "@/shared/timing/previewTimer"
+import { touchingLetters } from "@/shared/lettering/layout"
 import { SCRIPT_FONTS, withFonts } from "@/shared/text/fonts"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
 import { usePreviewSequence } from "@/shared/ui/previewSequence"
@@ -54,6 +55,8 @@ import {
   dimensions,
   hasTails,
   largestSize,
+  piecesOnBed,
+  ranges,
   layout,
   validate,
   type Issues,
@@ -224,24 +227,30 @@ export function App() {
       )
     : []
   const script = SCRIPT_FONTS.includes(p.font)
+  function fusedNote() {
+    if (script) return t("fusedScript")
+    const { pairs, spacing } = withFonts(fonts, () => touchingLetters(p))
+    if (!pairs.length || spacing > ranges.spacing[1]) return t("fused")
+    return t("fusedPairs", { count: pairs.length, a: pairs[0][0], b: pairs[0][1], spacing: formatNumber(spacing) })
+  }
   const warnings = {
-    fused: built?.fused ? t(script ? "fusedScript" : "fused") : undefined,
+    fused: built?.fused ? fusedNote() : undefined,
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer, 1) }) : undefined,
     thin: built?.thin ? t("thin") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
-  const spreadable = placement?.spreadable && !built?.fused
-  const largest = placement?.overflows && !spreadable ? withFonts(fonts, () => largestSize(p, bedArea)) : undefined
   const taken = placement && { width: formatMm(placement.width, 1), height: formatMm(placement.height, 1) }
-  const bedNote =
-    placement?.overflows && taken
-      ? spreadable
-        ? t("bedSpread", taken)
-        : largest
-          ? t("bedOverflow", { ...taken, max: formatMm(largest) })
-          : t("bedSplit", taken)
-      : undefined
+  const bedNote = !placement?.overflows || !taken ? undefined : overflowNote(taken)
+  function overflowNote(taken: { width: string; height: string }) {
+    if (p.shape === "letters" && p.join === "loose" && built?.loose && displayed) {
+      const piece = piecesOnBed(p, built.loose, displayed.size, bedArea)
+      if (piece.fits) return t("bedSpread", taken)
+      return t("bedPiece", { width: formatMm(piece.width, 1), height: formatMm(piece.height, 1), max: formatMm(piece.max) })
+    }
+    const max = withFonts(fonts, () => largestSize(p, bedArea))
+    return max ? t("bedOverflow", { ...taken, max: formatMm(max) }) : t("bedSplit", taken)
+  }
   const hint = runner.exporting ? t("exportBusy") : t("exportHint")
 
   return (

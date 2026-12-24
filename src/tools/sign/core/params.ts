@@ -250,20 +250,19 @@ export function layout(p: Sign, bed: BedArea) {
   const fits = (w: number, d: number) => w <= bed.bedWidth + 1e-6 && d <= bed.bedDepth + 1e-6
   const flat = fits(width, height)
   const turned = !flat && fits(height, width)
-  const overflows = !flat && !turned
-  // Loose letters can be spread over the bed, or over several.
-  const spreadable =
-    overflows &&
-    p.shape === "letters" &&
-    p.join === "loose" &&
-    layText(p, COARSE)
-      .lines.flat()
-      .every((letter) => {
-        const b = bounds(letter)
-        const [w, h] = [b.x1 - b.x0 + 2 * p.thicken, b.y1 - b.y0 + 2 * p.thicken]
-        return fits(w, h) || fits(h, w)
-      })
-  return { width, height, turned, overflows, spreadable }
+  return { width, height, turned, overflows: !flat && !turned }
+}
+
+/** How loose pieces built with `built` mm letters fit the bed one by one, at the size in use now. */
+export function piecesOnBed(p: Sign, pieces: readonly (readonly [number, number])[], built: number, bed: BedArea) {
+  // How much each piece could still grow, in its better orientation.
+  const room = pieces.map(([w, h]) => {
+    const fit = (x: number, y: number) => Math.min(bed.bedWidth / x, bed.bedDepth / y)
+    return (Math.max(fit(w, h), fit(h, w)) * built) / p.size
+  })
+  const least = room.indexOf(Math.min(...room))
+  const [width, height] = pieces[least].map((v) => (v * p.size) / built)
+  return { fits: room[least] >= 1 - EPS, width, height, max: Math.floor(p.size * room[least]) }
 }
 
 /** The tallest letters, in whole mm, whose sign fits the bed. Undefined when none does. */

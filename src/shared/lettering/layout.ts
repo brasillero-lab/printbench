@@ -168,3 +168,24 @@ export function cornerRoom(contours: readonly (readonly Vec2[])[], frame: Box, i
     }
   return room
 }
+
+/** Neighbours that touch once each side of a stroke grows by `thicken` mm, and the spacing that parts them all, in %. */
+export function touchingLetters(p: TextSettings & { thicken: number }): { pairs: [string, string][]; spacing: number } {
+  const { lines, chars } = layText(p, { arcStepDeg: 15 })
+  const step = (2 * p.size) / (ROWS - 1)
+  const pairs: [string, string][] = []
+  let overlap = 0
+  lines.forEach((letters, l) => {
+    // Rows cover the line from below its tails to above its accents.
+    const y0 = ((lines.length - 1 - l) * p.leading * p.size) / 100 - p.size / 2
+    letters.slice(1).forEach((letter, i) => {
+      const right = reach(letters[i], y0, step, true)
+      const gap = Math.min(...reach(letter, y0, step, false).map((x, r) => x - right[r])) - 2 * p.thicken
+      if (gap > 0) return
+      pairs.push([chars[l][i], chars[l][i + 1]])
+      overlap = Math.max(overlap, -gap)
+    })
+  })
+  // A nozzle needs about 0.5 mm between two parts to leave them apart.
+  return { pairs, spacing: p.spacing + Math.ceil((100 * (overlap + 0.5)) / p.size) }
+}

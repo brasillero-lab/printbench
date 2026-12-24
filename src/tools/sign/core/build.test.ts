@@ -5,12 +5,12 @@ import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
-import { layText } from "@/shared/lettering/layout"
+import { layText, touchingLetters } from "@/shared/lettering/layout"
 import { placedBounds, readThreeMf, type ReadItem } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { buildParts, type Quality } from "./build"
-import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, hasTails, largestSize, layout, piecesOnBed, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -278,6 +278,39 @@ it("fills the space between two lines and puts each screw beside the line that r
   })
 })
 
+it("judges loose pieces one by one on the bed, joined pairs included", () => {
+  scoped((s) => {
+    const p = sign({ text: "FELIZ\nANIVERSÁRIO", font: "fredoka", size: 120, depth: 25, shape: "letters", join: "loose" })
+    const { loose, fused, solid } = whole(p, s)
+    expect(fused).toBe(true)
+    expect(loose).toHaveLength(bodies(solid, s))
+    const bed = { bedWidth: 220, bedDepth: 220 }
+    expect(layout(p, bed).overflows).toBe(true)
+    expect(piecesOnBed(p, loose!, 120, bed).fits).toBe(true)
+    const small = piecesOnBed(p, loose!, 120, { bedWidth: 130, bedDepth: 125 })
+    expect(small.fits).toBe(false)
+    // The joined I and V are the widest piece, about 133 mm.
+    expect(small.width).toBeGreaterThan(130)
+    expect(small.max).toBeLessThan(120)
+    expect(small.max).toBeGreaterThan(110)
+    // The same pieces, asked about at half the size.
+    expect(piecesOnBed({ ...p, size: 60 }, loose!, 120, { bedWidth: 130, bedDepth: 125 }).fits).toBe(true)
+  })
+})
+
+it("names touching letters and the spacing that parts them", () => {
+  scoped((s) => {
+    const base = { shape: "letters", join: "loose" } as const
+    const party = sign({ ...base, text: "ANIVERSÁRIO", font: "fredoka", size: 120 })
+    expect(touchingLetters(party).pairs).toEqual([["I", "V"]])
+    for (const p of [party, sign({ ...base, text: "AVATAR LTDA", font: "atkinson" }), sign({ ...base, text: "Lia Souza", font: "chewy", thicken: 2 })]) {
+      const { pairs, spacing } = touchingLetters(p)
+      expect(pairs.length > 0).toBe(whole(p, s).fused)
+      expect(whole({ ...p, spacing }, s).fused).toBe(false)
+    }
+  })
+})
+
 it("names the tallest letters that fit the bed", () => {
   const p = plate({ text: "Maria Júlia", size: 40, mount: "screws" })
   const size = largestSize(p, BED)!
@@ -422,11 +455,7 @@ it("turns a long sign to fit a narrow bed and warns when it cannot", () => {
   const [object] = readThreeMf(buildExport(wasm, defaults, narrow, "3mf").file.data).items
   const { min, max } = at(object)
   expect(max[1] - min[1]).toBeCloseTo(width, 1)
-  expect(layout(defaults, { bedWidth: 100, bedDepth: 100 })).toMatchObject({ overflows: true, spreadable: false })
-  const loose = sign({ text: "Marina", font: "fredoka", size: 60, shape: "letters", join: "loose" })
-  expect(layout(loose, BED)).toMatchObject({ overflows: true, spreadable: true })
-  expect(layout({ ...loose, join: "joined" }, { bedWidth: 200, bedDepth: 200 })).toMatchObject({ overflows: true, spreadable: false })
-  expect(layout(loose, { bedWidth: 40, bedDepth: 40 }).spreadable).toBe(false)
+  expect(layout(defaults, { bedWidth: 100, bedDepth: 100 }).overflows).toBe(true)
 })
 
 it.for(LETTER_FONTS)("builds every shape and finish of %s as certified solids", { tags: ["deep"] }, (font) => {
