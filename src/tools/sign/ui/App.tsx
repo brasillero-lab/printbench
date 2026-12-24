@@ -119,7 +119,10 @@ export function App() {
   // A part whose font is still loading is pending, neither valid nor wrong.
   const invalid = Object.keys(issues).length > 0
   const valid = ready && !invalid
-  const tailed = useMemo(() => ready && withFonts(fonts, () => hasTails(p)), [fonts, ready, p])
+  const measured = useMemo(() => (ready ? withFonts(fonts, () => hasTails(p)) : null), [fonts, ready, p])
+  // The last answer stays while a font loads, so the form does not jump.
+  const [tailed, setTailed] = useState(false)
+  if (measured !== null && measured !== tailed) setTailed(measured)
 
   useEffect(() => {
     const keyDown = (e: KeyboardEvent) => {

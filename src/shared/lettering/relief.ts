@@ -62,7 +62,7 @@ export function commonHalfStroke(section: CrossSection, s: Scope): number {
 function profile(section: CrossSection, depth: number, edge: Edge, q: ReliefQuality) {
   if (edge.kind === "chamfer") {
     // Steps of a print layer or so, or the crown of a narrowing stroke comes out in visible terraces.
-    const steps = Math.min(2 * q.rings, Math.max(q.rings, Math.ceil(edge.width / 0.2)))
+    const steps = Math.min(q.rings, Math.max(2, Math.ceil(edge.width / 0.2)))
     return Array.from({ length: steps + 1 }, (_, i) => ({
       inset: (edge.width * i) / steps,
       z: depth - edge.width + (edge.width * i) / steps,

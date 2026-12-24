@@ -137,7 +137,7 @@ type LetterBox = ReturnType<typeof letterBox>
 export function hasTails(p: Sign): boolean {
   const { contours, box } = layText(p, COARSE)
   return (
-    box.y0 - p.thicken < -0.1 * p.size ||
+    box.y0 < -0.1 * p.size ||
     contours.some((loop) => Math.max(...loop.map(([, y]) => y)) + p.thicken < footing(p))
   )
 }

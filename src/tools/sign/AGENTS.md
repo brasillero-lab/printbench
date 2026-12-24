@@ -15,7 +15,7 @@ The editor at `/letras/letreiro/` turns typed text into loose letters, a joined 
 ## Construction
 
 - Joined letters slide until they overlap, each one against the whole word before it. A script already overlaps, so it stays put. Two bars per pair of lines and then the shortest bridges tie whatever is still loose. The editor reports how many it added.
-- The contour plate has no holes. Bars also widen necks under 4 mm. They stay inside the margin, so the extents in `params.ts` hold.
+- The contour plate has no holes. Bars also widen most necks under 4 mm. They stay inside the margin, so the extents in `params.ts` hold.
 - Letters sink into the plate and into the base to join by volume. The letters start exactly at the plate's face, because the editor announces that height for a filament change.
 - The letters' backs are flush with the back of the base, so the desk sign prints without supports. Only the front corners of the base are rounded. A strip behind the text carries the letters when tails or cedillas are shown below the line. Hidden ones end inside the base.
 - Bridges are trimmed to the text's box, so the announced size and the underside of the base hold.

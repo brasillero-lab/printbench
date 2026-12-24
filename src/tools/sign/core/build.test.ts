@@ -9,7 +9,7 @@ import { placedBounds, readThreeMf, type ReadItem } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { buildParts, type Quality } from "./build"
-import { defaults, dimensions, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, hasTails, layout, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -86,6 +86,12 @@ it("shows a cedilla and tails in front of a strip that carries the other letters
     expect(solid.boundingBox().min[1]).toBeCloseTo(low - 10, 1)
     expect(dimensions(p).height).toBeCloseTo(solid.boundingBox().max[1] - solid.boundingBox().min[1], 1)
   })
+})
+
+it("does not take a thick stroke for a tail", () => {
+  const p = sign({ text: "Ana", font: "fredoka", size: 20 })
+  expect(hasTails({ ...p, thicken: 2 })).toBe(false)
+  expect(hasTails({ ...p, text: "Ang", thicken: 2 })).toBe(true)
 })
 
 it("ends hidden tails inside a low base", () => {
