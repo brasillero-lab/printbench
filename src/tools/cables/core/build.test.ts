@@ -228,6 +228,44 @@ it("leaves 1 mm inside each end fin at the minimum gap for a thick wall", () => 
   })
 })
 
+it("keeps a 4 mm backing under solid channels with screw tabs", () => {
+  scoped((s) => {
+    const m = s.own(buildHolder(wasm, { ...screwed, fill: "solid" }, "export"))
+    expect(m.status()).toBe("NoError")
+    expect(m.genus()).toBe(2)
+    for (const z of [0.01, 10, 19.99]) {
+      const [seat, back] = m.rayCast([6.6, 0, z], [6.6, 15, z])
+      expect(back.position[1] - seat.position[1]).toBeCloseTo(4, 4)
+    }
+  })
+})
+
+it("allows arithmetic noise at the exact bed depth", () => {
+  const p = { ...defaults, diameter: 3.6, opening: 3.6 }
+  expect(layout(p, { bedWidth: 100, bedDepth: 7.3 }).overflows).toBe(false)
+  expect(layout(p, { bedWidth: 100, bedDepth: 7.29 }).overflows).toBe(true)
+})
+
+it("distinguishes print trials and omits inactive measurements", () => {
+  const p = { ...defaults, count: 3, opening: 5 }
+  const bed = { bedWidth: 220, bedDepth: 220 }
+  expect(buildExport(wasm, p, bed, "3mf").file.filename).toBe(
+    "porta-cabos-3x8mm-entrada5-redondo-parede0.8-vao5.2-alt20-ext0-fita.3mf"
+  )
+  expect(
+    buildExport(wasm, { ...p, opening: 1 }, bed, "3mf").file.filename
+  ).toContain("-entrada1-")
+  const open = {
+    ...p,
+    profile: "open",
+    fill: "solid",
+    mount: "screws",
+  } as const
+  expect(buildExport(wasm, open, bed, "stl").file.filename).toBe(
+    "porta-cabos-3x8mm-u-macico-vao5.2-alt20-ext0-parafusos4.2.stl"
+  )
+})
+
 it("orients a nominal 220 mm width on an exact-fit bed", () => {
   const p = { ...screwed, count: 10, diameter: 14.8, opening: 13, web: 4.4 }
   const bed = { bedWidth: 180, bedDepth: 220 }
@@ -283,25 +321,29 @@ it(
   () => {
     for (const profile of ["round", "bevel", "open"] as const)
       for (const mount of ["tape", "screws"] as const)
-        for (const diameter of [3, 16])
-          for (const opening of [1, diameter - 0.1, diameter])
-            for (const resolution of ["preview", "export"] as const)
-              scoped((s) => {
-                const p = {
-                  ...defaults,
-                  profile,
-                  mount,
-                  count: 16,
-                  diameter,
-                  opening,
-                  extension: 0,
-                  height: 12,
-                  web: 3.6,
-                  bore: 6,
-                }
-                const m = s.own(buildHolder(wasm, p, resolution))
-                expect(m.status()).toBe("NoError")
-                expect(m.genus()).toBe(mount === "screws" ? 19 : 17)
-              })
+        for (const fill of ["solid", "hollow"] as const)
+          for (const diameter of [3, 16])
+            for (const opening of [1, diameter - 0.1, diameter])
+              for (const resolution of ["preview", "export"] as const)
+                scoped((s) => {
+                  const p = {
+                    ...defaults,
+                    profile,
+                    mount,
+                    fill,
+                    count: 16,
+                    diameter,
+                    opening,
+                    extension: 0,
+                    height: 12,
+                    web: 3.6,
+                    bore: 6,
+                  }
+                  const m = s.own(buildHolder(wasm, p, resolution))
+                  expect(m.status()).toBe("NoError")
+                  expect(m.genus()).toBe(
+                    (fill === "solid" ? 0 : 17) + (mount === "screws" ? 2 : 0)
+                  )
+                })
   }
 )

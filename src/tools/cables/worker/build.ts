@@ -22,6 +22,21 @@ export function preview(wasm: ManifoldToplevel, p: Holder) {
   )
 }
 
+function filename(p: Holder, format: Format) {
+  const profile = p.profile === "round" ? "redondo" : "chanfrado"
+  const parts = [
+    "porta-cabos",
+    `${p.count}x${p.diameter}mm`,
+    p.profile === "open" ? "u" : `entrada${p.opening}-${profile}`,
+    p.fill === "solid" ? "macico" : `parede${p.wall}`,
+    `vao${p.web}`,
+    `alt${p.height}`,
+    `ext${p.extension}`,
+    p.mount === "screws" ? `parafusos${p.bore}` : "fita",
+  ]
+  return `${parts.join("-")}.${format}`
+}
+
 export function buildExport(
   wasm: ManifoldToplevel,
   p: Holder,
@@ -40,7 +55,7 @@ export function buildExport(
   progress?.({ phase: "encode" })
   const name = "Porta-cabos"
   const file: EncodedFile = {
-    filename: `porta-cabos-${p.count}x${p.diameter}mm-${p.mount === "screws" ? "parafusos" : "fita"}.${format}`,
+    filename: filename(p, format),
     mime: format === "3mf" ? "model/3mf" : "model/stl",
     data:
       format === "3mf"

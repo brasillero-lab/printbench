@@ -19,11 +19,11 @@ The editor at `/moveis/porta-cabos/` generates one comb for tape or two screws. 
 ## Validation and export
 
 - Refuse fractional counts, out-of-range dimensions and an entry wider than its seat. Require at least 1 mm of clear space in each half fin at the ends. Preserve the inactive wall thickness under solid fins, bore under tape and the inactive entry in the open U.
-- `worker/build.ts` certifies one solid through `exportMesh` for both formats. Rotate it 90° when needed. Warn on bed overflow.
+- `worker/build.ts` certifies one solid through `exportMesh` for both formats. Use only active geometry settings in filenames. Rotate it 90° when needed. Warn on bed overflow.
 
 ## Tests
 
-- `core/build.test.ts` measures wall thickness, channel sections, retention, shank and head clearance, the roof and the decoded export. The extreme combinations run with the deep tag.
+- `core/build.test.ts` measures wall thickness, channel sections, retention, shank and head clearance, the roof and the decoded export. The deep sweep covers both fills and resolutions. The browser smoke compares automatic framing with an explicit top view after edits.
 
 ## Performance
 

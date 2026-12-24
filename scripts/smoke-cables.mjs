@@ -108,7 +108,7 @@ for (const format of ["3mf","stl"]) {
   await evaluate(`holder.button("${format==="stl"?"STL":"Exportar 3MF"}").click()`)
   const file = await waitForDownload(before)
   const elapsed = Math.round(file.completedAt-start)
-  const expected = "porta-cabos-16x12mm-parafusos."+format
+  const expected = "porta-cabos-16x12mm-entrada10-redondo-parede0.8-vao5.2-alt40-ext2-parafusos4.2."+format
   const data = readFileSync(file.filePath)
   const valid = format==="stl" ? data.readUInt32LE(80)*50+84 === data.length : objectNames(file.filePath).join() === "Porta-cabos"
   check(file.suggestedFilename===expected && valid, expected, elapsed+" ms")
