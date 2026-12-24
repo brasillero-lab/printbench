@@ -133,11 +133,17 @@ export function letterBox(p: Sign) {
 
 type LetterBox = ReturnType<typeof letterBox>
 
-/** A part of the text hangs below the line, such as a cedilla or the tail of a g. Round letters only dip a little. */
-export const hasTails = (p: Sign, box: LetterBox = letterBox(p)) => box.y0 < -0.1 * p.size
+/** Part of the text hangs below the line: a tail, a cedilla or a whole mark such as _. Round letters only dip a little. */
+export function hasTails(p: Sign): boolean {
+  const { contours, box } = layText(p, COARSE)
+  return (
+    box.y0 - p.thicken < -0.1 * p.size ||
+    contours.some((loop) => Math.max(...loop.map(([, y]) => y)) + p.thicken < footing(p))
+  )
+}
 
 /** The line on which the desk base starts, mm. Shown tails rest on it. Hidden ones end inside the base. */
-export const restLine = (p: Sign, box: LetterBox) => (p.tails === "show" && hasTails(p, box) ? box.y0 : 0)
+export const restLine = (p: Sign, box: LetterBox) => (p.tails === "show" && hasTails(p) ? Math.min(0, box.y0) : 0)
 
 /** Extents of the plate and the screw axes, from the letters' box. */
 export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {

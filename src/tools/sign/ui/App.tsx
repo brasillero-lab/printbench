@@ -119,7 +119,7 @@ export function App() {
   // A part whose font is still loading is pending, neither valid nor wrong.
   const invalid = Object.keys(issues).length > 0
   const valid = ready && !invalid
-  const tailed = useMemo(() => valid && withFonts(fonts, () => hasTails(p)), [fonts, valid, p])
+  const tailed = useMemo(() => ready && withFonts(fonts, () => hasTails(p)), [fonts, ready, p])
 
   useEffect(() => {
     const keyDown = (e: KeyboardEvent) => {
@@ -227,7 +227,7 @@ export function App() {
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
   const bedNote = placement?.overflows
-    ? t(placement.spreadable ? "bedSpread" : "bedOverflow", {
+    ? t(placement.spreadable && displayed === p && !shown?.preview.fused ? "bedSpread" : "bedOverflow", {
         width: formatMm(placement.width, 1),
         height: formatMm(placement.height, 1),
       })

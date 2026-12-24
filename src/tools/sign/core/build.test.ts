@@ -145,6 +145,24 @@ it("holds two lines with at least two bars", () => {
   })
 })
 
+it("shows an underscore that barely leaves the line", () => {
+  scoped((s) => {
+    const p = sign({ text: "ana_maria", font: "damion" })
+    const { letters } = whole(p, s)
+    const plain = whole({ ...p, text: "ana maria" }, s)
+    const below = (m: Manifold) => s.own(s.own(m.slice(6)).intersect([[[-500, -50], [500, -50], [500, -0.7], [-500, -0.7]]])).area()
+    expect(below(letters) - below(plain.letters)).toBeGreaterThan(80)
+  })
+})
+
+it("keeps two supports under a short line when the bridges are wide", () => {
+  scoped((s) => {
+    const { solid } = whole(sign({ text: "PARABÉNS\nBIA", font: "anton", link: 9 }), s)
+    const cut = s.own(s.own(solid.slice(2)).intersect([[[-500, 50], [500, 50], [500, 50.1], [-500, 50.1]]]))
+    expect(cut.numContour()).toBe(2)
+  })
+})
+
 it("stands an underscore up, and refuses to sink a text whole", () => {
   scoped((s) => {
     const p = sign({ text: "_", font: "fredoka", edge: "balloon" })

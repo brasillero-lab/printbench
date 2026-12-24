@@ -99,7 +99,7 @@ export function linkLines(
     const x0 = Math.max(a.min[0], b.min[0])
     const x1 = Math.min(a.max[0], b.max[0])
     const third = (x1 - x0) / 3
-    if (third < 2 * width) return []
+    if (third < width) return []
     return [x0, x1 - third].flatMap((from) => {
       const strip = [[[from, b.min[1]], [from + third, b.min[1]], [from + third, a.max[1]], [from, a.max[1]]]] as SimplePolygon[]
       const [up, down] = [upper, lower].map((line) => outers(s.own(line.intersect(strip))))
