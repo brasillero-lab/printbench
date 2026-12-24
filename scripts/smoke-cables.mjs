@@ -72,6 +72,15 @@ async function checkTopView(label) {
 }
 
 await checkPreviewControls(evaluate, check)
+// A group hands the focus to its current choice. Before any click, Tab must be able to land on every group.
+check(
+  await evaluate(`[...document.querySelectorAll("aside [data-slot=toggle-group]")].map((group) => {
+    const stop = group.tabIndex === 0
+    group.focus()
+    return stop && document.activeElement.dataset.state === "on" && group.contains(document.activeElement)
+  }).join()`) === "true,true,true",
+  "the keyboard reaches the profile, fill and mounting choices"
+)
 // Real keys, because setting the value from a script skips what a person hits: clearing the field and the separator.
 const field = async (id) => evaluate(`document.getElementById("${id}").value`)
 await evaluate('{ const f = document.getElementById("height"); f.focus(); f.setSelectionRange(9, 9) }')
@@ -80,10 +89,23 @@ check((await field("height")) === "" && (await evaluate("holder.current().height
 await type("30")
 await waitFor("holder.current().height === 30")
 check((await field("height")) === "30", "the new number takes its place")
+await evaluate("document.activeElement.blur()")
 await evaluate('document.getElementById("height").select()')
 await type("\b")
 await evaluate("document.activeElement.blur()")
 check((await field("height")) === "30", "a field left empty shows its last number again")
+// Deleting digit by digit leaves 3 in use for a moment. An empty field still goes back to what it had.
+await evaluate('{ const f = document.getElementById("height"); f.focus(); f.setSelectionRange(9, 9) }')
+await type("\b\b")
+await evaluate("document.activeElement.blur()")
+await waitFor("holder.current().height === 30")
+check((await field("height")) === "30", "deleting digit by digit brings the last number back")
+await evaluate('{ const f = document.getElementById("height"); f.focus(); f.select() }')
+await type("1/2")
+check((await evaluate('document.getElementById("height").getAttribute("aria-invalid")')) === "true", "a text that is no number is marked")
+await evaluate("document.activeElement.blur()")
+await waitFor("holder.current().height === 30")
+check((await field("height")) === "30", "its first digits do not become the value")
 for (const typed of ["6.5", "7,5"]) {
   await evaluate('{ const f = document.getElementById("diameter"); f.focus(); f.select() }')
   await type(typed)

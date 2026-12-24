@@ -528,6 +528,8 @@ export function DividerPanel({
         <NumberInput
           aria-label={t("parts")}
           className="h-6 w-10 px-1 text-right tabular-nums"
+          min={2}
+          max={20}
           value={parts}
           onChange={(v) => {
             if (Number.isInteger(v)) setParts(v)

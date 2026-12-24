@@ -11,6 +11,9 @@ export function nextStep(value: number, step: number, up: boolean): number {
   const places = String(step).split(".")[1]?.length ?? 0
   // Fields show values rounded to 6 decimals, so 7 thirds arrive as 2.333333.
   const near = Math.round(value / step)
-  const at = Math.abs(value / step - near) < 1e-3 ? near : value / step
+  const at = Math.abs(value - near * step) < 1e-6 ? near : value / step
   return +((up ? Math.floor(at) + 1 : Math.ceil(at) - 1) * step).toFixed(places)
 }
+
+/** A text that will never read as a number, unlike an empty field, a lone sign or a lone separator. */
+export const isMisread = (text: string) => parseDecimal(text) === null && !/^\s*[-−]?[.,]?\s*$/.test(text)

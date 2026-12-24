@@ -126,6 +126,7 @@ export function DrawersPanel({
                       title={t("heightTitle", { height: num(u * HEIGHT_UNIT) })}
                       className="h-6.5 w-14 px-2 text-right text-xs tabular-nums"
                       value={u}
+                      min={1}
                       onChange={change}
                     />
                   </div>
