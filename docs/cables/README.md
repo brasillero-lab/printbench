@@ -28,6 +28,10 @@ Check the outer fins again after increasing the channel count or diameter.
 
 ![Sixteen channels in the top view after widening them](expanded.webp)
 
+Select the X axis to inspect an end fin from the side. This keeps the side view while you edit the holder. Choose **Cima** to return to the openings.
+
+![Side view after selecting the X axis and changing the channel count](side.webp)
+
 ## Check the mounting face
 
 Tape goes on the flat back. For screws, select **Parafusos** and measure the shank and head. The hole diameter controls the round part of the opening. Its roof slopes to a point so the sides can print in the displayed orientation. Use a head with a flat underside that spans the opening and fits on the tab. Check the spacing shown under **Diâmetro dos furos** again after changing the channel count, diameter or gap.

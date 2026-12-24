@@ -30,17 +30,17 @@ async function capture(name){
   await sleep(450)
   await shot(name)
 }
-// Compare the rendered part against the same view requested explicitly, excluding the controls.
-async function checkTopView(label, expected = true) {
+// Exclude the controls and timings from image comparisons.
+async function scene() {
   const clip = await evaluate(`(() => {
     const { x, y, width, height } = document.querySelector("main canvas").getBoundingClientRect()
     return {x, y: y + height / 4, width, height: height / 2, scale: 0.5}
   })()`)
-  const automatic = await screenshot(clip)
-  await evaluate('holder.button("Vista de cima").click()')
-  await sleep(450)
-  const explicit = await screenshot(clip)
-  const changed = await evaluate(`(async () => {
+  return screenshot(clip)
+}
+
+async function difference(before, after) {
+  return evaluate(`(async () => {
     async function pixels(data) {
       const image = new Image()
       image.src = "data:image/png;base64," + data
@@ -49,16 +49,28 @@ async function checkTopView(label, expected = true) {
       ctx.drawImage(image, 0, 0)
       return ctx.getImageData(0, 0, image.width, image.height).data
     }
-    const a = await pixels("${automatic}")
-    const b = await pixels("${explicit}")
+    const a = await pixels("${before}")
+    const b = await pixels("${after}")
     let diff = 0
     for (let i = 0; i < a.length; i += 4) {
       if (Math.abs(a[i] - b[i]) > 24) diff++
     }
     return diff / (a.length / 4)
   })()`)
-  check(expected ? changed < 0.01 : changed > 0.05, label, (changed * 100).toFixed(2) + "% changed")
 }
+
+async function compareViews(before, after, label, same = true) {
+  const changed = await difference(before, after)
+  check(same ? changed < 0.01 : changed > 0.05, label, (changed * 100).toFixed(2) + "% changed")
+}
+
+async function checkTopView(label) {
+  const automatic = await scene()
+  await evaluate('holder.button("Vista de cima").click()')
+  await sleep(450)
+  await compareViews(automatic, await scene(), label)
+}
+
 await checkPreviewControls(evaluate, check)
 await capture("round")
 await evaluate('holder.button("Vista de cima").click()')
@@ -70,6 +82,24 @@ await change('edit("wall",0.8)', 'wall === 0.8')
 await change('edit("opening",5)', 'opening === 5')
 check(await evaluate(`JSON.parse(sessionStorage.getItem("${draft}")).opening === 5`), "the next edit replaces the unreadable draft")
 await capture("wide-top")
+const top = await scene()
+// From above, the positive X head is 40 px right of the desktop gizmo center.
+const axis = await evaluate(`(() => {
+  const {right, bottom} = document.querySelector("main canvas").getBoundingClientRect()
+  return [right - 64 + 40, bottom - 64]
+})()`)
+await Promise.all([mouse("mousePressed", ...axis), mouse("mouseReleased", ...axis)])
+await sleep(850)
+await capture("x-axis")
+const side = await scene()
+await compareViews(top, side, "the X axis selects a side view", false)
+await change('edit("count",5)', 'count === 5')
+await capture("x-axis-edited")
+await change('edit("count",4)', 'count === 4')
+await sleep(450)
+await compareViews(side, await scene(), "a quick axis selection survives count edits")
+await evaluate('holder.button("Vista de cima").click()')
+await sleep(450)
 await change('button("Chanfrado").click()', 'profile === "bevel"')
 await capture("bevel-top")
 await change('button("U aberto").click()', 'profile === "open"')
@@ -162,11 +192,25 @@ await capture("dragging")
 await mouse("mouseReleased", track.end, track.y)
 await capture("expanded-top")
 await checkTopView("a stationary click still lets the diameter slider refit on release")
+const expanded = await scene()
 await mouse("mousePressed", ...center)
 await mouse("mouseMoved", center[0]+180, center[1]+90)
 await mouse("mouseReleased", center[0]+180, center[1]+90)
-await sleep(800)
+// Orbit damping depends on rendered frames, which can be slow in software.
+let rotated = await scene()
+for (let i = 0; i < 40; i++) {
+  await sleep(400)
+  const next = await scene()
+  const delta = await difference(rotated, next)
+  rotated = next
+  if (delta < 0.0005) break
+}
+await compareViews(expanded, rotated, "dragging rotates the part", false)
 await change('edit("count",15)', 'count === 15')
 await capture("manual")
-await checkTopView("a manual rotation survives a count edit", false)
+await change('edit("count",16)', 'count === 16')
+await sleep(450)
+// Demand rendering resumes the last fraction of orbit damping on the next edit.
+const drift = await difference(rotated, await scene())
+check(drift < 0.03, "a manual rotation survives count edits", (drift * 100).toFixed(2) + "% changed")
 finish()

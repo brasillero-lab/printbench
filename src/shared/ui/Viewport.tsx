@@ -277,12 +277,16 @@ function CameraRig({
   fitOnEdit,
   view,
   viewRequest,
+  compact,
+  children,
 }: {
   bounds: Bounds3 | null
   fitKey?: string
   fitOnEdit: boolean
   view: CameraView
   viewRequest: number
+  compact: boolean
+  children: ReactNode
 }) {
   const get = useThree((s) => s.get)
   const hasControls = useThree((s) => s.controls !== null)
@@ -339,7 +343,17 @@ function CameraRig({
     autoMode.current = mode
   }, [bounds, get, hasControls, fitKey, fitOnEdit, view, viewRequest, width, height])
 
-  return null
+  // An axis click starts a tween that can outlast the pointer gesture.
+  const axisTarget = useCallback(() => {
+    autoMode.current = null
+    return (get().controls as Controls | null)?.target ?? new THREE.Vector3()
+  }, [get])
+
+  return (
+    <GizmoHelper alignment="bottom-right" margin={compact ? [44, 54] : [64, 64]} onTarget={axisTarget}>
+      {children}
+    </GizmoHelper>
+  )
 }
 
 // No shadow maps: the default shadow camera covers only ±5 units, and full-scene shadows show acne on the bin floor.
@@ -717,8 +731,7 @@ export function Viewport({
       </group>
       <GroundGrid colors={colors} sectionSize={gridSectionSize} cellSize={gridCellSize} />
       <OrbitControls makeDefault />
-      <CameraRig bounds={frame ?? bounds} fitKey={fitKey} fitOnEdit={fitOnEdit} view={view} viewRequest={viewRequest} />
-      <GizmoHelper alignment="bottom-right" margin={compact ? [44, 54] : [64, 64]}>
+      <CameraRig bounds={frame ?? bounds} fitKey={fitKey} fitOnEdit={fitOnEdit} view={view} viewRequest={viewRequest} compact={compact}>
         <group scale={compact ? 0.68 : 1}>
           <GizmoViewport
             axisColors={GIZMO_AXIS_COLORS[resolvedTheme]}
@@ -728,7 +741,7 @@ export function Viewport({
             axisHeadScale={0.9}
           />
         </group>
-      </GizmoHelper>
+      </CameraRig>
       {timer && previewKey && <FrameReporter previewKey={previewKey} timer={timer} />}
     </Canvas>
   )
