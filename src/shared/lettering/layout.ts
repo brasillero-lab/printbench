@@ -23,6 +23,8 @@ export interface LaidText {
   contours: Vec2[][]
   /** The same contours, grouped by line and letter. */
   lines: Vec2[][][][]
+  /** The character behind each letter of `lines`. */
+  chars: string[][]
   box: Box
 }
 
@@ -30,6 +32,8 @@ export interface LaidText {
 export function textLines(text: string): string[] {
   return text
     .normalize("NFC")
+    // Invisible marks that follow an emoji.
+    .replace(/[\uFE0E\uFE0F\u200D]/g, "")
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
@@ -92,6 +96,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
   const laid = textLines(p.text).map((line) => {
     const glyphs = [...line].map((c) => font.charToGlyph(c))
     const letters: Vec2[][][] = []
+    const chars: string[] = []
     let pen = 0
     let last: number[] | null = null
     const y0 = -p.size / 2
@@ -115,12 +120,13 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
           last = last ? last.map((x, r) => Math.max(x, edgeNow[r])) : edgeNow
         }
         letters.push(placed)
+        chars.push([...line][i])
       } else last = null
       pen += (glyph.advanceWidth ?? 0) * scale
       if (i + 1 < glyphs.length)
         pen += kern(font, glyph, glyphs[i + 1]) * scale + (touching ? 0 : (p.spacing / 100) * p.size)
     })
-    return { letters, box: bounds(letters.flat()) }
+    return { letters, chars, box: bounds(letters.flat()) }
   })
   const width = Math.max(0, ...laid.map((l) => l.box.x1 - l.box.x0))
   const lines = laid.map(({ letters, box }, i) => {
@@ -130,7 +136,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
     return letters.map((letter) => letter.map((c) => c.map(([x, y]): Vec2 => [x + dx, y + dy])))
   })
   const contours = lines.flat(2)
-  return { contours, lines, box: bounds(contours) }
+  return { contours, lines, chars: laid.map((l) => l.chars), box: bounds(contours) }
 }
 
 export function bounds(contours: readonly (readonly Vec2[])[]): Box {

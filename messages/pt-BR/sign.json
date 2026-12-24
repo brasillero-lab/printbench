@@ -28,7 +28,7 @@
     "shapeLetters": "Só letras",
     "shapePlate": "Com placa",
     "shapeStand": "De mesa",
-    "join": "Letras",
+    "join": "União das letras",
     "loose": "Soltas",
     "joined": "Unidas",
     "looseHint": "As letras saem separadas para colar na parede, e pingos e acentos também.",
@@ -55,7 +55,9 @@
     "show": "À mostra",
     "hide": "Dentro da base",
     "showHint": "Uma faixa atrás do texto segura as letras, e a cedilha e as pernas aparecem na frente dela.",
-    "hideHint": "A base esconde a cedilha e as pernas de letras como g e j."
+    "hideHint": "A base esconde a cedilha e as pernas de letras como g e j.",
+    "method": "Método",
+    "linkHint": "Barrinhas que prendem pingos, acentos e linhas."
   },
   "editor": {
     "pieces": "{count, plural, =1 {1 peça} other {# peças}}",
@@ -63,7 +65,7 @@
     "thin": "Há traços com menos de 0,8 mm. Aumente a altura das letras ou engrosse o traço.",
     "swap": "Para duas cores, troque o filamento na altura de {height}.",
     "standHint": "A peça sai deitada de costas na mesa e não precisa de suportes.",
-    "bedOverflow": "O letreiro ocupa {width} × {height}. Reduza a altura das letras ou escolha uma mesa maior.",
+    "bedOverflow": "O letreiro ocupa {width} × {height}. Use letras de até {max} ou escolha uma mesa maior.",
     "bedTurned": "A peça cabe girada 90° na mesa.",
     "turnedNote": "A peça será girada 90° para caber na mesa.",
     "exportBusy": "Gerando o arquivo…",
@@ -77,13 +79,16 @@
     "previewFailed": "Falha ao gerar a prévia.",
     "fused": "Algumas letras se encostam e saem juntas. Aumente o espaço entre letras para separá-las.",
     "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}.",
-    "bedSpread": "O letreiro inteiro ocupa {width} × {height}, mas cada letra cabe na mesa. Espalhe as letras no fatiador."
+    "bedSpread": "O letreiro inteiro ocupa {width} × {height}, mas cada letra cabe na mesa. Espalhe as letras no fatiador.",
+    "oneColor": "As cores da prévia só destacam as partes. O arquivo sai como uma peça só.",
+    "fusedScript": "Nesta fonte as letras se ligam. Escolha uma fonte como Fredoka ou aumente o espaço entre letras.",
+    "bedSplit": "O letreiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",
     "long": "Use até {max} letras.",
     "lines": "Use até {max} linhas.",
-    "missing": "{count, plural, =1 {A fonte {font} não tem o caractere {chars}. Troque-o ou escolha outra fonte.} other {A fonte {font} não tem os caracteres {chars}. Troque-os ou escolha outra fonte.}}",
+    "missing": "{count, plural, =1 {Tire {chars} do texto. A fonte {font} não tem esse caractere.} other {Tire {chars} do texto. A fonte {font} não tem esses caracteres.}}",
     "range": "Use de {min} a {max} mm.",
     "percent": "Use de {min} a {max}% da altura das letras.",
     "chamfer": "Reduza o chanfro para até {max} ou aumente a espessura das letras.",

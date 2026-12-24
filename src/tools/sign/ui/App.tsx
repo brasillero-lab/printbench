@@ -22,7 +22,7 @@ import { errorMessage, MessageError } from "@/shared/errors"
 import { formatMm, formatNumber } from "@/shared/format"
 import { message, type Message } from "@/shared/message"
 import type { Trace } from "@/shared/timing/previewTimer"
-import { withFonts } from "@/shared/text/fonts"
+import { SCRIPT_FONTS, withFonts } from "@/shared/text/fonts"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
 import { usePreviewSequence } from "@/shared/ui/previewSequence"
 import { DraftNotice } from "@/shared/ui/DraftNotice"
@@ -53,6 +53,7 @@ import {
   defaults,
   dimensions,
   hasTails,
+  largestSize,
   layout,
   validate,
   type Issues,
@@ -197,7 +198,8 @@ export function App() {
     if (disabled || !worker) return
     setExportError(null)
     const result = await runner.run(({ signal, onProgress }) =>
-      worker.exportFile(p, bedArea, format, signal, onProgress)
+      worker.exportFile(p, bedArea, format, signal, onProgress),
+      twoColors(p)
     )
     if (!result.ok && "error" in result)
       setExportError(result.failure ?? result.error)
@@ -212,30 +214,34 @@ export function App() {
           .join(" × ") + " mm",
       details: [t("pieces", { count: shown.preview.pieces })],
     }
-  const notes =
-    shown && valid && displayed === p
-      ? [
-          shown.preview.links > 0 && t("links", { count: shown.preview.links }),
-          p.shape === "plate" && t("swap", { height: formatMm(p.plateDepth) }),
-          p.shape === "stand" && t("standHint"),
-        ].filter((n) => typeof n === "string")
-      : []
-  const warnings =
-    shown && valid && displayed === p
-      ? [
-          shown.preview.fused && t("fused"),
-          shown.preview.chamfer !== undefined && t("chamferUsed", { used: formatMm(shown.preview.chamfer, 1) }),
-          shown.preview.thin && t("thin"),
-        ].filter((n) => typeof n === "string")
-      : []
+  // Notes describe the sign on screen until the next one replaces it, so they don't blink during an edit.
+  const built = displayed?.shape === p.shape && !invalid ? shown?.preview : undefined
+  const twoColors = (sign: Sign) =>
+    sign.shape === "plate" ? t("swap", { height: formatMm(sign.plateDepth) }) : sign.shape === "stand" ? t("oneColor") : undefined
+  const notes = built
+    ? [built.links > 0 && t("links", { count: built.links }), twoColors(p), p.shape === "stand" && t("standHint")].filter(
+        (n) => typeof n === "string"
+      )
+    : []
+  const script = SCRIPT_FONTS.includes(p.font)
+  const warnings = {
+    fused: built?.fused ? t(script ? "fusedScript" : "fused") : undefined,
+    chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer, 1) }) : undefined,
+    thin: built?.thin ? t("thin") : undefined,
+  }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
-  const bedNote = placement?.overflows
-    ? t(placement.spreadable && displayed === p && !shown?.preview.fused ? "bedSpread" : "bedOverflow", {
-        width: formatMm(placement.width, 1),
-        height: formatMm(placement.height, 1),
-      })
-    : undefined
+  const spreadable = placement?.spreadable && !built?.fused
+  const largest = placement?.overflows && !spreadable ? withFonts(fonts, () => largestSize(p, bedArea)) : undefined
+  const taken = placement && { width: formatMm(placement.width, 1), height: formatMm(placement.height, 1) }
+  const bedNote =
+    placement?.overflows && taken
+      ? spreadable
+        ? t("bedSpread", taken)
+        : largest
+          ? t("bedOverflow", { ...taken, max: formatMm(largest) })
+          : t("bedSplit", taken)
+      : undefined
   const hint = runner.exporting ? t("exportBusy") : t("exportHint")
 
   return (
@@ -264,10 +270,9 @@ export function App() {
               </p>
             )}
             <ControlDragContext.Provider value={drag}>
-              <Controls history={history} issues={issues} tailed={tailed} />
+              <Controls history={history} issues={issues} tailed={tailed} warnings={warnings} />
             </ControlDragContext.Provider>
-            {/* Two lines are always reserved, so the form does not jump when a note comes or goes. */}
-            <div className="flex min-h-8 flex-col gap-1 text-xs text-muted-foreground">
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
               {notes.map((note) => (
                 <p key={note}>{note}</p>
               ))}
@@ -280,11 +285,6 @@ export function App() {
               {bedNote}
             </p>
           )}
-          {warnings.map((text) => (
-            <p key={text} role="note" className="text-xs text-warning">
-              {text}
-            </p>
-          ))}
           {valid && turned && (
             <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>
           )}

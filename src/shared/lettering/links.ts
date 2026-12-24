@@ -109,6 +109,22 @@ export function linkLines(
   })
 }
 
+/** Fills the space between neighbouring lines, from the middle of one to the middle of the other, where both have text. */
+export function fillLines(
+  wasm: ManifoldToplevel,
+  section: CrossSection,
+  lines: readonly CrossSection[],
+  s: Scope
+): CrossSection {
+  const bands = lines.slice(1).flatMap((lower, i) => {
+    const [a, b] = [lines[i].bounds(), lower.bounds()]
+    const [x0, x1] = [Math.max(a.min[0], b.min[0]), Math.min(a.max[0], b.max[0])]
+    const [y0, y1] = [(b.min[1] + b.max[1]) / 2, (a.min[1] + a.max[1]) / 2]
+    return x1 > x0 && y1 > y0 ? [s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))] : []
+  })
+  return bands.length ? s.own(wasm.CrossSection.union([section, ...bands])) : section
+}
+
 /** Each link as a bar with round ends that reach half its width into both pieces. */
 export function drawLinks(
   wasm: ManifoldToplevel,

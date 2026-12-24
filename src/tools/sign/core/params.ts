@@ -145,6 +145,15 @@ export function hasTails(p: Sign): boolean {
 /** The line on which the desk base starts, mm. Shown tails rest on it. Hidden ones end inside the base. */
 export const restLine = (p: Sign, box: LetterBox) => (p.tails === "show" && hasTails(p) ? Math.min(0, box.y0) : 0)
 
+/** Height of a screw: mid-plate on a rectangle, and beside the line that reaches that end on a contour. */
+function screwLine(p: Sign, box: LetterBox, end: "x0" | "x1"): number {
+  if (p.plate === "rect") return (box.y0 + box.y1) / 2
+  const lines = layText(p, COARSE).lines.map((line) => bounds(line.flat()))
+  const out = (b: LetterBox) => (end === "x0" ? -b.x0 : b.x1)
+  const line = lines.reduce((a, b) => (out(b) > out(a) + EPS ? b : a))
+  return (line.y0 + line.y1) / 2
+}
+
 /** Extents of the plate and the screw axes, from the letters' box. */
 export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {
   const screw = SCREWS[p.screw]
@@ -152,8 +161,9 @@ export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {
   const side = hasScrews(p) ? Math.max(p.margin, 2 * reach) : p.margin
   const x0 = box.x0 - side
   const x1 = box.x1 + side
-  const y = (box.y0 + box.y1) / 2
-  const screws = hasScrews(p) ? [[box.x0 - reach, y] as const, [box.x1 + reach, y] as const] : []
+  const screws = hasScrews(p)
+    ? [[box.x0 - reach, screwLine(p, box, "x0")] as const, [box.x1 + reach, screwLine(p, box, "x1")] as const]
+    : []
   return { x0, x1, y0: box.y0 - p.margin, y1: box.y1 + p.margin, screws, reach }
 }
 
@@ -228,8 +238,10 @@ export function dimensions(p: Sign) {
   if (p.shape === "letters") return { width: box.x1 - box.x0, height: box.y1 - box.y0, depth: p.depth }
   const f = plateFrame(p, box)
   // A screw ear can stand taller than a short word.
-  const ear = hasScrews(p) ? 2 * f.reach : 0
-  return { width: f.x1 - f.x0, height: Math.max(f.y1 - f.y0, ear), depth: p.plateDepth + p.relief }
+  const ears = f.screws.map(([, y]) => y)
+  const y0 = Math.min(f.y0, ...ears.map((y) => y - f.reach))
+  const y1 = Math.max(f.y1, ...ears.map((y) => y + f.reach))
+  return { width: f.x1 - f.x0, height: y1 - y0, depth: p.plateDepth + p.relief }
 }
 
 /** Every shape prints on its back. */
@@ -252,4 +264,17 @@ export function layout(p: Sign, bed: BedArea) {
         return fits(w, h) || fits(h, w)
       })
   return { width, height, turned, overflows, spreadable }
+}
+
+/** The tallest letters, in whole mm, whose sign fits the bed. Undefined when none does. */
+export function largestSize(p: Sign, bed: BedArea): number | undefined {
+  const fits = (size: number) => !layout({ ...p, size }, bed).overflows
+  let [low, high] = [ranges.size[0], Math.ceil(p.size)] as [number, number]
+  if (!fits(low)) return undefined
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2)
+    if (fits(mid)) low = mid
+    else high = mid
+  }
+  return low
 }

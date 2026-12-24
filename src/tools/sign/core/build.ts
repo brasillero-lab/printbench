@@ -4,7 +4,7 @@ import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { layText } from "@/shared/lettering/layout"
-import { drawLinks, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
+import { drawLinks, fillLines, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
 import { fromLoops, hasFusedLetters, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
@@ -68,11 +68,13 @@ function contourPlate(
 ) {
   const { segments, tolerance } = q
   const { screws, reach } = frame
-  const grown = s.own(s.own(letters.offset(p.margin, "Round", 2, segments)).simplify(tolerance))
+  const rows = layText(p, q).lines.map((line) => fromLoops(wasm, line.flat(), s))
+  const text = fillLines(wasm, letters, rows, s)
+  const grown = s.own(s.own(text.offset(p.margin, "Round", 2, segments)).simplify(tolerance))
   const bar = Math.max(MIN_BAR, 2 * p.margin)
   // Close letters already meet. The others get a bar, cut at the margin so it never sticks out.
   const length = ([a, b]: Segment) => Math.hypot(a[0] - b[0], a[1] - b[1])
-  const bars = linkPieces(letters, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
+  const bars = linkPieces(text, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
   const joined = drawLinks(wasm, grown, bars, bar, segments, s)
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined

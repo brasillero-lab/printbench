@@ -24,6 +24,8 @@ export const LETTER_FONTS = [
   "damion",
   "atkinson",
 ] as const
+/** Letters that connect at normal spacing. */
+export const SCRIPT_FONTS: readonly LetterFont[] = ["pacifico", "damion"]
 export type LetterFont = (typeof LETTER_FONTS)[number]
 
 export const FONT_LABELS: Readonly<Record<FontId, string>> = {

@@ -28,15 +28,25 @@ import {
 
 const Hint = ({ children }: { children: string }) => <p className="text-xs text-muted-foreground">{children}</p>
 
+const Warning = ({ text }: { text?: string }) =>
+  text && (
+    <p role="note" className="text-xs text-warning">
+      {text}
+    </p>
+  )
+
 export function Controls({
   history,
   issues,
   tailed,
+  warnings = {},
 }: {
   history: History<Sign>
   issues: Issues
   /** The text has parts below the line. It reads the font, so the editor works it out. */
   tailed: boolean
+  /** What the built sign had to give up, shown beside the field behind it. */
+  warnings?: { fused?: string; chamfer?: string; thin?: string }
 }) {
   const t = useTranslations("sign.controls")
   const msg = useMessage()
@@ -73,6 +83,16 @@ export function Controls({
           error={issues.text && msg(issues.text)}
           onChange={(text) => set((prev) => ({ ...prev, text }), "text")}
         />
+        <ChoiceField
+          label={t("shape")}
+          value={p.shape}
+          options={shapes.map((value) => ({
+            value,
+            label: t(value === "letters" ? "shapeLetters" : value === "plate" ? "shapePlate" : "shapeStand"),
+          }))}
+          defaultValue={defaults.shape}
+          onChange={(shape) => patch({ shape })}
+        />
         <FontField label={t("font")} value={p.font} defaultValue={defaults.font} onChange={(font) => patch({ font })} />
         {field("size", t("size"), t("sizeHint"))}
         {!joined && field("spacing", t("spacing"), undefined, "%")}
@@ -90,16 +110,6 @@ export function Controls({
         )}
       </ParameterGroup>
       <ParameterGroup title={t("format")} icon="part">
-        <ChoiceField
-          label={t("shape")}
-          value={p.shape}
-          options={shapes.map((value) => ({
-            value,
-            label: t(value === "letters" ? "shapeLetters" : value === "plate" ? "shapePlate" : "shapeStand"),
-          }))}
-          defaultValue={defaults.shape}
-          onChange={(shape) => patch({ shape })}
-        />
         {p.shape === "letters" && (
           <>
             <ChoiceField
@@ -110,6 +120,7 @@ export function Controls({
               hint={t(joined ? "joinedHint" : "looseHint")}
               onChange={(join) => patch({ join })}
             />
+            <Warning text={warnings.fused} />
           </>
         )}
         {p.shape === "plate" && (
@@ -144,7 +155,7 @@ export function Controls({
             )}
           </>
         )}
-        {(joined || p.shape === "stand") && field("link", t("link"))}
+        {(joined || p.shape === "stand") && field("link", t("link"), t("linkHint"))}
       </ParameterGroup>
       <ParameterGroup title={t("letters")} icon="layers">
         {p.shape === "plate" ? field("relief", t("relief")) : field("depth", t("depth"))}
@@ -157,13 +168,15 @@ export function Controls({
           onChange={(edge) => patch({ edge })}
         />
         {p.edge === "chamfer" && field("chamfer", t("chamferWidth"))}
+        <Warning text={warnings.chamfer} />
         {field("thicken", t("thicken"), t("thickenHint"))}
+        <Warning text={warnings.thin} />
       </ParameterGroup>
       {p.shape !== "stand" && (
         <ParameterGroup title={t("mount")} icon="mount">
           {p.shape === "plate" && (
             <ChoiceField
-              label={t("mount")}
+              label={t("method")}
               value={p.mount}
               options={mounts.map((value) => ({ value, label: t(value) }))}
               defaultValue={defaults.mount}

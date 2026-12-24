@@ -5,11 +5,12 @@ import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
+import { layText } from "@/shared/lettering/layout"
 import { placedBounds, readThreeMf, type ReadItem } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { buildParts, type Quality } from "./build"
-import { defaults, dimensions, hasTails, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -253,6 +254,38 @@ it("keeps the margin all around the letters", () => {
   })
 })
 
+it("fills the space between two lines and puts each screw beside the line that reaches it", () => {
+  scoped((s) => {
+    const p = plate({ text: "Quarto da\nMaria Júlia", mount: "screws" })
+    const { body, solid } = whole(p, s)
+    expect(bodies(solid, s)).toBe(1)
+    const outline = s.own(body!.slice(0.5))
+    // 25 mm letters, 37.5 mm between lines: the gap is centred near y = 31.
+    const gap = s.own(outline.intersect([[[-500, 30.9], [500, 30.9], [500, 31], [-500, 31]]]))
+    const upper = layText({ ...p, text: "Quarto da" }, { arcStepDeg: 15 }).box
+    expect(gap.numContour()).toBe(1)
+    expect(gap.area() / 0.1).toBeGreaterThan(upper.x1 - upper.x0)
+    const holes = outline.toPolygons().filter((l) => l.reduce((a, [x, y], i) => a + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) < 0)
+    expect(holes).toHaveLength(2)
+    // The longer line is the lower one, whose capitals span 0 to 25.
+    for (const hole of holes) {
+      const y = hole.reduce((a, [, v]) => a + v, 0) / hole.length
+      expect(y).toBeGreaterThan(0)
+      expect(y).toBeLessThan(25)
+    }
+    const box = body!.boundingBox()
+    expect(dimensions(p).height).toBeCloseTo(box.max[1] - box.min[1], 1)
+  })
+})
+
+it("names the tallest letters that fit the bed", () => {
+  const p = plate({ text: "Maria Júlia", size: 40, mount: "screws" })
+  const size = largestSize(p, BED)!
+  expect(layout({ ...p, size }, BED).overflows).toBe(false)
+  expect(layout({ ...p, size: size + 1 }, BED).overflows).toBe(true)
+  expect(largestSize({ ...p, text: "M".repeat(60) }, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
+})
+
 it("sinks raised letters into the plate and stops them at its face", () => {
   scoped((s) => {
     const { solid, body, letters } = whole(plate({ text: "Bia", font: "lilita" }), s)
@@ -330,7 +363,8 @@ it("thickens strokes on both sides and warns about thin ones", () => {
 
 it("explains every refusal instead of changing the value", () => {
   expect(issue(sign({ text: " \n " }), "text")).toBe("Digite pelo menos uma letra.")
-  expect(issue(sign({ text: "Oi ♥" }), "text")).toBe("A fonte Pacifico não tem o caractere ♥. Troque-o ou escolha outra fonte.")
+  expect(issue(sign({ text: "Oi ♥" }), "text")).toBe("Tire ♥ do texto. A fonte Pacifico não tem esse caractere.")
+  expect(issue(sign({ text: "Ana ❤\uFE0F" }), "text")).toBe("Tire ❤ do texto. A fonte Pacifico não tem esse caractere.")
   expect(issue(sign({ text: "a".repeat(61) }), "text")).toBe("Use até 60 letras.")
   expect(issue(sign({ text: "a\nb\nc\nd\ne" }), "text")).toBe("Use até 4 linhas.")
   expect(issue(sign({ size: 200 }), "size")).toBe("Use de 8 a 150 mm.")
@@ -373,7 +407,9 @@ it.each(["balloon", "chamfer", "straight"] as const)("exports one closed %s obje
 it("exports each loose letter as its own object, and one mesh in STL", () => {
   const p = sign({ text: "Lia", font: "lilita", shape: "letters", join: "loose" })
   const objects = readThreeMf(buildExport(wasm, p, BED, "3mf").file.data).items
-  expect(objects.map((o) => o.name).sort()).toEqual(["Letreiro 1", "Letreiro 2", "Letreiro 3", "Letreiro 4"])
+  expect(objects.map((o) => o.name)).toEqual(["1 L", "2 i", "3 i", "4 a"])
+  const script = buildExport(wasm, { ...p, text: "Ana Lu", font: "pacifico" }, BED, "3mf")
+  expect(readThreeMf(script.file.data).items.map((o) => o.name)).toEqual(["1 Ana", "2 Lu"])
   for (const o of objects) expect(at(o).min[2]).toBe(0)
   const stl = buildExport(wasm, p, BED, "stl")
   expect(stl.file.data.byteLength).toBe(84 + 50 * stl.triangles)
