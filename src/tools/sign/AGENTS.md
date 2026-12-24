@@ -24,6 +24,7 @@ The editor at `/letras/letreiro/` turns typed text into loose letters, a joined 
 ## Validation and export
 
 - `validate` needs the font. Until it loads, the part is pending and export stays enabled: the worker loads the font and validates again. It refuses characters the font lacks, long texts, a chamfer taller than the letters and a plate too thin or too short for the screw head.
+- `core/advice.ts` tries every value it suggests for loose letters, a spacing or a height, on the real outlines before the editor shows it.
 - The kernel measures what a warning needs on the built section: strokes under two nozzle passes, loose letters that touch and the chamfer in use when strokes are too narrow for the requested one.
 - `worker/build.ts` writes one object per solid, so each loose letter is separate in the 3MF and named after the text it holds. Bed overflow is a warning.
 

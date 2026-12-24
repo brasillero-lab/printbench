@@ -253,18 +253,6 @@ export function layout(p: Sign, bed: BedArea) {
   return { width, height, turned, overflows: !flat && !turned }
 }
 
-/** How loose pieces built with `built` mm letters fit the bed one by one, at the size in use now. */
-export function piecesOnBed(p: Sign, pieces: readonly (readonly [number, number])[], built: number, bed: BedArea) {
-  // How much each piece could still grow, in its better orientation.
-  const room = pieces.map(([w, h]) => {
-    const fit = (x: number, y: number) => Math.min(bed.bedWidth / x, bed.bedDepth / y)
-    return (Math.max(fit(w, h), fit(h, w)) * built) / p.size
-  })
-  const least = room.indexOf(Math.min(...room))
-  const [width, height] = pieces[least].map((v) => (v * p.size) / built)
-  return { fits: room[least] >= 1 - EPS, width, height, max: Math.floor(p.size * room[least]) }
-}
-
 /** The tallest letters, in whole mm, whose sign fits the bed. Undefined when none does. */
 export function largestSize(p: Sign, bed: BedArea): number | undefined {
   const fits = (size: number) => !layout({ ...p, size }, bed).overflows

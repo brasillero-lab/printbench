@@ -7,7 +7,7 @@ import type { Format, SignPreview } from "./build"
 
 export type Request =
   | { id: number; type: "warm" }
-  | { id: number; type: "preview"; params: Sign }
+  | { id: number; type: "preview"; params: Sign; bed: BedArea }
   | { id: number; type: "export"; params: Sign; bed: BedArea; format: Format }
 
 export type Reply =

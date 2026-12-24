@@ -13,6 +13,7 @@ const budgets = {
   "sign-balloon-plate": { preview: 40, export: 400 },
   "sign-long-balloon": { preview: 460, export: 4000 },
 }
+const BED = { bedWidth: 360, bedDepth: 360 }
 const only = process.env.BENCH_ONLY?.split(",")
 const plate = { ...defaults, shape: "plate", edge: "balloon" } as const
 const cases: Record<keyof typeof budgets, Sign> = {
@@ -34,12 +35,12 @@ for (const id of Object.keys(cases) as (keyof typeof cases)[]) {
 
     function measure() {
       const start = performance.now()
-      const { letters, body } = preview(wasm, params)
+      const { letters, body } = preview(wasm, params, BED)
       const split = performance.now()
       const out = buildExport(
         wasm,
         params,
-        { bedWidth: 360, bedDepth: 360 },
+        BED,
         "3mf"
       )
       return {

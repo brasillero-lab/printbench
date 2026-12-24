@@ -5,12 +5,13 @@ import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
-import { layText, touchingLetters } from "@/shared/lettering/layout"
+import { layText } from "@/shared/lettering/layout"
 import { placedBounds, readThreeMf, type ReadItem } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
+import { looseAdvice } from "./advice"
 import { buildParts, type Quality } from "./build"
-import { defaults, dimensions, hasTails, largestSize, layout, piecesOnBed, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -62,7 +63,7 @@ it("stands a joined name on a base that prints flat on its back", () => {
 })
 
 it("shows the desk sign standing with the text facing the front", () => {
-  const shown = preview(wasm, defaults)
+  const shown = preview(wasm, defaults, BED)
   const z = shown.body!.positions.filter((_, i) => i % 3 === 2)
   const y = shown.letters.positions.filter((_, i) => i % 3 === 1)
   expect(Math.min(...z)).toBeCloseTo(0, 4)
@@ -278,36 +279,56 @@ it("fills the space between two lines and puts each screw beside the line that r
   })
 })
 
+const loose = (p: Partial<Sign>) => sign({ shape: "letters", join: "loose", ...p })
+
 it("judges loose pieces one by one on the bed, joined pairs included", () => {
+  const p = loose({ text: "FELIZ\nANIVERSÁRIO", font: "fredoka", size: 120, depth: 25 })
+  const bed = { bedWidth: 220, bedDepth: 220 }
+  expect(layout(p, bed).overflows).toBe(true)
+  expect(looseAdvice(wasm, p, bed).tooBig).toBeUndefined()
+  // The joined I and V are the widest piece, about 133 mm.
+  const { tooBig } = looseAdvice(wasm, p, { bedWidth: 130, bedDepth: 125 })
+  expect(tooBig!.width).toBeGreaterThan(130)
+  expect(tooBig!.max).toBeGreaterThan(110)
+})
+
+it("suggests a height at which every piece really fits, or none", () => {
   scoped((s) => {
-    const p = sign({ text: "FELIZ\nANIVERSÁRIO", font: "fredoka", size: 120, depth: 25, shape: "letters", join: "loose" })
-    const { loose, fused, solid } = whole(p, s)
-    expect(fused).toBe(true)
-    expect(loose).toHaveLength(bodies(solid, s))
-    const bed = { bedWidth: 220, bedDepth: 220 }
-    expect(layout(p, bed).overflows).toBe(true)
-    expect(piecesOnBed(p, loose!, 120, bed).fits).toBe(true)
-    const small = piecesOnBed(p, loose!, 120, { bedWidth: 130, bedDepth: 125 })
-    expect(small.fits).toBe(false)
-    // The joined I and V are the widest piece, about 133 mm.
-    expect(small.width).toBeGreaterThan(130)
-    expect(small.max).toBeLessThan(120)
-    expect(small.max).toBeGreaterThan(110)
-    // The same pieces, asked about at half the size.
-    expect(piecesOnBed({ ...p, size: 60 }, loose!, 120, { bedWidth: 130, bedDepth: 125 }).fits).toBe(true)
+    const cases = [
+      loose({ text: "Marina", size: 120, thicken: 3 }),
+      loose({ text: "Ana Lu", font: "damion", size: 150, thicken: 1 }),
+      loose({ text: "WWW", font: "fredoka", size: 150, spacing: -20 }),
+    ]
+    for (const p of cases) {
+      const { max } = looseAdvice(wasm, p, BED).tooBig!
+      for (const piece of whole({ ...p, size: max! }, s).solid.decompose()) {
+        const { min, max: top } = s.own(piece).boundingBox()
+        const [w, h] = [top[0] - min[0], top[1] - min[1]]
+        expect(Math.min(w, h)).toBeLessThanOrEqual(260)
+        expect(Math.max(w, h)).toBeLessThanOrEqual(260)
+      }
+    }
+    const wall = loose({ text: "M".repeat(40), font: "fredoka", thicken: 3, spacing: -20 })
+    expect(looseAdvice(wasm, wall, BED).tooBig!.max).toBeUndefined()
   })
 })
 
-it("names touching letters and the spacing that parts them", () => {
+it("names touching letters and a spacing that really parts them", () => {
   scoped((s) => {
-    const base = { shape: "letters", join: "loose" } as const
-    const party = sign({ ...base, text: "ANIVERSÁRIO", font: "fredoka", size: 120 })
-    expect(touchingLetters(party).pairs).toEqual([["I", "V"]])
-    for (const p of [party, sign({ ...base, text: "AVATAR LTDA", font: "atkinson" }), sign({ ...base, text: "Lia Souza", font: "chewy", thicken: 2 })]) {
-      const { pairs, spacing } = touchingLetters(p)
-      expect(pairs.length > 0).toBe(whole(p, s).fused)
-      expect(whole({ ...p, spacing }, s).fused).toBe(false)
+    const party = loose({ text: "ANIVERSÁRIO", font: "fredoka", size: 120 })
+    expect(looseAdvice(wasm, party, BED).touching).toMatchObject({ a: "I", b: "V", count: 1 })
+    const cases = [
+      party,
+      loose({ text: "AVATAR LTDA", font: "atkinson" }),
+      loose({ text: "Lia Souza", font: "chewy", thicken: 2 }),
+      loose({ text: "AV", font: "fredoka", size: 25, thicken: 3 }),
+    ]
+    for (const p of cases) {
+      const { touching } = looseAdvice(wasm, p, BED)
+      expect(!!touching).toBe(whole(p, s).fused)
+      if (touching) expect(whole({ ...p, spacing: touching.spacing }, s).fused).toBe(false)
     }
+    expect(looseAdvice(wasm, loose({ text: "Lia", font: "lilita" }), BED)).toEqual({})
   })
 })
 
@@ -443,6 +464,8 @@ it("exports each loose letter as its own object, and one mesh in STL", () => {
   expect(objects.map((o) => o.name)).toEqual(["1 L", "2 i", "3 i", "4 a"])
   const script = buildExport(wasm, { ...p, text: "Ana Lu", font: "pacifico" }, BED, "3mf")
   expect(readThreeMf(script.file.data).items.map((o) => o.name)).toEqual(["1 Ana", "2 Lu"])
+  const dotted = buildExport(wasm, { ...p, text: "F. ã", font: "fredoka", edge: "balloon" }, BED, "3mf")
+  expect(readThreeMf(dotted.file.data).items.map((o) => o.name)).toEqual(["1 F", "2 .", "3 ã", "4 ã"])
   for (const o of objects) expect(at(o).min[2]).toBe(0)
   const stl = buildExport(wasm, p, BED, "stl")
   expect(stl.file.data.byteLength).toBe(84 + 50 * stl.triangles)

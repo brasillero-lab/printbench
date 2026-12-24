@@ -34,6 +34,15 @@ async function capture(name) {
 
 await checkPreviewControls(evaluate, check)
 await capture("stand")
+await change('button("Só letras").click()', 'shape === "letters"')
+await change('button("Soltas").click()', 'join === "loose"')
+check(await evaluate('document.querySelector("aside").innerText.includes("Escolha uma fonte como Fredoka")'), "loose script letters suggest another font")
+// The first load of the suggested font happens with the note still on screen.
+await change('button("Fredoka Bold").click()', 'font === "fredoka"')
+check(await evaluate('!document.querySelector("aside").innerText.includes("Nesta fonte as letras se ligam") && sign.summary().includes("7 peças")'), "following the suggestion parts the letters")
+await change('button("Unidas").click()', 'join === "joined"')
+await change('button("Pacifico").click()', 'font === "pacifico"')
+await change('button("De mesa").click()', 'shape === "stand"')
 await change('edit("text","João")', 'text === "João"')
 await evaluate(`{
   window.exportOff = false

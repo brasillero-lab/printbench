@@ -84,7 +84,8 @@
     "fusedScript": "Letters connect in this font. Choose a font such as Fredoka or increase the letter spacing.",
     "bedSplit": "The sign measures {width} × {height}. Split the text into lines or choose a larger bed.",
     "fusedPairs": "{count, plural, =1 {{a} and {b} touch and come out as one piece. Use {spacing}% letter spacing to separate them.} other {Some letters touch and come out together, such as {a} and {b}. Use {spacing}% letter spacing to separate them.}}",
-    "bedPiece": "One of the pieces measures {width} × {height}. Use letters up to {max} or choose a larger bed."
+    "bedPiece": "One of the pieces measures {width} × {height}. Use letters up to {max} or choose a larger bed.",
+    "bedPieceNone": "One of the pieces measures {width} × {height}. Separate the letters or choose a larger bed."
   },
   "errors": {
     "empty": "Type at least one letter.",

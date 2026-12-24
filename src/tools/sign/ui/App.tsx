@@ -17,12 +17,12 @@ import {
   useState,
 } from "react"
 import { useTranslations } from "next-intl"
+import type { BedArea } from "@/shared/bed/bedArea"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import { errorMessage, MessageError } from "@/shared/errors"
 import { formatMm, formatNumber } from "@/shared/format"
 import { message, type Message } from "@/shared/message"
 import type { Trace } from "@/shared/timing/previewTimer"
-import { touchingLetters } from "@/shared/lettering/layout"
 import { SCRIPT_FONTS, withFonts } from "@/shared/text/fonts"
 import { ControlDragContext } from "@/shared/ui/controlDrag"
 import { usePreviewSequence } from "@/shared/ui/previewSequence"
@@ -55,8 +55,6 @@ import {
   dimensions,
   hasTails,
   largestSize,
-  piecesOnBed,
-  ranges,
   layout,
   validate,
   type Issues,
@@ -74,6 +72,7 @@ const BODY = "#2f7f7b"
 const LETTERS = "#f0b24a"
 // Letters with nothing behind them stand against the scene, so they are lighter for the dark theme.
 const ALONE = "#429e99"
+const ANY_BED: BedArea = { bedWidth: Infinity, bedDepth: Infinity }
 const NO_ISSUES: Issues = {}
 interface Shown {
   params: Sign
@@ -157,11 +156,14 @@ export function App() {
     }
   }, [])
 
+  // Only the advice on loose letters depends on the bed. Other signs don't rebuild when it changes.
+  const adviceBed = p.shape === "letters" && p.join === "loose" ? bedArea : ANY_BED
+
   useLayoutEffect(() => {
     if (!valid || !client.current) return sequence.invalidate()
     const trace = timer.begin("worker")
     const accept = sequence.request(trace.id)
-    client.current.preview(p).then(
+    client.current.preview(p, adviceBed).then(
       (result) => {
         if (!result || !accept(true)) return
         const { preview, timing } = result
@@ -177,7 +179,7 @@ export function App() {
           })
       }
     )
-  }, [p, valid, retry, timer, sequence])
+  }, [p, adviceBed, valid, retry, timer, sequence])
 
   useLayoutEffect(() => {
     if (shown) timer.bind(shown, shown.trace)
@@ -226,15 +228,14 @@ export function App() {
         (n) => typeof n === "string"
       )
     : []
-  const script = SCRIPT_FONTS.includes(p.font)
-  function fusedNote() {
-    if (script) return t("fusedScript")
-    const { pairs, spacing } = withFonts(fonts, () => touchingLetters(p))
-    if (!pairs.length || spacing > ranges.spacing[1]) return t("fused")
-    return t("fusedPairs", { count: pairs.length, a: pairs[0][0], b: pairs[0][1], spacing: formatNumber(spacing) })
-  }
+  const touching = built?.advice?.touching
+  const fusedNote = SCRIPT_FONTS.includes(displayed?.font ?? p.font)
+    ? t("fusedScript")
+    : touching
+      ? t("fusedPairs", { ...touching, spacing: formatNumber(touching.spacing) })
+      : t("fused")
   const warnings = {
-    fused: built?.fused ? fusedNote() : undefined,
+    fused: built?.fused ? fusedNote : undefined,
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer, 1) }) : undefined,
     thin: built?.thin ? t("thin") : undefined,
   }
@@ -243,10 +244,11 @@ export function App() {
   const taken = placement && { width: formatMm(placement.width, 1), height: formatMm(placement.height, 1) }
   const bedNote = !placement?.overflows || !taken ? undefined : overflowNote(taken)
   function overflowNote(taken: { width: string; height: string }) {
-    if (p.shape === "letters" && p.join === "loose" && built?.loose && displayed) {
-      const piece = piecesOnBed(p, built.loose, displayed.size, bedArea)
-      if (piece.fits) return t("bedSpread", taken)
-      return t("bedPiece", { width: formatMm(piece.width, 1), height: formatMm(piece.height, 1), max: formatMm(piece.max) })
+    if (p.shape === "letters" && p.join === "loose" && built?.advice) {
+      const { tooBig } = built.advice
+      if (!tooBig) return t("bedSpread", taken)
+      const piece = { width: formatMm(tooBig.width, 1), height: formatMm(tooBig.height, 1) }
+      return tooBig.max ? t("bedPiece", { ...piece, max: formatMm(tooBig.max) }) : t("bedPieceNone", piece)
     }
     const max = withFonts(fonts, () => largestSize(p, bedArea))
     return max ? t("bedOverflow", { ...taken, max: formatMm(max) }) : t("bedSplit", taken)

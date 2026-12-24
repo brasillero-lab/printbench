@@ -84,7 +84,8 @@
     "fusedScript": "Nesta fonte as letras se ligam. Escolha uma fonte como Fredoka ou aumente o espaço entre letras.",
     "bedSplit": "O letreiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior.",
     "fusedPairs": "{count, plural, =1 {{a} e {b} se encostam e saem juntas. Use {spacing}% de espaço entre letras para separá-las.} other {Algumas letras se encostam e saem juntas, como {a} e {b}. Use {spacing}% de espaço entre letras para separá-las.}}",
-    "bedPiece": "Uma das peças ocupa {width} × {height}. Use letras de até {max} ou escolha uma mesa maior."
+    "bedPiece": "Uma das peças ocupa {width} × {height}. Use letras de até {max} ou escolha uma mesa maior.",
+    "bedPieceNone": "Uma das peças ocupa {width} × {height}. Separe as letras ou escolha uma mesa maior."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

@@ -32,7 +32,7 @@ export class SignClient {
 
   private previews = new PreviewQueue()
 
-  preview(params: Sign) {
+  preview(params: Sign, bed: BedArea) {
     return this.previews.run(async () => {
       const handle = this.pool.poolOf(1)[0]
       const postedAt = performance.now()
@@ -40,6 +40,7 @@ export class SignClient {
         id: this.pool.allocId(),
         type: "preview",
         params,
+        bed,
       })
       if (reply.type !== "preview") throw failed()
       return {

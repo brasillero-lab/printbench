@@ -20,7 +20,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
     if (data.type === "warm") return post({ id, type: "ready" })
     await loadFont(data.params.font)
     if (data.type === "preview") {
-      const result = preview(wasm, data.params)
+      const result = preview(wasm, data.params, data.bed)
       const meshes = [result.letters, result.body].filter((m) => m !== undefined)
       return post(
         { id, type: "preview", preview: result, timing: clock() },

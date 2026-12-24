@@ -44,8 +44,6 @@ export interface SignParts {
   thin: boolean
   /** Letters that should come out loose touch each other. */
   fused: boolean
-  /** mm: width and height of every loose piece. */
-  loose?: [number, number][]
   /** mm: the chamfer in use, when the strokes are too narrow for the requested one. */
   chamfer?: number
 }
@@ -192,13 +190,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
       const letters = s.own(tied.intersect(above))
       return { letters: raise(wasm, letters, p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info }
     }
-    if (!joined) {
-      const loose = section.decompose().map((c): [number, number] => {
-        const { min, max } = s.own(c).bounds()
-        return [max[0] - min[0], max[1] - min[1]]
-      })
-      return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: loose.length, loose, ...info }
-    }
+    if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(section), ...info }
     const { tied, links } = tie(section)
     // A bridge wider than the stroke it lands on would stick out of the text.
     const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
