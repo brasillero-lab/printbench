@@ -34,7 +34,7 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
     tool,
     id,
     slug,
-    beta: id === "drawers" || id === "cables" || id === "sign",
+    beta: id === "drawers" || id === "cables" || id === "sign" || id === "keychain",
     group: id === "kit" || id === "test" ? "fitTests" : tool === "skadis" || id === "peg" || id === "snap" ? "accessories" : "essentials",
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
   }))

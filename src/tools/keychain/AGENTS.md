@@ -1,0 +1,33 @@
+# Keychain: agent guide
+
+The editor at `/letras/chaveiro/` raises typed text on a backing with a hole for a split ring. The backing, the ring and the letters must always come out as one solid, with the full wall around a free hole. Read the root [AGENTS.md](../../../AGENTS.md) first.
+
+## Parts
+
+- Chaveiro (`keychain`) has the backings Segue as letras (`contour`) and Retangular (`rect`). The ring goes on the left, on top or on the right. Keep it in beta pending print tests.
+
+## Sources of truth
+
+- `core/params.ts` owns ranges, defaults, the ring's place and derived extents in mm. The default hole and wall are cross-checked against split ring sizes and common keychains, not against a print.
+- `src/shared/lettering/` turns text into contours, ties loose pieces and gives them height. Fonts are listed in `src/shared/text/fonts.ts`.
+- X runs along the text, y = 0 is the last baseline and the back lies at z = 0. The part prints as shown.
+
+## Construction
+
+- `frame` slides the ring towards the text until its hole is one margin away from the nearest letter, so the hole never thins the material under a letter. On a rectangle the hole starts at the edge.
+- The outline has a single hole, the ring's. Bars between distant words stay inside the margin.
+- Letters sink into the plate to join by volume and start exactly at its face, the height the editor announces for a filament change.
+- The bevel also breaks the edge of the hole. It stays outside the letters' feet and leaves half of the ring's wall flat.
+
+## Validation and export
+
+- `validate` needs the font. Until it loads, the part is pending. It refuses characters the font lacks, a bevel that reaches the letters and corners so round that a letter would hang over the edge.
+- 3MF and STL hold one solid. The ZIP holds one closed STL per colour, aligned: there the letters start on the plate's face without sinking.
+
+## Tests
+
+- `core/build.test.ts` measures the hole, the wall around it, its distance to the letters and the neck for every side and for texts with gaps. The deep sweep crosses fonts, sides, positions and backings.
+
+## Performance
+
+- `bench/node.bench.ts` holds the cases and budgets. Run `scripts/smoke-keychain.mjs` for the browser checks and `scripts/smoke-sliders.mjs` for live edits.

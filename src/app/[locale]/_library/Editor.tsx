@@ -56,6 +56,10 @@ const editors = {
     loading: EditorLoading,
   }),
 }
+const Keychain = dynamic(
+  () => import("@/tools/keychain/ui/App").then((m) => m.App),
+  { ssr: false, loading: EditorLoading }
+)
 const Cables = dynamic(
   () => import("@/tools/cables/ui/App").then((m) => m.App),
   { ssr: false, loading: EditorLoading }
@@ -71,7 +75,8 @@ export function Editor({ piece }: { piece: Piece }) {
   const router = useRouter()
   const visit = (target: Piece) => router.push(pathOf(target))
   useEffect(() => recordVisit(piece), [piece])
-  const Tool = piece.id === "chargers" ? Chargers : piece.id === "cables" ? Cables : editors[piece.tool]
+  const Tool =
+    piece.id === "chargers" ? Chargers : piece.id === "cables" ? Cables : piece.id === "keychain" ? Keychain : editors[piece.tool]
   const compatNote =
     piece.tool === "skadis"
       ? t("compat.skadis")

@@ -146,3 +146,6 @@ The English column gives the community term used in discussion and references. T
 | Bridge | Ponte | A bar the editor adds to tie a dot, an accent or a word to the rest. |
 | Balloon | Balão | A finish that rounds the top of each stroke. |
 | Desk sign | Letreiro de mesa | Letters standing on a base. It prints lying on its back. |
+| Keychain | Chaveiro | A name raised on a backing with a hole for a split ring. |
+| Backing | Fundo | The plate behind the letters of a keychain. |
+| Ring | Argola | The round tab with the hole, and the metal ring that goes through it. |

@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import { prefersMarkdown, publicPaths } from "./site"
 
 test("the public pages are the home, the systems, the parts and the site pages", () => {
-  expect(publicPaths).toHaveLength(28)
+  expect(publicPaths).toHaveLength(29)
   for (const path of ["/", "/painel/", "/gridfinity/porta-carregadores/", "/sobre/", "/contato/", "/aviso-legal/"]) expect(publicPaths).toContain(path)
   expect(publicPaths).not.toContain("/favoritos/")
   expect(publicPaths).not.toContain("/recentes/")
