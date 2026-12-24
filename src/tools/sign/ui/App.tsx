@@ -233,7 +233,9 @@ export function App() {
     ? t("fusedScript")
     : touching
       ? t("fusedPairs", { ...touching, spacing: formatNumber(touching.spacing) })
-      : t("fused")
+      : built?.advice?.leading
+        ? t("fusedLines", { leading: formatNumber(built.advice.leading) })
+        : t("fused")
   const warnings = {
     fused: built?.fused ? fusedNote : undefined,
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer, 1) }) : undefined,

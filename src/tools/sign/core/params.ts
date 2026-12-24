@@ -253,9 +253,10 @@ export function layout(p: Sign, bed: BedArea) {
   return { width, height, turned, overflows: !flat && !turned }
 }
 
-/** The tallest letters, in whole mm, whose sign fits the bed. Undefined when none does. */
+/** The tallest letters, in whole mm, whose sign fits the bed without breaking another rule. Undefined when none does. */
 export function largestSize(p: Sign, bed: BedArea): number | undefined {
   const fits = (size: number) => !layout({ ...p, size }, bed).overflows
+  const allowed = (size: number) => fits(size) && !Object.keys(validate({ ...p, size })).length
   let [low, high] = [ranges.size[0], Math.ceil(p.size)] as [number, number]
   if (!fits(low)) return undefined
   while (high - low > 1) {
@@ -263,5 +264,6 @@ export function largestSize(p: Sign, bed: BedArea): number | undefined {
     if (fits(mid)) low = mid
     else high = mid
   }
-  return low
+  // A shorter text can be too low for the corners or the screws, and then no number helps.
+  return allowed(low) ? low : undefined
 }

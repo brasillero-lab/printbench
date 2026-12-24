@@ -11,11 +11,15 @@ import { ranges, type Sign } from "./params"
 export interface Advice {
   /** Two letters that touch, how many pairs do, and the letter spacing that parts them all. */
   touching?: { a: string; b: string; count: number; spacing: number }
+  /** Letters touch only across lines, and this line spacing parts them. */
+  leading?: number
   /** mm: the piece that does not fit the bed, and the tallest letters found whose pieces all do. */
   tooBig?: { width: number; height: number; max?: number }
 }
 
-const Q = { arcStepDeg: 12, segments: 32, tolerance: 0.03 }
+const Q = { arcStepDeg: 6, segments: 48, tolerance: 0.01 }
+/** mm between two parts, and to the bed's edge. It also covers the difference between preview and export outlines. */
+const MARGIN = 0.2
 /** Tries before giving up on a value. Each one rebuilds the outlines of the text. */
 const TRIES = 12
 
@@ -37,25 +41,36 @@ function tightest(section: CrossSection, p: Sign, bed: BedArea, s: Scope) {
 export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advice {
   const attempt = <T>(q: Sign, read: (section: CrossSection, s: Scope) => T) => scoped((s) => read(outline(wasm, q, s), s))
   const fused = (q: Sign) => attempt(q, (section, s) => hasFusedLetters(wasm, section, q, Q, s))
+  const apart = (q: Sign) => !fused({ ...q, thicken: q.thicken + MARGIN / 2 })
   const advice: Advice = {}
   if (!SCRIPT_FONTS.includes(p.font) && fused(p)) {
     const { pairs, spacing } = touchingLetters(p)
     for (let i = 0; pairs.length && i < TRIES && spacing + i <= ranges.spacing[1]; i++) {
-      if (fused({ ...p, spacing: spacing + i })) continue
+      if (!apart({ ...p, spacing: spacing + i })) continue
       advice.touching = { a: pairs[0][0], b: pairs[0][1], count: pairs.length, spacing: spacing + i }
+      break
+    }
+    const [, high, step] = ranges.leading
+    for (let leading = p.leading + step; !pairs.length && leading <= high; leading += step) {
+      if (!apart({ ...p, leading })) continue
+      advice.leading = leading
       break
     }
   }
   const worst = attempt(p, (section, s) => tightest(section, p, bed, s))
   if (worst.room >= 1) return advice
   advice.tooBig = { width: worst.width, height: worst.height }
-  const first = Math.floor(p.size * worst.room)
-  // Letters can touch as they shrink, so the estimate is checked too.
-  for (let size = first; size > first - TRIES && size >= ranges.size[0]; size--) {
+  const inner = { bedWidth: bed.bedWidth - MARGIN, bedDepth: bed.bedDepth - MARGIN }
+  // Letters can touch as they shrink, so each estimate is measured, and a miss gives the next one.
+  let size = Math.floor(p.size * worst.room)
+  for (let i = 0; i < TRIES && size >= ranges.size[0]; i++) {
     const q = { ...p, size }
-    if (attempt(q, (section, s) => tightest(section, q, bed, s)).room < 1) continue
-    advice.tooBig.max = size
-    break
+    const { room } = attempt(q, (section, s) => tightest(section, q, inner, s))
+    if (room >= 1) {
+      advice.tooBig.max = size
+      break
+    }
+    size = Math.min(size - 1, Math.floor(size * room))
   }
   return advice
 }

@@ -11,6 +11,7 @@ const margin = Number(process.env.BENCH_MARGIN ?? 1.15)
 const budgets = {
   "sign-default": { preview: 12, export: 36 },
   "sign-balloon-plate": { preview: 40, export: 400 },
+  "sign-loose-too-big": { preview: 75, export: 100 },
   "sign-long-balloon": { preview: 460, export: 4000 },
 }
 const BED = { bedWidth: 360, bedDepth: 360 }
@@ -19,6 +20,7 @@ const plate = { ...defaults, shape: "plate", edge: "balloon" } as const
 const cases: Record<keyof typeof budgets, Sign> = {
   "sign-default": defaults,
   "sign-balloon-plate": { ...plate, text: "Maria", font: "fredoka", size: 25, relief: 4 },
+  "sign-loose-too-big": { ...defaults, shape: "letters", join: "loose", text: "Alessandra", font: "damion", size: 150, thicken: 1 },
   "sign-long-balloon": {
     ...plate,
     text: "Bem-vindos ao\nnosso cantinho\nda leitura infantil",

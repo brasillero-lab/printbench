@@ -322,14 +322,32 @@ it("names touching letters and a spacing that really parts them", () => {
       loose({ text: "AVATAR LTDA", font: "atkinson" }),
       loose({ text: "Lia Souza", font: "chewy", thicken: 2 }),
       loose({ text: "AV", font: "fredoka", size: 25, thicken: 3 }),
+      loose({ text: "Te", font: "fredoka", size: 15, thicken: 3 }),
     ]
     for (const p of cases) {
       const { touching } = looseAdvice(wasm, p, BED)
       expect(!!touching).toBe(whole(p, s).fused)
-      if (touching) expect(whole({ ...p, spacing: touching.spacing }, s).fused).toBe(false)
+      for (const quality of ["preview", "export"] as const)
+        if (touching) expect(whole({ ...p, spacing: touching.spacing }, s, quality).fused).toBe(false)
     }
     expect(looseAdvice(wasm, loose({ text: "Lia", font: "lilita" }), BED)).toEqual({})
   })
+})
+
+it("points to the line spacing when only letters of two lines touch", () => {
+  scoped((s) => {
+    const p = loose({ text: "Jorge\nÁgata", font: "fredoka", leading: 110 })
+    const { touching, leading } = looseAdvice(wasm, p, BED)
+    expect(touching).toBeUndefined()
+    expect(leading).toBeGreaterThan(110)
+    expect(whole(p, s).fused).toBe(true)
+    expect(whole({ ...p, leading: leading! }, s)).toMatchObject({ fused: false, pieces: 11 })
+  })
+})
+
+it("finds a height for a script word that joins as it shrinks", () => {
+  const p = loose({ text: "Alessandra", font: "damion", size: 150, thicken: 1 })
+  expect(looseAdvice(wasm, p, BED).tooBig!.max).toBeGreaterThan(38)
 })
 
 it("names the tallest letters that fit the bed", () => {
@@ -337,6 +355,8 @@ it("names the tallest letters that fit the bed", () => {
   const size = largestSize(p, BED)!
   expect(layout({ ...p, size }, BED).overflows).toBe(false)
   expect(layout({ ...p, size: size + 1 }, BED).overflows).toBe(true)
+  const round = plate({ text: "Maria Júlia", plate: "rect", radius: 15 })
+  expect(largestSize(round, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
   expect(largestSize({ ...p, text: "M".repeat(60) }, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
 })
 
