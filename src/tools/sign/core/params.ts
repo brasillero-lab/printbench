@@ -1,6 +1,6 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
-import { layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
+import { cornerRoom, layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
 import { message, type Message } from "@/shared/message"
 import { FONT_LABELS, getFont } from "@/shared/text/fonts"
 
@@ -191,7 +191,9 @@ export function validate(p: Sign): Issues {
         issues.margin = message("sign.errors.screwMargin", {
           min: formatMm(Math.ceil(2 * frame.reach - (box.y1 - box.y0)) / 2),
         })
-      const max = Math.floor(Math.min(tall, frame.x1 - frame.x0)) / 2
+      // Rounder corners would leave the first and last letters hanging over the edge.
+      const room = cornerRoom(layText(p, COARSE).contours, frame, p.thicken + 0.5)
+      const max = Math.min(Math.floor(Math.min(tall, frame.x1 - frame.x0)), Math.floor(2 * room)) / 2
       if (p.radius > max) issues.radius = message("sign.errors.radius", { max: formatMm(max) })
     }
   }

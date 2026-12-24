@@ -182,6 +182,19 @@ it("rounds or squares the corners of a rectangular plate", () => {
   })
 })
 
+it("refuses corners so round that a letter would hang over the plate", () => {
+  const p = plate({ text: "HAH", font: "anton", plate: "rect", margin: 3, thicken: 0.4 })
+  const refusal = issue({ ...p, radius: 18 }, "radius")!
+  expect(refusal).toMatch(/^Reduza o raio dos cantos para até/)
+  const max = Number(refusal.match(/até ([\d,]+) mm/)![1].replace(",", "."))
+  // The H's own corner is 3.4 mm from both edges: (r − 3.4)·√2 = r − 0.9 gives 9.4, shown in half millimetres.
+  expect(max).toBe(9)
+  scoped((s) => {
+    const { body, letters } = whole({ ...p, radius: max }, s)
+    expect(s.own(s.own(letters.slice(5)).subtract(s.own(body!.slice(1)))).area()).toBeLessThan(1e-6)
+  })
+})
+
 it("thickens strokes on both sides and warns about thin ones", () => {
   scoped((s) => {
     const thin = sign({ text: "lua", font: "damion", size: 10, shape: "letters", depth: 3 })

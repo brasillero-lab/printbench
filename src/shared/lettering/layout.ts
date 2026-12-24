@@ -139,3 +139,21 @@ export function bounds(contours: readonly (readonly Vec2[])[]): Box {
     }
   return contours.length ? box : { x0: 0, y0: 0, x1: 0, y1: 0 }
 }
+
+/**
+ * The largest corner radius of a rectangle that keeps every point at least `inset` mm inside it, or Infinity when no
+ * letter comes near a corner.
+ */
+export function cornerRoom(contours: readonly (readonly Vec2[])[], frame: Box, inset: number): number {
+  let room = Infinity
+  for (const loop of contours)
+    for (const [x, y] of loop) {
+      const dx = Math.min(x - frame.x0, frame.x1 - x)
+      const dy = Math.min(y - frame.y0, frame.y1 - y)
+      // The point touches the arc when (r − dx)² + (r − dy)² = (r − inset)².
+      const b = dx + dy - inset
+      const r = b + Math.sqrt(Math.max(0, b * b - dx * dx - dy * dy + inset * inset))
+      if (r < room) room = r
+    }
+  return room
+}
