@@ -38,22 +38,26 @@ function tightest(section: CrossSection, p: Sign, bed: BedArea, s: Scope) {
   return pieces.reduce((a, b) => (b.room < a.room ? b : a))
 }
 
-/** The first value from `from` up, in steps, that works. It leaps ahead until one does and then closes in. */
-function smallest(from: number, step: number, max: number, works: (value: number) => boolean): number | undefined {
-  let [low, high, leap] = [from - step, from, step]
-  while (!works(Math.min(high, max))) {
-    if (high >= max) return undefined
+/**
+ * The first multiple of `step` above `from`, up to `max`, that works. It leaps ahead until one does and then closes in.
+ * It counts whole steps, because a typed fraction would never land on a multiple by adding.
+ */
+export function smallest(from: number, step: number, max: number, works: (value: number) => boolean): number | undefined {
+  let low = Math.floor(from / step)
+  const last = Math.floor(max / step)
+  let high = low
+  for (let leap = 1; ; leap *= 2) {
+    if (high >= last) return undefined
+    high = Math.min(low + leap, last)
+    if (works(high * step)) break
     low = high
-    leap *= 2
-    high += leap
   }
-  high = Math.min(high, max)
-  while (high - low > step) {
-    const mid = low + Math.max(1, Math.floor((high - low) / step / 2)) * step
-    if (works(mid)) high = mid
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2)
+    if (works(mid * step)) high = mid
     else low = mid
   }
-  return high
+  return high * step
 }
 
 export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advice {
@@ -64,11 +68,11 @@ export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advi
   if (!SCRIPT_FONTS.includes(p.font) && fused(p)) {
     const { pairs, spacing } = touchingLetters(p)
     if (pairs.length) {
-      const enough = smallest(spacing, 1, ranges.spacing[1], (v) => apart({ ...p, spacing: v }))
+      const enough = smallest(spacing - 1, 1, ranges.spacing[1], (v) => apart({ ...p, spacing: v }))
       if (enough !== undefined) advice.touching = { a: pairs[0][0], b: pairs[0][1], count: pairs.length, spacing: enough }
     } else {
       const [, high, step] = ranges.leading
-      advice.leading = smallest(p.leading + step, step, high, (v) => apart({ ...p, leading: v }))
+      advice.leading = smallest(p.leading, step, high, (v) => apart({ ...p, leading: v }))
     }
   }
   const worst = attempt(p, (section, s) => tightest(section, p, bed, s))

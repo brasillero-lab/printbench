@@ -9,7 +9,7 @@ import { layText } from "@/shared/lettering/layout"
 import { placedBounds, readThreeMf, type ReadItem } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
-import { looseAdvice } from "./advice"
+import { looseAdvice, smallest } from "./advice"
 import { buildParts, type Quality } from "./build"
 import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
 
@@ -343,6 +343,25 @@ it("points to the line spacing when only letters of two lines touch", () => {
     expect(whole(p, s).fused).toBe(true)
     expect(whole({ ...p, leading: leading! }, s)).toMatchObject({ fused: false, pieces: 11 })
   })
+})
+
+it("searches whole steps from any typed fraction and always ends", () => {
+  for (const from of [119.3, 120, 90.0000001, -3.7, 249.9])
+    for (const least of [-10, 121, 135, 250, 251]) {
+      const seen: number[] = []
+      const found = smallest(from, 5, 250, (v) => {
+        seen.push(v)
+        if (seen.length > 40) throw new Error("no end")
+        return v >= least
+      })
+      const first = (Math.floor(from / 5) + 1) * 5
+      const expected = Math.max(first, Math.ceil(least / 5) * 5)
+      expect(found).toBe(expected <= 250 ? expected : undefined)
+    }
+  const p = loose({ text: "Ana\nÁ", font: "fredoka", leading: 119.3 })
+  const { leading } = looseAdvice(wasm, p, BED)
+  expect(leading).toBeGreaterThan(119.3)
+  scoped((s) => expect(whole({ ...p, leading: leading! }, s).fused).toBe(false))
 })
 
 it("finds a height for a script word that joins as it shrinks", () => {

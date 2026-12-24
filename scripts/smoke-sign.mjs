@@ -40,6 +40,12 @@ check(await evaluate('document.querySelector("aside").innerText.includes("Escolh
 // The first load of the suggested font happens with the note still on screen.
 await change('button("Fredoka Bold").click()', 'font === "fredoka"')
 check(await evaluate('!document.querySelector("aside").innerText.includes("Nesta fonte as letras se ligam") && sign.summary().includes("7 peças")'), "following the suggestion parts the letters")
+// A typed fraction between two lines that touch: the advice must end, or every later edit waits forever.
+await change('edit("text","Ana\\nÁ")', 'text.includes("Á")')
+await change('edit("leading","119.3")', 'leading === 119.3')
+check(await evaluate('document.querySelector("aside").innerText.includes("de distância entre linhas para separá-las")'), "letters that touch across lines point to the line spacing")
+await change('edit("leading",150)', 'leading === 150')
+await change('edit("text","Marina")', 'text === "Marina"')
 await change('button("Unidas").click()', 'join === "joined"')
 await change('button("Pacifico").click()', 'font === "pacifico"')
 await change('button("De mesa").click()', 'shape === "stand"')
