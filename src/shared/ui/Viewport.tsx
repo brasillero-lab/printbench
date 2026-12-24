@@ -274,13 +274,19 @@ function CameraProbe({ probeRef }: { probeRef: RefObject<(() => Vec3) | null> })
 function CameraRig({
   bounds,
   fitKey,
+  fitOnEdit,
   view,
   viewRequest,
+  compact,
+  children,
 }: {
   bounds: Bounds3 | null
   fitKey?: string
+  fitOnEdit: boolean
   view: CameraView
   viewRequest: number
+  compact: boolean
+  children: ReactNode
 }) {
   const get = useThree((s) => s.get)
   const hasControls = useThree((s) => s.controls !== null)
@@ -294,11 +300,21 @@ function CameraRig({
   useEffect(() => {
     const controls = get().controls as Controls | null
     if (!controls?.addEventListener || !controls.removeEventListener) return
-    const onStart = () => {
-      autoMode.current = null
+    // OrbitControls starts a gesture even for a click that never moves the camera.
+    let interacting = false
+    const onStart = () => { interacting = true }
+    const onChange = () => {
+      if (interacting) autoMode.current = null
     }
+    const onEnd = () => { interacting = false }
     controls.addEventListener("start", onStart)
-    return () => controls.removeEventListener?.("start", onStart)
+    controls.addEventListener("change", onChange)
+    controls.addEventListener("end", onEnd)
+    return () => {
+      controls.removeEventListener?.("start", onStart)
+      controls.removeEventListener?.("change", onChange)
+      controls.removeEventListener?.("end", onEnd)
+    }
   }, [get, hasControls])
 
   useEffect(() => {
@@ -309,12 +325,11 @@ function CameraRig({
     const refit = fitKey !== lastFit.current
     const requested = viewRequest !== lastRequest.current
     const resized = width !== lastSize.current[0] || height !== lastSize.current[1]
-    if (!refit && !requested && !(resized && autoMode.current !== null)) return
+    if (!refit && !requested && !((resized || fitOnEdit) && autoMode.current !== null)) return
     const mode: CameraView = requested ? view : refit ? "orbit" : autoMode.current!
     lastFit.current = fitKey
     lastRequest.current = viewRequest
     lastSize.current = [width, height]
-    autoMode.current = mode
 
     const aspect = width / Math.max(1, height)
     const pose = computeCameraPose(bounds, mode, camera.fov, aspect)
@@ -325,9 +340,20 @@ function CameraRig({
     camera.updateProjectionMatrix()
     controls.target.copy(pose.target)
     controls.update()
-  }, [bounds, get, hasControls, fitKey, view, viewRequest, width, height])
+    autoMode.current = mode
+  }, [bounds, get, hasControls, fitKey, fitOnEdit, view, viewRequest, width, height])
 
-  return null
+  // An axis click starts a tween that can outlast the pointer gesture.
+  const axisTarget = useCallback(() => {
+    autoMode.current = null
+    return (get().controls as Controls | null)?.target ?? new THREE.Vector3()
+  }, [get])
+
+  return (
+    <GizmoHelper alignment="bottom-right" margin={compact ? [44, 54] : [64, 64]} onTarget={axisTarget}>
+      {children}
+    </GizmoHelper>
+  )
 }
 
 // No shadow maps: the default shadow camera covers only ±5 units, and full-scene shadows show acne on the bin floor.
@@ -592,6 +618,7 @@ function createBufferGeometry(mesh: MeshData): THREE.BufferGeometry {
 export function Viewport({
   parts,
   fitKey,
+  fitOnEdit = false,
   view = "orbit",
   viewRequest = 0,
   showDimensions = false,
@@ -607,6 +634,8 @@ export function Viewport({
 }: {
   parts: readonly ViewPart[]
   fitKey?: string
+  /** Follow the displayed bounds in preset views until the user moves the camera. */
+  fitOnEdit?: boolean
   view?: CameraView
   viewRequest?: number
   showDimensions?: boolean
@@ -702,8 +731,7 @@ export function Viewport({
       </group>
       <GroundGrid colors={colors} sectionSize={gridSectionSize} cellSize={gridCellSize} />
       <OrbitControls makeDefault />
-      <CameraRig bounds={frame ?? bounds} fitKey={fitKey} view={view} viewRequest={viewRequest} />
-      <GizmoHelper alignment="bottom-right" margin={compact ? [44, 54] : [64, 64]}>
+      <CameraRig bounds={frame ?? bounds} fitKey={fitKey} fitOnEdit={fitOnEdit} view={view} viewRequest={viewRequest} compact={compact}>
         <group scale={compact ? 0.68 : 1}>
           <GizmoViewport
             axisColors={GIZMO_AXIS_COLORS[resolvedTheme]}
@@ -713,7 +741,7 @@ export function Viewport({
             axisHeadScale={0.9}
           />
         </group>
-      </GizmoHelper>
+      </CameraRig>
       {timer && previewKey && <FrameReporter previewKey={previewKey} timer={timer} />}
     </Canvas>
   )

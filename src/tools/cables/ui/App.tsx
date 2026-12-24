@@ -92,6 +92,17 @@ export function App() {
   const [retry, setRetry] = useState(0)
   const timer = usePreviewTimer()
   const sequence = usePreviewSequence()
+  const [dragging, setDragging] = useState(false)
+  const drag = {
+    start() {
+      sequence.drag.start()
+      setDragging(true)
+    },
+    end() {
+      sequence.drag.end()
+      setDragging(false)
+    },
+  }
   const runner = useExportRunner({ mapFailure: exportFailure })
   const client = useRef<HolderClient | null>(null)
   const issues = validate(p)
@@ -217,7 +228,7 @@ export function App() {
                 {notice}
               </p>
             )}
-            <ControlDragContext.Provider value={sequence.drag}>
+            <ControlDragContext.Provider value={drag}>
               <Controls history={history} issues={issues} />
             </ControlDragContext.Provider>
             <p className="text-xs text-muted-foreground">{t("printHint")}</p>
@@ -308,7 +319,8 @@ export function App() {
             parts={parts}
             previewKey={shown}
             timer={timer}
-            fitKey={displayed && String(displayed.count) + displayed.mount}
+            fitKey="cables"
+            fitOnEdit={!dragging && displayed === p}
             dimensionParts={1}
             view={view.mode}
             viewRequest={view.n}

@@ -10,7 +10,7 @@ The library at `/` includes five tools:
 - [openGrid](src/tools/opengrid/AGENTS.md) generates wall boards, snaps, edge pegs and a fit test kit at `/opengrid/`.
 - [Painel perfurado](src/tools/skadis/AGENTS.md) generates hooks, cups, shelves and fit test pieces for SKÅDIS pegboards at `/painel/`. It stays in beta until test prints confirm the fit.
 - [Móveis](src/tools/furniture/AGENTS.md) generates furniture parts at `/moveis/`. Its first part is a drawer pull fixed with screws or heat-set inserts, with the hole depth taken from the chosen screw.
-  - [Porta-cabos](docs/cables/README.md) at `/moveis/porta-cabos/` arranges cables in hollow or solid fins and mounts with tape or screws. The fit is in beta pending test prints.
+  - [Porta-cabos](src/tools/cables/AGENTS.md) at `/moveis/porta-cabos/` arranges cables in hollow or solid fins and mounts with tape or screws. The fit is in beta pending test prints.
 
 ## Export
 

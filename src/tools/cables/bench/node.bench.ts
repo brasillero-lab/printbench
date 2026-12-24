@@ -7,9 +7,12 @@ import { buildExport, preview } from "../worker/build"
 
 const runs = Number(process.env.BENCH_RUNS ?? 5)
 const margin = Number(process.env.BENCH_MARGIN ?? 1.15)
-const budget = { preview: 18, export: 98 }
+const budgets = {
+  "cables-default": { preview: 4, export: 22 },
+  "cables-large": { preview: 18, export: 98 },
+}
 const only = process.env.BENCH_ONLY?.split(",")
-for (const [id, params] of Object.entries({
+const cases = {
   "cables-default": defaults,
   "cables-large": {
     ...defaults,
@@ -20,7 +23,10 @@ for (const [id, params] of Object.entries({
     height: 40,
     mount: "screws" as const,
   },
-})) {
+}
+for (const id of Object.keys(cases) as (keyof typeof cases)[]) {
+  const params = cases[id]
+  const budget = budgets[id]
   it.skipIf(only && !only.includes(id))(id, async () => {
     const wasm = await loadKernel()
 

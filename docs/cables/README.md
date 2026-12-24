@@ -6,13 +6,31 @@ Open **Móveis → Porta-cabos** at `/moveis/porta-cabos/`. Start with **Redondo
 
 ## Choose the opening
 
-Measure the outside of the cable jacket. Set **Diâmetro do canal** larger than that measurement so the cable can slide along the channel. **Abertura de entrada** controls the narrowest gap on the way into the seat. Start with a gap slightly smaller than the cable. If insertion takes too much force, widen the gap and leave the channel diameter alone.
+The default 1 mm entry reproduces a narrow opening. Measure the outside of the cable jacket before choosing the entry for your cable. Set **Diâmetro do canal** larger than that measurement so the cable can slide along the channel. **Abertura de entrada** controls the narrowest gap on the way into the seat. Start with a gap slightly smaller than the cable. If insertion takes too much force, widen the gap and leave the channel diameter alone.
 
 **Espessura da parede** controls the material around each hollow fin. **Distância entre canais** controls the distance between the nearest edges of adjacent seats. Keep the same height, material and print settings when comparing two openings.
 
-For a quick check, print one channel. Try inserting the cable from the front, sliding it along the seat and removing it. Check that the fins return to their starting positions. Repeat on the full part to check the middle fins, which have a different shape from the ends. Record the cable diameter, entry width, wall thickness, material and any permanent deformation.
+A one-channel trial has two end fins. Print three channels to also try a cable between two inner fins. Insert it from the front, slide it along the seat and remove it. Check whether the fins return to their starting positions. Compare an outer channel with the middle one and repeat on the full part. Record the cable diameter, entry width, wall thickness, material and any permanent deformation.
+
+The filename identifies the channel count and diameter, entry width, profile, wall or solid fill, gap, height, extension and mounting method. For example, `3x8mm-entrada5` means three 8 mm channels with a 5 mm entry. Open U entries match the channel diameter.
 
 **Chanfrado** gives the entry straight ramps. **U aberto** has no retaining lip. **Maciças** fills the fins and removes the cavity that lets each wall move inward.
+
+## Inspect the channels
+
+Choose the top view to compare the openings. When you release a slider, the holder fits the selected view again. If you zoom or rotate the camera manually, select a view to resume automatic framing.
+
+Switch from tape to screws in the top view to see the mounting tabs on both ends.
+
+![Top view with screw tabs and four channels](screws-top.webp)
+
+Check the outer fins again after increasing the channel count or diameter.
+
+![Sixteen channels in the top view after widening them](expanded.webp)
+
+Select the X axis to inspect an end fin from the side. This keeps the side view while you edit the holder. Choose **Cima** to return to the openings.
+
+![Side view after selecting the X axis and changing the channel count](side.webp)
 
 ## Check the mounting face
 

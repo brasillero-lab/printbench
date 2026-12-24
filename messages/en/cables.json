@@ -36,7 +36,7 @@
     "bedOverflow": "The holder takes {width} × {depth}. Reduce the cable count or choose a larger bed.",
     "bedTurned": "The holder fits the bed turned 90°.",
     "turnedNote": "The holder will be turned 90° to fit the bed.",
-    "printHint": "Print as shown. Test the fit with one channel before printing the entire holder.",
+    "printHint": "Print as shown. Test one channel to check the end fins or three to check the inner fins too.",
     "exportBusy": "Generating the file…",
     "exportHint": "One holder in print orientation.",
     "chooseFormat": "Choose between 3MF and STL.",

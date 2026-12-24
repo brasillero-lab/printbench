@@ -54,6 +54,7 @@ jobs:
   # - the openGrid editor (smoke-opengrid): preview, timing readout, a size edit, the bed refusal, 3MF export;
   # - the SKÅDIS accessories (smoke-skadis): previews, the timing readout, the board patch, a refusal, exports;
   # - the furniture pull (smoke-furniture): preview, timing readout, the screw dialog, the assembly view, a refusal, 3MF export;
+  # - the cable holder (smoke-cables) checks framing, validation, bed rotation and both export formats.
   # - the charger holder (smoke-nav --chargers) checks selection, plug layout, drafts and 3MF contents.
   # - the library navigation (smoke-nav): systems, part breadcrumbs, search and Ctrl+K, favorites, recents, saved old links, Gridfinity drafts and the Conjunto across parts.
   browser:
