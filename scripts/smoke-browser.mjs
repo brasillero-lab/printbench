@@ -123,9 +123,11 @@ const check = (ok, what, detail = "") => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}${detail ? ` — ${detail}` : ""}`)
   if (!ok) errors.push(what)
 }
+export const screenshot = async (clip) =>
+  (await send("Page.captureScreenshot", { format: "png", clip }, page)).data
 const shot = async (name) => {
   if (!shots) return
-  const { data } = await send("Page.captureScreenshot", { format: "png" }, page)
+  const data = await screenshot()
   const file = join(shots, `${name}.png`)
   writeFileSync(file, Buffer.from(data, "base64"))
   console.log(`     screenshot ${file}`)

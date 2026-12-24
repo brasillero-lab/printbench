@@ -274,11 +274,13 @@ function CameraProbe({ probeRef }: { probeRef: RefObject<(() => Vec3) | null> })
 function CameraRig({
   bounds,
   fitKey,
+  fitOnEdit,
   view,
   viewRequest,
 }: {
   bounds: Bounds3 | null
   fitKey?: string
+  fitOnEdit: boolean
   view: CameraView
   viewRequest: number
 }) {
@@ -309,7 +311,7 @@ function CameraRig({
     const refit = fitKey !== lastFit.current
     const requested = viewRequest !== lastRequest.current
     const resized = width !== lastSize.current[0] || height !== lastSize.current[1]
-    if (!refit && !requested && !(resized && autoMode.current !== null)) return
+    if (!refit && !requested && !((resized || fitOnEdit) && autoMode.current !== null)) return
     const mode: CameraView = requested ? view : refit ? "orbit" : autoMode.current!
     lastFit.current = fitKey
     lastRequest.current = viewRequest
@@ -325,7 +327,7 @@ function CameraRig({
     camera.updateProjectionMatrix()
     controls.target.copy(pose.target)
     controls.update()
-  }, [bounds, get, hasControls, fitKey, view, viewRequest, width, height])
+  }, [bounds, get, hasControls, fitKey, fitOnEdit, view, viewRequest, width, height])
 
   return null
 }
@@ -592,6 +594,7 @@ function createBufferGeometry(mesh: MeshData): THREE.BufferGeometry {
 export function Viewport({
   parts,
   fitKey,
+  fitOnEdit = false,
   view = "orbit",
   viewRequest = 0,
   showDimensions = false,
@@ -607,6 +610,8 @@ export function Viewport({
 }: {
   parts: readonly ViewPart[]
   fitKey?: string
+  /** Follow the displayed bounds in preset views until the user moves the camera. */
+  fitOnEdit?: boolean
   view?: CameraView
   viewRequest?: number
   showDimensions?: boolean
@@ -702,7 +707,7 @@ export function Viewport({
       </group>
       <GroundGrid colors={colors} sectionSize={gridSectionSize} cellSize={gridCellSize} />
       <OrbitControls makeDefault />
-      <CameraRig bounds={frame ?? bounds} fitKey={fitKey} view={view} viewRequest={viewRequest} />
+      <CameraRig bounds={frame ?? bounds} fitKey={fitKey} fitOnEdit={fitOnEdit} view={view} viewRequest={viewRequest} />
       <GizmoHelper alignment="bottom-right" margin={compact ? [44, 54] : [64, 64]}>
         <group scale={compact ? 0.68 : 1}>
           <GizmoViewport
