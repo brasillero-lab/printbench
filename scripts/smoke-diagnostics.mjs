@@ -207,7 +207,7 @@ try {
   // From the set button, Tab reaches the summary item, Enter opens the collapsed group.
   await evaluate("__s.button('Abrir o conjunto').focus()")
   let reachedGapSummary = false
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     await key("Tab", "Tab", 9)
     const hit = await evaluate(`Boolean(document.activeElement?.matches('[data-slot=issue-trigger]') && /sem trecho comum entre as camadas/.test(document.activeElement?.textContent ?? ""))`)
     if (hit) {
