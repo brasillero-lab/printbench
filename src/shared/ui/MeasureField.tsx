@@ -1,11 +1,10 @@
 import { memo, useContext, useId, type ReactNode } from "react"
 
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { useInputDraft } from "./useInputDraft"
+import { NumberInput } from "./NumberInput"
 import { ControlDragContext } from "./controlDrag"
-import { FieldReset, FieldResetContext, differs, measureText } from "./FieldReset"
+import { FieldReset, differs, measureText } from "./FieldReset"
 
 export interface MeasureFieldProps {
   label: string
@@ -47,9 +46,6 @@ export const MeasureField = memo(function MeasureField({
   commitOnBlur,
   onChange,
 }: MeasureFieldProps) {
-  const shown = Number.isFinite(value) ? String(value) : ""
-  const draft = useInputDraft(commitOnBlur ? value : null, shown)
-  const isolate = useContext(FieldResetContext)
   const fallback = useId()
   const inputId = id ?? fallback
   const drag = useContext(ControlDragContext)
@@ -85,32 +81,18 @@ export const MeasureField = memo(function MeasureField({
               onReset={() => onChange(defaultValue)}
             />
           )}
-          <Input
+          <NumberInput
             id={inputId}
-            type="number"
             disabled={disabled}
-            className="w-20 [appearance:textfield] text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            value={commitOnBlur ? draft.value : Number.isFinite(value) ? value : ""}
+            className="w-20 text-right tabular-nums"
+            value={value}
+            min={min}
+            max={max}
             step={step}
+            commitOnBlur={commitOnBlur}
             aria-invalid={flagged}
             aria-describedby={details}
-            onChange={(event) => {
-              if (commitOnBlur && event.currentTarget === document.activeElement) {
-                draft.onType(event.currentTarget.value)
-                return
-              }
-              const next = event.currentTarget.valueAsNumber
-              if (Number.isFinite(next)) onChange(next)
-            }}
-            onKeyDown={commitOnBlur ? (e) => {
-              if (e.key === "Escape") draft.onBlur()
-              if (e.key === "Enter") e.currentTarget.blur()
-            } : undefined}
-            onBlur={commitOnBlur ? (e) => {
-              const next = e.currentTarget.valueAsNumber
-              draft.onBlur()
-              if (Number.isFinite(next) && next !== value) isolate(() => onChange(next))
-            } : undefined}
+            onChange={onChange}
           />
           {unit && (
             <span className="w-6 text-xs text-muted-foreground">{unit}</span>
