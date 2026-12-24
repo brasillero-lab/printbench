@@ -47,6 +47,10 @@ const editors = {
     () => import("@/tools/opengrid/ui/App").then((m) => m.App),
     { ssr: false, loading: EditorLoading }
   ),
+  letras: dynamic(() => import("@/tools/sign/ui/App").then((m) => m.App), {
+    ssr: false,
+    loading: EditorLoading,
+  }),
   sofa: dynamic(() => import("@/tools/sofa/ui/App").then((m) => m.App), {
     ssr: false,
     loading: EditorLoading,

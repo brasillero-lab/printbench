@@ -133,3 +133,16 @@ The English column gives the community term used in discussion and references. T
 | Cable holder | Porta-cabos | A comb mounted with tape or two screws. |
 | Channel diameter | Diâmetro do canal | The diameter of the round seat for a cable. |
 | Entry width | Abertura de entrada | The narrowest gap between two fins on the way into the seat. |
+
+## Letters
+
+| English term | Portuguese (UI term) | Meaning |
+|---|---|---|
+| Letters | Letras | A category of parts made of text. |
+| Sign | Letreiro | A name or phrase as loose letters, on a plate or on a desk base. |
+| Letter height | Altura das letras | The height of a flat capital. Tails and accents add to it. |
+| Letter thickness | Espessura das letras | How far the letters stand out from the back or from the plate. |
+| Contour plate | Placa que segue as letras | A plate whose outline is the text grown by a margin, always in one piece. |
+| Bridge | Ponte | A bar the editor adds to tie a dot, an accent or a word to the rest. |
+| Balloon | Balão | A finish that rounds the top of each stroke. |
+| Desk sign | Letreiro de mesa | Letters standing on a base. It prints lying on its back. |

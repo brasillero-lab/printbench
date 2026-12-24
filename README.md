@@ -2,7 +2,7 @@
 
 printbench™ is a local-first workbench for parametric 3D printing, available at [printbench.dev](https://printbench.dev). It has no accounts, and no part is ever built on a server: your browser builds every part in a Web Worker using Manifold WASM and shows a live 3D preview.
 
-The library at `/` includes five tools:
+The library at `/` includes six tools:
 
 - [Gridfinity](src/tools/gridfinity/AGENTS.md) generates bins, baseplates, lids and drawer chests at `/gridfinity/`.
   - [Porta-carregadores](src/tools/gridfinity/chargers/AGENTS.md) at `/gridfinity/porta-carregadores/` combines up to 100 charger plug holders (10 × 10) in one block. Pick a plug type and rotation per cell. The example chargers appear only in the preview. The fit is in beta pending test prints.
@@ -11,6 +11,7 @@ The library at `/` includes five tools:
 - [Painel perfurado](src/tools/skadis/AGENTS.md) generates hooks, cups, shelves and fit test pieces for SKÅDIS pegboards at `/painel/`. It stays in beta until test prints confirm the fit.
 - [Móveis](src/tools/furniture/AGENTS.md) generates furniture parts at `/moveis/`. Its first part is a drawer pull fixed with screws or heat-set inserts, with the hole depth taken from the chosen screw.
   - [Porta-cabos](src/tools/cables/AGENTS.md) at `/moveis/porta-cabos/` arranges cables in hollow or solid fins and mounts with tape or screws. The fit is in beta pending test prints.
+- [Letras](src/tools/sign/AGENTS.md) generates parts made of text at `/letras/`. Its first part is a sign with loose or joined letters, on a plate or standing on a desk base. It is in beta pending test prints.
 
 ## Export
 

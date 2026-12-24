@@ -4,7 +4,8 @@
     "opengrid": { "name": "openGrid", "keywords": "montar um painel" },
     "skadis": { "name": "Painel perfurado", "keywords": "montar um painel" },
     "sofa": { "name": "Braço de sofá", "keywords": "equipar o sofá" },
-    "moveis": { "name": "Móveis", "keywords": "" }
+    "moveis": { "name": "Móveis", "keywords": "" },
+    "letras": { "name": "Letras", "keywords": "nome texto" }
   },
   "parts": {
     "bin": { "label": "Caixa", "description": "Caixa com divisórias e etiquetas", "keywords": "bin organizador" },
@@ -27,7 +28,8 @@
     "shelf": { "label": "Prateleira", "description": "Prateleira com borda opcional", "keywords": "" },
     "test": { "label": "Corpo de prova", "description": "Amostra para conferir a folga do encaixe", "keywords": "" },
     "cables": { "label": "Porta-cabos", "description": "Canais para organizar cabos com fita dupla face ou parafusos", "keywords": "cable holder prender fios mesa parede suporte organizador móvel" },
-    "pull": { "label": "Puxador de alça", "description": "Alça para gaveta com dois parafusos", "keywords": "abrir gaveta porta armário trocar puxador parafuso inserto" }
+    "pull": { "label": "Puxador de alça", "description": "Alça para gaveta com dois parafusos", "keywords": "abrir gaveta porta armário trocar puxador parafuso inserto" },
+    "sign": { "label": "Letreiro", "description": "Nomes e palavras em 3D, soltos, em placa ou de mesa", "keywords": "letreiro nome texto letra placa de porta parede mesa decoração quarto presente 3D" }
   },
   "groups": {
     "essentials": "Essenciais",

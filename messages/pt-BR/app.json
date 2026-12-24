@@ -49,6 +49,7 @@
     },
     "count": "{count, plural, one {# gerador} other {{formatted} geradores}}",
     "subtitle": {
+      "letras": "Nomes e palavras em 3D, em placa ou de mesa",
       "gridfinity": "Caixas, bases e acessórios para gavetas",
       "opengrid": "Placas e conexões para a parede",
       "skadis": "Ganchos, potes e prateleiras para o painel",
@@ -56,6 +57,7 @@
       "sofa": "Bandeja e aba articulada para o braço do sofá"
     },
     "description": {
+      "letras": "Nomes e letreiros em 3D",
       "home": "Busque por categoria ou peça.",
       "gridfinity": "Criado por Zack Freedman em 2022",
       "opengrid": "Sistema modular de parede",
@@ -88,12 +90,14 @@
     }
   },
   "intro": {
+    "letras": "Digite um nome, escolha a fonte e veja a palavra em 3D. As letras podem sair soltas para colar na parede, sobre uma placa ou de pé em uma base.",
     "moveis": "Para aproveitar os furos da gaveta, meça de centro a centro pelo lado de dentro. Para organizar os cabos, meça o diâmetro de cada um e escolha como fixar o suporte.",
     "gridfinity": "O Gridfinity permite reorganizar a gaveta sem trocar a base. Na grade de {pitch}, uma caixa de 2 × 2 ocupa o lugar de quatro de 1 × 1.",
     "opengrid": "Com o openGrid, você monta uma parede de ferramentas com placas e encaixes. Três células de {pitch} ocupam a mesma largura que duas do Gridfinity.",
     "skadis": "Crie ganchos, potes e prateleiras para rasgos de {width} × {height}, com {pitch} entre os centros na mesma fileira. O encaixe ainda está em teste.",
     "sofa": "Ajuste a bandeja à largura do braço do sofá. As abas acompanham a curva do estofado e já saem da impressora com as dobradiças montadas.",
     "links": {
+      "sign": "Criar letreiro",
       "pull": "Ajustar puxador",
       "tray": "Ajustar bandeja",
       "test": "Testar encaixe",
@@ -111,7 +115,7 @@
     "switchPart": "Trocar de peça",
     "compat": {
       "skadis": "Encaixe em teste. Confira a folga com um corpo de prova.",
-      "unprinted": "Beta · Encaixe ainda sem teste de impressão."
+      "unprinted": "Beta · Ainda sem teste de impressão."
     }
   }
 }

@@ -1,7 +1,7 @@
 import type { useTranslations } from "next-intl"
 import { catalog, type ToolId } from "@/components/catalog"
 
-export const systems: ToolId[] = ["gridfinity", "opengrid", "skadis", "sofa", "moveis"]
+export const systems: ToolId[] = ["gridfinity", "opengrid", "skadis", "sofa", "moveis", "letras"]
 export const system = (id: ToolId) => catalog.find((s) => s.id === id)!
 // Message keys under `catalog.groups`, in the order a system page lists them.
 export const groups = ["essentials", "configurable", "accessories", "fitTests"] as const
@@ -34,7 +34,7 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
     tool,
     id,
     slug,
-    beta: id === "drawers" || id === "cables",
+    beta: id === "drawers" || id === "cables" || id === "sign",
     group: id === "kit" || id === "test" ? "fitTests" : tool === "skadis" || id === "peg" || id === "snap" ? "accessories" : "essentials",
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
   }))
