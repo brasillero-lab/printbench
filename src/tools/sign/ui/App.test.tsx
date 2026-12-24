@@ -34,11 +34,12 @@ it.each(["pt-BR", "en"] as const)("shows the active controls in %s", async (loca
 })
 
 const noop = () => {}
-const controls = (p: Partial<Sign>) =>
+const controls = (p: Partial<Sign>, tailed = false) =>
   renderToStaticMarkup(
     <IntlProvider>
       <Controls
         issues={{}}
+        tailed={tailed}
         history={{
           value: { ...defaults, ...p },
           set: noop,
@@ -64,6 +65,8 @@ it("offers only the fields that change the chosen shape", async () => {
   expect(ids(controls({ shape: "letters" }))).toEqual(["size", "link", "depth", "thicken"])
   expect(ids(controls({ shape: "letters", join: "loose", edge: "chamfer" }))).toEqual(["size", "spacing", "depth", "chamfer", "thicken"])
   expect(ids(controls({ shape: "plate", text: "a\nb" }))).toEqual(["size", "spacing", "leading", "margin", "plateDepth", "relief", "thicken"])
+  expect(controls({})).not.toContain("Partes abaixo da linha")
+  expect(controls({ tails: "hide" }, true)).toContain("A base esconde a cedilha")
   const screws = controls({ shape: "plate", plate: "rect", mount: "screws" })
   expect(ids(screws)).toEqual(["size", "spacing", "margin", "plateDepth", "radius", "relief", "thicken"])
   expect(screws).toContain("Cabeça chata de até 8,4 mm")

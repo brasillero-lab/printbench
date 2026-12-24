@@ -4,14 +4,15 @@ import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { drawLinks, linkPieces, pieceCount } from "@/shared/lettering/links"
-import { raise, type Edge } from "@/shared/lettering/relief"
-import { fromLoops, hasThinStrokes, letterSection, SMOOTH } from "@/shared/lettering/section"
+import { halfStroke, raise, type Edge } from "@/shared/lettering/relief"
+import { fromLoops, hasFusedLetters, hasThinStrokes, letterSection, SMOOTH } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import {
   footing,
   letterBox,
   plateFrame,
   RECESS_RIM,
+  restLine,
   SCREWS,
   SINK,
   validate,
@@ -24,8 +25,10 @@ const QUALITY = {
   export: { arcStepDeg: 4, rings: 10, segments: 90, tolerance: 0.01 },
 } as const
 
-/** mm: past the longest text at the largest size. */
-const REACH = 1e5
+/** Share of the letters' depth taken by the strip behind the tails, so they stand out in front of it. */
+const STRIP = 0.4
+/** Share of the widest stroke that a chamfer may take, so that every sign keeps a flat top. */
+const CHAMFER_SHARE = 0.8
 /** mm. A thinner bar between two words would snap. */
 const MIN_BAR = 4
 export interface SignParts {
@@ -38,6 +41,10 @@ export interface SignParts {
   pieces: number
   /** A stroke is narrower than two passes of a common nozzle. */
   thin: boolean
+  /** Letters that should come out loose touch each other. */
+  fused: boolean
+  /** mm: the chamfer in use, when the strokes are too narrow for the requested one. */
+  chamfer?: number
 }
 
 const disc = ([cx, cy]: readonly [number, number], r: number, segments: number): Vec2[] =>
@@ -45,6 +52,9 @@ const disc = ([cx, cy]: readonly [number, number], r: number, segments: number):
     const a = (2 * Math.PI * i) / segments
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
   })
+
+const block = (wasm: ManifoldToplevel, x0: number, y0: number, x1: number, y1: number, s: Scope) =>
+  s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
 
 /** The outline that follows the letters, always in one piece and without holes. */
 function contourPlate(
@@ -65,8 +75,7 @@ function contourPlate(
       : []
   const joined = drawLinks(wasm, grown, links, bar, segments, s)
   const { x0, x1, y0, y1 } = frame
-  const area = s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
-  const word = links.length ? s.own(joined.intersect(area)) : joined
+  const word = links.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
   const ears = screws.map((at, i) => {
     // An arm runs to the text, or a round letter would hold the screw by a thin neck.
     const inner: Vec2 = [at[0] + (i ? -1 : 1) * (reach + p.margin), at[1]]
@@ -114,6 +123,7 @@ function buildPlate(wasm: ManifoldToplevel, p: Sign, letters: CrossSection, segm
 /** The base lies on its back, so only its front corners are rounded: at the back they would overhang the bed. */
 function buildBase(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope) {
   const box = letterBox(p)
+  const line = restLine(p, box)
   const half = (box.x1 - box.x0) / 2 + p.baseMargin
   const cx = (box.x0 + box.x1) / 2
   const r = p.radius
@@ -124,11 +134,15 @@ function buildBase(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope) 
       const a = (Math.PI / 2) * (side > 0 ? i / (steps || 1) : 1 + i / (steps || 1))
       points.push([cx + side * (half - r) + r * Math.cos(a), p.baseDepth - r + r * Math.sin(a)])
     }
-  const foot = footing(p)
-  const front = s.own(new wasm.CrossSection([[[cx - half, -p.baseHeight], [cx + half, -p.baseHeight], [cx + half, foot], [cx - half, foot]]]))
+  const top = line + footing(p)
   const plan = s.own(new wasm.CrossSection([points]))
-  const upright = s.own(plan.extrude(p.baseHeight + foot))
-  return { front, body: s.own(s.own(upright.rotate([90, 0, 0])).translate([0, foot, 0])) }
+  const upright = s.own(plan.extrude(p.baseHeight + footing(p)))
+  const slab = s.own(s.own(upright.rotate([90, 0, 0])).translate([0, top, 0]))
+  const front = block(wasm, cx - half, line - p.baseHeight, cx + half, top, s)
+  if (line === 0) return { front, body: slab, line }
+  // Letters without a tail would float above the base. The strip carries them on the baseline.
+  const strip = block(wasm, box.x0, line, box.x1, footing(p), s)
+  return { front: s.own(front.add(strip)), body: s.own(slab.add(s.own(strip.extrude(STRIP * p.depth)))), line }
 }
 
 /**
@@ -139,25 +153,34 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
   const [issue] = Object.values(validate(p))
   if (issue) throw new MessageError(issue)
   const q = QUALITY[quality]
-  const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width: p.chamfer } : { kind: p.edge }
   return scoped((s) => {
     const section = letterSection(wasm, p, q, p.shape === "letters" && p.join === "joined", s)
-    const thin = hasThinStrokes(section, q, s)
+    const box = letterBox(p)
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * halfStroke(section)) : 0
+    const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
+    const info = {
+      thin: hasThinStrokes(section, q, s),
+      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, section, p, q, s),
+      chamfer: width < p.chamfer - 0.05 && p.edge === "chamfer" ? width : undefined,
+    }
     if (p.shape === "plate") {
       const { body, links } = buildPlate(wasm, p, section, q.segments, s)
       const letters = s.own(raise(wasm, section, p.relief, edge, q, SINK))
-      return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, thin }
+      return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, ...info }
     }
     if (p.shape === "stand") {
-      const { front, body } = buildBase(wasm, p, q.segments, s)
-      // Tails such as the one on g would be buried in the base, or come out under a low one.
-      const standing = s.own(section.intersect([[[-REACH, 0], [REACH, 0], [REACH, REACH], [-REACH, REACH]]]))
+      const { front, body, line } = buildBase(wasm, p, q.segments, s)
+      // The trim ends hidden tails inside the base and keeps wide bridges from coming out under it.
+      const above = block(wasm, box.x0, line, box.x1, box.y1, s)
+      const standing = s.own(section.intersect(above))
       const links = linkPieces(s.own(standing.add(front)), p.link)
-      const tied = drawLinks(wasm, standing, links, p.link, q.segments, s)
-      return { letters: raise(wasm, tied, p.depth, edge, q), body: s.keep(body), links: links.length, pieces: 1, thin }
+      const tied = s.own(drawLinks(wasm, standing, links, p.link, q.segments, s).intersect(above))
+      return { letters: raise(wasm, tied, p.depth, edge, q), body: s.keep(body), links: links.length, pieces: 1, ...info }
     }
     const links = p.join === "joined" ? linkPieces(section, p.link) : []
-    const tied = drawLinks(wasm, section, links, p.link, q.segments, s)
-    return { letters: raise(wasm, tied, p.depth, edge, q), links: links.length, pieces: pieceCount(tied), thin }
+    const drawn = drawLinks(wasm, section, links, p.link, q.segments, s)
+    // A bridge wider than the stroke it lands on would stick out of the text.
+    const tied = links.length ? s.own(drawn.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : drawn
+    return { letters: raise(wasm, tied, p.depth, edge, q), links: links.length, pieces: pieceCount(tied), ...info }
   })
 }

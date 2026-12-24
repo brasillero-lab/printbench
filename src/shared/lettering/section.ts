@@ -3,6 +3,7 @@ import type { CrossSection, ManifoldToplevel, Vec2 } from "manifold-3d"
 import type { Scope } from "@/shared/geometry/scope"
 import { signedArea } from "@/shared/text/outline"
 import { layText, type TextSettings } from "./layout"
+import { pieceCount } from "./links"
 
 export interface LetterQuality {
   arcStepDeg: number
@@ -34,6 +35,21 @@ export function letterSection(
   return fromLoops(wasm, loops.filter((l) => signedArea(l) > 0 || signedArea(l) < -PINHOLE), s)
 }
 
+/** Neighbouring letters overlap, as in a script, so they come out as fewer pieces than each letter on its own. */
+export function hasFusedLetters(
+  wasm: ManifoldToplevel,
+  section: CrossSection,
+  p: TextSettings & { thicken: number },
+  q: LetterQuality,
+  s: Scope
+): boolean {
+  const apart = layText(p, q).glyphs.reduce((sum, glyph) => {
+    const alone = fromLoops(wasm, glyph, s)
+    return sum + pieceCount(p.thicken ? s.own(alone.offset(p.thicken, "Round", 2, q.segments)) : alone)
+  }, 0)
+  return pieceCount(section) < apart
+}
+
 /** A stroke is narrower than two passes of a common nozzle: moving both sides in splits, opens or drops a piece. */
 export function hasThinStrokes(section: CrossSection, q: LetterQuality, s: Scope): boolean {
   const shape = (c: CrossSection) => {
@@ -41,8 +57,6 @@ export function hasThinStrokes(section: CrossSection, q: LetterQuality, s: Scope
     const solid = loops.filter((l) => signedArea(l) > 0).length
     return `${solid}/${loops.length - solid}`
   }
-  return section.decompose().some((c) => {
-    const piece = s.own(c)
-    return shape(s.own(piece.offset(-THIN / 2, "Round", 2, q.segments))) !== shape(piece)
-  })
+  const pieces = section.decompose().map((c) => s.own(c))
+  return pieces.some((piece) => shape(s.own(piece.offset(-THIN / 2, "Round", 2, q.segments))) !== shape(piece))
 }

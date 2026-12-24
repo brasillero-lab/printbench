@@ -20,6 +20,7 @@ import {
   SCREWS,
   screwSizes,
   shapes,
+  tails,
   type Issues,
   type Measure,
   type Sign,
@@ -27,7 +28,16 @@ import {
 
 const Hint = ({ children }: { children: string }) => <p className="text-xs text-muted-foreground">{children}</p>
 
-export function Controls({ history, issues }: { history: History<Sign>; issues: Issues }) {
+export function Controls({
+  history,
+  issues,
+  tailed,
+}: {
+  history: History<Sign>
+  issues: Issues
+  /** The text has parts below the line. It reads the font, so the editor works it out. */
+  tailed: boolean
+}) {
   const t = useTranslations("sign.controls")
   const msg = useMessage()
   const { value: p, set } = history
@@ -122,6 +132,18 @@ export function Controls({ history, issues }: { history: History<Sign>; issues: 
             {field("baseDepth", t("baseDepth"))}
             {field("baseMargin", t("baseMargin"))}
             {field("radius", t("radius"), t("radiusHint"))}
+            {tailed && (
+              <>
+                <ChoiceField
+                  label={t("tails")}
+                  value={p.tails}
+                  options={tails.map((value) => ({ value, label: t(value) }))}
+                  defaultValue={defaults.tails}
+                  onChange={(tails) => patch({ tails })}
+                />
+                <Hint>{t(p.tails === "show" ? "showHint" : "hideHint")}</Hint>
+              </>
+            )}
           </>
         )}
         {(joined || p.shape === "stand") && field("link", t("link"))}

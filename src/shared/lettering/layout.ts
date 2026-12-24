@@ -21,6 +21,8 @@ export interface TextSettings {
 export interface LaidText {
   /** Closed contours in mm, x centred on the text and y = 0 on the last baseline. Fill with the non-zero rule. */
   contours: Vec2[][]
+  /** The same contours, grouped by letter. */
+  glyphs: Vec2[][][]
   box: Box
 }
 
@@ -89,7 +91,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
   const scale = p.size / capitalUnits(font)
   const laid = textLines(p.text).map((line) => {
     const glyphs = [...line].map((c) => font.charToGlyph(c))
-    const contours: Vec2[][] = []
+    const letters: Vec2[][][] = []
     let pen = 0
     let last: number[] | null = null
     const y0 = -p.size / 2
@@ -110,22 +112,23 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
           }
           last = reach(placed, y0, step, true)
         }
-        contours.push(...placed)
+        letters.push(placed)
       } else last = null
       pen += (glyph.advanceWidth ?? 0) * scale
       if (i + 1 < glyphs.length)
         pen += kern(font, glyph, glyphs[i + 1]) * scale + (touching ? 0 : (p.spacing / 100) * p.size)
     })
-    return { contours, box: bounds(contours) }
+    return { letters, box: bounds(letters.flat()) }
   })
   const width = Math.max(0, ...laid.map((l) => l.box.x1 - l.box.x0))
-  const contours = laid.flatMap(({ contours, box }, i) => {
+  const placed = laid.flatMap(({ letters, box }, i) => {
     const free = width - (box.x1 - box.x0)
     const dx = -width / 2 - box.x0 + (p.align === "left" ? 0 : p.align === "right" ? free : free / 2)
     const dy = ((laid.length - 1 - i) * p.leading * p.size) / 100
-    return contours.map((c) => c.map(([x, y]): Vec2 => [x + dx, y + dy]))
+    return letters.map((letter) => letter.map((c) => c.map(([x, y]): Vec2 => [x + dx, y + dy])))
   })
-  return { contours, box: bounds(contours) }
+  const contours = placed.flat()
+  return { contours, glyphs: placed, box: bounds(contours) }
 }
 
 export function bounds(contours: readonly (readonly Vec2[])[]): Box {

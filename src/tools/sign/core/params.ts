@@ -8,6 +8,7 @@ export const shapes = ["letters", "plate", "stand"] as const
 export const joins = ["loose", "joined"] as const
 export const plates = ["contour", "rect"] as const
 export const edges = ["straight", "chamfer", "balloon"] as const
+export const tails = ["show", "hide"] as const
 export const mounts = ["none", "screws"] as const
 export const screwSizes = ["3", "3.5", "4"] as const
 
@@ -36,6 +37,7 @@ export type Sign = TextSettings &
     join: (typeof joins)[number]
     plate: (typeof plates)[number]
     edge: (typeof edges)[number]
+    tails: (typeof tails)[number]
     mount: (typeof mounts)[number]
     screw: (typeof screwSizes)[number]
   }
@@ -55,6 +57,7 @@ export const defaults: Sign = {
   shape: "stand",
   join: "joined",
   link: 3,
+  tails: "show",
   plate: "contour",
   plateDepth: 4,
   margin: 5,
@@ -117,6 +120,8 @@ export function usedMeasures(p: Sign): Measure[] {
   return measures.filter((k) => used[k])
 }
 
+/** Float noise in sums of tenths, not a tolerance. */
+const EPS = 1e-9
 const COARSE = { arcStepDeg: 15 }
 
 /** Extents of the letters in the front view, mm, with y = 0 on the last baseline. Needs the font. */
@@ -125,6 +130,14 @@ export function letterBox(p: Sign) {
   const t = p.thicken
   return { x0: box.x0 - t, y0: box.y0 - t, x1: box.x1 + t, y1: box.y1 + t }
 }
+
+type LetterBox = ReturnType<typeof letterBox>
+
+/** A part of the text hangs below the line, such as a cedilla or the tail of a g. Round letters only dip a little. */
+export const hasTails = (p: Sign, box: LetterBox = letterBox(p)) => box.y0 < -0.1 * p.size
+
+/** The line on which the desk base starts, mm. Shown tails rest on it. Hidden ones end inside the base. */
+export const restLine = (p: Sign, box: LetterBox) => (p.tails === "show" && hasTails(p, box) ? box.y0 : 0)
 
 /** Extents of the plate and the screw axes, from the letters' box. */
 export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {
@@ -172,7 +185,7 @@ export function validate(p: Sign): Issues {
   }
   // The rest reads the laid text, which a wrong size or character would make meaningless.
   if (Object.keys(issues).length) return issues
-  if (p.edge === "chamfer" && p.chamfer > height(p) - 0.2)
+  if (p.edge === "chamfer" && p.chamfer > height(p) - 0.2 + EPS)
     issues.chamfer = message("sign.errors.chamfer", { max: formatMm(height(p) - 0.2) })
   const box = letterBox(p)
   if (p.shape === "stand") {
@@ -204,7 +217,7 @@ export function validate(p: Sign): Issues {
 export function dimensions(p: Sign) {
   const box = letterBox(p)
   if (p.shape === "stand")
-    return { width: box.x1 - box.x0 + 2 * p.baseMargin, height: box.y1 + p.baseHeight, depth: p.baseDepth }
+    return { width: box.x1 - box.x0 + 2 * p.baseMargin, height: box.y1 - restLine(p, box) + p.baseHeight, depth: p.baseDepth }
   if (p.shape === "letters") return { width: box.x1 - box.x0, height: box.y1 - box.y0, depth: p.depth }
   const f = plateFrame(p, box)
   // A screw ear can stand taller than a short word.

@@ -52,6 +52,7 @@ import {
 import {
   defaults,
   dimensions,
+  hasTails,
   layout,
   validate,
   type Issues,
@@ -118,6 +119,7 @@ export function App() {
   // A part whose font is still loading is pending, neither valid nor wrong.
   const invalid = Object.keys(issues).length > 0
   const valid = ready && !invalid
+  const tailed = useMemo(() => valid && withFonts(fonts, () => hasTails(p)), [fonts, valid, p])
 
   useEffect(() => {
     const keyDown = (e: KeyboardEvent) => {
@@ -213,6 +215,14 @@ export function App() {
           p.shape === "stand" && t("standHint"),
         ].filter((n) => typeof n === "string")
       : []
+  const warnings =
+    shown && valid && displayed === p
+      ? [
+          shown.preview.fused && t("fused"),
+          shown.preview.chamfer !== undefined && t("chamferUsed", { used: formatMm(shown.preview.chamfer, 1) }),
+          shown.preview.thin && t("thin"),
+        ].filter((n) => typeof n === "string")
+      : []
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
   const bedNote = placement?.overflows
@@ -249,7 +259,7 @@ export function App() {
               </p>
             )}
             <ControlDragContext.Provider value={drag}>
-              <Controls history={history} issues={issues} />
+              <Controls history={history} issues={issues} tailed={tailed} />
             </ControlDragContext.Provider>
             {/* Two lines are always reserved, so the form does not jump when a note comes or goes. */}
             <div className="flex min-h-8 flex-col gap-1 text-xs text-muted-foreground">
@@ -265,11 +275,11 @@ export function App() {
               {bedNote}
             </p>
           )}
-          {shown?.preview.thin && valid && displayed === p && (
-            <p role="note" className="text-xs text-warning">
-              {t("thin")}
+          {warnings.map((text) => (
+            <p key={text} role="note" className="text-xs text-warning">
+              {text}
             </p>
-          )}
+          ))}
           {valid && turned && (
             <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>
           )}

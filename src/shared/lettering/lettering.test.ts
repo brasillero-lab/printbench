@@ -11,7 +11,7 @@ import samples from "./fontSamples.json"
 import { layText, type TextSettings } from "./layout"
 import { drawLinks, linkPieces, pieceCount } from "./links"
 import { raise } from "./relief"
-import { letterSection } from "./section"
+import { hasThinStrokes, letterSection } from "./section"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -152,5 +152,24 @@ it("fills the pinholes of a glyph and keeps its counters", () => {
   scoped((s) => {
     const eight = letterSection(wasm, { ...style("8", "fredoka"), thicken: 0 }, { ...RES, segments: 60 }, false, s)
     expect([pieceCount(eight), eight.numContour()]).toEqual([1, 3])
+  })
+})
+
+it("frees every letter it checks for thin strokes", () => {
+  scoped((s) => {
+    const word = section({ ...style("lua lua", "damion"), size: 8 }, s)
+    const seen: CrossSection[] = []
+    const spied = Object.create(word, {
+      decompose: {
+        value: () => {
+          const parts = word.decompose()
+          seen.push(...parts)
+          return parts
+        },
+      },
+    }) as CrossSection
+    scoped((inner) => expect(hasThinStrokes(spied, { ...RES, segments: 60 }, inner)).toBe(true))
+    expect(seen.length).toBeGreaterThan(1)
+    expect(seen.every((c) => (c as unknown as { isDeleted: () => boolean }).isDeleted())).toBe(true)
   })
 })

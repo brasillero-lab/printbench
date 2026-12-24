@@ -50,7 +50,12 @@
     "base": "Base",
     "baseHeight": "Base height",
     "baseDepth": "Base depth",
-    "baseMargin": "Extra on each side"
+    "baseMargin": "Extra on each side",
+    "tails": "Parts below the line",
+    "show": "Visible",
+    "hide": "Inside the base",
+    "showHint": "A strip behind the text holds the letters, and cedillas and tails show in front of it.",
+    "hideHint": "The base hides cedillas and the tails of letters such as g and j."
   },
   "editor": {
     "pieces": "{count, plural, =1 {1 piece} other {# pieces}}",
@@ -69,7 +74,9 @@
     "loadingFont": "Loading the font…",
     "fontFailed": "The font could not be loaded.",
     "lastValid": "Showing the last valid sign.",
-    "previewFailed": "The preview failed."
+    "previewFailed": "The preview failed.",
+    "fused": "Some letters touch and come out together. Increase the letter spacing to separate them.",
+    "chamferUsed": "The strokes are too narrow for this chamfer. The part uses {used}."
   },
   "errors": {
     "empty": "Type at least one letter.",

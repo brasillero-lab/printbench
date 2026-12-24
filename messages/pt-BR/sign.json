@@ -50,7 +50,12 @@
     "base": "Base",
     "baseHeight": "Altura da base",
     "baseDepth": "Profundidade da base",
-    "baseMargin": "Sobra nas laterais"
+    "baseMargin": "Sobra nas laterais",
+    "tails": "Partes abaixo da linha",
+    "show": "À mostra",
+    "hide": "Dentro da base",
+    "showHint": "Uma faixa atrás do texto segura as letras, e a cedilha e as pernas aparecem na frente dela.",
+    "hideHint": "A base esconde a cedilha e as pernas de letras como g e j."
   },
   "editor": {
     "pieces": "{count, plural, =1 {1 peça} other {# peças}}",
@@ -69,7 +74,9 @@
     "loadingFont": "Carregando a fonte…",
     "fontFailed": "Não foi possível carregar a fonte.",
     "lastValid": "Mostrando o último letreiro válido.",
-    "previewFailed": "Falha ao gerar a prévia."
+    "previewFailed": "Falha ao gerar a prévia.",
+    "fused": "Algumas letras se encostam e saem juntas. Aumente o espaço entre letras para separá-las.",
+    "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

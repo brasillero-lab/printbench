@@ -8,7 +8,7 @@ import { toBinaryStl, type MeshData } from "@/shared/geometry/stl"
 import { toThreeMf } from "@/shared/geometry/threemf"
 import { textLines } from "@/shared/lettering/layout"
 import { buildParts, type Quality } from "../core/build"
-import { layout, type Sign } from "../core/params"
+import { layout, letterBox, restLine, type Sign } from "../core/params"
 
 export type Format = "3mf" | "stl"
 
@@ -18,6 +18,8 @@ export interface SignPreview {
   links: number
   pieces: number
   thin: boolean
+  fused: boolean
+  chamfer?: number
 }
 
 function ownParts(wasm: ManifoldToplevel, p: Sign, quality: Quality, s: Scope) {
@@ -32,7 +34,7 @@ export function preview(wasm: ManifoldToplevel, p: Sign): SignPreview {
   return scoped((s) => {
     const { letters, body, ...info } = ownParts(wasm, p, "preview", s)
     const mesh = (m: Manifold) =>
-      toMeshData(p.shape === "stand" ? s.own(s.own(m.rotate([90, 0, 0])).translate([0, 0, p.baseHeight])) : m)
+      toMeshData(p.shape === "stand" ? s.own(s.own(m.rotate([90, 0, 0])).translate([0, 0, p.baseHeight - restLine(p, letterBox(p))])) : m)
     return { letters: mesh(letters), body: body && mesh(body), ...info }
   })
 }
@@ -70,6 +72,8 @@ export function buildExport(
     const placed = layout(p, bed).turned ? s.own(whole.rotate([0, 0, 90])) : whole
     // Loose letters are printable parts of their own, so each one becomes an object.
     const solids = format === "3mf" ? placed.decompose().map((m) => s.own(m)) : [placed]
+    const loose = p.shape === "letters" && p.join === "loose"
+    if (format === "3mf" && !loose && solids.length > 1) throw new Error(`Expected one solid, got ${solids.length}.`)
     return solids.map((m, i) => ({
       name: solids.length > 1 ? `${name} ${i + 1}` : name,
       mesh: exportMesh(m, wasm, provenance).mesh,

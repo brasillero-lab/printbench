@@ -56,7 +56,8 @@ export function halfStroke(section: CrossSection): number {
 /** Height over the bed at each inset from the outline, from the side up. */
 function profile(section: CrossSection, depth: number, edge: Edge, q: ReliefQuality) {
   if (edge.kind === "chamfer") {
-    const steps = Math.ceil(q.rings / 2)
+    // Steps of a print layer or so, or the crown of a narrowing stroke comes out in visible terraces.
+    const steps = Math.min(2 * q.rings, Math.max(q.rings, Math.ceil(edge.width / 0.2)))
     return Array.from({ length: steps + 1 }, (_, i) => ({
       inset: (edge.width * i) / steps,
       z: depth - edge.width + (edge.width * i) / steps,

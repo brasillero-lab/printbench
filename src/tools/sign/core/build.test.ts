@@ -68,13 +68,72 @@ it("shows the desk sign standing with the text facing the front", () => {
   expect([Math.min(...y), Math.max(...y)]).toEqual([expect.closeTo(-12, 4), expect.closeTo(0, 4)])
 })
 
-it("ends the tails of a name inside a low base", () => {
-  const p = sign({ text: "Jorge", font: "chewy", baseHeight: 4 })
+it("shows a cedilla and tails in front of a strip that carries the other letters", () => {
+  scoped((s) => {
+    const p = sign({ text: "Gonçalves", font: "anton" })
+    const { solid, letters, body } = whole(p, s)
+    expect(bodies(solid, s)).toBe(1)
+    const plain = whole({ ...p, text: "Goncalves" }, s)
+    const low = letters.boundingBox().min[1]
+    expect(low).toBeLessThan(-5)
+    expect(plain.letters.boundingBox().min[1]).toBeGreaterThan(-1)
+    // The strip is 0.4 of the 12 mm letters: the mark still stands 7.2 mm in front of it.
+    const mark = s.own(s.own(letters.slice(6)).intersect([[[-500, -50], [500, -50], [500, -2], [-500, -2]]]))
+    expect(mark.area()).toBeGreaterThan(5)
+    expect(s.own(mark.intersect(s.own(body!.slice(6)))).area()).toBeLessThan(mark.area() / 2)
+    const strip = s.own(s.own(body!.slice(4.7)).subtract(s.own(body!.slice(4.9))))
+    expect(strip.bounds().max[1]).toBeCloseTo(1.6, 4)
+    expect(solid.boundingBox().min[1]).toBeCloseTo(low - 10, 1)
+    expect(dimensions(p).height).toBeCloseTo(solid.boundingBox().max[1] - solid.boundingBox().min[1], 1)
+  })
+})
+
+it("ends hidden tails inside a low base", () => {
+  const p = sign({ text: "Jorge", font: "chewy", baseHeight: 4, tails: "hide" })
   scoped((s) => {
     const { solid, letters } = whole(p, s)
     expect(solid.boundingBox().min[1]).toBeCloseTo(-4, 4)
     expect(letters.boundingBox().min[1]).toBeCloseTo(0, 4)
     expect(bodies(solid, s)).toBe(1)
+  })
+})
+
+it("keeps wide bridges inside the text and above the underside of the base", () => {
+  scoped((s) => {
+    const joined = sign({ text: "Mimi", font: "anton", size: 141, shape: "letters", link: 12 })
+    const { min, max } = whole(joined, s).solid.boundingBox()
+    expect(max[0] - min[0]).toBeCloseTo(dimensions(joined).width, 1)
+    expect(max[1] - min[1]).toBeCloseTo(dimensions(joined).height, 1)
+    const desk = sign({ text: "Ana - Lia", size: 20, baseHeight: 4, link: 12, tails: "hide" })
+    const { letters, solid } = whole(desk, s)
+    expect(letters.boundingBox().min[1]).toBeGreaterThan(-1e-6)
+    expect(solid.boundingBox().min[1]).toBeCloseTo(-4, 4)
+    expect(bodies(solid, s)).toBe(1)
+  })
+})
+
+it("keeps the full thickness when strokes are too narrow for the chamfer, and says which one it used", () => {
+  scoped((s) => {
+    const p = sign({ text: "H", font: "anton", size: 12, shape: "letters", depth: 6, edge: "chamfer", chamfer: 5 })
+    const sizes = (["preview", "export"] as const).map((quality) => {
+      const { solid, chamfer } = whole(p, s, quality)
+      expect(solid.boundingBox().max[2]).toBeCloseTo(6, 5)
+      return chamfer!
+    })
+    expect(sizes[0]).toBeCloseTo(sizes[1], 1)
+    expect(sizes[0]).toBeLessThan(1.5)
+    expect(whole({ ...p, chamfer: 0.4 }, s).chamfer).toBeUndefined()
+  })
+  expect(validate(sign({ shape: "letters", depth: 0.6, edge: "chamfer", chamfer: 0.4 }))).toEqual({})
+})
+
+it("notices loose letters that touch", () => {
+  scoped((s) => {
+    const p = sign({ text: "Ana", shape: "letters", join: "loose" })
+    expect(whole(p, s).fused).toBe(true)
+    expect(whole({ ...p, spacing: 40 }, s)).toMatchObject({ fused: false, pieces: 3 })
+    expect(whole({ ...p, text: "Lia", font: "lilita" }, s)).toMatchObject({ fused: false, pieces: 4 })
+    expect(whole({ ...p, text: "Lia", font: "lilita", thicken: 3 }, s).fused).toBe(true)
   })
 })
 
