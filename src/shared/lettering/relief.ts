@@ -68,12 +68,24 @@ function profile(section: CrossSection, depth: number, edge: Edge, q: ReliefQual
       z: depth - edge.width + (edge.width * i) / steps,
     }))
   }
-  const half = halfStroke(section)
+  // Short of the very middle, so that the widest stroke still has a crown at the full height.
+  const widest = halfStroke(section)
+  const half = widest - 3 * Math.min(q.tolerance, widest / 8)
   const rise = Math.min(half, BALLOON_RISE * depth)
   return Array.from({ length: q.rings + 1 }, (_, i) => {
     const a = (Math.PI / 2) * (i / q.rings)
     return { inset: half * (1 - Math.cos(a)), z: depth - rise + rise * Math.sin(a) }
   })
+}
+
+/**
+ * The outline moved in by `inset`, without the strips it leaves where a stroke is about to vanish. Dropping points can
+ * move both sides of such a strip past each other, and its triangles come out flipped.
+ */
+function insetLoops(piece: CrossSection, inset: number, q: ReliefQuality, s: Scope): SimplePolygon[] {
+  const tolerance = Math.min(q.tolerance, inset / 8)
+  const core = s.own(piece.offset(-inset - 2 * tolerance, "Round", 2, q.segments))
+  return s.own(s.own(core.offset(2 * tolerance, "Miter", 2)).simplify(tolerance)).toPolygons()
 }
 
 /**
@@ -112,9 +124,7 @@ export function raise(
     for (const piece of section.decompose().map((c) => s.own(c))) {
       const rings: { loops: SimplePolygon[]; z: number }[] = []
       for (const { inset, z } of levels) {
-        const loops = inset
-          ? s.own(s.own(piece.offset(-inset, "Round", 2, q.segments)).simplify(Math.min(q.tolerance, inset / 8))).toPolygons()
-          : piece.toPolygons()
+        const loops = inset ? insetLoops(piece, inset, q, s) : piece.toPolygons()
         if (!loops.length) break
         rings.push({ loops, z })
       }

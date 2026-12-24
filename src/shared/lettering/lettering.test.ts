@@ -199,3 +199,26 @@ it("frees every letter it checks for thin strokes", () => {
     expect(seen.every((c) => (c as unknown as { isDeleted: () => boolean }).isDeleted())).toBe(true)
   })
 })
+
+it.each([
+  ["P", "righteous"],
+  ["F", "anton"],
+] as const)("certifies the balloon crown of %s in %s, which vanishes along a thin strip", (text, font) => {
+  scoped((s) => {
+    const word = letterSection(wasm, { ...style(text, font), size: 14, thicken: 0 }, { arcStepDeg: 4, segments: 90, tolerance: 0.01 }, false, s)
+    const m = s.own(raise(wasm, word, 2, { kind: "balloon" }, { rings: 10, segments: 90, tolerance: 0.01 }))
+    expect(exportMesh(m, wasm, "mesh").warning).toBeUndefined()
+    expect(m.boundingBox().max[2]).toBeCloseTo(2, 5)
+  })
+})
+
+it.for(LETTER_FONTS)("certifies every character of %s with a shaped edge", { tags: ["deep"] }, (font) => {
+  const q = { arcStepDeg: 4, rings: 10, segments: 90, tolerance: 0.01 }
+  for (const size of [9, 14, 30])
+    for (const text of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÃÇÉÍÓÕÚáãçéíóõú&!?.,")
+      for (const edge of [{ kind: "balloon" }, { kind: "chamfer", width: size / 30 }] as const)
+        scoped((s) => {
+          const letter = letterSection(wasm, { ...style(text, font), size, thicken: 0 }, q, false, s)
+          expect(() => exportMesh(s.own(raise(wasm, letter, size / 7, edge, q)), wasm, "mesh"), `${text} ${size} ${edge.kind}`).not.toThrow()
+        })
+})
