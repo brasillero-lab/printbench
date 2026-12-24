@@ -1,5 +1,5 @@
 // TMPDIR=/var/tmp node scripts/smoke-sliders.mjs [--no-build]
-import { check, evaluate, finish, mouse, open, waitFor } from "./smoke-browser.mjs"
+import { check, evaluate, finish, mouse, open, type, waitFor } from "./smoke-browser.mjs"
 
 await open("/")
 const stats = 'document.querySelector("[data-preview-stats]")?.dataset.traceId'
@@ -51,5 +51,19 @@ for (const [path, label, first, second] of [
   await mouse("mouseReleased", x, track.y)
   check(await evaluate("exportStable()"), name + " keeps export enabled throughout the drag")
   await evaluate('window.next.router.push("/")')
+}
+// The bin rounds its width to whole feet. The rounded value must not replace the text in the middle of a number.
+await waitFor('window.next?.router && !!document.querySelector(".pb-section")')
+await evaluate('window.next.router.push("/gridfinity/caixa/")')
+await waitFor(`location.pathname === "/gridfinity/caixa/" && ${stats}`)
+await evaluate(`[...document.querySelectorAll('[aria-label="Subdivisão do pé"] button')].find((b) => b.textContent.trim() === "¼").click()`)
+const width = `document.querySelector('[role=slider][aria-label="Largura (u)"]').closest("[data-slot=field]").querySelector("input[type=text]")`
+for (const typed of ["0.75", "1,25"]) {
+  await evaluate(`{ const f = ${width}; f.focus(); f.select() }`)
+  await type(typed)
+  const during = await evaluate(`${width}.value`)
+  await evaluate("document.activeElement.blur()")
+  const after = await evaluate(`${width}.value`)
+  check(during === typed && after === typed.replace(".", ","), `a bin width of ${typed} survives rounding to feet`, `${during} → ${after}`)
 }
 finish()

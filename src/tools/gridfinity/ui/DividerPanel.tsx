@@ -13,6 +13,7 @@ import { TallFields } from "./TallFields"
 import { useCompartmentOptions } from "./options"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { NumberInput } from "@/shared/ui/NumberInput"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
   DEFAULT_BIN,
@@ -524,15 +525,13 @@ export function DividerPanel({
 
       <div className="flex items-center gap-1 text-xs">
         <span className="text-muted-foreground">{selected ? t("splitNumberInto", { number: String(selectedIndex + 1) }) : t("splitInto")}</span>
-        <Input
+        <NumberInput
           aria-label={t("parts")}
           className="h-6 w-10 px-1 text-right tabular-nums"
-          type="number"
           min={2}
           max={20}
           value={parts}
-          onChange={(e) => {
-            const v = e.currentTarget.valueAsNumber
+          onChange={(v) => {
             if (Number.isInteger(v)) setParts(v)
           }}
         />

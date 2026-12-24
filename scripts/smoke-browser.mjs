@@ -166,6 +166,14 @@ export const resize = (width, height) => send("Emulation.setDeviceMetricsOverrid
 await resize(1920, 1080)
 
 export const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }, page)
+/** Types into the focused field, one character at a time; "\b" deletes the character before the caret. */
+export async function type(text) {
+  for (const c of text) {
+    if (c === "\b") {
+      for (const kind of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type: kind, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 }, page)
+    } else await send("Input.dispatchKeyEvent", { type: "char", text: c }, page)
+  }
+}
 export const open = (path) => send("Page.navigate", { url: url + path }, page)
 export function finish() {
   ws.close()

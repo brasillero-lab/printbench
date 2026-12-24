@@ -207,7 +207,7 @@ try {
   // From the set button, Tab reaches the summary item, Enter opens the collapsed group.
   await evaluate("__s.button('Abrir o conjunto').focus()")
   let reachedGapSummary = false
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     await key("Tab", "Tab", 9)
     const hit = await evaluate(`Boolean(document.activeElement?.matches('[data-slot=issue-trigger]') && /sem trecho comum entre as camadas/.test(document.activeElement?.textContent ?? ""))`)
     if (hit) {
@@ -240,13 +240,13 @@ try {
   await openIssues()
   await evaluate("__s.click('Usar folga das divisórias de 0,1 mm')")
   await evaluate("__s.settle()")
-  check((await evaluate("__s.label('Folga das divisórias').value")) === "0.1" && (await evaluate("__s.summary()")) === "", "the repair sets 0,1 mm and clears the error")
+  check((await evaluate("__s.label('Folga das divisórias').value")) === "0,1" && (await evaluate("__s.summary()")) === "", "the repair sets 0,1 mm and clears the error")
   await evaluate("__s.click('Desfazer')")
   await waitFor("__s.label('Folga das divisórias').value === '49'")
   check((await evaluate("__s.label('Folga das divisórias').value")) === "49", "undo brings the 49 mm back (the repair was its own step, not merged with the typing)")
   await evaluate("__s.click('Refazer')")
   await evaluate("__s.settle()")
-  check((await evaluate("__s.label('Folga das divisórias').value")) === "0.1", "redo applies it again")
+  check((await evaluate("__s.label('Folga das divisórias').value")) === "0,1", "redo applies it again")
 
   await evaluate("__s.radio('Fenda', 'Visível')")
   await waitFor("Boolean(document.getElementById('campo-bin-vaseVisibleSlitWidth'))")
@@ -365,7 +365,7 @@ try {
   await shot("8-confirm-hidden-field")
   await evaluate("__s.click('Aplicar e ativar modo vaso')")
   await evaluate("__s.settle()")
-  check((await evaluate("__s.summary()")) === "" && (await evaluate("__s.label('Largura da fenda visível')?.value ?? ''")) === "0.1", "applied: vase on, width 0,1, no error")
+  check((await evaluate("__s.summary()")) === "" && (await evaluate("__s.label('Largura da fenda visível')?.value ?? ''")) === "0,1", "applied: vase on, width 0,1, no error")
   await evaluate("__s.toggle('Modo vaso (espiral)')")
   await evaluate("__s.settle()")
   // A divider 0,4 mm behind the front face has no repair: the field is mounted in the dialog.

@@ -1,6 +1,6 @@
 // TMPDIR=/var/tmp node scripts/smoke-cables.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
-import { check, completed, evaluate, finish, mouse, objectNames, open, resize, screenshot, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { check, completed, evaluate, finish, mouse, objectNames, open, resize, screenshot, shot, sleep, type, waitFor, waitForDownload } from "./smoke-browser.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -72,6 +72,49 @@ async function checkTopView(label) {
 }
 
 await checkPreviewControls(evaluate, check)
+// A group hands the focus to its current choice. Before any click, Tab must be able to land on every group.
+check(
+  await evaluate(`[...document.querySelectorAll("aside [data-slot=toggle-group]")].map((group) => {
+    const stop = group.tabIndex === 0
+    group.focus()
+    return stop && document.activeElement.dataset.state === "on" && group.contains(document.activeElement)
+  }).join()`) === "true,true,true",
+  "the keyboard reaches the profile, fill and mounting choices"
+)
+// Real keys, because setting the value from a script skips what a person hits: clearing the field and the separator.
+const field = async (id) => evaluate(`document.getElementById("${id}").value`)
+await evaluate('{ const f = document.getElementById("height"); f.focus(); f.setSelectionRange(9, 9) }')
+await type("\b\b")
+check((await field("height")) === "" && (await evaluate("holder.current().height")) === 20, "a number can be cleared and the last holder stays")
+await type("30")
+await waitFor("holder.current().height === 30")
+check((await field("height")) === "30", "the new number takes its place")
+await evaluate("document.activeElement.blur()")
+await evaluate('document.getElementById("height").select()')
+await type("\b")
+await evaluate("document.activeElement.blur()")
+check((await field("height")) === "30", "a field left empty shows its last number again")
+// Deleting digit by digit leaves 3 in use for a moment. An empty field still goes back to what it had.
+await evaluate('{ const f = document.getElementById("height"); f.focus(); f.setSelectionRange(9, 9) }')
+await type("\b\b")
+await evaluate("document.activeElement.blur()")
+await waitFor("holder.current().height === 30")
+check((await field("height")) === "30", "deleting digit by digit brings the last number back")
+await evaluate('{ const f = document.getElementById("height"); f.focus(); f.select() }')
+await type("1/2")
+check((await evaluate('document.getElementById("height").getAttribute("aria-invalid")')) === "true", "a text that is no number is marked")
+await evaluate("document.activeElement.blur()")
+await waitFor("holder.current().height === 30")
+check((await field("height")) === "30", "its first digits do not become the value")
+for (const typed of ["6.5", "7,5"]) {
+  await evaluate('{ const f = document.getElementById("diameter"); f.focus(); f.select() }')
+  await type(typed)
+  await waitFor(`holder.current().diameter === ${typed.replace(",", ".")}`)
+  await evaluate("document.activeElement.blur()")
+  check((await field("diameter")) === typed.replace(".", ","), typed + " is read as a decimal")
+}
+await change('edit("diameter",8)', 'diameter === 8')
+await change('edit("height",20)', 'height === 20')
 await capture("round")
 await evaluate('holder.button("Vista de cima").click()')
 await capture("round-top")
