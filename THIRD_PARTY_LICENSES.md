@@ -13,6 +13,46 @@ Regenerate after dependency changes with `pnpm licenses:sync` and verify with `p
   - Copyright (c) 2017 The Barlow Project Authors
   - Source: https://github.com/jpt/barlow
   - Full license text: [`src/shared/text/fonts/OFL-BarlowCondensed.txt`](./src/shared/text/fonts/OFL-BarlowCondensed.txt)
+- **Fredoka Bold 2.001** — `OFL-1.1`
+  - Copyright 2016 The Fredoka Project Authors
+  - Source: https://github.com/googlefonts/Fredoka-One
+  - Full license text: [`src/shared/text/fonts/OFL-Fredoka.txt`](./src/shared/text/fonts/OFL-Fredoka.txt)
+- **Chewy 1.001** — `Apache-2.0`
+  - Copyright (c) 2010 by Font Diner, Inc DBA Sideshow
+  - Source: https://github.com/googlefonts/chewy
+  - Full license text: [`src/shared/text/fonts/LICENSE-Chewy.txt`](./src/shared/text/fonts/LICENSE-Chewy.txt)
+- **Lilita One 1.002** — `OFL-1.1`
+  - Copyright (c) 2011 Juan Montoreano
+  - Source: https://github.com/googlefonts/lilitaone
+  - Full license text: [`src/shared/text/fonts/OFL-LilitaOne.txt`](./src/shared/text/fonts/OFL-LilitaOne.txt)
+- **Righteous 1.000** — `OFL-1.1`
+  - Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+  - Source: https://github.com/google/fonts/tree/main/ofl/righteous
+  - Full license text: [`src/shared/text/fonts/OFL-Righteous.txt`](./src/shared/text/fonts/OFL-Righteous.txt)
+- **Bungee 2.000** — `OFL-1.1`
+  - Copyright 2023 The Bungee Project Authors
+  - Source: https://github.com/djrrb/Bungee
+  - Full license text: [`src/shared/text/fonts/OFL-Bungee.txt`](./src/shared/text/fonts/OFL-Bungee.txt)
+- **Alfa Slab One 2.000** — `OFL-1.1`
+  - Copyright 2016 The Alfa Slab One Project Authors
+  - Source: https://github.com/googlefonts/alfaslabone
+  - Full license text: [`src/shared/text/fonts/OFL-AlfaSlabOne.txt`](./src/shared/text/fonts/OFL-AlfaSlabOne.txt)
+- **Anton 2.116** — `OFL-1.1`
+  - Copyright 2020 The Anton Project Authors
+  - Source: https://github.com/googlefonts/AntonFont
+  - Full license text: [`src/shared/text/fonts/OFL-Anton.txt`](./src/shared/text/fonts/OFL-Anton.txt)
+- **Silkscreen Bold 1.001** — `OFL-1.1`
+  - Copyright 2001 The Silkscreen Project Authors
+  - Source: https://github.com/googlefonts/silkscreen
+  - Full license text: [`src/shared/text/fonts/OFL-Silkscreen.txt`](./src/shared/text/fonts/OFL-Silkscreen.txt)
+- **Pacifico 3.001** — `OFL-1.1`
+  - Copyright 2018 The Pacifico Project Authors
+  - Source: https://github.com/googlefonts/Pacifico
+  - Full license text: [`src/shared/text/fonts/OFL-Pacifico.txt`](./src/shared/text/fonts/OFL-Pacifico.txt)
+- **Damion 1.100** — `OFL-1.1`
+  - Copyright 2014 The Damion Project Authors
+  - Source: https://github.com/googlefonts/damionFont
+  - Full license text: [`src/shared/text/fonts/OFL-Damion.txt`](./src/shared/text/fonts/OFL-Damion.txt)
 
 ## Runtime packages
 

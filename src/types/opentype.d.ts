@@ -30,6 +30,8 @@ declare module "opentype.js" {
     getBoundingBox(): BoundingBox
   }
 
+  export type KerningTable = object
+
   export interface Font {
     unitsPerEm: number
     ascender: number
@@ -43,6 +45,11 @@ declare module "opentype.js" {
     stringToGlyphs(s: string): Glyph[]
     /** GPOS pair adjustment or the kern table, font units. */
     getKerningValue(left: Glyph, right: Glyph): number
+    position: {
+      /** Undefined without a GPOS table. */
+      getKerningTables(script: string): KerningTable[] | undefined
+      getKerningValue(tables: KerningTable[], left: number, right: number): number
+    }
   }
 
   export function parse(buffer: ArrayBuffer): Font

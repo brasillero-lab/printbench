@@ -5,18 +5,55 @@ import { message } from "@/shared/message"
 
 // Parser and font files load on first use via dynamic imports, so sessions without text never fetch them.
 // Before a font loads, `getFont` throws and the bin code reports the text as pending.
-export type FontId = "atkinson" | "barlow-condensed"
+export type FontId = LetterFont | "barlow-condensed"
 
+/** Fonts for labels engraved on other parts. */
 export const FONT_IDS: readonly FontId[] = ["atkinson", "barlow-condensed"]
+
+/** Fonts for parts made of text. */
+export const LETTER_FONTS = [
+  "fredoka",
+  "chewy",
+  "lilita",
+  "righteous",
+  "bungee",
+  "alfa-slab",
+  "anton",
+  "silkscreen",
+  "pacifico",
+  "damion",
+  "atkinson",
+] as const
+export type LetterFont = (typeof LETTER_FONTS)[number]
 
 export const FONT_LABELS: Readonly<Record<FontId, string>> = {
   atkinson: "Atkinson Hyperlegible Bold",
   "barlow-condensed": "Barlow Condensed Bold",
+  fredoka: "Fredoka Bold",
+  chewy: "Chewy",
+  lilita: "Lilita One",
+  righteous: "Righteous",
+  bungee: "Bungee",
+  "alfa-slab": "Alfa Slab One",
+  anton: "Anton",
+  silkscreen: "Silkscreen Bold",
+  pacifico: "Pacifico",
+  damion: "Damion",
 }
 
 const FILES: Readonly<Record<FontId, () => Promise<{ default: string }>>> = {
   atkinson: () => import("./fonts/AtkinsonHyperlegible-Bold.ttf?inline"),
   "barlow-condensed": () => import("./fonts/BarlowCondensed-Bold.ttf?inline"),
+  fredoka: () => import("./fonts/Fredoka-Bold.ttf?inline"),
+  chewy: () => import("./fonts/Chewy-Regular.ttf?inline"),
+  lilita: () => import("./fonts/LilitaOne-Regular.ttf?inline"),
+  righteous: () => import("./fonts/Righteous-Regular.ttf?inline"),
+  bungee: () => import("./fonts/Bungee-Regular.ttf?inline"),
+  "alfa-slab": () => import("./fonts/AlfaSlabOne-Regular.ttf?inline"),
+  anton: () => import("./fonts/Anton-Regular.ttf?inline"),
+  silkscreen: () => import("./fonts/Silkscreen-Bold.ttf?inline"),
+  pacifico: () => import("./fonts/Pacifico-Regular.ttf?inline"),
+  damion: () => import("./fonts/Damion-Regular.ttf?inline"),
 }
 
 // atob exists in browsers, workers and Node.
