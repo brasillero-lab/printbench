@@ -21,8 +21,8 @@ export interface TextSettings {
 export interface LaidText {
   /** Closed contours in mm, x centred on the text and y = 0 on the last baseline. Fill with the non-zero rule. */
   contours: Vec2[][]
-  /** The same contours, grouped by letter. */
-  glyphs: Vec2[][][]
+  /** The same contours, grouped by line and letter. */
+  lines: Vec2[][][][]
   box: Box
 }
 
@@ -110,7 +110,9 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
               pen -= shift
             }
           }
-          last = reach(placed, y0, step, true)
+          // The word so far, not only its last letter: a small apostrophe does not hide the letter before it.
+          const edgeNow = reach(placed, y0, step, true)
+          last = last ? last.map((x, r) => Math.max(x, edgeNow[r])) : edgeNow
         }
         letters.push(placed)
       } else last = null
@@ -121,14 +123,14 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
     return { letters, box: bounds(letters.flat()) }
   })
   const width = Math.max(0, ...laid.map((l) => l.box.x1 - l.box.x0))
-  const placed = laid.flatMap(({ letters, box }, i) => {
+  const lines = laid.map(({ letters, box }, i) => {
     const free = width - (box.x1 - box.x0)
     const dx = -width / 2 - box.x0 + (p.align === "left" ? 0 : p.align === "right" ? free : free / 2)
     const dy = ((laid.length - 1 - i) * p.leading * p.size) / 100
     return letters.map((letter) => letter.map((c) => c.map(([x, y]): Vec2 => [x + dx, y + dy])))
   })
-  const contours = placed.flat()
-  return { contours, glyphs: placed, box: bounds(contours) }
+  const contours = lines.flat(2)
+  return { contours, lines, box: bounds(contours) }
 }
 
 export function bounds(contours: readonly (readonly Vec2[])[]): Box {

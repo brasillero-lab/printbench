@@ -31,7 +31,7 @@
     "join": "Letras",
     "loose": "Soltas",
     "joined": "Unidas",
-    "looseHint": "Cada letra sai separada para colar na parede com fita.",
+    "looseHint": "As letras saem separadas para colar na parede, e pingos e acentos também.",
     "joinedHint": "As letras se encostam. Pontes ligam pingos, acentos e palavras.",
     "link": "Largura das pontes",
     "plate": "Contorno da placa",
@@ -76,7 +76,8 @@
     "lastValid": "Mostrando o último letreiro válido.",
     "previewFailed": "Falha ao gerar a prévia.",
     "fused": "Algumas letras se encostam e saem juntas. Aumente o espaço entre letras para separá-las.",
-    "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}."
+    "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}.",
+    "bedSpread": "O letreiro inteiro ocupa {width} × {height}, mas cada letra cabe na mesa. Espalhe as letras no fatiador."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",
@@ -90,6 +91,7 @@
     "radius": "Reduza o raio dos cantos para até {max}.",
     "screwDepth": "Aumente a espessura da placa para pelo menos {min} ou use um parafuso menor.",
     "screwMargin": "Aumente a margem para pelo menos {min}. A placa está baixa demais para a cabeça do parafuso.",
-    "build": "Não foi possível gerar o letreiro."
+    "build": "Não foi possível gerar o letreiro.",
+    "sunk": "Nada deste texto fica acima da linha. Mostre as partes abaixo dela ou troque o texto."
   }
 }

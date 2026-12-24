@@ -186,7 +186,8 @@ export function App() {
     [shown]
   )
   const failed = fontFailed ? t("fontFailed") : failure?.params === p ? show(failure.message) : null
-  const disabled = !valid || runner.exporting
+  // While the font loads, the worker loads it too and validates before it builds.
+  const disabled = invalid || runner.exporting
   const exportFile = async (format: Format) => {
     const worker = client.current
     if (disabled || !worker) return
@@ -226,7 +227,7 @@ export function App() {
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
   const bedNote = placement?.overflows
-    ? t("bedOverflow", {
+    ? t(placement.spreadable ? "bedSpread" : "bedOverflow", {
         width: formatMm(placement.width, 1),
         height: formatMm(placement.height, 1),
       })
@@ -347,7 +348,7 @@ export function App() {
               setRetry((n) => n + 1)
             }}
           >
-            {!shown && (invalid ? t("fixToPreview") : ready ? common("loading") : t("loadingFont"))}
+            {!ready && !fontFailed ? t("loadingFont") : !shown && (invalid ? t("fixToPreview") : common("loading"))}
           </PreviewStatus>
         </ExportDock>
       </Inspector>

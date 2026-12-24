@@ -31,7 +31,7 @@
     "join": "Letters",
     "loose": "Loose",
     "joined": "Joined",
-    "looseHint": "Each letter comes out separate, to tape onto a wall.",
+    "looseHint": "Letters come out separate, to stick on a wall, and so do dots and accents.",
     "joinedHint": "The letters touch. Bridges tie dots, accents and words together.",
     "link": "Bridge width",
     "plate": "Plate outline",
@@ -76,7 +76,8 @@
     "lastValid": "Showing the last valid sign.",
     "previewFailed": "The preview failed.",
     "fused": "Some letters touch and come out together. Increase the letter spacing to separate them.",
-    "chamferUsed": "The strokes are too narrow for this chamfer. The part uses {used}."
+    "chamferUsed": "The strokes are too narrow for this chamfer. The part uses {used}.",
+    "bedSpread": "The whole sign takes {width} × {height}, but each letter fits the bed. Spread the letters in the slicer."
   },
   "errors": {
     "empty": "Type at least one letter.",
@@ -90,6 +91,7 @@
     "radius": "Reduce the corner radius to {max} or less.",
     "screwDepth": "Increase the plate thickness to at least {min} or use a smaller screw.",
     "screwMargin": "Increase the margin to at least {min}. The plate is too short for the screw head.",
-    "build": "The sign could not be generated."
+    "build": "The sign could not be generated.",
+    "sunk": "Nothing in this text stands above the line. Show the parts below it or change the text."
   }
 }

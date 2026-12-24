@@ -35,7 +35,13 @@ async function capture(name) {
 await checkPreviewControls(evaluate, check)
 await capture("stand")
 await change('edit("text","João")', 'text === "João"')
+await evaluate(`{
+  window.exportOff = false
+  const button = sign.button("Exportar 3MF")
+  new MutationObserver(() => { exportOff ||= button.disabled }).observe(button, {attributeFilter: ["disabled"]})
+}`)
 await change('button("Fredoka Bold").click()', 'font === "fredoka"')
+check(await evaluate('!exportOff && sign.button("Exportar 3MF").isConnected'), "export stays enabled while a new font loads")
 await change('button("Balão").click()', 'edge === "balloon"')
 await capture("stand-balloon")
 await change('edit("text","Gonçalves")', 'text === "Gonçalves"')

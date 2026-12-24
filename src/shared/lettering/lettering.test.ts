@@ -9,7 +9,7 @@ import { missingChars } from "@/shared/text/layout"
 import { fontSamples } from "../../../scripts/font-samples.mjs"
 import samples from "./fontSamples.json"
 import { layText, type TextSettings } from "./layout"
-import { drawLinks, linkPieces, pieceCount } from "./links"
+import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
 import { raise } from "./relief"
 import { hasThinStrokes, letterSection } from "./section"
 
@@ -84,6 +84,32 @@ it("slides separate letters together and leaves a script where it is", () => {
   })
 })
 
+it("never slides a letter over one before its neighbour", () => {
+  scoped((s) => {
+    for (const [text, font] of [["L'A", "anton"], ["J.P", "fredoka"]] as const) {
+      const { lines } = layText(style(text, font), RES, true)
+      const [first, , third] = lines[0].map((l) => s.own(new wasm.CrossSection(l, "NonZero")))
+      const shared = s.own(first.intersect(third)).area()
+      expect(shared / first.area()).toBeLessThan(0.05)
+    }
+  })
+})
+
+it("hangs a line on its neighbour near both ends", () => {
+  scoped((s) => {
+    const lines = layText(style("MMMM\nMMMM", "anton"), RES).lines.map((l) => s.own(new wasm.CrossSection(l.flat(), "NonZero")))
+    const links = linkLines(lines, 3, s)
+    const { min, max } = lines[0].bounds()
+    const third = (max[0] - min[0]) / 3
+    const xs = links.map(([a]) => a[0]).sort((a, b) => a - b)
+    expect(xs).toHaveLength(2)
+    expect(xs[0]).toBeLessThanOrEqual(min[0] + third + 1e-6)
+    expect(xs[1]).toBeGreaterThanOrEqual(max[0] - third - 1e-6)
+    // 30 mm between baselines less a 20 mm capital.
+    for (const [a, b] of links) expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeCloseTo(10, 1)
+  })
+})
+
 it("ties loose pieces with the shortest links, resting on the baseline between straight sides", () => {
   scoped((s) => {
     const posts = s.own(new wasm.CrossSection([rect(0, 0, 4, 20), rect(10, 0, 14, 20), rect(0, 23, 4, 27)]))
@@ -150,7 +176,7 @@ it.each(["balloon", "chamfer"] as const)("exports a certified %s word with its c
 
 it("fills the pinholes of a glyph and keeps its counters", () => {
   scoped((s) => {
-    const eight = letterSection(wasm, { ...style("8", "fredoka"), thicken: 0 }, { ...RES, segments: 60 }, false, s)
+    const eight = letterSection(wasm, { ...style("8", "fredoka"), thicken: 0 }, { ...RES, segments: 60, tolerance: 0.01 }, false, s)
     expect([pieceCount(eight), eight.numContour()]).toEqual([1, 3])
   })
 })
@@ -168,7 +194,7 @@ it("frees every letter it checks for thin strokes", () => {
         },
       },
     }) as CrossSection
-    scoped((inner) => expect(hasThinStrokes(spied, { ...RES, segments: 60 }, inner)).toBe(true))
+    scoped((inner) => expect(hasThinStrokes(spied, { ...RES, segments: 60, tolerance: 0.01 }, inner)).toBe(true))
     expect(seen.length).toBeGreaterThan(1)
     expect(seen.every((c) => (c as unknown as { isDeleted: () => boolean }).isDeleted())).toBe(true)
   })

@@ -1,6 +1,6 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
-import { cornerRoom, layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
+import { bounds, cornerRoom, layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
 import { message, type Message } from "@/shared/message"
 import { FONT_LABELS, getFont } from "@/shared/text/fonts"
 
@@ -189,6 +189,7 @@ export function validate(p: Sign): Issues {
     issues.chamfer = message("sign.errors.chamfer", { max: formatMm(height(p) - 0.2) })
   const box = letterBox(p)
   if (p.shape === "stand") {
+    if (restLine(p, box) === 0 && box.y1 < 2 * footing(p)) issues.text = message("sign.errors.sunk")
     if (p.baseDepth < p.depth) issues.baseDepth = message("sign.errors.baseDepth", { min: formatMm(p.depth) })
     const round = Math.min(p.baseDepth, (box.x1 - box.x0) / 2 + p.baseMargin)
     if (p.radius > round) issues.radius = message("sign.errors.radius", { max: formatMm(Math.floor(round * 2) / 2) })
@@ -217,7 +218,7 @@ export function validate(p: Sign): Issues {
 export function dimensions(p: Sign) {
   const box = letterBox(p)
   if (p.shape === "stand")
-    return { width: box.x1 - box.x0 + 2 * p.baseMargin, height: box.y1 - restLine(p, box) + p.baseHeight, depth: p.baseDepth }
+    return { width: box.x1 - box.x0 + 2 * p.baseMargin, height: Math.max(box.y1, footing(p)) - restLine(p, box) + p.baseHeight, depth: p.baseDepth }
   if (p.shape === "letters") return { width: box.x1 - box.x0, height: box.y1 - box.y0, depth: p.depth }
   const f = plateFrame(p, box)
   // A screw ear can stand taller than a short word.
@@ -228,8 +229,21 @@ export function dimensions(p: Sign) {
 /** Every shape prints on its back. */
 export function layout(p: Sign, bed: BedArea) {
   const { width, height } = dimensions(p)
-  const fits = (w: number, d: number) => width <= w + 1e-6 && height <= d + 1e-6
-  const flat = fits(bed.bedWidth, bed.bedDepth)
-  const turned = !flat && fits(bed.bedDepth, bed.bedWidth)
-  return { width, height, turned, overflows: !flat && !turned }
+  const fits = (w: number, d: number) => w <= bed.bedWidth + 1e-6 && d <= bed.bedDepth + 1e-6
+  const flat = fits(width, height)
+  const turned = !flat && fits(height, width)
+  const overflows = !flat && !turned
+  // Loose letters can be spread over the bed, or over several.
+  const spreadable =
+    overflows &&
+    p.shape === "letters" &&
+    p.join === "loose" &&
+    layText(p, COARSE)
+      .lines.flat()
+      .every((letter) => {
+        const b = bounds(letter)
+        const [w, h] = [b.x1 - b.x0 + 2 * p.thicken, b.y1 - b.y0 + 2 * p.thicken]
+        return fits(w, h) || fits(h, w)
+      })
+  return { width, height, turned, overflows, spreadable }
 }

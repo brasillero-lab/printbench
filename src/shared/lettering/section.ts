@@ -9,10 +9,10 @@ export interface LetterQuality {
   arcStepDeg: number
   /** Points per circle on offset corners. */
   segments: number
+  /** mm that an outline may move to drop points. */
+  tolerance: number
 }
 
-/** mm: far below what a nozzle draws. It drops the slivers that offsets and overlapping glyphs leave. */
-export const SMOOTH = 0.01
 /** mm². Pinholes in a glyph would only leave a blemish in the print. */
 const PINHOLE = 0.2
 /** mm: two passes of a 0.4 mm nozzle. */
@@ -31,7 +31,7 @@ export function letterSection(
 ): CrossSection {
   const filled = fromLoops(wasm, layText(p, q, touching).contours, s)
   const grown = p.thicken ? s.own(filled.offset(p.thicken, "Round", 2, q.segments)) : filled
-  const loops = s.own(grown.simplify(SMOOTH)).toPolygons()
+  const loops = s.own(grown.simplify(q.tolerance)).toPolygons()
   return fromLoops(wasm, loops.filter((l) => signedArea(l) > 0 || signedArea(l) < -PINHOLE), s)
 }
 
@@ -43,7 +43,7 @@ export function hasFusedLetters(
   q: LetterQuality,
   s: Scope
 ): boolean {
-  const apart = layText(p, q).glyphs.reduce((sum, glyph) => {
+  const apart = layText(p, q).lines.flat().reduce((sum, glyph) => {
     const alone = fromLoops(wasm, glyph, s)
     return sum + pieceCount(p.thicken ? s.own(alone.offset(p.thicken, "Round", 2, q.segments)) : alone)
   }, 0)

@@ -123,8 +123,48 @@ it("keeps the full thickness when strokes are too narrow for the chamfer, and sa
     expect(sizes[0]).toBeCloseTo(sizes[1], 1)
     expect(sizes[0]).toBeLessThan(1.5)
     expect(whole({ ...p, chamfer: 0.4 }, s).chamfer).toBeUndefined()
+    const parts = whole(sign({ text: "Marina Lu", shape: "letters", join: "loose", edge: "chamfer", chamfer: 5 }), s)
+    for (const piece of parts.solid.decompose()) expect(s.own(piece).boundingBox().max[2]).toBeCloseTo(12, 5)
   })
   expect(validate(sign({ shape: "letters", depth: 0.6, edge: "chamfer", chamfer: 0.4 }))).toEqual({})
+})
+
+it("holds two lines with at least two bars", () => {
+  scoped((s) => {
+    for (const shape of ["stand", "letters"] as const) {
+      const p = sign({ text: "Família\nSouza", font: "fredoka", shape })
+      const { solid } = whole(p, s)
+      // The gap between the lines, above the o and below the F.
+      const between = [30, 45, 50].map((y) => {
+        const cut = s.own(s.own(solid.slice(2)).intersect([[[-500, y], [500, y], [500, y + 0.1], [-500, y + 0.1]]]))
+        return cut.numContour()
+      })
+      expect(Math.min(...between)).toBeGreaterThanOrEqual(2)
+      expect(bodies(solid, s)).toBe(1)
+    }
+  })
+})
+
+it("stands an underscore up, and refuses to sink a text whole", () => {
+  scoped((s) => {
+    const p = sign({ text: "_", font: "fredoka", edge: "balloon" })
+    const { solid } = whole(p, s)
+    expect(bodies(solid, s)).toBe(1)
+    expect(solid.boundingBox().max[1] - solid.boundingBox().min[1]).toBeCloseTo(dimensions(p).height, 1)
+    expect(issue({ ...p, tails: "hide" }, "text")).toBe("Nada deste texto fica acima da linha. Mostre as partes abaixo dela ou troque o texto.")
+  })
+})
+
+it("keeps a neck of 4 mm between letters on a plate with a slim margin", () => {
+  scoped((s) => {
+    const { body } = whole(plate({ text: "Sant'Ana", font: "damion", margin: 1 }), s)
+    const inset = s.own(s.own(body!.slice(1)).offset(-1.4, "Round", 2, 90))
+    expect(inset.toPolygons().length).toBeLessThanOrEqual(2)
+  })
+})
+
+it("does not call the crossing of two joined letters a thin stroke", () => {
+  scoped((s) => expect(whole(sign({ text: "Ana Lia", font: "atkinson", shape: "letters" }), s).thin).toBe(false))
 })
 
 it("notices loose letters that touch", () => {
@@ -322,7 +362,11 @@ it("turns a long sign to fit a narrow bed and warns when it cannot", () => {
   const [object] = readThreeMf(buildExport(wasm, defaults, narrow, "3mf").file.data).items
   const { min, max } = at(object)
   expect(max[1] - min[1]).toBeCloseTo(width, 1)
-  expect(layout(defaults, { bedWidth: 100, bedDepth: 100 }).overflows).toBe(true)
+  expect(layout(defaults, { bedWidth: 100, bedDepth: 100 })).toMatchObject({ overflows: true, spreadable: false })
+  const loose = sign({ text: "Marina", font: "fredoka", size: 60, shape: "letters", join: "loose" })
+  expect(layout(loose, BED)).toMatchObject({ overflows: true, spreadable: true })
+  expect(layout({ ...loose, join: "joined" }, { bedWidth: 200, bedDepth: 200 })).toMatchObject({ overflows: true, spreadable: false })
+  expect(layout(loose, { bedWidth: 40, bedDepth: 40 }).spreadable).toBe(false)
 })
 
 it.for(LETTER_FONTS)("builds every shape and finish of %s as certified solids", { tags: ["deep"] }, (font) => {

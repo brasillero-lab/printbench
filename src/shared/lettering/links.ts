@@ -87,6 +87,28 @@ export function linkPieces(section: CrossSection, width: number): Segment[] {
   return links
 }
 
+/** Lines hang on their neighbour near both ends, or a long line would swing on a single bar. */
+export function linkLines(
+  lines: readonly CrossSection[],
+  width: number,
+  s: Scope
+): Segment[] {
+  return lines.slice(1).flatMap((lower, i) => {
+    const upper = lines[i]
+    const [a, b] = [upper.bounds(), lower.bounds()]
+    const x0 = Math.max(a.min[0], b.min[0])
+    const x1 = Math.min(a.max[0], b.max[0])
+    const third = (x1 - x0) / 3
+    if (third < 2 * width) return []
+    return [x0, x1 - third].flatMap((from) => {
+      const strip = [[[from, b.min[1]], [from + third, b.min[1]], [from + third, a.max[1]], [from, a.max[1]]]] as SimplePolygon[]
+      const [up, down] = [upper, lower].map((line) => outers(s.own(line.intersect(strip))))
+      const links = up.flatMap((p) => down.flatMap((q) => nearest(p, q, Infinity, 0, 0) ?? []))
+      return links.length ? [links.reduce((a, b) => (b.d < a.d ? b : a)).link] : []
+    })
+  })
+}
+
 /** Each link as a bar with round ends that reach half its width into both pieces. */
 export function drawLinks(
   wasm: ManifoldToplevel,

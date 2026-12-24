@@ -53,6 +53,11 @@ export function halfStroke(section: CrossSection): number {
   return low
 }
 
+/** Half the widest stroke of the narrowest piece: an inset up to it leaves some of every letter, dot and accent. */
+export function commonHalfStroke(section: CrossSection, s: Scope): number {
+  return Math.min(...section.decompose().map((c) => halfStroke(s.own(c))))
+}
+
 /** Height over the bed at each inset from the outline, from the side up. */
 function profile(section: CrossSection, depth: number, edge: Edge, q: ReliefQuality) {
   if (edge.kind === "chamfer") {

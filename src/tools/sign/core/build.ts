@@ -3,9 +3,10 @@ import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d
 import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
-import { drawLinks, linkPieces, pieceCount } from "@/shared/lettering/links"
-import { halfStroke, raise, type Edge } from "@/shared/lettering/relief"
-import { fromLoops, hasFusedLetters, hasThinStrokes, letterSection, SMOOTH } from "@/shared/lettering/section"
+import { layText } from "@/shared/lettering/layout"
+import { drawLinks, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
+import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
+import { fromLoops, hasFusedLetters, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import {
   footing,
@@ -62,20 +63,19 @@ function contourPlate(
   p: Sign,
   letters: CrossSection,
   frame: ReturnType<typeof plateFrame>,
-  segments: number,
+  q: LetterQuality,
   s: Scope
 ) {
+  const { segments, tolerance } = q
   const { screws, reach } = frame
-  const grown = s.own(letters.offset(p.margin, "Round", 2, segments))
+  const grown = s.own(s.own(letters.offset(p.margin, "Round", 2, segments)).simplify(tolerance))
   const bar = Math.max(MIN_BAR, 2 * p.margin)
-  // Closer letters already meet. The others get a bar, cut at the margin so it never sticks out.
-  const links =
-    pieceCount(grown) > 1
-      ? linkPieces(letters, bar).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 2 * p.margin)
-      : []
-  const joined = drawLinks(wasm, grown, links, bar, segments, s)
+  // Close letters already meet. The others get a bar, cut at the margin so it never sticks out.
+  const length = ([a, b]: Segment) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const bars = linkPieces(letters, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
+  const joined = drawLinks(wasm, grown, bars, bar, segments, s)
   const { x0, x1, y0, y1 } = frame
-  const word = links.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
+  const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
   const ears = screws.map((at, i) => {
     // An arm runs to the text, or a round letter would hold the screw by a thin neck.
     const inner: Vec2 = [at[0] + (i ? -1 : 1) * (reach + p.margin), at[1]]
@@ -87,8 +87,8 @@ function contourPlate(
   // Growing and shrinking back rounds the notches between letters.
   const soft = p.margin / 2
   const closed = s.own(s.own(tied.offset(soft, "Round", 2, segments)).offset(-soft, "Round", 2, segments))
-  const loops = s.own(closed.simplify(SMOOTH)).toPolygons()
-  return { section: fromLoops(wasm, loops.filter((l) => signedArea(l) > 0), s), links: links.length }
+  const loops = s.own(closed.simplify(tolerance)).toPolygons()
+  return { section: fromLoops(wasm, loops.filter((l) => signedArea(l) > 0), s), links: bars.filter((l) => length(l) > 2 * p.margin).length }
 }
 
 function screwCutter(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope) {
@@ -102,7 +102,8 @@ function screwCutter(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope
   return s.own(half.revolve(segments))
 }
 
-function buildPlate(wasm: ManifoldToplevel, p: Sign, letters: CrossSection, segments: number, s: Scope) {
+function buildPlate(wasm: ManifoldToplevel, p: Sign, letters: CrossSection, q: LetterQuality, s: Scope) {
+  const { segments } = q
   const frame = plateFrame(p, letterBox(p))
   let section: CrossSection
   let links = 0
@@ -112,7 +113,7 @@ function buildPlate(wasm: ManifoldToplevel, p: Sign, letters: CrossSection, segm
       new wasm.CrossSection([roundedRectPoints(x1 - x0, y1 - y0, p.radius, { arcStepDeg: 360 / segments })])
     )
     section = s.own(at.translate([(x0 + x1) / 2, (y0 + y1) / 2]))
-  } else ({ section, links } = contourPlate(wasm, p, letters, frame, segments, s))
+  } else ({ section, links } = contourPlate(wasm, p, letters, frame, q, s))
   const slab = s.own(section.extrude(p.plateDepth))
   if (!frame.screws.length) return { body: slab, links }
   const tool = screwCutter(wasm, p, segments, s)
@@ -154,33 +155,43 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
   if (issue) throw new MessageError(issue)
   const q = QUALITY[quality]
   return scoped((s) => {
-    const section = letterSection(wasm, p, q, p.shape === "letters" && p.join === "joined", s)
+    const joined = p.shape === "letters" && p.join === "joined"
+    const section = letterSection(wasm, p, q, joined, s)
     const box = letterBox(p)
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * halfStroke(section)) : 0
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(section, s)) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const info = {
-      thin: hasThinStrokes(section, q, s),
+      // Where joined letters meet is a crossing, not a stroke.
+      thin: hasThinStrokes(joined ? letterSection(wasm, p, q, false, s) : section, q, s),
       fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, section, p, q, s),
       chamfer: width < p.chamfer - 0.05 && p.edge === "chamfer" ? width : undefined,
     }
     if (p.shape === "plate") {
-      const { body, links } = buildPlate(wasm, p, section, q.segments, s)
+      const { body, links } = buildPlate(wasm, p, section, q, s)
       const letters = s.own(raise(wasm, section, p.relief, edge, q, SINK))
       return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, ...info }
+    }
+    /** Ties the text to itself, and to the front of the base if there is one. */
+    const tie = (letters: CrossSection, front?: CrossSection) => {
+      const rows = layText(p, q, joined).lines.map((line) => fromLoops(wasm, line.flat(), s))
+      const across = linkLines(rows, p.link, s)
+      const hung = drawLinks(wasm, letters, across, p.link, q.segments, s)
+      const links = linkPieces(front ? s.own(hung.add(front)) : hung, p.link)
+      return { tied: drawLinks(wasm, hung, links, p.link, q.segments, s), links: across.length + links.length }
     }
     if (p.shape === "stand") {
       const { front, body, line } = buildBase(wasm, p, q.segments, s)
       // The trim ends hidden tails inside the base and keeps wide bridges from coming out under it.
       const above = block(wasm, box.x0, line, box.x1, box.y1, s)
       const standing = s.own(section.intersect(above))
-      const links = linkPieces(s.own(standing.add(front)), p.link)
-      const tied = s.own(drawLinks(wasm, standing, links, p.link, q.segments, s).intersect(above))
-      return { letters: raise(wasm, tied, p.depth, edge, q), body: s.keep(body), links: links.length, pieces: 1, ...info }
+      const { tied, links } = tie(standing, front)
+      const letters = s.own(tied.intersect(above))
+      return { letters: raise(wasm, letters, p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info }
     }
-    const links = p.join === "joined" ? linkPieces(section, p.link) : []
-    const drawn = drawLinks(wasm, section, links, p.link, q.segments, s)
+    if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(section), ...info }
+    const { tied, links } = tie(section)
     // A bridge wider than the stroke it lands on would stick out of the text.
-    const tied = links.length ? s.own(drawn.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : drawn
-    return { letters: raise(wasm, tied, p.depth, edge, q), links: links.length, pieces: pieceCount(tied), ...info }
+    const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
+    return { letters: raise(wasm, word, p.depth, edge, q), links, pieces: pieceCount(word), ...info }
   })
 }
