@@ -20,7 +20,7 @@ export interface Advice {
 const Q = { arcStepDeg: 6, segments: 48, tolerance: 0.01 }
 /** mm between two parts, and to the bed's edge. It also covers the difference between preview and export outlines. */
 const MARGIN = 0.2
-/** Tries before giving up on a value. Each one rebuilds the outlines of the text. */
+/** Heights to try. Each one rebuilds the outlines of the text. */
 const TRIES = 12
 
 const outline = (wasm: ManifoldToplevel, p: Sign, s: Scope) => letterSection(wasm, p, Q, false, s)
@@ -38,6 +38,24 @@ function tightest(section: CrossSection, p: Sign, bed: BedArea, s: Scope) {
   return pieces.reduce((a, b) => (b.room < a.room ? b : a))
 }
 
+/** The first value from `from` up, in steps, that works. It leaps ahead until one does and then closes in. */
+function smallest(from: number, step: number, max: number, works: (value: number) => boolean): number | undefined {
+  let [low, high, leap] = [from - step, from, step]
+  while (!works(Math.min(high, max))) {
+    if (high >= max) return undefined
+    low = high
+    leap *= 2
+    high += leap
+  }
+  high = Math.min(high, max)
+  while (high - low > step) {
+    const mid = low + Math.max(1, Math.floor((high - low) / step / 2)) * step
+    if (works(mid)) high = mid
+    else low = mid
+  }
+  return high
+}
+
 export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advice {
   const attempt = <T>(q: Sign, read: (section: CrossSection, s: Scope) => T) => scoped((s) => read(outline(wasm, q, s), s))
   const fused = (q: Sign) => attempt(q, (section, s) => hasFusedLetters(wasm, section, q, Q, s))
@@ -45,16 +63,12 @@ export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advi
   const advice: Advice = {}
   if (!SCRIPT_FONTS.includes(p.font) && fused(p)) {
     const { pairs, spacing } = touchingLetters(p)
-    for (let i = 0; pairs.length && i < TRIES && spacing + i <= ranges.spacing[1]; i++) {
-      if (!apart({ ...p, spacing: spacing + i })) continue
-      advice.touching = { a: pairs[0][0], b: pairs[0][1], count: pairs.length, spacing: spacing + i }
-      break
-    }
-    const [, high, step] = ranges.leading
-    for (let leading = p.leading + step; !pairs.length && leading <= high; leading += step) {
-      if (!apart({ ...p, leading })) continue
-      advice.leading = leading
-      break
+    if (pairs.length) {
+      const enough = smallest(spacing, 1, ranges.spacing[1], (v) => apart({ ...p, spacing: v }))
+      if (enough !== undefined) advice.touching = { a: pairs[0][0], b: pairs[0][1], count: pairs.length, spacing: enough }
+    } else {
+      const [, high, step] = ranges.leading
+      advice.leading = smallest(p.leading + step, step, high, (v) => apart({ ...p, leading: v }))
     }
   }
   const worst = attempt(p, (section, s) => tightest(section, p, bed, s))
