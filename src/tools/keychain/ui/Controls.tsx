@@ -56,7 +56,7 @@ export function Controls({
         field={field}
         thin={warnings.thin}
         hint={each ? t("listHint") : undefined}
-        multiline={list.some(({ part }) => textLines(part.text).length > 1)}
+        rows={each ? Array.from({ length: Math.max(0, ...list.map(({ part }) => textLines(part.text).length)) }, () => "") : undefined}
         line={each ? line : undefined}
         shownLine={each ? list[shown]?.line : undefined}
         onLine={(next) => {

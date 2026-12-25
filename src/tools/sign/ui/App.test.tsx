@@ -64,7 +64,7 @@ it("offers only the fields that change the chosen shape", async () => {
   expect(ids(controls({}))).toEqual(["size", "spacing", "baseHeight", "baseDepth", "baseMargin", "radius", "link", "depth", "thicken"])
   expect(ids(controls({ shape: "letters" }))).toEqual(["size", "link", "depth", "thicken"])
   expect(ids(controls({ shape: "letters", join: "loose", edge: "chamfer" }))).toEqual(["size", "spacing", "depth", "chamfer", "thicken"])
-  expect(ids(controls({ shape: "plate", text: "a\nb" }))).toEqual(["size", "spacing", "leading", "margin", "plateDepth", "relief", "thicken"])
+  expect(ids(controls({ shape: "plate", text: "a\nb" }))).toEqual(["size", "line1", "line2", "spacing", "leading", "margin", "plateDepth", "relief", "thicken"])
   expect(controls({})).not.toContain("Partes abaixo da linha")
   expect(controls({ tails: "hide" }, true)).toContain("A base esconde a cedilha")
   const screws = controls({ shape: "plate", plate: "rect", mount: "screws" })

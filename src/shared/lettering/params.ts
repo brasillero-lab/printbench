@@ -45,7 +45,7 @@ export function textIssue({ text, font }: TextSettings, most: { letters: number;
 /** An empty field is NaN, which no range contains. */
 export function rangeIssue(key: string, value: number, [min, max]: readonly [number, number, number]): Message | undefined {
   if (value >= min && value <= max) return
-  const shares = key === "spacing" || key === "leading"
+  const shares = key === "spacing" || key === "leading" || key.startsWith("line")
   return message(shares ? "lettering.errors.percent" : "lettering.errors.range", { min: formatNumber(min), max: formatNumber(max) })
 }
 

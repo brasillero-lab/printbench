@@ -2,7 +2,7 @@ import type { CrossSection, ManifoldToplevel } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
 import { scoped, type Scope } from "@/shared/geometry/scope"
-import { textLines, touchingLetters } from "@/shared/lettering/layout"
+import { lineSizes, textLines, touchingLetters } from "@/shared/lettering/layout"
 import { hasFusedLetters, letterSection } from "@/shared/lettering/section"
 import { SCRIPT_FONTS } from "@/shared/text/fonts"
 import { ranges, type Sign } from "./params"
@@ -23,8 +23,14 @@ const MARGIN = 0.2
 /** Heights to try. Each one rebuilds the outlines of the text. */
 const TRIES = 12
 
-const neighbours = (text: string) =>
-  textLines(text).flatMap((line) => [...line].slice(1).map((b, i): [string, string] => [[...line][i], b])).filter((pair) => !pair.includes(" "))
+/** Each pair of letters side by side, with the height of its line in mm. */
+function neighbours(p: Sign) {
+  const sizes = lineSizes(p)
+  return textLines(p.text).flatMap((line, l) => {
+    const letters = [...line]
+    return letters.slice(1).flatMap((b, i) => (letters[i] === " " || b === " " ? [] : [{ pair: [letters[i], b] as [string, string], size: sizes[l] }]))
+  })
+}
 
 const outline = (wasm: ManifoldToplevel, p: Sign, s: Scope) => letterSection(wasm, p, Q, false, s)
 
@@ -71,7 +77,7 @@ export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advi
   if (!SCRIPT_FONTS.includes(p.font) && fused(p)) {
     const near = touchingLetters(p)
     // Corners can meet between the rows that it compares, so the solids have the last word.
-    const pairs = near.pairs.length ? near.pairs : neighbours(p.text).filter(([a, b]) => fused({ ...p, text: a + b }))
+    const pairs = near.pairs.length ? near.pairs : neighbours(p).filter(({ pair, size }) => fused({ ...p, text: pair.join(""), size })).map(({ pair }) => pair)
     if (pairs.length) {
       const enough = smallest(near.pairs.length ? near.spacing - 1 : p.spacing, 1, ranges.spacing[1], (v) => apart({ ...p, spacing: v }))
       if (enough !== undefined) advice.touching = { a: pairs[0][0], b: pairs[0][1], count: pairs.length, spacing: enough }
