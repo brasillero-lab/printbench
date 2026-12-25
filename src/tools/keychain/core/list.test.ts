@@ -75,17 +75,27 @@ it("reads a quantity only before a name", () => {
   expect(issue(list("2x Ana\n3x Bia ♪"), "text")).toBe("Linha 2 (Bia ♪): tire ♪. A fonte Fredoka Bold não tem esse caractere.")
 })
 
-it("finds repeated names with their lines and keeps the first of each", () => {
-  const text = "APTO\t101\n\n★ PORTARIA\nJosé\r\nApto 101 \n3x Miguel\n★ Portaria\nJOSÉ\nMiguel\naptO 101\nJose"
+it("finds repeated names with their lines and removes the extra ones", () => {
+  const text = "APTO\t101\n\n★ PORTARIA\nJosé\r\nApto  101 \n3x Miguel\n★ Portaria\nJOSÉ\nMiguel\naptO 101\nJose"
   const found = repeats(items(list(text)))
-  expect(found).toEqual([
-    { name: "APTO 101", lines: [1, 5, 10] },
-    { name: "★ PORTARIA", lines: [3, 7] },
-    { name: "José", lines: [4, 8] },
-    { name: "Miguel", lines: [6, 9] },
+  expect(found.map(({ name, lines, extra }) => [name, lines, extra])).toEqual([
+    ["APTO 101", [1, 5, 10], [5, 10]],
+    ["★ PORTARIA", [3, 7], [7]],
+    ["José", [4, 8], [8]],
+    ["Miguel", [6, 9], [9]],
   ])
-  expect(withoutRepeats(text, found)).toBe("APTO\t101\n\n★ PORTARIA\nJosé\n3x Miguel\nJose")
-  expect(repeats(items(list(withoutRepeats(text, found))))).toEqual([])
+  const clean = (line: number) => withoutRepeats(text, found, line)
+  expect(clean(1).text).toBe("APTO\t101\n\n★ PORTARIA\nJosé\n3x Miguel\nJose")
+  expect(repeats(items(list(clean(1).text)))).toEqual([])
+  // From each line, the same name in the shorter text: APTO, a blank, PORTARIA, José, APTO, Miguel, PORTARIA, José, Miguel, APTO, Jose.
+  expect(Array.from({ length: 11 }, (_, i) => clean(i + 1).line)).toEqual([1, 2, 3, 4, 1, 5, 3, 4, 5, 1, 6])
+})
+
+it("never removes a repeated name with a quantity", () => {
+  const clean = (text: string, line = 1) => withoutRepeats(text, repeats(items(list(text))), line)
+  expect(clean("Ana\n5x Ana\nBia\nana", 4)).toEqual({ text: "5x Ana\nBia", line: 1 })
+  expect(clean("3x Ana\n5x Ana", 2)).toEqual({ text: "3x Ana\n5x Ana", line: 2 })
+  expect(repeats(items(list("3x Ana\n5x Ana")))).toHaveLength(1)
 })
 
 it("puts every copy in the files", () => {

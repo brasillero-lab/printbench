@@ -46,28 +46,40 @@ export const textKey = (p: Keychain) => textLines(p.text).join("\n")
 export const nameOf = (p: Keychain) => textLines(p.text).join(" ")
 
 export interface Repeat {
+  /** The same for every spelling of the name. */
+  key: string
   name: string
   /** Every line that has it. */
   lines: number[]
+  /** The lines to remove. One with a quantity stays, because it is an order and not a slip. */
+  extra: number[]
 }
 
-/** Names on more than one line, in the order of the list. Sheets mix capitals, so APTO 101 and Apto 101 are the same. */
+/** Names on more than one line, in the order of the list. Sheets mix capitals and blanks, so APTO 101 and Apto  101 are the same. */
 export function repeats(list: readonly Item[]): Repeat[] {
-  const byName = new Map<string, Repeat>()
-  for (const { line, part } of list) {
-    const name = nameOf(part)
-    const key = name.toLocaleLowerCase("pt-BR")
-    const found = byName.get(key)
-    if (found) found.lines.push(line)
-    else byName.set(key, { name, lines: [line] })
+  const byName = new Map<string, Item[]>()
+  for (const item of list) {
+    const key = nameOf(item.part).replace(/ +/g, " ").toLocaleLowerCase("pt-BR")
+    const same = byName.get(key)
+    if (same) same.push(item)
+    else byName.set(key, [item])
   }
-  return [...byName.values()].filter(({ lines }) => lines.length > 1)
+  return [...byName].flatMap(([key, same]) => {
+    if (same.length < 2) return []
+    const plain = same.filter(({ copies }) => copies === 1)
+    const extra = plain.length < same.length ? plain : plain.slice(1)
+    return [{ key, name: nameOf(same[0].part), lines: same.map(({ line }) => line), extra: extra.map(({ line }) => line) }]
+  })
 }
 
-/** The text with only the first line of each repeated name. */
-export function withoutRepeats(text: string, found: readonly Repeat[]): string {
-  const extra = new Set(found.flatMap(({ lines }) => lines.slice(1)))
-  return text.split(/\r?\n/).filter((_, i) => !extra.has(i + 1)).join("\n")
+/** The text without the extra lines, and where the person who is on `line` ends up: on the same name. */
+export function withoutRepeats(text: string, found: readonly Repeat[], line: number): { text: string; line: number } {
+  const extra = new Set(found.flatMap((repeat) => repeat.extra))
+  const stays = extra.has(line) ? found.flatMap(({ lines, extra }) => (extra.includes(line) ? lines.filter((l) => !extra.includes(l)) : []))[0] : line
+  return {
+    text: text.split(/\r?\n/).filter((_, i) => !extra.has(i + 1)).join("\n"),
+    line: stays - [...extra].filter((l) => l < stays).length,
+  }
 }
 
 export interface Place {
