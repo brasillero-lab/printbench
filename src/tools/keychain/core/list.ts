@@ -10,6 +10,8 @@ import { extent, frame, MAX_KEYCHAINS, MAX_LINES, ranges, roundest, validate, ty
 
 /** mm between keychains on a bed. */
 const GAP = 3
+/** mm of free bed around the keychains, for a brim or a skirt. */
+const BORDER = 5
 
 /** Every keychain that the settings make, with the line of the field that it comes from, counted from 1. */
 export function items(p: Keychain): { line: number; part: Keychain }[] {
@@ -54,15 +56,31 @@ function boxOf(p: Keychain): Box {
   return box
 }
 
-/** Where each keychain goes, on as few beds as the rows allow. Needs the font. */
-export function arrange(list: readonly Keychain[], bed: BedArea): { places: Place[]; beds: number } {
+/**
+ * Where each keychain goes, on as few beds as the rows allow, with the pieces of each bed in its middle. One that only
+ * fits without the border gets a bed to itself. Needs the font.
+ */
+export function arrange(list: readonly Keychain[], bed: BedArea): { places: Place[]; beds: number[] } {
   const boxes = list.map(boxOf)
-  const packed = packBeds(boxes.map((b) => ({ width: b.x1 - b.x0, depth: b.y1 - b.y0 })), bed.bedWidth, bed.bedDepth, GAP)
-  const places = packed.map(({ bed, x, y, rotated, fits }, i): Place => {
+  const sizes = boxes.map((b) => ({ width: b.x1 - b.x0, depth: b.y1 - b.y0 }))
+  const packed = packBeds(sizes, bed.bedWidth - 2 * BORDER, bed.bedDepth - 2 * BORDER, GAP).map((at, i) => {
+    const { width, depth } = sizes[i]
+    if (at.fits) return { ...at, w: at.rotated ? depth : width, d: at.rotated ? width : depth }
+    const { turned, overflows } = placeOnBed({ width, height: depth }, bed)
+    return { ...at, rotated: turned, fits: !overflows, w: turned ? depth : width, d: turned ? width : depth }
+  })
+  const beds = Array.from({ length: Math.max(0, ...packed.map((p) => p.bed + 1)) }, (_, k) => {
+    const here = packed.filter((p) => p.bed === k)
+    // Every row starts at 0, and so does the first one.
+    const used = [Math.max(...here.map((p) => p.x + p.w)), Math.max(...here.map((p) => p.y + p.d))]
+    return { count: here.length, dx: (bed.bedWidth - used[0]) / 2, dy: (bed.bedDepth - used[1]) / 2 }
+  })
+  const places = packed.map(({ bed, rotated, fits, ...at }, i): Place => {
     const { x0, y0, y1 } = boxes[i]
+    const [x, y] = [at.x + beds[bed].dx, at.y + beds[bed].dy]
     return { bed, fits, transform: rotated ? [0, 1, 0, -1, 0, 0, 0, 0, 1, x + y1, y - x0, 0] : [1, 0, 0, 0, 1, 0, 0, 0, 1, x - x0, y - y0, 0] }
   })
-  return { places, beds: Math.max(0, ...places.map((p) => p.bed + 1)) }
+  return { places, beds: beds.map((b) => b.count) }
 }
 
 function overflows(p: Keychain, bed: BedArea) {

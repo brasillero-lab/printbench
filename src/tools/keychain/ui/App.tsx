@@ -50,7 +50,7 @@ export function App() {
   )
   // The beds are unknown while a font loads. The line for them stays, so that the button does not move.
   const pending = each && !ready && !editor.fontFailed
-  const beds = plan?.beds ?? 1
+  const beds = plan?.beds.length ?? 1
   // The file is of the settings at the click, which the count on screen can still be behind.
   const zipped = (text: string) => (filename: string) => (filename.endsWith(".zip") ? `${t("bedsOpen")} ${text}` : text)
   const batch: [FormatOption, ...FormatOption[]] = [
@@ -63,7 +63,7 @@ export function App() {
   const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
   const batchNotes = pending ? [t("planPending", { count: editor.items.length })] : each && plan
     ? [
-        t("plan", { count: plan.count, beds: plan.beds, width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
+        t("plan", { count: plan.count, beds: plan.beds.length, split: plan.beds.length > 1 ? `: ${plan.beds.map(formatCount).join(" + ")}` : "", width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
         ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
       ]
     : []

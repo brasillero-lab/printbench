@@ -78,7 +78,8 @@ it("limits the corners by the keychain that allows the least", () => {
 it("packs a class on two beds, in the file as announced", () => {
   const p = list(CLASS)
   const bed = { bedWidth: 220, bedDepth: 220 }
-  expect(arrange(keychains(p), bed).beds).toBe(2)
+  const { beds } = arrange(keychains(p), bed)
+  expect(beds).toHaveLength(2)
   const seen: ExportProgress[] = []
   const { file } = buildExport(wasm, p, bed, "3mf", (e) => seen.push(e))
   expect(file.filename).toBe("chaveiros-24-fredoka-14mm-2-mesas.zip")
@@ -89,10 +90,16 @@ it("packs a class on two beds, in the file as announced", () => {
   for (const sheet of sheets)
     sheet.forEach((a, i) => {
       expect(a.z).toEqual([0, 5])
-      expect(Math.min(a.x0, a.y0)).toBeGreaterThan(-0.01)
-      expect(Math.max(a.x1, a.y1)).toBeLessThan(220.01)
+      // Room for a brim.
+      expect(Math.min(a.x0, a.y0)).toBeGreaterThan(4.99)
+      expect(Math.max(a.x1, a.y1)).toBeLessThan(215.01)
       for (const b of sheet.slice(i + 1)) expect(gap(a, b), `${a.name} ${b.name}`).toBeGreaterThan(2.9)
     })
+  expect(sheets.map((sheet) => sheet.length)).toEqual(beds)
+  for (const sheet of sheets) {
+    expect(Math.min(...sheet.map((r) => r.x0)) + Math.max(...sheet.map((r) => r.x1))).toBeCloseTo(220, 1)
+    expect(Math.min(...sheet.map((r) => r.y0)) + Math.max(...sheet.map((r) => r.y1))).toBeCloseTo(220, 1)
+  }
   expect(sheets.flat().map((r) => r.name).sort()).toEqual(CLASS.split("\n").sort())
 })
 
@@ -130,6 +137,20 @@ it("writes a file for each keychain, named after its text", () => {
   const stl = buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "stl").file
   expect(stl.filename).toBe("chaveiros-5-fredoka-14mm-stl.zip")
   expect(Object.keys(unzipSync(stl.data))).toEqual(bases.map((b) => `${b}.stl`))
+})
+
+it("gives a keychain that fills the bed one to itself, in the middle", () => {
+  const p = list("Maria Clara\nAna")
+  const { width, height } = dimensions(keychains(p)[0])
+  for (const bed of [{ bedWidth: width + 4, bedDepth: 100 }, { bedWidth: 100, bedDepth: width + 4 }]) {
+    const { places, beds } = arrange(keychains(p), bed)
+    expect(beds).toEqual([1, 1])
+    expect(places.map((at) => at.fits)).toEqual([true, true])
+    const [long] = rects(Object.values(unzipSync(buildExport(wasm, p, bed, "3mf").file.data))[0])
+    const [w, d] = bed.bedWidth > 100 ? [width, height] : [height, width]
+    expect([long.x0, long.y0, long.x1, long.y1]).toEqual([(bed.bedWidth - w) / 2, (bed.bedDepth - d) / 2, (bed.bedWidth + w) / 2, (bed.bedDepth + d) / 2].map((v) => expect.closeTo(v, 1)))
+  }
+  expect(arrange(keychains(p), { bedWidth: width - 1, bedDepth: 100 }).places.map((at) => at.fits)).toEqual([false, true])
 })
 
 it("turns the files of one keychain that only fit the bed that way", () => {
