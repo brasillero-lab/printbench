@@ -1,6 +1,6 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm } from "@/shared/format"
-import { bounds, layText, textLines } from "@/shared/lettering/layout"
+import { bounds, layText, lineSizes, textLines } from "@/shared/lettering/layout"
 import { COARSE, FINE, largestRadius, largestThatFits, placeOnBed, rangeIssue, textIssue, type LetteringSettings, type plates } from "@/shared/lettering/params"
 import { message, type Message } from "@/shared/message"
 
@@ -14,6 +14,10 @@ export const ranges = {
   size: [8, 150, 1],
   spacing: [-20, 60, 1],
   leading: [90, 250, 5],
+  line1: [20, 100, 1],
+  line2: [20, 100, 1],
+  line3: [20, 100, 1],
+  line4: [20, 100, 1],
   thicken: [0, 3, 0.1],
   depth: [0.6, 40, 0.2],
   relief: [0.4, 20, 0.2],
@@ -45,6 +49,10 @@ export const defaults: Sign = {
   size: 40,
   spacing: 0,
   leading: 150,
+  line1: 100,
+  line2: 100,
+  line3: 100,
+  line4: 100,
   align: "center",
   thicken: 0,
   depth: 12,
@@ -83,8 +91,11 @@ export const RECESS_RIM = 0.5
 /** mm from the recess to the plate's edge and to the letters. */
 export const SCREW_CLEARANCE = 2
 
+/** mm: the letters that stand on the base are those of the last line. */
+const lastSize = (p: Sign) => lineSizes(p).at(-1) ?? p.size
+
 /** mm that standing letters sink into their base, so round bottoms get a wide foot. */
-export const footing = (p: Sign) => Math.max(0.6, 0.04 * p.size)
+export const footing = (p: Sign) => Math.max(0.6, 0.04 * lastSize(p))
 export const hasScrews = (p: Sign) => p.shape === "plate" && p.mount === "screws"
 
 /** mm that the letters stand out from their back or from the plate. */
@@ -94,7 +105,8 @@ export type Field = Measure | "text"
 export type Issues = Partial<Record<Field, Message>>
 
 export function usedMeasures(p: Sign): Measure[] {
-  const multiline = textLines(p.text).length > 1
+  const lines = textLines(p.text).length
+  const multiline = lines > 1
   const joined = p.shape === "letters" && p.join === "joined"
   const used: Record<Measure, boolean> = {
     size: true,
@@ -103,6 +115,10 @@ export function usedMeasures(p: Sign): Measure[] {
     relief: p.shape === "plate",
     spacing: !joined,
     leading: multiline,
+    line1: multiline,
+    line2: multiline,
+    line3: lines > 2,
+    line4: lines > 3,
     chamfer: p.edge === "chamfer",
     link: joined || p.shape === "stand",
     plateDepth: p.shape === "plate",
@@ -131,7 +147,7 @@ type LetterBox = ReturnType<typeof letterBox>
 export function hasTails(p: Sign): boolean {
   const { contours, box } = layText(p, COARSE)
   return (
-    box.y0 < -0.1 * p.size ||
+    box.y0 < -0.1 * lastSize(p) ||
     contours.some((loop) => Math.max(...loop.map(([, y]) => y)) + p.thicken < footing(p))
   )
 }

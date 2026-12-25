@@ -6,7 +6,7 @@ import { LetteringEditor, useBodyFormats, type FormatOption } from "@/shared/let
 import { goToLine } from "@/shared/lettering/TextLinesField"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { withFonts } from "@/shared/text/fonts"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated } from "../core/list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "../core/list"
 import { defaults, dimensions, frame, largestSize, layout, type Keychain } from "../core/params"
 import { createKeychainClient } from "../worker/client"
 import { Controls } from "./Controls"
@@ -44,13 +44,13 @@ export function App() {
         const { places, beds } = arrange(parts, area)
         const big = parts.filter((_, i) => !places[i].fits).map((p) => ({ name: nameOf(p), ...dimensions(p) }))
         big.sort((a, b) => b.width - a.width)
-        return { count: parts.length, beds, twice: repeated(parts), big, max: big.length ? largestForAll(parts, area) : undefined }
+        return { count: parts.length, beds, tight: beds.flatMap((b) => (b.tight === undefined ? [] : [nameOf(parts[b.tight])])), twice: repeated(parts), big, max: big.length ? largestForAll(parts, area) : undefined }
       }),
     [list, fonts, area]
   )
   // The beds are unknown while a font loads. The line for them stays, so that the button does not move.
   const pending = each && !ready && !editor.fontFailed
-  const beds = plan?.beds ?? 1
+  const beds = plan?.beds.length ?? 1
   // The file is of the settings at the click, which the count on screen can still be behind.
   const zipped = (text: string) => (filename: string) => (filename.endsWith(".zip") ? `${t("bedsOpen")} ${text}` : text)
   const batch: [FormatOption, ...FormatOption[]] = [
@@ -63,7 +63,8 @@ export function App() {
   const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
   const batchNotes = pending ? [t("planPending", { count: editor.items.length })] : each && plan
     ? [
-        t("plan", { count: plan.count, beds: plan.beds, width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
+        t("plan", { count: plan.count, beds: plan.beds.length, split: splitOf(plan.beds) ?? "none", width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
+        ...(plan.tight.length ? [t("tight", { count: plan.tight.length, name: plan.tight[0] })] : []),
         ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
       ]
     : []

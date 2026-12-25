@@ -63,7 +63,14 @@ it("offers only the fields that change the keychain", async () => {
   const always = ["position", "hole", "wall", "margin", "plateDepth", "bevel", "relief", "thicken"]
   expect(ids(controls({}))).toEqual(["size", "spacing", ...always])
   const all = ids(controls({ text: "a\nb", plate: "rect", edge: "chamfer" }))
-  expect(all).toEqual(["size", "spacing", "leading", "position", "hole", "wall", "margin", "radius", "plateDepth", "bevel", "relief", "chamfer", "thicken"])
+  expect(all).toEqual(["size", "line1", "line2", "spacing", "leading", "position", "hole", "wall", "margin", "radius", "plateDepth", "bevel", "relief", "chamfer", "thicken"])
+  // A list offers the lines of its longest name.
+  expect(ids(controls({ batch: "each", text: "a\nb" }))).not.toContain("line1")
+  expect(ids(controls({ batch: "each", text: "a / b\nc" }))).toEqual(expect.arrayContaining(["line1", "line2", "leading"]))
+  expect(controls({ batch: "each", text: "a / b" })).toContain("Altura da linha 2 de cada nome")
+  expect(controls({ text: "Quarto da\nHelena", size: 14, line1: 50 })).toMatch(/Altura da linha 1: Quarto da.*Letras de 7 mm\./)
+  // An emoji counts as one letter, so eleven of them are not cut.
+  expect(controls({ text: `${"🌸".repeat(11)}\nAna` })).toMatch(new RegExp(`Altura da linha 1: ${"🌸".repeat(11)}[^🌸…]`, "u"))
   expect(controls({ side: "top" })).toContain("Da esquerda para a direita.")
 })
 
