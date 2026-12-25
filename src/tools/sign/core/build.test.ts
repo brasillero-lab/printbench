@@ -221,6 +221,20 @@ it("decides what meets on the outline of the file, in the preview too", () => {
   })
 })
 
+it("bridges gaps too small for the preview to show", () => {
+  scoped((s) => {
+    for (const o of [
+      { text: "50%", font: "bangers", size: 18, thicken: 0.1, shape: "stand" },
+      { text: "Luís\nSilva", font: "lora", size: 46, thicken: 2.6, shape: "letters" },
+      { text: "%", font: "fredoka", size: 135, thicken: 2.5, shape: "stand" },
+    ] as const) {
+      const { solid, links } = whole(sign(o), s)
+      expect(bodies(solid, s), o.text).toBe(1)
+      expect(whole(sign(o), s, "preview").links).toBe(links)
+    }
+  })
+})
+
 it("names touching letters that the rows miss", () => {
   const at = (text: string, font: Sign["font"], thicken = 0) => looseAdvice(wasm, loose({ text, font, size: 40, thicken }), BED).touching
   expect(at("IVY", "lilita")).toMatchObject({ a: "V", b: "Y", count: 1 })

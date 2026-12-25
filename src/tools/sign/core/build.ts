@@ -32,9 +32,6 @@ const STRIP = 0.4
 const CHAMFER_SHARE = 0.8
 /** mm. A thinner bar between two words would snap. */
 const MIN_BAR = 4
-/** mm that the outline of the preview may move to drop points. More on large letters, seen from farther away. */
-const LIGHT = 0.05
-
 export interface SignParts {
   letters: Manifold
   /** The plate or the desk base. */
@@ -163,50 +160,50 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
   const q = QUALITY[quality]
   return scoped((s) => {
     const joined = p.shape === "letters" && p.join === "joined"
+    // Letters that barely touch in one resolution can be apart in another. So both qualities tie and trim the outline
+    // of the file, and only the result loses points for the preview.
     const exact = letterSection(wasm, p, QUALITY.export, joined, s)
-    // The same outline with fewer points. Letters that barely touch in one resolution can be apart in another, so the
-    // preview is drawn from it, and the bridges and notes come from it at both qualities.
-    const light = s.own(exact.simplify(Math.max(LIGHT, p.size / 1000)))
-    const section = quality === "export" ? exact : light
+    const light = (c: CrossSection) => s.own(c.simplify(Math.max(0.03, Math.min(0.05, p.size / 400), p.size / 1000)))
+    const drawn = (c: CrossSection) => (quality === "export" ? c : light(c))
     const box = letterBox(p)
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(light, s)) : 0
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(exact, s)) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const info = {
       thin: hasThinLetters(wasm, p, QUALITY.preview, s),
-      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, light, p, QUALITY.preview, s),
+      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, exact, p, QUALITY.export, s),
       chamfer: width < p.chamfer - 0.005 && p.edge === "chamfer" ? width : undefined,
     }
     if (p.shape === "plate") {
+      const section = drawn(exact)
       const { body, links } = buildPlate(wasm, p, section, q, s)
       const letters = s.own(raise(wasm, section, p.relief, edge, q, SINK))
       return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, ...info }
     }
-    const draw = (letters: CrossSection, bridges: readonly Segment[]) => drawLinks(wasm, letters, bridges, p.link, q.segments, s)
-    /** What ties the text to itself, and to the front of the base if there is one. */
-    const findBridges = (letters: CrossSection, front?: CrossSection): Segment[] => {
+    const draw = (letters: CrossSection, bridges: readonly Segment[]) => drawLinks(wasm, letters, bridges, p.link, QUALITY.export.segments, s)
+    /** Ties the text to itself, and to the front of the base if there is one. */
+    const tie = (letters: CrossSection, front?: CrossSection) => {
       const rows = layText(p, QUALITY.preview, joined).lines.map((line) => fromLoops(wasm, line.flat(), s))
       const across = linkLines(rows, p.link, s)
       const hung = draw(letters, across)
-      return [...across, ...linkPieces(front ? s.own(hung.add(front)) : hung, p.link)]
-    }
-    /** The text tied and trimmed, as drawn and as judged. */
-    const finish = (bridges: readonly Segment[], trim: (c: CrossSection) => CrossSection) => {
-      const word = trim(draw(section, bridges))
-      return { word, judged: section === light ? word : trim(draw(light, bridges)) }
+      const whole = front ? s.own(hung.add(front)) : hung
+      // Fewer points make the search quick, as long as no gap closes.
+      const quick = light(whole)
+      const links = linkPieces(pieceCount(quick) === pieceCount(whole) ? quick : whole, p.link)
+      return { tied: draw(hung, links), links: across.length + links.length }
     }
     if (p.shape === "stand") {
       const { front, body, line } = buildBase(wasm, p, q.segments, s)
       // The trim ends hidden tails inside the base and keeps wide bridges from coming out under it.
       const above = block(wasm, box.x0, line, box.x1, box.y1, s)
-      const bridges = findBridges(s.own(light.intersect(above)), front)
-      const { word, judged } = finish(bridges, (c) => s.own(c.intersect(above)))
-      const thin = info.thin || hasWeakJoints(s.own(judged.add(front)), QUALITY.preview, s)
-      return { letters: raise(wasm, word, p.depth, edge, q), body: s.keep(body), links: bridges.length, pieces: 1, ...info, thin }
+      const { tied, links } = tie(s.own(exact.intersect(above)), front)
+      const word = s.own(tied.intersect(above))
+      const thin = info.thin || hasWeakJoints(light(s.own(word.add(front))), QUALITY.preview, s)
+      return { letters: raise(wasm, drawn(word), p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info, thin }
     }
-    if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(light), ...info }
-    const bridges = findBridges(light)
+    if (!joined) return { letters: raise(wasm, drawn(exact), p.depth, edge, q), links: 0, pieces: pieceCount(exact), ...info }
+    const { tied, links } = tie(exact)
     // A bridge wider than the stroke it lands on would stick out of the text.
-    const { word, judged } = finish(bridges, (c) => (bridges.length ? s.own(c.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : c))
-    return { letters: raise(wasm, word, p.depth, edge, q), links: bridges.length, pieces: pieceCount(judged), ...info, thin: info.thin || hasWeakJoints(judged, QUALITY.preview, s) }
+    const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
+    return { letters: raise(wasm, drawn(word), p.depth, edge, q), links, pieces: pieceCount(word), ...info, thin: info.thin || hasWeakJoints(light(word), QUALITY.preview, s) }
   })
 }
