@@ -88,7 +88,7 @@ export function LetteringEditor<P extends TextSettings>({
   bedNote?: string
   /** What a list makes, and what to check in it. */
   batchNotes?: readonly string[]
-  /** Before the wrong field takes the focus. */
+  /** After the wrong field takes the focus, out of any filter that hid it. */
   onFix?: () => void
   details?: string[]
   copy: { exportHint: string; lastValid: string }

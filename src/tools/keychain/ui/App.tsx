@@ -81,8 +81,9 @@ export function App() {
       batchNotes={batchNotes}
       onFix={() => {
         const wrong = editor.issues.text?.values?.line
-        if (typeof wrong !== "number") return
-        goToLine(document.getElementById("text") as HTMLTextAreaElement, wrong)
+        const field = document.activeElement
+        if (typeof wrong !== "number" || !(field instanceof HTMLTextAreaElement)) return
+        goToLine(field, wrong)
         editor.setLine(wrong)
       }}
       copy={{ exportHint: t(each ? "listExportHint" : "exportHint"), lastValid: t("lastValid") }}

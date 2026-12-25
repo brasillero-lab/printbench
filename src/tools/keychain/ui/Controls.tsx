@@ -58,6 +58,7 @@ export function Controls({
         hint={each ? t("listHint") : undefined}
         multiline={list.some(({ part }) => textLines(part.text).length > 1)}
         line={each ? line : undefined}
+        shownLine={each ? list[shown]?.line : undefined}
         onLine={(next) => {
           setStepped(false)
           onLine?.(next)

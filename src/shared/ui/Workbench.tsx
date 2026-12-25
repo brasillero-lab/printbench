@@ -406,8 +406,8 @@ export function focusFirstInvalidField(body: ParentNode | null | undefined, mess
 
 export function ExportBlocker({ messages, actions, onFix }: { messages: readonly string[]; actions?: ReactNode; onFix?: () => void }) {
   const fix = (index: number) => {
-    onFix?.()
     focusFirstInvalidField(document.querySelector('#parametros [data-slot="inspector-body"]'), messages[index])
+    onFix?.()
   }
   return (
     <IssueBar messages={messages} onFix={actions ? undefined : fix}>

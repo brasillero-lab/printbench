@@ -34,6 +34,7 @@ export function TextLinesField({
   value,
   error,
   line,
+  shownLine,
   onLine,
   onChange,
 }: {
@@ -42,15 +43,17 @@ export function TextLinesField({
   hint: string
   value: string
   error?: string
-  /** Where the next drawing goes when each line is a part of its own: the end of this line, from 1, unless the caret is on it. */
+  /** When each line is a part of its own: the line that the person is on, from 1, which can be blank. The caret follows it. */
   line?: number
+  /** The line of the part on screen. */
+  shownLine?: number
   /** The line that the caret moved to, from 1. */
   onLine?: (line: number) => void
   onChange: (text: string) => void
 }) {
   const t = useTranslations("lettering.drawings")
   const area = useRef<HTMLTextAreaElement>(null)
-  // Until the person places the caret, drawings go after the text, or after the line of a list. Going through with Tab leaves it at the start.
+  // Until the person places the caret, drawings go after the text, or after the part of a list on screen. Going through with Tab leaves it at the start.
   const placed = useRef(false)
   const place = () => {
     placed.current = true
@@ -67,7 +70,7 @@ export function TextLinesField({
     const field = area.current
     if (!field) return
     if (!placed.current) {
-      const end = line === undefined ? value.length : endOf(value, line)
+      const end = shownLine === undefined ? value.length : endOf(value, shownLine)
       field.setSelectionRange(end, end)
     }
     // As if typed, so the field's own undo takes it back.

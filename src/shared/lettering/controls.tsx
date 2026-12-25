@@ -63,6 +63,7 @@ export function TextGroup<P extends LetteringSettings>({
   hint,
   multiline,
   line,
+  shownLine,
   onLine,
   before,
   children,
@@ -77,10 +78,11 @@ export function TextGroup<P extends LetteringSettings>({
   /** The letters keep the spacing that the person asks for. */
   spaced?: boolean
   thin?: string
-  /** For a list: how to write it, whether a part has more than one line, and the line of the part on screen. */
+  /** For a list: how to write it, whether a part has more than one line, and the lines of the caret and of the part on screen. */
   hint?: string
   multiline?: boolean
   line?: number
+  shownLine?: number
   onLine?: (line: number) => void
   /** What changes the meaning of the text. */
   before?: ReactNode
@@ -97,6 +99,7 @@ export function TextGroup<P extends LetteringSettings>({
         label={label}
         hint={hint ?? t("textHint")}
         line={line}
+        shownLine={shownLine}
         onLine={onLine}
         value={p.text}
         error={issue && msg(issue)}
