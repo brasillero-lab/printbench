@@ -160,7 +160,9 @@ export function raise(
           return Math.sqrt(dx * dx + dy * dy)
         }
         /** mm: an edge that runs along the stroke instead of straight across the band. */
-        const long = Math.max(4 * ((next?.inset ?? 0) - inset), insets[insets.length - 1] / 2)
+        const long = Math.max(1.5 * ((next?.inset ?? 0) - inset), insets[insets.length - 1] / 2)
+        /** mm: a face that is worth a look at its middle. In smaller ones the error stays too small to matter. */
+        const wide = Math.max(long / 4, 1)
         const add = (p: Vec2, at: number) => {
           points.push(p)
           depths.push(at)
@@ -172,41 +174,52 @@ export function raise(
         const key = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b)
         const may = (a: number, b: number) => {
           if (Math.max(a, b) < first) {
+            const length = span(a, b)
             // Straight across, the band is as fine as the rings.
-            if (a < outer !== b < outer ? span(a, b) <= long : height(Math.min(depths[a], depths[b]) + span(a, b) / 2) - Math.min(heights[a], heights[b]) < slack) return false
+            if (a < outer !== b < outer) {
+              if (length <= long) return false
+            }
+            // Between two points of the outer contour the surface can only rise, and of the inner one only fall.
+            else if (Math.abs(height(inset + (a < outer ? length / 2 : Math.max(0, depths[a] - inset - length / 2))) - heights[a]) < slack) return false
           }
           return !checked.has(key(a, b))
         }
-        /** The worst of a few places along an edge, if it is off. */
+        /** A new point where an edge is off, or nothing. */
         const crest = (a: number, b: number) => {
           checked.add(key(a, b))
           const length = span(a, b)
           const acrossRings = a < first && b < first && a < outer !== b < outer
-          let worst = slack
-          let found: [Vec2, number] | undefined
-          for (const t of length > long ? [0.5, 0.25, 0.75] : [0.5]) {
+          const place = (t: number): [Vec2, number] => {
             const p: Vec2 = [points[a][0] + t * (points[b][0] - points[a][0]), points[a][1] + t * (points[b][1] - points[a][1])]
-            const at = inset + away(p, Math.min(depths[a] - inset + t * length, depths[b] - inset + (1 - t) * length))
+            return [p, inset + away(p, Math.min(depths[a] - inset + t * length, depths[b] - inset + (1 - t) * length))]
+          }
+          let worst = slack
+          let found = 0
+          // One look at the middle, and more along a longer edge.
+          const looks = length > long ? Math.min(9, 1 + 2 * Math.ceil(length / long)) : 1
+          for (let k = 1; k <= looks; k++) {
+            const t = k / (looks + 1)
             // Between two contours, the straight edge under the arc is not an error.
             const flat = acrossRings ? height(depths[a] + t * (depths[b] - depths[a])) : heights[a] + t * (heights[b] - heights[a])
-            const off = Math.abs(height(at) - flat)
-            if (off > worst) [worst, found] = [off, [p, at]]
+            const off = Math.abs(height(place(t)[1]) - flat)
+            if (off > worst) [worst, found] = [off, t]
           }
-          return found && add(...found)
+          // Cut well away from the ends: a point close to another one leaves triangles too thin to survive rounding.
+          return found ? add(...place(Math.min(3, Math.max(1, Math.round(4 * found))) / 4)) : undefined
         }
         const first = points.length
         let faces = acrossBand(points, triangles)
         for (let pass = 0; pass < PASSES; pass++) {
           const count = points.length
           let cut = splitEdges(faces, may, crest, count)
-          // The sides of a long face can be right and its middle wrong.
+          // The sides of a face can be right and its middle wrong, where the nearest side of the outline changes.
           cut = cut.flatMap((face) => {
             const [a, b, c] = face
-            if (Math.max(a, b, c) >= count || Math.max(span(a, b), span(b, c), span(c, a)) <= long) return [face]
+            if (Math.max(a, b, c) >= count || Math.max(span(a, b), span(b, c), span(c, a)) <= wide) return [face]
             const p: Vec2 = [(points[a][0] + points[b][0] + points[c][0]) / 3, (points[a][1] + points[b][1] + points[c][1]) / 3]
-            const at = inset + away(p, Infinity)
+            const at = inset + away(p, depths[a] - inset + Math.hypot(points[a][0] - p[0], points[a][1] - p[1]))
             const flat = height((depths[a] + depths[b] + depths[c]) / 3)
-            if (Math.abs(height(at) - flat) < 2 * slack) return [face]
+            if (Math.abs(height(at) - flat) < slack) return [face]
             const m = add(p, at)
             return [[a, b, m], [b, c, m], [c, a, m]]
           })

@@ -11,7 +11,7 @@ import samples from "./fontSamples.json"
 import { acrossBand } from "./band"
 import { layText, type TextSettings } from "./layout"
 import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
-import { halfStroke, raise } from "./relief"
+import { commonHalfStroke, halfStroke, raise } from "./relief"
 import { hasThinStrokes, letterSection } from "./section"
 
 let wasm: ManifoldToplevel
@@ -194,9 +194,10 @@ it.each([
   ["MAX", "bungee", 14, 4, 0.06],
   ["MAX", "alfa-slab", 14, 2, 0.05],
   ["Lucas", "pacifico", 14, 2, 0.05],
-  // Long straight stems, where one triangle can span a whole stroke.
-  ["Lucas", "alfa-slab", 40, 10, 0.1],
-  ["MAX", "anton", 40, 10, 0.1],
+  // Long straight stems, where one triangle can span a whole stroke. Under one print layer.
+  ["Lucas", "alfa-slab", 40, 10, 0.15],
+  ["MAX", "anton", 40, 10, 0.15],
+  ["HEIL", "alfa-slab", 60, 8, 0.15],
 ] as const)("leaves no groove or ridge on the balloon strokes of %s in %s at %d mm", (text, font, size, depth, limit) => {
   scoped((s) => {
     const word = letterSection(wasm, { ...style(text, font), size, thicken: 0 }, EXPORT, false, s)
@@ -217,11 +218,27 @@ it("cuts a clean chamfer across strokes that are narrower than it", () => {
   })
 })
 
+it.each([
+  ["LUIZ", "atkinson"],
+  ["LUIZ", "alfa-slab"],
+  // The inner contour turns back on itself where the bar of the 5 meets its stem.
+  ["257", "alfa-slab"],
+] as const)("cuts a clean chamfer almost as wide as the strokes of %s in %s", (text, font) => {
+  scoped((s) => {
+    const word = letterSection(wasm, { ...style(text, font), size: 40, thicken: 0 }, EXPORT, false, s)
+    const width = 0.8 * commonHalfStroke(word, s)
+    const { dent, ridge } = flaws(s.own(raise(wasm, word, 10, { kind: "chamfer", width }, EXPORT)), word, (d) => 10 - width + Math.min(width, d))
+    expect(dent).toBeLessThan(0.15)
+    expect(ridge).toBeLessThan(0.15)
+  })
+})
+
 it("raises the crest of a narrow stroke to its own height", () => {
   scoped((s) => {
     // A 10 mm stroke next to a 4 mm one. At 2 of the 5 mm, the ellipse stands at 1 + 3·√(1 − 0.6²).
     const m = s.own(raise(wasm, s.own(new wasm.CrossSection([rect(0, 0, 10, 40), rect(20, 0, 24, 40)])), 4, { kind: "balloon" }, { ...FINE, rings: 3 }))
-    expect(top(m, 22, 20.1)).toBeCloseTo(3.4, 1)
+    // Level all along, not only halfway.
+    for (const y of [3, 10, 20.1, 30, 37]) expect(top(m, 22, y)).toBeCloseTo(3.4, 1)
     expect(top(m, 5, 20.1)).toBeCloseTo(4, 1)
   })
 })
@@ -231,6 +248,10 @@ it("measures the widest stroke of several pieces", () => {
     const shapes = s.own(new wasm.CrossSection([rect(0, 0, 3, 40), rect(10, 0, 18, 30), rect(30, 0, 60, 2)]))
     expect(halfStroke(shapes)).toBeGreaterThan(3.9)
     expect(halfStroke(shapes)).toBeLessThanOrEqual(4)
+    // The widest stroke is in the piece with the most outline for its area.
+    const comb = [[0, 0], [40, 0], [40, 1], [9, 1], [9, 9], [1, 9], [1, 1], [0, 1]] as Vec2[]
+    const block = s.own(new wasm.CrossSection([comb.map(([x, y]): Vec2 => [x, y]), rect(50, 0, 57, 90)]))
+    expect(halfStroke(block)).toBeGreaterThan(3.9)
   })
 })
 

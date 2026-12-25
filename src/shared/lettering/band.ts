@@ -2,8 +2,8 @@ import type { SimplePolygon, Vec2 } from "manifold-3d"
 
 type Face = [number, number, number]
 
-/** mm². Triangles below this are too thin to tell which way they turn. */
-const SLIVER = 1e-9
+/** Products of lengths in mm below this are rounding, in a turn (mm²) as well as in the swap test (mm⁴). */
+const ROUNDING = 1e-9
 
 /**
  * The same region with its triangles as compact as the outline allows. Long triangles along one side of a band lie flat
@@ -60,11 +60,11 @@ export function acrossBand(points: readonly Vec2[], triangles: readonly (readonl
     const dbx = b[0] - d[0]
     const dby = b[1] - d[1]
     // The corners that face the edge add up to more than half a turn.
-    if ((cax * cby - cay * cbx) * (dax * dbx + day * dby) + (dbx * day - dby * dax) * (cax * cbx + cay * cby) >= -SLIVER) continue
+    if ((cax * cby - cay * cbx) * (dax * dbx + day * dby) + (dbx * day - dby * dax) * (cax * cbx + cay * cby) >= -ROUNDING) continue
     // The other diagonal has to stay inside.
     const dcx = c[0] - d[0]
     const dcy = c[1] - d[1]
-    if (dbx * dcy - dby * dcx <= SLIVER || dcx * day - dcy * dax <= SLIVER) continue
+    if (dbx * dcy - dby * dcx <= ROUNDING || dcx * day - dcy * dax <= ROUNDING) continue
     // The faces a-b-c and b-a-d become d-b-c and c-a-d.
     const [bc, ca, ad, db] = [twin[e1], twin[e2], twin[o1], twin[o2]]
     corners[e] = corners[o2]
@@ -119,28 +119,36 @@ export function splitEdges(faces: readonly Face[], may: (a: number, b: number) =
 
 /** Measures mm from a point to the nearest side of the loops, `limit` at most. */
 export function distanceTo(loops: readonly SimplePolygon[]): (p: Vec2, limit: number) => number {
-  const sides = new Float64Array(5 * loops.reduce((n, loop) => n + loop.length, 0))
+  const sides = new Float64Array(9 * loops.reduce((n, loop) => n + loop.length, 0))
   let k = 0
   for (const loop of loops)
     for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-      const dx = loop[i][0] - loop[j][0]
-      const dy = loop[i][1] - loop[j][1]
-      sides.set([loop[j][0], loop[j][1], dx, dy, 1 / (dx * dx + dy * dy || 1)], k)
-      k += 5
+      const [ax, ay] = loop[j]
+      const [bx, by] = loop[i]
+      const dx = bx - ax
+      const dy = by - ay
+      sides.set([Math.min(ax, bx), Math.max(ax, bx), Math.min(ay, by), Math.max(ay, by), ax, ay, dx, dy, 1 / (dx * dx + dy * dy || 1)], k)
+      k += 9
     }
   return ([x, y], limit) => {
+    let reach = limit
     let best = limit * limit
-    for (let i = 0; i < sides.length; i += 5) {
-      const px = x - sides[i]
-      const py = y - sides[i + 1]
-      const dx = sides[i + 2]
-      const dy = sides[i + 3]
-      const t = Math.min(1, Math.max(0, (px * dx + py * dy) * sides[i + 4]))
+    for (let i = 0; i < sides.length; i += 9) {
+      // Most sides are too far away to be the nearest.
+      if (sides[i] > x + reach || sides[i + 1] < x - reach || sides[i + 2] > y + reach || sides[i + 3] < y - reach) continue
+      const px = x - sides[i + 4]
+      const py = y - sides[i + 5]
+      const dx = sides[i + 6]
+      const dy = sides[i + 7]
+      const t = Math.min(1, Math.max(0, (px * dx + py * dy) * sides[i + 8]))
       const ex = px - t * dx
       const ey = py - t * dy
       const d = ex * ex + ey * ey
-      if (d < best) best = d
+      if (d < best) {
+        best = d
+        reach = Math.sqrt(d)
+      }
     }
-    return Math.sqrt(best)
+    return reach
   }
 }
