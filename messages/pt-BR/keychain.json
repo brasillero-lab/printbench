@@ -46,7 +46,7 @@
   },
   "editor": {
     "thin": "Há traços com menos de 0,8 mm, que podem falhar na impressão. Aumente a altura das letras ou use “Engrossar o traço”, em Letras.",
-    "swap": "Para duas cores, programe no fatiador uma troca de filamento na altura de {height}.",
+    "swap": "Para duas cores, programe no fatiador uma troca de filamento na primeira camada acima de {height}, quando o fundo já terminou.",
     "bedTurned": "A peça cabe girada 90° na mesa.",
     "turnedNote": "A peça será girada 90° para caber na mesa.",
     "exportBusy": "Gerando o arquivo…",

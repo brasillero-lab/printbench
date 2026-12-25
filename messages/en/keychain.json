@@ -46,7 +46,7 @@
   },
   "editor": {
     "thin": "Some strokes are under 0,8 mm and may not print. Raise the letter height or use “Thicken strokes”, under Letters.",
-    "swap": "For two colors, set a filament change in the slicer at a height of {height}.",
+    "swap": "For two colors, set a filament change in the slicer on the first layer above {height}, once the backing is finished.",
     "bedTurned": "The part fits the bed when turned 90°.",
     "turnedNote": "The part will be turned 90° to fit the bed.",
     "exportBusy": "Generating the file…",
