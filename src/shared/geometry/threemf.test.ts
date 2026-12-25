@@ -47,7 +47,7 @@ describe("3MF model", () => {
           { name: "Fundo & cia", mesh: tri, color: "#112233" },
           { name: "Letras", mesh: other, color: "#aabbcc" },
         ],
-        { assembly: "Chaveiro", creationDate: "2026-12-25" }
+        { assemblies: [{ name: "Chaveiro", parts: 2 }], creationDate: "2026-12-25" }
       )
     )
     const model = strFromU8(files[MODEL_PATH]).replace(/<mesh>.*?<\/mesh>/g, "…")

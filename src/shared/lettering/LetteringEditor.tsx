@@ -42,9 +42,11 @@ const ALONE = "#429e99"
 export interface FormatOption {
   format: LetteringFormat
   label: string
+  /** Its name in the menu, when the button says something else. */
+  menu?: string
   hint?: string
-  /** What to do with the saved file. */
-  next?: string
+  /** What to do with the saved file, which can depend on what it holds. */
+  next?: string | ((filename: string) => string)
 }
 
 /** The options of a part with letters on a body. */
@@ -61,7 +63,7 @@ export function useBodyFormats(body: "placa" | "base" | "fundo", swap?: string):
 
 type Editor<P extends TextSettings> = Pick<
   ReturnType<typeof useLetteringEditor<P, LetteringPreview, Issues>>,
-  "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "steps" | "closeSteps" | "retry"
+  "history" | "p" | "issues" | "invalid" | "valid" | "outdated" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "steps" | "closeSteps" | "retry"
 > & { tool: { defaults: P; isDefault: (p: P) => boolean } }
 
 /** The screen of a part made of text: its controls, notes and export on one side, the preview on the other. */
@@ -70,6 +72,8 @@ export function LetteringEditor<P extends TextSettings>({
   children,
   notes,
   bedNote,
+  batchNotes = [],
+  onFix,
   details,
   copy,
   formats: [recommended, ...others],
@@ -82,6 +86,10 @@ export function LetteringEditor<P extends TextSettings>({
   notes: readonly string[]
   /** Why the part does not fit the bed. */
   bedNote?: string
+  /** What a list makes, and what to check in it. */
+  batchNotes?: readonly string[]
+  /** After the wrong field takes the focus, out of any filter that hid it. */
+  onFix?: () => void
   details?: string[]
   copy: { exportHint: string; lastValid: string }
   /** The first one is the main button's. */
@@ -129,7 +137,7 @@ export function LetteringEditor<P extends TextSettings>({
       undo={history.undo}
       redo={history.redo}
       reset={reset}
-      isDefault={tool.isDefault(p)}
+      isDefault={tool.isDefault(history.value)}
     >
       <Inspector>
         <FieldResetContext.Provider value={history.isolate}>
@@ -151,8 +159,8 @@ export function LetteringEditor<P extends TextSettings>({
           <div role="status" className="empty:absolute">
             {editor.steps && (
               <div data-slot="export-steps" className="flex items-start gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5 text-xs">
-                <p className="min-w-0 flex-1 py-1">
-                  <span className="block font-medium wrap-anywhere">{editor.steps.filename}</span>
+                <p className="min-w-0 flex-1 py-1 wrap-anywhere">
+                  <span className="block font-medium">{editor.steps.filename}</span>
                   {editor.steps.text}
                 </p>
                 <Button
@@ -172,16 +180,21 @@ export function LetteringEditor<P extends TextSettings>({
               </div>
             )}
           </div>
+          <div role="status" className="flex flex-col gap-1 text-xs wrap-anywhere empty:absolute">
+            {batchNotes.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
           {bedNote && (
-            <p role="note" className="text-xs text-warning">
+            <p role="note" className="text-xs wrap-anywhere text-warning">
               {bedNote}
             </p>
           )}
           {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
           {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
-          <div className="sticky bottom-0 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-mb-3 md:pb-3">
+          <div className="sticky -bottom-2 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-bottom-3 md:-mb-3 md:pb-3">
             {invalid ? (
-              <ExportBlocker messages={messages} />
+              <ExportBlocker messages={messages} onFix={onFix} />
             ) : (
               <ButtonGroup className="w-full">
                 <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">
@@ -198,7 +211,7 @@ export function LetteringEditor<P extends TextSettings>({
                     </DropdownMenuTrigger>
                   </ActionTooltip>
                   <DropdownMenuContent side="top" align="end" className="w-auto max-w-[calc(100vw-1.5rem)] whitespace-nowrap">
-                    {[{ ...recommended, label: common("recommended") }, ...others].map(({ format, label, hint, next }) => (
+                    {[{ ...recommended, label: recommended.menu ?? common("recommended") }, ...others].map(({ format, label, hint, next }) => (
                       <DropdownMenuItem key={format} onSelect={() => editor.exportFile(format, next)}>
                         {hint ? (
                           <span className="flex flex-col">
@@ -238,7 +251,7 @@ export function LetteringEditor<P extends TextSettings>({
         </PreviewStage>
         <PreviewGuidance>
           <PreviewNotice>
-            {shown && (invalid || previewError) && (
+            {shown && (editor.outdated || previewError) && (
               <p role="status" className="rounded-md border bg-card px-2.5 py-1 text-xs text-destructive">
                 {copy.lastValid}
               </p>

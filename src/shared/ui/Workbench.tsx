@@ -404,8 +404,11 @@ export function focusFirstInvalidField(body: ParentNode | null | undefined, mess
   field?.focus({ preventScroll: true })
 }
 
-export function ExportBlocker({ messages, actions }: { messages: readonly string[]; actions?: ReactNode }) {
-  const fix = (index: number) => focusFirstInvalidField(document.querySelector('#parametros [data-slot="inspector-body"]'), messages[index])
+export function ExportBlocker({ messages, actions, onFix }: { messages: readonly string[]; actions?: ReactNode; onFix?: () => void }) {
+  const fix = (index: number) => {
+    focusFirstInvalidField(document.querySelector('#parametros [data-slot="inspector-body"]'), messages[index])
+    onFix?.()
+  }
   return (
     <IssueBar messages={messages} onFix={actions ? undefined : fix}>
       <ul className="list-disc space-y-2 pl-4">

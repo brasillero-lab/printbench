@@ -29,6 +29,8 @@ export interface LetteringTool<P extends TextSettings, V extends LetteringPrevie
   isDefault: (p: P) => boolean
   createClient: () => LetteringClient<P, V>
   validate: (p: P) => I
+  /** The parts that the settings make, when a text can hold a list, each with its line in the field. */
+  items?: (p: P) => { line: number; part: P }[]
   dimensions: (p: P) => { width: number; height: number; depth: number }
   layout: (p: P, bed: BedArea) => ReturnType<typeof placeOnBed>
   /** The preview reads the bed. Every other one doesn't rebuild when it changes. */
@@ -45,7 +47,12 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   const msg = useMessage()
   const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
   const history = useHistory(tool.defaults, tool.session)
-  const { value: p, undo, redo } = history
+  const { value, undo, redo } = history
+  /** The line of the text that the person is on. The preview shows its part, or the one before it. */
+  const [line, setLine] = useState(1)
+  const items = useMemo(() => tool.items?.(value) ?? [{ line: 1, part: value }], [tool, value])
+  const index = Math.max(0, items.findLastIndex((item) => item.line <= line))
+  const p = items[index]?.part ?? value
   const { bedArea, setBedArea, notice } = useBedArea()
   const [shown, setShown] = useState<{ params: P; preview: V; trace: Trace } | null>(null)
   const [failure, setFailure] = useState<{ params: P; message: Message | string } | null>(null)
@@ -68,10 +75,13 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   const runner = useExportRunner({ mapFailure: exportFailure })
   const client = useRef<LetteringClient<P, V> | null>(null)
   const { fonts, ready, failed: fontFailed } = useFont(p.font, attempt)
-  const issues = useMemo(() => (ready ? withFonts(fonts, () => tool.validate(p)) : (NO_ISSUES as I)), [fonts, ready, p, tool])
+  const issues = useMemo(() => (ready ? withFonts(fonts, () => tool.validate(value)) : (NO_ISSUES as I)), [fonts, ready, value, tool])
   // A part whose font is still loading is pending, neither valid nor wrong.
   const invalid = Object.keys(issues).length > 0
   const valid = ready && !invalid
+  const alone = p === value
+  /** A wrong line of a list stops the export, and the other parts still show. */
+  const drawable = useMemo(() => (alone ? valid : ready && !Object.keys(withFonts(fonts, () => tool.validate(p))).length), [alone, valid, ready, fonts, tool, p])
 
   useEffect(() => {
     const keyDown = (e: KeyboardEvent) => {
@@ -102,7 +112,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
 
   const previewBed = tool.previewReadsBed?.(p) ? bedArea : ANY_BED
   useLayoutEffect(() => {
-    if (!valid || !client.current) return sequence.invalidate()
+    if (!drawable || !client.current) return sequence.invalidate()
     const trace = timer.begin("worker")
     const accept = sequence.request(trace.id)
     client.current.preview(p, previewBed).then(
@@ -117,7 +127,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
         if (accept(false)) setFailure({ params: p, message: errorMessage(err, message("lettering.editor.previewFailed")) })
       }
     )
-  }, [p, previewBed, valid, attempt, timer, sequence])
+  }, [p, previewBed, drawable, attempt, timer, sequence])
 
   useLayoutEffect(() => {
     if (shown) timer.bind(shown, shown.trace)
@@ -126,17 +136,25 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   // While the font loads, the worker loads it too and validates before it builds.
   const disabled = invalid || runner.exporting
   // Memoized by hand: a search for the letters that fit hangs on these, and each preview or export event renders again.
-  const placement = useMemo(() => (valid ? withFonts(fonts, () => tool.layout(p, bedArea)) : undefined), [valid, fonts, tool, p, bedArea])
+  const placement = useMemo(() => (valid && alone ? withFonts(fonts, () => tool.layout(p, bedArea)) : undefined), [valid, alone, fonts, tool, p, bedArea])
   /** The size that does not fit the bed, rounded up so that it never looks as if it did. */
   const overflow = useMemo(() => (placement?.overflows ? { width: formatMmUp(placement.width), height: formatMmUp(placement.height) } : undefined), [placement])
   const displayed = shown?.params
   return {
     tool,
     history,
+    /** The part on screen. The history holds the settings that a list shares. */
     p,
+    items,
+    index,
+    line,
+    setLine,
     issues,
     invalid,
     valid,
+    drawable,
+    /** The part on screen is an older one, because the one that the person is on has a mistake. */
+    outdated: ready && !drawable,
     ready,
     fonts,
     fontFailed,
@@ -156,17 +174,20 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     runner,
     disabled,
     /** `next` becomes the steps, once the file is saved. */
-    async exportFile(format: LetteringFormat, next?: string) {
+    async exportFile(format: LetteringFormat, next?: string | ((filename: string) => string)) {
       const worker = client.current
       if (disabled || !worker) return
       setExportError(null)
       let filename = ""
+      let notes: readonly Message[] = []
       const result = await runner.run(async ({ signal, onProgress }) => {
-        const saved = await worker.exportFile(p, bedArea, format, signal, onProgress)
+        const saved = await worker.exportFile(value, bedArea, format, signal, onProgress)
         filename = saved.file.filename
+        notes = saved.notes ?? []
         return saved
       })
-      if (result.ok) setSteps(next ? { filename, text: next } : null)
+      const text = [typeof next === "function" ? next(filename) : next, ...notes.map((note) => msg(note))].filter(Boolean).join(" ")
+      if (result.ok) setSteps(text ? { filename, text } : null)
       if (!result.ok && "error" in result) setExportError(result.failure ?? result.error)
     },
     retry() {
@@ -178,7 +199,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
 }
 
 /** The last value from before a drag. A note above a held slider would push it off the pointer. */
-export function useOnRelease<T extends string | boolean | undefined>(value: T, dragging: boolean): T {
+export function useOnRelease<T>(value: T, dragging: boolean): T {
   const [held, setHeld] = useState(value)
   if (!dragging && held !== value) setHeld(value)
   return dragging ? held : value

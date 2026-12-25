@@ -1,7 +1,7 @@
 // TMPDIR=/var/tmp node scripts/smoke-keychain.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
 import { unzipSync } from "fflate"
-import { check, completed, evaluate, finish, objectNames, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { check, completed, evaluate, finish, objectNames, open, press, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -73,7 +73,7 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "
     suffix === ".stl"
       ? data.readUInt32LE(80) * 50 + 84 === data.length
       : suffix.endsWith(".3mf")
-        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Chaveiro" : "Fundo,Letras,Chaveiro")
+        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Ana Lia" : "Fundo,Letras,Ana Lia")
         : Object.keys(unzipSync(data)).join() === `${base}-fundo.stl,${base}-letras.stl`
   check(file.suggestedFilename === base + suffix && valid, base + suffix, Math.round(file.completedAt - start) + " ms")
 }
@@ -105,4 +105,91 @@ await change('edit("text","Ana")', 'text === "Ana"')
 }
 await evaluate('keychain.button("Fechar instruções").click()')
 check(await evaluate('!document.querySelector("[data-slot=export-steps]") && document.activeElement.textContent === "Exportar 3MF"'), "closing the steps leaves the focus on the export button")
+// A list: one keychain per line, on beds.
+const settings = async (condition) => waitFor(`keychain.current().${condition}`)
+const aside = (text) => evaluate(`document.querySelector("aside").innerText.includes(${JSON.stringify(text)})`)
+{
+  const long = Array.from({ length: 40 }, (_, i) => `BLOCO A ${101 + i}`)
+  await evaluate('document.getElementById("text").focus(), document.getElementById("text").select()')
+  await evaluate(`document.execCommand("insertText", false, ${JSON.stringify(long.join("\n"))})`)
+  await waitFor('document.querySelector("[data-slot=issue-bar]")?.innerText.includes("mude “Linhas do texto”")')
+  await evaluate('keychain.button("Um chaveiro por linha").click()')
+  await waitFor('document.querySelector("aside").innerText.includes("40 chaveiros em")')
+  check(await evaluate('document.getElementById("text").value.endsWith("BLOCO A 140")'), "a list pasted before the choice arrives whole")
+  // Padded far past any round limit, with names that wrap and the wrong one last.
+  const rows = [...Array.from({ length: 25 }, (_, i) => "W".repeat(38) + (i % 10)), ...Array.from({ length: 33 }, (_, i) => `APTO ${101 + i}`.padEnd(150)), "APTO ♪", "FIM"]
+  await evaluate('document.getElementById("text").focus(), document.getElementById("text").select()')
+  await evaluate(`document.execCommand("insertText", false, ${JSON.stringify(rows.join("\n"))})`)
+  await waitFor('document.querySelector("[data-slot=issue-bar]")?.innerText.includes("Linha 59 (APTO ♪)")')
+  const search = (text) => evaluate(`keychain.edit(Object.assign(document.querySelector(".studio-search input"), { id: "section-search" }).id, ${JSON.stringify(text)})`)
+  for (const [top, filter] of [[0, ""], [99999, ""], [0, "argola"]]) {
+    await evaluate(`document.getElementById("text").scrollTop = ${top}`)
+    await search(filter)
+    await waitFor(`(document.getElementById("text").offsetHeight === 0) === ${!!filter}`)
+    await evaluate('keychain.button("Corrigir").click()')
+    await sleep(200)
+    const { from, to, caret } = JSON.parse(await evaluate(`JSON.stringify((() => {
+      const field = document.getElementById("text"), rest = field.cloneNode()
+      rest.value = field.value.slice(0, field.selectionStart)
+      rest.style.cssText = "position:absolute;visibility:hidden;overflow:hidden;min-height:0;max-height:none;height:0;width:" + (field.clientWidth + 2) + "px"
+      field.after(rest)
+      const caret = rest.scrollHeight - 8
+      rest.remove()
+      return { from: field.scrollTop, to: field.scrollTop + field.clientHeight, caret }
+    })())`))
+    check(caret - 20 >= from - 1 && caret <= to + 1 && (await evaluate('document.getElementById("text").value.slice(0, document.getElementById("text").selectionStart).endsWith("APTO ♪")')), "fix brings the wrong line into sight", JSON.stringify({ from, to, caret }))
+  }
+}
+await evaluate('keychain.edit("text","Miguel\\nHelena\\nJoão / Pedro\\nMaria Clara\\nZoé\\nEnzo Gabriel")')
+await waitFor('document.querySelector("aside").innerText.includes("6 chaveiros em 1 mesa de 260 × 260 mm.")')
+await evaluate('document.getElementById("text").focus(), document.getElementById("text").setSelectionRange(0, 0)')
+for (const type of ["keyDown", "keyUp"]) await press({ type, key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 })
+await settings('text === "Helena"')
+check(await aside("Chaveiro 2 de 6 · Helena"), "the preview follows the line of the caret")
+await evaluate('keychain.button("Próximo chaveiro").click()')
+await settings('text.includes("Pedro")')
+check(await aside("Chaveiro 3 de 6 · João Pedro"), "the arrows step through the list")
+await evaluate('keychain.button("Estrela").click()')
+await settings('text === "João\\nPedro★"')
+check(true, "a shape goes on the keychain that the arrows show")
+await evaluate('document.getElementById("text").focus(), document.execCommand("undo")')
+await evaluate('keychain.edit("text", document.getElementById("text").value.replace("★", ""))')
+await settings('text === "João\\nPedro"')
+await capture("list")
+check(
+  await evaluate('[...document.querySelectorAll("#exportar p")].find(p => p.innerText.includes("6 chaveiros")).getBoundingClientRect().bottom + 6 <= keychain.button("Exportar 3MF").getBoundingClientRect().top'),
+  "the count of beds stands clear of the export button"
+)
+await evaluate('keychain.edit("text","Miguel\\nBia ♪\\nAna")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+check(await evaluate('document.querySelector("[data-slot=issue-bar]").innerText.includes("Linha 2 (Bia ♪): tire ♪")'), "a wrong line is named before the export")
+await evaluate('keychain.button("Próximo chaveiro").click()')
+await settings('text === "Miguel"')
+await evaluate('keychain.button("Chaveiro anterior").click()')
+await settings('text === "Ana"')
+check(await evaluate('!document.querySelector("main").innerText.includes("último chaveiro válido")'), "the other names of a list with a wrong line still show")
+await evaluate('keychain.button("Corrigir").click()')
+await waitFor('document.activeElement.id === "text" && document.activeElement.selectionStart === 12')
+check(true, "fix goes to the wrong line")
+await evaluate(`keychain.edit("text",${JSON.stringify(Array.from({ length: 30 }, (_, i) => `APTO ${101 + i}`).join("\n"))})`)
+await waitFor('!!keychain.button("Baixar 2 mesas (ZIP)")')
+{
+  const before = completed().length
+  await evaluate('keychain.button("Baixar 2 mesas (ZIP)").click()')
+  await waitFor('document.querySelector("aside").innerText.includes("de 30")')
+  await capture("list-export")
+  const file = await waitForDownload(before)
+  const names = Object.keys(unzipSync(readFileSync(file.filePath)))
+  check(file.suggestedFilename.endsWith("-2-mesas.zip") && names.length === 2 && names[1].endsWith("-mesa-2-de-2.3mf"), file.suggestedFilename)
+}
+await resize(390, 844)
+await capture("list-mobile")
+check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow with a list")
+await evaluate('keychain.edit("text","\\nAna\\nBia\\nCaio")')
+await waitFor('sessionStorage.getItem("printbench:rascunho:letras:chaveiro").includes("Caio")')
+await open("/letras/chaveiro/")
+await waitFor('!!document.querySelector("[data-preview-stats]")?.dataset.traceId')
+await evaluate('[...document.querySelectorAll("button")].find(b => b.ariaLabel === "Coração").click()')
+await waitFor('document.getElementById("text").value === "\\nAna♥\\nBia\\nCaio"')
+check(true, "after a reload, a shape goes on the keychain on screen")
 finish()

@@ -16,7 +16,16 @@
     "positionTop": "From left to right.",
     "hole": "Hole diameter",
     "holeHint": "5 mm suits metal split rings 25 or 30 mm across.",
-    "wall": "Material around the hole"
+    "wall": "Material around the hole",
+    "listField": "List of keychains",
+    "listHint": "One name per line. To split a name into two lines, use a slash between spaces: João / Pedro.",
+    "batch": "Lines of the text",
+    "batchOne": "On the same keychain",
+    "batchEach": "One keychain per line",
+    "shownLabel": "Keychain in the preview",
+    "shown": "Keychain {index} of {count} · {name}",
+    "previous": "Previous keychain",
+    "next": "Next keychain"
   },
   "editor": {
     "thin": "Some strokes are under 0,8 mm and may not print. Raise the letter height or use “Thicken strokes”, under Letters.",
@@ -26,12 +35,38 @@
     "lastValid": "Showing the last valid keychain.",
     "bedSplit": "The keychain takes {width} × {height}. Split the text into lines or choose a larger bed.",
     "fixedRing": "This side is too short to move the hole. Reduce the corner radius or choose another side.",
-    "fixedRingContour": "This side is too short to move the hole. Choose another side."
+    "fixedRingContour": "This side is too short to move the hole. Choose another side.",
+    "plan": "{count, plural, =1 {1 keychain} other {# keychains}} on {beds, plural, =1 {1 bed} other {# beds}} of {width} × {depth} mm.",
+    "twice": "{count, plural, =1 {“{name}” is on the list more than once.} other {“{name}” and other names are on the list more than once.}}",
+    "listOverflow": "{count, plural, =1 {“{name}” doesn’t fit the bed} other {“{name}” and others don’t fit the bed}}: it takes {width} × {height}. Use letters up to {max} or choose a larger bed.",
+    "listSplit": "{count, plural, =1 {“{name}” doesn’t fit the bed} other {“{name}” and others don’t fit the bed}}: it takes {width} × {height}. Split the name into two lines or choose a larger bed.",
+    "beds": "Download {count} beds (ZIP)",
+    "bedsMenu": "3MF per bed (recommended)",
+    "bedsOpen": "Extract the ZIP. There is one 3MF per bed.",
+    "bedsColors": "Two-color 3MF per bed",
+    "bedsColorsHint": "Backing and letters of each keychain as separate parts, already aligned.",
+    "bedsColorsOpen": "In the slicer, choose the filament for each part of the keychains. The parts named “Letras” have the letters.",
+    "each3mf": "One 3MF per keychain (ZIP)",
+    "eachStl": "One STL per keychain (ZIP)",
+    "listExportHint": "Every keychain on the list, in print position.",
+    "thinList": "{count, plural, =1 {“{name}” has} other {“{name}” and other names have}} strokes under 0,8 mm, which may not print.",
+    "narrowList": "{count, plural, =1 {“{name}” has strokes too narrow for this chamfer. The part uses a smaller one.} other {“{name}” and other names have strokes too narrow for this chamfer. The parts use a smaller one.}}",
+    "listMulticolor": "For two colors on a multi-color printer, download “Two-color 3MF per bed”, under the arrow next to the export button.",
+    "exportList": "Export list",
+    "planPending": "{count, plural, =1 {1 keychain} other {# keychains}}. Counting the beds…"
   },
   "errors": {
     "chamfer": "Reduce the letter chamfer to {max} or less, or raise the relief.",
     "position": "Use {min} to {max}%.",
     "bevel": "Reduce the edge chamfer to {max} or less. A larger one would run under the letters or thin the ring.",
-    "build": "The keychain could not be generated."
+    "build": "The keychain could not be generated.",
+    "many": "The list has {count} keychains. Use up to {max} at a time.",
+    "line": {
+      "long": "Line {line}: use up to {max} letters.",
+      "lines": "Line {line} ({name}): use at most {max} lines per keychain.",
+      "missing": "{count, plural, =1 {Line {line} ({name}): remove {chars}. The font {font} doesn’t have it.} other {Line {line} ({name}): remove {chars}. The font {font} doesn’t have them.}}",
+      "drawing": "Line {line} ({name}): remove {chars}. The available shapes are below the text."
+    },
+    "toList": "A keychain has up to {max} lines. To make one keychain per line, change “Lines of the text”."
   }
 }

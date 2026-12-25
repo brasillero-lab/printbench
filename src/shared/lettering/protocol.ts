@@ -26,6 +26,6 @@ export type Reply<V> =
   | { id: number; type: "ready" }
   | { id: number; type: "preview"; preview: V; timing: WorkerClock }
   | { id: number; type: "progress"; progress: ExportProgress }
-  | { id: number; type: "export"; file: EncodedFile }
+  | { id: number; type: "export"; file: EncodedFile; notes?: Message[] }
   // A string is a foreign error's own text (the kernel's), shown as is.
   | { id: number; type: "error"; message: Message | string }

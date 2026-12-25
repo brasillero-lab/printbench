@@ -22,6 +22,7 @@ The editor at `/letras/chaveiro/` raises typed text on a backing with a hole for
 ## Validation and export
 
 - `validate` needs the font. Until it loads, the part is pending. It refuses characters the font lacks, a bevel that reaches the letters and corners so round that a letter would hang over the edge.
+- With one keychain per line, `core/list.ts` turns the text into keychains that share every other setting, checks each one and packs them on beds. The editor shows one at a time, and the rest of the code only ever sees single keychains. The count of beds on screen and the file come from the same `arrange`.
 - 3MF and STL hold one solid. The files in two colors hold the backing and the letters apart, aligned, in one 3MF object or in a ZIP with an STL for each. There the letters start on the plate's face without sinking.
 
 ## Tests
