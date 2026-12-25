@@ -1,7 +1,7 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import type { Affine } from "@/shared/geometry/stl"
 import { packBeds } from "@/shared/grid/pack"
-import { formatMm } from "@/shared/format"
+import { formatCount, formatMm } from "@/shared/format"
 import { textLines } from "@/shared/lettering/layout"
 import { largestThatFits, placeOnBed } from "@/shared/lettering/params"
 import { message } from "@/shared/message"
@@ -122,6 +122,13 @@ export function largestForAll(list: readonly Keychain[], bed: BedArea): number |
   const size = largestThatFits(ranges.size[0], list[0].size, 0.5, (size) => big.every((p) => !overflows({ ...p, size }, area)))
   return size === undefined || list.some((p) => Object.keys(validate({ ...p, size })).length) ? undefined : size
 }
+
+/** More beds than this would fill the panel of a phone. */
+const MAX_SPLIT = 8
+
+/** How many keychains go on each bed, such as 18 + 6. Undefined when it says nothing new or is too long to read. */
+export const splitOf = (beds: readonly { count: number }[]) =>
+  beds.length > 1 && beds.length <= MAX_SPLIT && beds.some(({ count }) => count > 1) ? beds.map(({ count }) => formatCount(count)).join(" + ") : undefined
 
 /** The same problems of a text, said of one line of a list. */
 const ON_LINE = {

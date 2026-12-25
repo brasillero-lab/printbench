@@ -6,7 +6,7 @@ import { LetteringEditor, useBodyFormats, type FormatOption } from "@/shared/let
 import { goToLine } from "@/shared/lettering/TextLinesField"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { withFonts } from "@/shared/text/fonts"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated } from "../core/list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "../core/list"
 import { defaults, dimensions, frame, largestSize, layout, type Keychain } from "../core/params"
 import { createKeychainClient } from "../worker/client"
 import { Controls } from "./Controls"
@@ -63,7 +63,7 @@ export function App() {
   const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
   const batchNotes = pending ? [t("planPending", { count: editor.items.length })] : each && plan
     ? [
-        t("plan", { count: plan.count, beds: plan.beds.length, split: plan.beds.map((b) => formatCount(b.count)).join(" + "), width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
+        t("plan", { count: plan.count, beds: plan.beds.length, split: splitOf(plan.beds) ?? "none", width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
         ...(plan.tight.length ? [t("tight", { count: plan.tight.length, name: plan.tight[0] })] : []),
         ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
       ]

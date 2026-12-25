@@ -6,10 +6,11 @@ import { messageText } from "@/i18n/testing"
 import type { ExportProgress } from "@/shared/export"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold } from "@/shared/geometry/mesh"
+import { message } from "@/shared/message"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport } from "../worker/build"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated } from "./list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "./list"
 import { defaults, dimensions, layout, type Keychain } from "./params"
 
 let wasm: ManifoldToplevel
@@ -192,4 +193,16 @@ it("finds the letters at which the whole list fits with its border", () => {
   const widest = (size: number) => Math.max(...parts.map((p) => dimensions({ ...p, size }).width))
   expect(widest(max)).toBeLessThanOrEqual(140)
   expect(widest(max + 0.5)).toBeGreaterThan(140)
+})
+
+it("tells how the list is split only when that is short and says something", () => {
+  const of = (...counts: number[]) => splitOf(counts.map((count) => ({ count })))
+  expect(of(18, 6)).toBe("18 + 6")
+  expect(of(2, 2, 2, 2, 2, 2, 2, 1)).toBe("2 + 2 + 2 + 2 + 2 + 2 + 2 + 1")
+  expect(of(24)).toBeUndefined()
+  expect(of(1, 1, 1)).toBeUndefined()
+  expect(of(...Array<number>(9).fill(2))).toBeUndefined()
+  const plan = (split?: string) => messageText(message("keychain.editor.plan", { count: 60, beds: 30, width: "180", depth: "180", split: split ?? "none" }))
+  expect(plan()).toBe("60 chaveiros em 30 mesas de 180 × 180 mm.")
+  expect(plan("40 + 20")).toBe("60 chaveiros em 30 mesas de 180 × 180 mm: 40 + 20.")
 })
