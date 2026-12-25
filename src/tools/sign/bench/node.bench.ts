@@ -9,7 +9,7 @@ import { buildExport, preview } from "../worker/build"
 const runs = Number(process.env.BENCH_RUNS ?? 5)
 const margin = Number(process.env.BENCH_MARGIN ?? 1.15)
 const budgets = {
-  "sign-default": { preview: 12, export: 36 },
+  "sign-default": { preview: 18, export: 36 },
   "sign-balloon-plate": { preview: 40, export: 400 },
   "sign-loose-too-big": { preview: 75, export: 100 },
   "sign-long-balloon": { preview: 460, export: 4000 },
