@@ -119,6 +119,33 @@ it("spaces letters and lines by a share of the capital height", () => {
   expect([box.y0, box.y1]).toEqual([expect.closeTo(0, 6), expect.closeTo(60, 6)])
 })
 
+it("gives each line its own height, and a gap that follows both", () => {
+  const heights = (p: TextSettings) => layText(p, RES).lines.map((line) => {
+    const ys = line.flat(2).map(([, y]) => y)
+    return [Math.min(...ys), Math.max(...ys)]
+  })
+  const p = style("H\nH\nH", "anton")
+  const near = (rows: number[][]) => rows.map((row) => row.map((y) => expect.closeTo(y, 6)))
+  // 10 mm between lines of 20 mm at 150%, and 7.5 mm between 10 and 20 mm.
+  expect(heights(p)).toEqual(near([[60, 80], [30, 50], [0, 20]]))
+  expect(heights({ ...p, line1: 50 })).toEqual(near([[57.5, 67.5], [30, 50], [0, 20]]))
+  expect(heights({ ...p, line2: 50, line3: 50 })).toEqual(near([[32.5, 52.5], [15, 25], [0, 10]]))
+  // One line has the height that the person typed.
+  expect(layText({ ...style("H", "anton"), line1: 50 }, RES)).toEqual(layText(style("H", "anton"), RES))
+  // Spacing is a share of each line.
+  const wide = (line2: number) => width({ ...style("I\nHH", "anton"), line2, spacing: 50 })
+  expect(wide(50)).toBeCloseTo(wide(100) / 2, 6)
+})
+
+it.each(LETTER_FONTS)("keeps tails and accents of %s apart between lines of two sizes", (font) => {
+  const gap = (sizes: Partial<TextSettings>) => {
+    const [above, below] = layText({ ...style("gç\nÁÉ", font), leading: 200, ...sizes }, RES).lines.map((line) => line.flat(2).map(([, y]) => y))
+    return Math.min(...above) - Math.max(...below)
+  }
+  expect(gap({})).toBeGreaterThan(0)
+  for (const small of [20, 50, 80]) for (const line of ["line1", "line2"] as const) expect(gap({ [line]: small })).toBeGreaterThan(0)
+})
+
 it("aligns the ink of short lines", () => {
   const first = (align: TextSettings["align"]) => {
     const { contours, box } = layText({ ...style("I\nMMM", "anton"), align }, RES)

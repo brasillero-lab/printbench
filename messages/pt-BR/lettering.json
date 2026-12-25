@@ -5,6 +5,8 @@
     "font": "Fonte",
     "size": "Altura das letras",
     "sizeHint": "Medida de uma letra maiúscula.",
+    "line": "{text, select, empty {Linha {n}} other {Linha {n}: {text}}}",
+    "lineHint": "Letras de {height}.",
     "align": "Alinhamento",
     "left": "Esquerda",
     "center": "Centro",

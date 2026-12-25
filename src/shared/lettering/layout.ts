@@ -14,8 +14,13 @@ export interface TextSettings {
   size: number
   /** Extra room between letters, % of the size. */
   spacing: number
-  /** Baseline to baseline, % of the size. */
+  /** Baseline to baseline, % of the size. Between lines of two sizes, the gap follows both. */
   leading: number
+  /** Height of the letters of each line, % of the size. A text of one line ignores them. */
+  line1?: number
+  line2?: number
+  line3?: number
+  line4?: number
   align: TextAlign
 }
 
@@ -91,11 +96,28 @@ interface Shape {
   glyph?: Glyph
 }
 
-function shapeOf(char: string, p: TextSettings, font: Font, scale: number): Shape {
+export const LINE_KEYS = ["line1", "line2", "line3", "line4"] as const
+
+/** mm: the height of a flat capital in each line, from the top. */
+export function lineSizes(p: TextSettings): number[] {
+  const { length } = textLines(p.text)
+  return Array.from({ length }, (_, i) => (length > 1 ? (p.size * (p[LINE_KEYS[i]] ?? 100)) / 100 : p.size))
+}
+
+/** mm: the baseline of each line, from the top. The last one is 0. */
+function baselines(p: TextSettings): number[] {
+  const sizes = lineSizes(p)
+  const ys = sizes.map(() => 0)
+  // With one size, this is the leading times the size.
+  for (let i = sizes.length - 2; i >= 0; i--) ys[i] = ys[i + 1] + sizes[i + 1] + ((p.leading / 100 - 1) * (sizes[i] + sizes[i + 1])) / 2
+  return ys
+}
+
+function shapeOf(char: string, p: TextSettings, size: number, font: Font): Shape {
   const drawing = drawingOf(char)
-  if (drawing) return { id: drawing, ...DRAWINGS[drawing], scale: p.size }
+  if (drawing) return { id: drawing, ...DRAWINGS[drawing], scale: size }
   const glyph = font.charToGlyph(char)
-  return { id: `${p.font}|${glyph.index}`, path: glyph.path.commands, scale, advance: glyph.advanceWidth ?? 0, glyph }
+  return { id: `${p.font}|${glyph.index}`, path: glyph.path.commands, scale: size / capitalUnits(font), advance: glyph.advanceWidth ?? 0, glyph }
 }
 
 const ROWS = 48
@@ -130,15 +152,17 @@ const TOUCH = 0.05
  */
 export function layText(p: TextSettings, res: Resolution, touching = false): LaidText {
   const font = getFont(p.font)
-  const scale = p.size / capitalUnits(font)
-  const laid = textLines(p.text).map((line) => {
-    const shapes = [...line].map((c) => shapeOf(c, p, font, scale))
+  const sizes = lineSizes(p)
+  const ys = baselines(p)
+  const laid = textLines(p.text).map((line, l) => {
+    const size = sizes[l]
+    const shapes = [...line].map((c) => shapeOf(c, p, size, font))
     const letters: Vec2[][][] = []
     const chars: string[] = []
     let pen = 0
     let last: number[] | null = null
-    const y0 = -p.size / 2
-    const step = (2 * p.size) / (ROWS - 1)
+    const y0 = -size / 2
+    const step = (2 * size) / (ROWS - 1)
     shapes.forEach(({ id, path, scale, advance, glyph }, i) => {
       const outline = pathContours(id, path, res, scale)
       if (outline.length) {
@@ -149,7 +173,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
           let slide = 0
           if (last) {
             const gap = Math.min(...edge.map((x, r) => x - last![r]))
-            const shift = Number.isFinite(gap) ? Math.max(0, gap + TOUCH * p.size) : 0
+            const shift = Number.isFinite(gap) ? Math.max(0, gap + TOUCH * size) : 0
             if (shift) {
               placed = placed.map((c) => c.map(([x, y]): Vec2 => [x - shift, y]))
               pen -= shift
@@ -166,7 +190,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
       pen += advance * scale
       const next = shapes[i + 1]
       if (next)
-        pen += (glyph && next.glyph ? kern(font, glyph, next.glyph) * scale : 0) + (touching ? 0 : (p.spacing / 100) * p.size)
+        pen += (glyph && next.glyph ? kern(font, glyph, next.glyph) * scale : 0) + (touching ? 0 : (p.spacing / 100) * size)
     })
     return { letters, chars, box: bounds(letters.flat()) }
   })
@@ -174,7 +198,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
   const lines = laid.map(({ letters, box }, i) => {
     const free = width - (box.x1 - box.x0)
     const dx = -width / 2 - box.x0 + (p.align === "left" ? 0 : p.align === "right" ? free : free / 2)
-    const dy = ((laid.length - 1 - i) * p.leading * p.size) / 100
+    const dy = ys[i]
     return letters.map((letter) => letter.map((c) => c.map(([x, y]): Vec2 => [x + dx, y + dy])))
   })
   const contours = lines.flat(2)
@@ -216,20 +240,24 @@ export function touchingLetters(p: TextSettings & { thicken: number }): { pairs:
   const { lines, chars } = layText(p, JOINING)
   // Close enough to notice corners that barely graze.
   const count = 8 * ROWS
-  const step = (2 * p.size) / (count - 1)
+  const sizes = lineSizes(p)
+  const ys = baselines(p)
   const pairs: [string, string][] = []
-  let overlap = 0
+  /** The widest overlap, as a share of the size of its line. */
+  let share = 0
   lines.forEach((letters, l) => {
     // Rows cover the line from below its tails to above its accents.
-    const y0 = ((lines.length - 1 - l) * p.leading * p.size) / 100 - p.size / 2
+    const size = sizes[l]
+    const step = (2 * size) / (count - 1)
+    const y0 = ys[l] - size / 2
     letters.slice(1).forEach((letter, i) => {
       const right = reach(letters[i], y0, step, true, count)
       const gap = Math.min(...reach(letter, y0, step, false, count).map((x, r) => x - right[r])) - 2 * p.thicken
       if (gap > 0) return
       pairs.push([chars[l][i], chars[l][i + 1]])
-      overlap = Math.max(overlap, -gap)
+      // A nozzle needs about 0.5 mm between two parts to leave them apart.
+      share = Math.max(share, (0.5 - gap) / size)
     })
   })
-  // A nozzle needs about 0.5 mm between two parts to leave them apart.
-  return { pairs, spacing: p.spacing + Math.ceil((100 * (overlap + 0.5)) / p.size) }
+  return { pairs, spacing: p.spacing + Math.ceil(100 * share) }
 }

@@ -66,6 +66,15 @@ it("says which line of the list is wrong", () => {
   expect(check(list("Ana\nBia", { leading: 10 }))).toEqual({})
 })
 
+it("shrinks the second line of a name without touching names of one line", () => {
+  const both = (p: Partial<Keychain>) => keychains(list("O'BRIEN / +44 20 7946\nAna", { plate: "rect", ...p })).map((k) => dimensions(k))
+  const [[tag, ana], [small, same]] = [both({}), both({ line2: 55 })]
+  expect(small.width).toBeLessThan(tag.width - 15)
+  expect(same).toEqual(ana)
+  expect(check(list("Ana", { line1: 5 }))).toEqual({})
+  expect(check(list("Ana / Bia", { line1: 5 }))).toHaveProperty("line1")
+})
+
 it("limits the corners by the keychain that allows the least", () => {
   const p = list("OO\nHAH", { font: "anton", plate: "rect", radius: 14 })
   const max = Number(issue(p, "radius")!.match(/até ([\d,]+) mm/)![1].replace(",", "."))

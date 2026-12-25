@@ -504,6 +504,30 @@ it("leaves no sliver of a hidden tail in the color of the letters", () => {
   })
 })
 
+it("builds lines of two sizes as one certified piece in every shape and finish", () => {
+  const files = [
+    plate({ text: "Quarto da\nHelena", line1: 50 }),
+    plate({ text: "Dra. Conceição\nDentista", font: "atkinson", line2: 60, plate: "rect", mount: "screws", edge: "balloon" }),
+    sign({ text: "Família\nSouza 2026", line2: 40, edge: "chamfer", size: 30 }),
+    sign({ text: "Quarto da\nJorge", line1: 45, shape: "letters", edge: "balloon", size: 30 }),
+  ]
+  for (const p of files) {
+    const { items } = readThreeMf(buildExport(wasm, p, { bedWidth: 400, bedDepth: 400 }, "3mf").file.data)
+    expect(items).toHaveLength(1)
+    const { min, max } = at(items[0])
+    const size = dimensions(p)
+    expect(max[0] - min[0]).toBeCloseTo(size.width, 1)
+    expect(max[1] - min[1]).toBeCloseTo(size.height, 1)
+    scoped((s) => expect(bodies(whole(p, s).solid, s)).toBe(1))
+  }
+  // The names in the issue: the smaller first line leaves the name at 40 mm and the sign on the bed.
+  const door = plate({ text: "Quarto da\nHelena", font: "fredoka", size: 40 })
+  expect(layout(door, BED).overflows).toBe(true)
+  expect(layout({ ...door, line1: 50 }, BED).overflows).toBe(false)
+  expect(issue({ ...door, line1: 10 }, "line1")).toBe("Use de 20 a 100% da altura das letras.")
+  expect(validate({ ...door, text: "Helena", line1: 10 })).toEqual({})
+})
+
 it("stands a drawing beside a name like a letter, in one piece, and loose as a piece of its own", () => {
   scoped((s) => {
     for (const edge of ["straight", "balloon"] as const) {

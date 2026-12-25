@@ -2,7 +2,7 @@ import type { Vec2 } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm } from "@/shared/format"
-import { bounds, layText, textLines } from "@/shared/lettering/layout"
+import { bounds, layText, LINE_KEYS, textLines } from "@/shared/lettering/layout"
 import { lineBands, linkLoops, loopsMeet, needsBar, plateBar, type Segment } from "@/shared/lettering/links"
 import { COARSE, FINE, largestRadius, largestThatFits, placeOnBed, rangeIssue, textIssue, type LetteringSettings, type plates } from "@/shared/lettering/params"
 import { message, type Message } from "@/shared/message"
@@ -17,6 +17,9 @@ export const ranges = {
   size: [6, 60, 0.5],
   spacing: [-20, 60, 1],
   leading: [90, 250, 5],
+  line1: [20, 100, 1],
+  line2: [20, 100, 1],
+  line3: [20, 100, 1],
   thicken: [0, 2, 0.1],
   margin: [1, 12, 0.1],
   radius: [0, 40, 0.5],
@@ -46,6 +49,9 @@ export const defaults: Keychain = {
   size: 14,
   spacing: 0,
   leading: 140,
+  line1: 100,
+  line2: 100,
+  line3: 100,
   align: "center",
   thicken: 0,
   plate: "contour",
@@ -74,7 +80,9 @@ export type Issues = Partial<Record<Field, Message>>
 
 export function usedMeasures(p: Keychain): Measure[] {
   return measures.filter((k) => {
-    if (k === "leading") return textLines(p.text).length > 1
+    const lines = textLines(p.text).length
+    if (k === "leading") return lines > 1
+    if (k === "line1" || k === "line2" || k === "line3") return lines > 1 && LINE_KEYS.indexOf(k) < lines
     if (k === "radius") return p.plate === "rect"
     if (k === "chamfer") return p.edge === "chamfer"
     return true

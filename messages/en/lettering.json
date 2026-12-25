@@ -5,6 +5,8 @@
     "font": "Font",
     "size": "Letter height",
     "sizeHint": "Measured on a capital letter.",
+    "line": "{text, select, empty {Line {n}} other {Line {n}: {text}}}",
+    "lineHint": "Letters of {height}.",
     "align": "Alignment",
     "left": "Left",
     "center": "Center",
