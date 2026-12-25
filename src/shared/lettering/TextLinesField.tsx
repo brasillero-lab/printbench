@@ -36,8 +36,12 @@ export function TextLinesField({
 
   function insert(char: string) {
     const { selectionStart: start, selectionEnd: end } = visited.current && area.current ? area.current : { selectionStart: value.length, selectionEnd: value.length }
-    placed.current = start + char.length
-    onChange(value.slice(0, start) + char + value.slice(end))
+    const next = value.slice(0, start) + char + value.slice(end)
+    const after = start + char.length
+    // Over the same drawing nothing changes, so no render follows to move the caret.
+    if (next === value) return area.current?.setSelectionRange(after, after)
+    placed.current = after
+    onChange(next)
   }
 
   return (
@@ -68,7 +72,18 @@ export function TextLinesField({
         </span>
         <div className="flex">
           {ICONS.map(({ id, width, d }) => (
-            <Button key={id} variant="ghost" size="icon-sm" aria-label={t(id)} title={t(id)} onClick={() => insert(DRAWING_CHARS[id])}>
+            <Button
+              key={id}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t(id)}
+              title={t(id)}
+              // Whoever is typing goes on typing after the drawing.
+              onMouseDown={(e) => {
+                if (document.activeElement === area.current) e.preventDefault()
+              }}
+              onClick={() => insert(DRAWING_CHARS[id])}
+            >
               <svg aria-hidden="true" viewBox={`0 -1.1 ${width} 1.2`} className="size-4 fill-current">
                 <path d={d} />
               </svg>

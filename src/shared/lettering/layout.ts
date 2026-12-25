@@ -29,12 +29,15 @@ export interface LaidText {
   box: Box
 }
 
+// Invisible marks, such as the ones pasted from a page or after an emoji.
+const MARKS = /[\p{Cf}\uFE0E\uFE0F]/gu
+
 // A decomposed accent loses its placement in the font, so letters are composed first.
 export function textLines(text: string): string[] {
   return text
     .normalize("NFC")
-    // Invisible marks, such as the ones pasted from a page or after an emoji. Every other blank is a space.
-    .replace(/[\p{Cf}\uFE0E\uFE0F]/gu, "")
+    .replace(MARKS, "")
+    // Every other blank is a space.
     .replace(/[^\S\n]/g, " ")
     .split("\n")
     .map((line) => line.trim())
@@ -49,10 +52,15 @@ export function capitalUnits(font: Font): number {
   return font.charToGlyph("H").getBoundingBox().y2
 }
 
-/** Characters that neither the drawings nor the font have, or that the font draws as nothing. */
+/**
+ * Characters that neither the drawings nor the font have, or that the font draws as nothing. An emoji made of several
+ * comes whole, as the person sees and deletes it.
+ */
 export function missingLetters(font: LetterFont, text: string): string[] {
   const f = getFont(font)
-  return [...new Set(textLines(text).join(""))].filter((c) => c !== " " && !drawingOf(c) && !(f.hasChar(c) && f.charToGlyph(c).path.commands.length))
+  const known = (c: string) => !c.trim() || !!drawingOf(c) || (f.hasChar(c) && f.charToGlyph(c).path.commands.length > 0)
+  const seen = Array.from(new Intl.Segmenter().segment(text.normalize("NFC")), ({ segment }) => segment)
+  return [...new Set(seen)].filter((c) => ![...c.replace(MARKS, "")].every(known))
 }
 
 const kerning = new WeakMap<Font, KerningTable[] | null>()

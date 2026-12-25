@@ -596,6 +596,9 @@ it("explains every refusal instead of changing the value", () => {
   expect(issue(sign({ text: " \n " }), "text")).toBe("Digite pelo menos uma letra.")
   expect(issue(sign({ text: "Oi ♪" }), "text")).toBe("Tire ♪ do texto. A fonte Pacifico não tem esse caractere.")
   expect(issue(sign({ text: "Oi 🔥♥⚽♪" }), "text")).toBe("Tire 🔥 ⚽ do texto. Os desenhos disponíveis estão abaixo do texto.")
+  // Emoji made of several characters, as the person sees them.
+  for (const emoji of ["1\uFE0F\u20E3", "❤\uFE0F\u200D🔥", "🇧🇷", "👍🏽", "👩\u200D👧"])
+    expect(issue(sign({ text: `Bia ${emoji}${emoji}` }), "text")).toBe(`Tire ${emoji} do texto. Os desenhos disponíveis estão abaixo do texto.`)
   expect(issue(sign({ text: "a".repeat(61) }), "text")).toBe("Use até 60 letras.")
   expect(issue(sign({ text: "a\nb\nc\nd\ne" }), "text")).toBe("Use até 4 linhas.")
   expect(issue(sign({ size: 200 }), "size")).toBe("Use de 8 a 150 mm.")

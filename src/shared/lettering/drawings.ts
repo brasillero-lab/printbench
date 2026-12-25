@@ -3,7 +3,7 @@ import type { Vec2 } from "manifold-3d"
 
 /** Drawn for this project, one capital letter high: y = 0 is the baseline and y = 1 the top of an H. */
 interface Drawing {
-  /** Outer contours run counter-clockwise and holes clockwise, as a font's do here. */
+  /** Runs the way that the fonts' contours do, clockwise around the ink. The other way, an overlap with a letter would cancel out. */
   path: readonly PathCommand[]
   /** Room that it takes in the line, its own margins included. */
   advance: number
@@ -124,6 +124,30 @@ const PATHS: Readonly<Record<DrawingId, readonly PathCommand[]>> = {
   ],
 }
 
+/** Every contour of `path` in the opposite direction. */
+function reversed(path: readonly PathCommand[]): PathCommand[] {
+  const out: PathCommand[] = []
+  let contour: Exclude<PathCommand, { type: "Z" }>[] = []
+  for (const c of path) {
+    if (c.type !== "Z") {
+      contour.push(c)
+      continue
+    }
+    const { x, y } = contour[contour.length - 1]
+    out.push({ type: "M", x, y })
+    for (let i = contour.length - 1; i > 0; i--) {
+      const curve = contour[i]
+      const { x, y } = contour[i - 1]
+      if (curve.type === "C") out.push({ type: "C", x1: curve.x2, y1: curve.y2, x2: curve.x1, y2: curve.y1, x, y })
+      else out.push({ ...curve, x, y })
+    }
+    out.push(c)
+    contour = []
+  }
+  return out
+}
+
+/** `path` runs counter-clockwise around the ink. */
 function drawing(path: readonly PathCommand[]): Drawing {
   const xs = path.flatMap((c) => (c.type === "Z" ? [] : [c.x]))
   const x0 = Math.min(...xs) - MARGIN
@@ -133,7 +157,7 @@ function drawing(path: readonly PathCommand[]): Drawing {
     if (c.type === "Q") return { ...c, x: c.x - x0, x1: c.x1 - x0 }
     return { ...c, x: c.x - x0 }
   }
-  return { path: path.map(shift), advance: Math.max(...xs) - x0 + MARGIN }
+  return { path: reversed(path).map(shift), advance: Math.max(...xs) - x0 + MARGIN }
 }
 
 export const DRAWINGS = Object.fromEntries(DRAWING_IDS.map((id) => [id, drawing(PATHS[id])])) as Readonly<Record<DrawingId, Drawing>>

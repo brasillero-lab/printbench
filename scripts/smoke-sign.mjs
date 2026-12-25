@@ -40,6 +40,19 @@ await evaluate('document.getElementById("text").focus(), document.getElementById
 await change('button("Estrela").click()', 'text === "Mar★ina♥"')
 await change('button("Brilho").click()', 'text === "Mar★✨ina♥"')
 check(await evaluate('document.getElementById("text").value === "Mar★✨ina♥"'), "a drawing goes after the text, or where the caret is, and moves the caret past itself")
+// With a real pointer and keys: the drawing goes in the middle of the typing.
+{
+  await evaluate('sign.edit("text","bia"), document.getElementById("text").focus(), document.getElementById("text").setSelectionRange(1, 1)')
+  await waitFor('sign.current().text === "bia"')
+  const { x, y } = JSON.parse(await evaluate('JSON.stringify((() => { const r = sign.button("Flor").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })())'))
+  for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, x, y)
+  await waitFor('sign.current().text === "b🌸ia"')
+  await evaluate('document.execCommand("insertText", false, "x")')
+  await waitFor('sign.current().text === "b🌸xia"')
+  check(await evaluate('document.activeElement.id === "text"'), "a click on a drawing does not interrupt the typing")
+  await evaluate('document.getElementById("text").setSelectionRange(1, 3), sign.button("Flor").click()')
+  check(await evaluate('document.getElementById("text").selectionStart === 3 && document.getElementById("text").selectionEnd === 3'), "a drawing over itself only moves the caret")
+}
 await change('edit("text","Helena ❤\uFE0F")', 'text.startsWith("Helena")')
 await capture("heart")
 await evaluate('sign.edit("text","Helena 🔥")')

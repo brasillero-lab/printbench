@@ -70,6 +70,20 @@ it.each([
   })
 })
 
+it.each(LETTER_FONTS)("fills the overlap of a letter of %s with a drawing", (font) => {
+  scoped((s) => {
+    for (const char of "♥★✨🌸🌙☁👑")
+      for (const text of [`H${char}`, `${char}H`]) {
+        const p = style(text, font)
+        const { lines } = layText(p, RES, true)
+        const letters = lines[0].map((loops) => s.own(new wasm.CrossSection(loops, "NonZero")))
+        const [a, b] = letters
+        expect(s.own(a.intersect(b)).area(), text).toBeGreaterThan(0.1)
+        expect(section(p, s, true).area(), text).toBeCloseTo(s.own(a.add(b)).area(), 4)
+      }
+  })
+})
+
 it.each(["straight", "balloon", "chamfer"] as const)("raises every drawing with a %s finish into a certified solid", (kind) => {
   scoped((s) => {
     for (const size of [8, 14, 40, 150]) {
