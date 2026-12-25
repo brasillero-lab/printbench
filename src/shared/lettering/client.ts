@@ -4,16 +4,17 @@ import type { ExportProgress } from "@/shared/export"
 import { message } from "@/shared/message"
 import { WorkerPool, type WorkerFactory } from "@/shared/worker/pool"
 import { PreviewQueue } from "@/shared/worker/previewQueue"
+import type { LetteringFormat } from "./files"
 import type { LetteringPreview, Reply, Request } from "./protocol"
 
 const failed = () => new MessageError(message("shared.kernel.stopped"))
 
-export class LetteringClient<P, V extends LetteringPreview, F> {
-  private pool: WorkerPool<Request<P, F>, Reply<V>, ExportProgress>
+export class LetteringClient<P, V extends LetteringPreview> {
+  private pool: WorkerPool<Request<P>, Reply<V>, ExportProgress>
   private previews = new PreviewQueue()
 
   constructor(createWorker: WorkerFactory) {
-    this.pool = new WorkerPool<Request<P, F>, Reply<V>, ExportProgress>({
+    this.pool = new WorkerPool<Request<P>, Reply<V>, ExportProgress>({
       workers: 1,
       createWorker,
       protocol: {
@@ -35,7 +36,7 @@ export class LetteringClient<P, V extends LetteringPreview, F> {
     })
   }
 
-  exportFile(params: P, bed: BedArea, format: F, signal: AbortSignal, onProgress: (p: ExportProgress) => void) {
+  exportFile(params: P, bed: BedArea, format: LetteringFormat, signal: AbortSignal, onProgress: (p: ExportProgress) => void) {
     return this.pool.withExportWorkers(async (_, handle) => {
       const reply = await handle.call({ id: this.pool.allocId(), type: "export", params, bed, format }, [], onProgress)
       if (reply.type !== "export") throw failed()

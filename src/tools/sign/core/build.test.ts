@@ -1,9 +1,11 @@
+import { unzipSync } from "fflate"
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 import { beforeAll, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
+import { rawManifold } from "@/shared/geometry/raw"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import type { Quality } from "@/shared/lettering/build"
 import { layText } from "@/shared/lettering/layout"
@@ -449,6 +451,48 @@ it("names the tallest letters that fit the bed", () => {
   const round = plate({ text: "Maria Júlia", plate: "rect", radius: 15 })
   expect(largestSize(round, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
   expect(largestSize({ ...p, text: "M".repeat(60) }, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
+})
+
+it.each([
+  ["Base", sign({ text: "Gonçalves\nLia", size: 20, edge: "balloon" }), "mesa"],
+  ["Base", sign({ text: "Jorge", size: 20, tails: "hide", edge: "chamfer" }), "mesa"],
+  ["Placa", plate({ text: "Zoé", mount: "screws", edge: "balloon" }), "placa"],
+] as const)("parts the colors of %s and letters without a gap or an overlap", (name, p, slug) => {
+  // Narrow enough to turn the sign, both colors together.
+  const bed = { bedWidth: dimensions(p).width - 1, bedDepth: 260 }
+  expect(layout(p, bed).turned).toBe(true)
+  const { file } = buildExport(wasm, p, bed, "3mf-colors")
+  const base = file.filename.replace("-cores.3mf", "")
+  expect(base).toMatch(new RegExp(`^letreiro-.*-${slug}-\\d+mm$`))
+  const { items } = readThreeMf(file.data)
+  expect(items.map((o) => [o.assembly, o.name])).toEqual([["Letreiro", name], ["Letreiro", "Letras"]])
+  scoped((s) => {
+    const [body, letters] = items.map(({ mesh }) => {
+      expect(isClosedManifold(mesh)).toBe(true)
+      const m = s.own(rawManifold(wasm, mesh, "untrusted"))
+      expect(m.status()).toBe("NoError")
+      return m
+    })
+    const solid = s.own(whole(p, s).solid.rotate([0, 0, 90]))
+    expect(s.own(body.intersect(letters)).volume()).toBeLessThan(0.01)
+    expect((body.volume() + letters.volume()) / solid.volume()).toBeCloseTo(1, 4)
+    expect(s.own(solid.subtract(s.own(body.add(letters)))).volume()).toBeLessThan(0.05)
+    // Apart by a hair, they would no longer be one solid.
+    expect(bodies(s.own(body.add(letters)), s)).toBe(1)
+  })
+  expect(Object.keys(unzipSync(buildExport(wasm, p, bed, "stl-colors").file.data))).toEqual([`${base}-${name.toLowerCase()}.stl`, `${base}-letras.stl`])
+})
+
+it("keeps the strip behind the letters whole and in the color of the base", () => {
+  scoped((s) => {
+    const parts = buildParts(wasm, sign({ text: "Gonçalves", font: "anton" }), "export", true)
+    const [letters, body] = [s.own(parts.letters), s.own(parts.body!)]
+    expect(bodies(body, s)).toBe(1)
+    // The strip takes the first 4.8 mm of the 12 mm letters, up to 1.6 mm above the line.
+    const low = (z: number) => s.own(s.own(letters.slice(z)).intersect([[[-500, -0.5], [500, -0.5], [500, 1.5], [-500, 1.5]]])).area()
+    expect(low(4.7)).toBeLessThan(0.01)
+    expect(low(4.9)).toBeGreaterThan(50)
+  })
 })
 
 it("sinks raised letters into the plate and stops them at its face", () => {

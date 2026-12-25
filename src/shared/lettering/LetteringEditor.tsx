@@ -29,31 +29,43 @@ import {
   ViewportControls,
   Workbench,
 } from "@/shared/ui/Workbench"
+import type { LetteringFormat } from "./files"
 import type { TextSettings } from "./layout"
+import { COLORS } from "./params"
 import type { LetteringPreview } from "./protocol"
-import type { Issues, useLetteringEditor } from "./useLetteringEditor"
+import { useOnRelease, type Issues, type useLetteringEditor } from "./useLetteringEditor"
 
 const Scene = memo(Viewport)
-const BODY = "#2f7f7b"
-const LETTERS = "#f0b24a"
 // Letters with nothing behind them stand against the scene, so they are lighter for the dark theme.
 const ALONE = "#429e99"
 
-export interface LetteringFormat<F> {
-  format: F
+export interface FormatOption {
+  format: LetteringFormat
   label: string
   hint?: string
   /** What to do with the saved file. */
   next?: string
 }
 
-type Editor<P extends TextSettings, F> = Pick<
-  ReturnType<typeof useLetteringEditor<P, LetteringPreview, F, Issues>>,
+/** The options of a part with letters on a body. */
+export function useBodyFormats(body: "placa" | "base" | "fundo", swap?: string): [FormatOption, ...FormatOption[]] {
+  const t = useTranslations("lettering.editor")
+  const common = useTranslations("shared.editor")
+  return [
+    { format: "3mf", label: common("export3mf"), next: swap },
+    { format: "3mf-colors", label: t("colors3mf"), hint: t("colors3mfHint", { body }), next: t("colors3mfOpen") },
+    { format: "stl", label: t("stlWhole"), next: swap },
+    { format: "stl-colors", label: t("colorsStl"), hint: t("colorsStlHint", { body }), next: t("colorsStlOpen") },
+  ]
+}
+
+type Editor<P extends TextSettings> = Pick<
+  ReturnType<typeof useLetteringEditor<P, LetteringPreview, Issues>>,
   "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "retry"
 > & { tool: { defaults: P; isDefault: (p: P) => boolean } }
 
 /** The screen of a part made of text: its controls, notes and export on one side, the preview on the other. */
-export function LetteringEditor<P extends TextSettings, F extends string>({
+export function LetteringEditor<P extends TextSettings>({
   editor,
   children,
   notes,
@@ -63,7 +75,7 @@ export function LetteringEditor<P extends TextSettings, F extends string>({
   formats: [recommended, ...others],
   fitKey,
 }: {
-  editor: Editor<P, F>
+  editor: Editor<P>
   /** The tool's controls. */
   children: ReactNode
   /** Facts about the part on screen, under the controls. */
@@ -71,9 +83,9 @@ export function LetteringEditor<P extends TextSettings, F extends string>({
   /** Why the part does not fit the bed. */
   bedNote?: string
   details?: string[]
-  copy: { exportHint: string; chooseFormat: string; lastValid: string }
+  copy: { exportHint: string; lastValid: string }
   /** The first one is the main button's. */
-  formats: readonly [LetteringFormat<F>, ...LetteringFormat<F>[]]
+  formats: readonly [FormatOption, ...FormatOption[]]
   /** The camera frames the part again when this changes. */
   fitKey?: string
 }) {
@@ -87,13 +99,15 @@ export function LetteringEditor<P extends TextSettings, F extends string>({
   const messages = [...new Set(Object.values(issues).flatMap((issue) => (issue ? msg(issue) : [])))]
   const turned = valid && bed.turned
   const hint = runner.exporting ? t("exportBusy") : copy.exportHint
+  // A note that comes or goes would move the slider under the pointer.
+  const held = useOnRelease(notes.join("\n"), editor.dragging)
   const parts = useMemo(() => {
     if (!shown) return []
     const { letters, body } = shown.preview
     return body
       ? [
-          { mesh: letters, color: LETTERS },
-          { mesh: body, color: BODY },
+          { mesh: letters, color: COLORS.letters },
+          { mesh: body, color: COLORS.body },
         ]
       : [{ mesh: letters, color: ALONE }]
   }, [shown])
@@ -126,7 +140,7 @@ export function LetteringEditor<P extends TextSettings, F extends string>({
             )}
             <ControlDragContext.Provider value={editor.drag}>{children}</ControlDragContext.Provider>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
-              {notes.map((note) => (
+              {(held ? held.split("\n") : []).map((note) => (
                 <p key={note}>{note}</p>
               ))}
             </div>
@@ -149,7 +163,7 @@ export function LetteringEditor<P extends TextSettings, F extends string>({
                 </ExportButton>
               </ActionTooltip>
               <DropdownMenu>
-                <ActionTooltip label={common("otherFormats")} description={disabled ? hint : copy.chooseFormat} disabled={disabled} side="top">
+                <ActionTooltip label={common("otherFormats")} description={disabled ? hint : t(others.length > 1 ? "chooseColors" : "chooseFormat")} disabled={disabled} side="top">
                   <DropdownMenuTrigger asChild>
                     <Button aria-label={common("otherFormats")} size="lg" className="rounded-l-none px-2" disabled={disabled}>
                       <HugeiconsIcon icon={ArrowDown01Icon} />

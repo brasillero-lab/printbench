@@ -26,6 +26,8 @@ export const FINE = { arcStepDeg: 4, chord: 0.02 }
 
 /** mm that raised letters sink into the plate. */
 export const SINK = 0.4
+/** The preview and the files in colors show the parts in these. */
+export const COLORS = { body: "#2f7f7b", letters: "#f0b24a" }
 
 /** Needs the font only when the length is right. */
 export function textIssue({ text, font }: TextSettings, most: { letters: number; lines: number }): Message | undefined {

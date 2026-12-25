@@ -134,9 +134,10 @@ function buildBase(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope) 
 
 /**
  * Letters and body in print position: on their backs at z = 0, with the text readable from above. They overlap in
- * volume and `union` them for the printable solid. The caller owns both.
+ * volume and `union` them for the printable solid. Parts built `apart`, one for each colour, only touch. The caller
+ * owns both.
  */
-export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): SignParts {
+export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality, apart = false): SignParts {
   const [issue] = Object.values(validate(p))
   if (issue) throw new MessageError(issue)
   const q = QUALITY[quality]
@@ -157,7 +158,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
     if (p.shape === "plate") {
       const section = drawn(exact)
       const { body, links } = buildPlate(wasm, p, section, q, s)
-      const letters = s.own(raise(wasm, section, p.relief, edge, q, SINK))
+      const letters = s.own(raise(wasm, section, p.relief, edge, q, apart ? 0 : SINK))
       return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, ...info }
     }
     const draw = (letters: CrossSection, bridges: readonly Segment[]) => drawLinks(wasm, letters, bridges, p.link, QUALITY.export.segments, s)
@@ -180,7 +181,9 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
       const word = s.own(tied.intersect(above))
       // On the exact outline: with fewer points, a sliver can look solid.
       const thin = info.thin || hasWeakJoints(s.own(word.add(front)), QUALITY.preview, s)
-      return { letters: raise(wasm, drawn(word), p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info, thin }
+      const letters = s.own(raise(wasm, drawn(word), p.depth, edge, q))
+      // The base stays whole. Cut the other way, the strip would fall apart between the letters.
+      return { letters: apart ? letters.subtract(body) : s.keep(letters), body: s.keep(body), links, pieces: 1, ...info, thin }
     }
     if (!joined) return { letters: raise(wasm, drawn(exact), p.depth, edge, q), links: 0, pieces: pieceCount(exact), ...info }
     const { tied, links } = tie(exact)

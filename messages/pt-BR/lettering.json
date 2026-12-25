@@ -28,7 +28,7 @@
     "radiusHint": "Use 0 para cantos retos."
   },
   "editor": {
-    "swap": "Para duas cores, programe no fatiador uma troca de filamento na primeira camada acima de {height}, quando o fundo já terminou.",
+    "swap": "Para duas cores: no fatiador, adicione uma troca de filamento na primeira camada acima de {height}. A impressora para ali e você troca a cor.",
     "bedTurned": "A peça cabe girada 90° na mesa.",
     "turnedNote": "A peça será girada 90° para caber na mesa.",
     "exportBusy": "Gerando o arquivo…",
@@ -36,7 +36,17 @@
     "loadingFont": "Carregando a fonte…",
     "fontFailed": "Não foi possível carregar a fonte.",
     "previewFailed": "Falha ao gerar a prévia.",
-    "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}."
+    "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}.",
+    "chooseFormat": "Escolha entre 3MF e STL.",
+    "chooseColors": "Escolha entre 3MF e STL, em peça única ou por cor.",
+    "stl": "STL",
+    "stlWhole": "STL · peça única",
+    "colors3mf": "3MF em duas cores",
+    "colors3mfHint": "{body, select, placa {Letras e placa} base {Letras e base} other {Letras e fundo}} como partes separadas, já alinhadas.",
+    "colors3mfOpen": "No fatiador, escolha o filamento de cada parte. Se ele perguntar, abra como um só objeto com várias partes.",
+    "colorsStl": "STL por cor (ZIP)",
+    "colorsStlHint": "{body, select, placa {Letras e placa} base {Letras e base} other {Letras e fundo}} em arquivos separados.",
+    "colorsStlOpen": "Extraia o ZIP e abra os dois STL juntos no fatiador, como um só objeto com várias partes."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

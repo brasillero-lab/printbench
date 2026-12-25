@@ -39,4 +39,41 @@ describe("3MF model", () => {
       ].join("\n")
     )
   })
+
+  it("gathers named parts in one object, each with its color and its own filament", () => {
+    const files = unzipSync(
+      toThreeMf(
+        [
+          { name: "Fundo & cia", mesh: tri, color: "#112233" },
+          { name: "Letras", mesh: other, color: "#aabbcc" },
+        ],
+        { assembly: "Chaveiro", creationDate: "2026-12-25" }
+      )
+    )
+    const model = strFromU8(files[MODEL_PATH]).replace(/<mesh>.*?<\/mesh>/g, "…")
+    expect(model.split("\n").slice(2)).toEqual([
+      `<metadata name="Title">Chaveiro</metadata>`,
+      `<metadata name="Application">printbench</metadata>`,
+      `<metadata name="CreationDate">2026-12-25</metadata>`,
+      `<resources>`,
+      `<basematerials id="4"><base name="Fundo &amp; cia" displaycolor="#112233"/><base name="Letras" displaycolor="#aabbcc"/></basematerials>`,
+      `<object id="1" type="model" pid="4" pindex="0" name="Fundo &amp; cia">…</object>`,
+      `<object id="2" type="model" pid="4" pindex="1" name="Letras">…</object>`,
+      `<object id="3" type="model" name="Chaveiro"><components><component objectid="1"/><component objectid="2"/></components></object>`,
+      `</resources>`,
+      `<build><item objectid="3"/></build>`,
+      `</model>`,
+      ``,
+    ])
+    expect(strFromU8(files["Metadata/model_settings.config"]).split("\n").slice(1)).toEqual([
+      `<config>`,
+      `<object id="3"><metadata key="name" value="Chaveiro"/><metadata key="extruder" value="1"/>`,
+      `<part id="1" subtype="normal_part"><metadata key="name" value="Fundo &amp; cia"/><metadata key="extruder" value="1"/></part>`,
+      `<part id="2" subtype="normal_part"><metadata key="name" value="Letras"/><metadata key="extruder" value="2"/></part>`,
+      `</object>`,
+      `</config>`,
+      ``,
+    ])
+    expect(strFromU8(files["[Content_Types].xml"])).toContain('<Default Extension="config" ContentType="text/xml"/>')
+  })
 })

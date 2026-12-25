@@ -20,16 +20,11 @@
   },
   "editor": {
     "thin": "Some strokes are under 0,8 mm and may not print. Raise the letter height or use “Thicken strokes”, under Letters.",
-    "stl": "STL · one piece",
     "links": "{count, plural, =1 {One bridge in the backing joins the parts of the text.} other {# bridges in the backing join the parts of the text.}}",
     "bedOverflow": "The keychain takes {width} × {height}. Use letters up to {max} or choose a larger bed.",
     "exportHint": "One part in print position.",
-    "chooseFormat": "Choose between 3MF, STL and one STL per color.",
-    "colors": "STL per color (ZIP)",
     "lastValid": "Showing the last valid keychain.",
     "bedSplit": "The keychain takes {width} × {height}. Split the text into lines or choose a larger bed.",
-    "colorsHint": "Backing and letters in separate files, for a multi-color printer.",
-    "colorsOpen": "Open both STL files, “fundo” (backing) and “letras” (letters), together in the slicer, as one object with multiple parts.",
     "fixedRing": "This side is too short to move the hole. Reduce the corner radius or choose another side.",
     "fixedRingContour": "This side is too short to move the hole. Choose another side."
   },

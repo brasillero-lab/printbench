@@ -6,12 +6,16 @@ export interface NamedMesh {
   name: string
   mesh: MeshData
   transform?: Affine
+  /** #RRGGBB, in an assembly only. */
+  color?: string
 }
 
 export interface ThreeMfOptions {
   title?: string
   /** ISO date; defaults to today. */
   creationDate?: string
+  /** Name of one object that holds every mesh as a part, each on its own filament in the given order. */
+  assembly?: string
 }
 
 export const CORE_NS = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
@@ -20,11 +24,11 @@ export const MODEL_CONTENT_TYPE = "application/vnd.ms-package.3dmanufacturing-3d
 export const RELS_CONTENT_TYPE = "application/vnd.openxmlformats-package.relationships+xml"
 export const MODEL_REL_TYPE = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"
 
-const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8"?>
+const contentTypes = (settings: boolean) => `<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>
   <Default Extension="model" ContentType="${MODEL_CONTENT_TYPE}"/>
-</Types>
+${settings ? '  <Default Extension="config" ContentType="text/xml"/>\n' : ""}</Types>
 `
 
 const RELS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -35,6 +39,18 @@ const RELS = `<?xml version="1.0" encoding="UTF-8"?>
 
 function escapeXml(s: string): string {
   return s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!)
+}
+
+/**
+ * The 3MF core has no names or filaments for the parts of an object. The slicers that read this file take both from it,
+ * and the others skip it.
+ */
+const PARTS_PATH = "Metadata/model_settings.config"
+
+function partSettings(parts: readonly NamedMesh[], assembly: string): string {
+  const entry = (key: string, value: string) => `<metadata key="${key}" value="${escapeXml(value)}"/>`
+  const rows = parts.map((p, i) => `<part id="${i + 1}" subtype="normal_part">${entry("name", p.name)}${entry("extruder", String(i + 1))}</part>\n`)
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n<object id="${parts.length + 1}">${entry("name", assembly)}${entry("extruder", "1")}\n${rows.join("")}</object>\n</config>\n`
 }
 
 // Nine significant digits always round-trip a float32 exactly.
@@ -156,17 +172,29 @@ function writeMesh(out: ByteWriter, mesh: MeshData): void {
 export function modelBytes(parts: readonly NamedMesh[], options: ThreeMfOptions = {}): Uint8Array {
   if (!parts.length) throw new Error("3MF export needs at least one part.")
   const date = options.creationDate ?? new Date().toISOString().slice(0, 10)
-  const title = options.title ?? parts[0].name
+  const { assembly } = options
+  const title = options.title ?? assembly ?? parts[0].name
+  const materials = parts.length + 2
+  const colored = assembly !== undefined && parts.every((p) => p.color)
   const out = new ByteWriter()
   out.ascii(`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="${CORE_NS}">\n<metadata name="Title">`)
   out.text(escapeXml(title))
   out.ascii(`</metadata>\n<metadata name="Application">printbench</metadata>\n<metadata name="CreationDate">`)
   out.text(escapeXml(date))
   out.ascii("</metadata>\n<resources>\n")
+  if (colored) {
+    out.ascii(`<basematerials id="${materials}">`)
+    for (const { name, color } of parts) {
+      out.ascii('<base name="')
+      out.text(escapeXml(name))
+      out.ascii(`" displaycolor="${color}"/>`)
+    }
+    out.ascii("</basematerials>\n")
+  }
   // Copies of one mesh are separate objects with the same body: written once, then repeated.
   const bodies = new Map<MeshData, Uint8Array>()
   parts.forEach((part, i) => {
-    out.ascii(`<object id="${i + 1}" type="model" name="`)
+    out.ascii(`<object id="${i + 1}" type="model"${colored ? ` pid="${materials}" pindex="${i}"` : ""} name="`)
     out.text(escapeXml(part.name))
     out.ascii('">')
     const body = bodies.get(part.mesh)
@@ -178,21 +206,30 @@ export function modelBytes(parts: readonly NamedMesh[], options: ThreeMfOptions 
     }
     out.ascii("</object>\n")
   })
+  const place = (tag: string) =>
+    parts.forEach(({ transform: t }, i) => out.ascii(`<${tag} objectid="${i + 1}"${t ? ` transform="${t.map(num).join(" ")}"` : ""}/>`))
+  if (assembly !== undefined) {
+    out.ascii(`<object id="${parts.length + 1}" type="model" name="`)
+    out.text(escapeXml(assembly))
+    out.ascii('"><components>')
+    place("component")
+    out.ascii("</components></object>\n")
+  }
   out.ascii("</resources>\n<build>")
-  parts.forEach((part, i) => {
-    const t = part.transform
-    out.ascii(`<item objectid="${i + 1}"${t ? ` transform="${t.map(num).join(" ")}"` : ""}/>`)
-  })
+  if (assembly === undefined) place("item")
+  else out.ascii(`<item objectid="${parts.length + 1}"/>`)
   out.ascii("</build>\n</model>\n")
   return out.done()
 }
 
 export function toThreeMf(parts: readonly NamedMesh[], options: ThreeMfOptions = {}): Uint8Array {
+  const { assembly } = options
   return zipSync(
     {
-      "[Content_Types].xml": strToU8(CONTENT_TYPES),
+      "[Content_Types].xml": strToU8(contentTypes(assembly !== undefined)),
       "_rels/.rels": strToU8(RELS),
       [MODEL_PATH]: modelBytes(parts, options),
+      ...(assembly !== undefined && { [PARTS_PATH]: strToU8(partSettings(parts, assembly)) }),
     },
     // Level 1: 267 ms vs 708 ms at level 6 on a 10 × 8 Weighted plate (335k triangles), for a file 14% larger.
     { level: 1 }

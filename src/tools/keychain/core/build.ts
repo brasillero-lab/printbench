@@ -54,9 +54,9 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
 
 /**
  * The plate and the letters in print position, at z = 0. They overlap in volume and `union` them for the printable
- * solid. With `sink` = 0 the letters start on the plate's face, as a second colour. The caller owns both.
+ * solid. Parts built `apart`, one for each colour, only touch. The caller owns both.
  */
-export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality, sink = SINK): KeychainParts {
+export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality, apart = false): KeychainParts {
   const [issue] = Object.values(validate(p))
   if (issue) throw new MessageError(issue)
   const q = QUALITY[quality]
@@ -65,7 +65,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality
     const thin = hasThinLetters(wasm, p, q, s)
     const { edge, chamfer } = letterEdge(p, () => (quality === "export" ? section : letterSection(wasm, p, QUALITY.export, false, s)), s)
     const { section: outline, links } = plateSection(wasm, p, section, q, s)
-    const raised = s.own(raise(wasm, section, p.relief, edge, q, sink))
+    const raised = s.own(raise(wasm, section, p.relief, edge, q, apart ? 0 : SINK))
     return {
       letters: raised.translate([0, 0, p.plateDepth]),
       plate: raise(wasm, outline, p.plateDepth, p.bevel ? { kind: "chamfer", width: p.bevel } : { kind: "straight" }, q),

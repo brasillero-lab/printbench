@@ -98,6 +98,8 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
           (file) => {
             download(file.data as BlobPart, file.filename, file.mime)
             toast.success(t("done"), {
+              // Steps to follow in the slicer stay until they are closed or another file replaces them.
+              ...(note && { id: "export-steps", duration: Infinity, closeButton: true }),
               description: note ? (
                 <>
                   <span className="block">{file.filename}</span>

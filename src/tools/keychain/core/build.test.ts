@@ -355,7 +355,7 @@ it.each(["straight", "balloon"] as const)("exports one closed %s object, turned 
 })
 
 it("splits the colors at the face of the plate", () => {
-  const { file } = buildExport(wasm, tag({ text: "Bia" }), BED, "colors")
+  const { file } = buildExport(wasm, tag({ text: "Bia" }), BED, "stl-colors")
   expect(file.filename).toBe("chaveiro-bia-fredoka-14mm-cores.zip")
   const files = unzipSync(file.data)
   expect(Object.keys(files)).toEqual(["chaveiro-bia-fredoka-14mm-fundo.stl", "chaveiro-bia-fredoka-14mm-letras.stl"])
@@ -383,6 +383,16 @@ it("splits the colors at the face of the plate", () => {
     expect(volumes[0].x).toBeCloseTo(solid.boundingBox().min[0], 3)
     expect(volumes[1].x).toBeCloseTo(letters.boundingBox().min[0], 3)
   })
+})
+
+it("puts both colors in one object of a 3MF", () => {
+  const { file } = buildExport(wasm, tag({ text: "Bia" }), BED, "3mf-colors")
+  expect(file.filename).toBe("chaveiro-bia-fredoka-14mm-cores.3mf")
+  const { items } = readThreeMf(file.data)
+  expect(items.map((o) => [o.assembly, o.name])).toEqual([["Chaveiro", "Fundo"], ["Chaveiro", "Letras"]])
+  const heights = items.map(({ mesh, transform }) => placedBounds(mesh, transform)).map(({ min, max }) => [min[2], max[2]])
+  expect(heights).toEqual([[0, 3], [3, 5]])
+  for (const { mesh } of items) expect(isClosedManifold(mesh)).toBe(true)
 })
 
 it.for(LETTER_FONTS)("builds every side and finish of %s as one certified solid", { tags: ["deep"] }, (font) => {

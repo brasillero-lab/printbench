@@ -5,14 +5,12 @@ import type { ExportProgress } from "@/shared/export"
 import { exportMesh, toMeshData } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import type { Quality } from "@/shared/lettering/build"
-import { fileBase, stlFile, threeMfFile } from "@/shared/lettering/files"
+import { colorsFile, fileBase, inColors, stlFile, threeMfFile, type LetteringFormat } from "@/shared/lettering/files"
 import { bounds, layText } from "@/shared/lettering/layout"
 import type { LetteringPreview } from "@/shared/lettering/protocol"
 import { looseAdvice, type Advice } from "../core/advice"
 import { buildParts } from "../core/build"
 import { layout, letterBox, restLine, type Sign } from "../core/params"
-
-export type Format = "3mf" | "stl"
 
 export interface SignPreview extends LetteringPreview {
   pieces: number
@@ -21,8 +19,8 @@ export interface SignPreview extends LetteringPreview {
   advice?: Advice
 }
 
-function ownParts(wasm: ManifoldToplevel, p: Sign, quality: Quality, s: Scope) {
-  const parts = buildParts(wasm, p, quality)
+function ownParts(wasm: ManifoldToplevel, p: Sign, quality: Quality, s: Scope, apart?: boolean) {
+  const parts = buildParts(wasm, p, quality, apart)
   s.own(parts.letters)
   if (parts.body) s.own(parts.body)
   return parts
@@ -68,7 +66,7 @@ export function buildExport(
   wasm: ManifoldToplevel,
   p: Sign,
   bed: BedArea,
-  format: Format,
+  format: LetteringFormat,
   progress?: (p: ExportProgress) => void
 ) {
   progress?.({ phase: "build", done: 0, total: 1 })
@@ -76,7 +74,7 @@ export function buildExport(
   const provenance = p.edge === "straight" ? "operations" : "mesh"
   const name = "Letreiro"
   const parts = scoped((s) => {
-    const { letters, body } = ownParts(wasm, p, "export", s)
+    const { letters, body } = ownParts(wasm, p, "export", s, inColors(format))
     const loose = p.shape === "letters" && p.join === "loose"
     if (format === "3mf" && loose) {
       const { turned } = layout(p, bed)
@@ -84,6 +82,11 @@ export function buildExport(
         name,
         mesh: exportMesh(turned ? s.own(solid.rotate([0, 0, 90])) : solid, wasm, provenance).mesh,
       }))
+    }
+    if (inColors(format)) {
+      if (!body) throw new Error("Loose or joined letters have a single colour.")
+      const { turned } = layout(p, bed)
+      return [body, letters].map((m) => ({ name, mesh: exportMesh(turned ? s.own(m.rotate([0, 0, 90])) : m, wasm, provenance).mesh }))
     }
     const whole = body ? s.own(letters.add(body)) : letters
     const placed = layout(p, bed).turned ? s.own(whole.rotate([0, 0, 90])) : whole
@@ -96,6 +99,11 @@ export function buildExport(
   })
   progress?.({ phase: "encode" })
   const base = fileBase("letreiro", p.text, p.font, SHAPE_SLUG[p.shape], `${p.size}mm`)
-  const file = format === "3mf" ? threeMfFile(base, name, parts) : stlFile(base, parts[0].mesh)
+  const file =
+    format === "3mf"
+      ? threeMfFile(base, name, parts)
+      : format === "stl"
+        ? stlFile(base, parts[0].mesh)
+        : colorsFile(format, base, name, p.shape === "plate" ? "Placa" : "Base", parts[0].mesh, parts[1].mesh)
   return { file, triangles: parts.reduce((n, { mesh }) => n + mesh.indices.length / 3, 0) }
 }
