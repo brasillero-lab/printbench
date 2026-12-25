@@ -45,8 +45,8 @@ export interface FormatOption {
   /** Its name in the menu, when the button says something else. */
   menu?: string
   hint?: string
-  /** What to do with the saved file. */
-  next?: string
+  /** What to do with the saved file, which can depend on what it holds. */
+  next?: string | ((filename: string) => string)
 }
 
 /** The options of a part with letters on a body. */
@@ -73,6 +73,7 @@ export function LetteringEditor<P extends TextSettings>({
   notes,
   bedNote,
   batchNotes = [],
+  onFix,
   details,
   copy,
   formats: [recommended, ...others],
@@ -87,6 +88,8 @@ export function LetteringEditor<P extends TextSettings>({
   bedNote?: string
   /** What a list makes, and what to check in it. */
   batchNotes?: readonly string[]
+  /** Before the wrong field takes the focus. */
+  onFix?: () => void
   details?: string[]
   copy: { exportHint: string; lastValid: string }
   /** The first one is the main button's. */
@@ -177,13 +180,13 @@ export function LetteringEditor<P extends TextSettings>({
               </div>
             )}
           </div>
-          {batchNotes.map((note) => (
-            <p key={note} className="text-xs">
-              {note}
-            </p>
-          ))}
+          <div role="status" className="flex flex-col gap-1 text-xs wrap-anywhere empty:absolute">
+            {batchNotes.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
           {bedNote && (
-            <p role="note" className="text-xs text-warning">
+            <p role="note" className="text-xs wrap-anywhere text-warning">
               {bedNote}
             </p>
           )}
@@ -191,7 +194,7 @@ export function LetteringEditor<P extends TextSettings>({
           {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
           <div className="sticky -bottom-2 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-bottom-3 md:-mb-3 md:pb-3">
             {invalid ? (
-              <ExportBlocker messages={messages} />
+              <ExportBlocker messages={messages} onFix={onFix} />
             ) : (
               <ButtonGroup className="w-full">
                 <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">

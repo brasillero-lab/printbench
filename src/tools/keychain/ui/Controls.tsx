@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
@@ -19,6 +20,7 @@ export function Controls({
   issues,
   warnings = {},
   shown = 0,
+  line,
   onLine,
 }: {
   history: History<Keychain>
@@ -27,7 +29,9 @@ export function Controls({
   warnings?: { chamfer?: string; thin?: string; position?: string }
   /** The keychain of the list on screen, from 0. */
   shown?: number
-  /** A line of the text to show. */
+  /** The line of the text that the person is on. */
+  line?: number
+  /** Moves to another line. */
   onLine?: (line: number) => void
 }) {
   const t = useTranslations("keychain.controls")
@@ -35,7 +39,12 @@ export function Controls({
   const { p, patch, field } = useSettings<Measure, Keychain>(history, issues, { defaults, ranges })
   const each = p.batch === "each"
   const list = items(p)
-  const step = (by: number) => onLine?.(list[(shown + by + list.length) % list.length].line)
+  // Said aloud only for the arrows. While typing, it would repeat every letter.
+  const [stepped, setStepped] = useState(false)
+  const step = (by: number) => {
+    setStepped(true)
+    onLine?.(list[(shown + by + list.length) % list.length].line)
+  }
   return (
     <>
       <TextGroup
@@ -48,12 +57,24 @@ export function Controls({
         thin={warnings.thin}
         hint={each ? t("listHint") : undefined}
         multiline={list.some(({ part }) => textLines(part.text).length > 1)}
-        maxLength={each ? 4000 : undefined}
-        onLine={onLine}
+        line={each ? line : undefined}
+        onLine={(next) => {
+          setStepped(false)
+          onLine?.(next)
+        }}
+        before={
+          <ChoiceField
+            label={t("batch")}
+            value={p.batch}
+            options={batches.map((value) => ({ value, label: t(value === "one" ? "batchOne" : "batchEach") }))}
+            defaultValue={defaults.batch}
+            onChange={(batch) => patch({ batch })}
+          />
+        }
       >
         {each && list.length > 1 && (
           <div role="group" aria-label={t("shownLabel")} className="flex items-center text-xs">
-            <span aria-live="polite" className="min-w-0 flex-1 truncate">
+            <span aria-live={stepped ? "polite" : "off"} className="min-w-0 flex-1 truncate">
               {t("shown", { index: formatCount(shown + 1), count: formatCount(list.length), name: nameOf(list[shown].part) })}
             </span>
             <Button variant="ghost" size="icon-sm" aria-label={t("previous")} title={t("previous")} onClick={() => step(-1)}>
@@ -64,13 +85,6 @@ export function Controls({
             </Button>
           </div>
         )}
-        <ChoiceField
-          label={t("batch")}
-          value={p.batch}
-          options={batches.map((value) => ({ value, label: t(value === "one" ? "batchOne" : "batchEach") }))}
-          defaultValue={defaults.batch}
-          onChange={(batch) => patch({ batch })}
-        />
       </TextGroup>
       <ParameterGroup title={t("ring")} icon="connect">
         <ChoiceField

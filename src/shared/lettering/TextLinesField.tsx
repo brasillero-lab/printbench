@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
@@ -8,14 +8,15 @@ import { DRAWING_CHARS, DRAWING_IDS, DRAWINGS, svgPath } from "./drawings"
 
 const ICONS = DRAWING_IDS.map((id) => ({ id, width: DRAWINGS[id].advance, d: svgPath(DRAWINGS[id].path) }))
 
+const lineOf = ({ value, selectionStart }: HTMLTextAreaElement) => value.slice(0, selectionStart).split("\n").length
+
 export function TextLinesField({
   id,
   label,
   hint,
   value,
   error,
-  // Far above the letter limit, whose error explains itself. It only stops a pasted document.
-  maxLength = 400,
+  line,
   onLine,
   onChange,
 }: {
@@ -24,8 +25,9 @@ export function TextLinesField({
   hint: string
   value: string
   error?: string
-  maxLength?: number
-  /** The line that the caret is on, from 1. */
+  /** Where the next drawing goes when each line is a part of its own: the end of this line, from 1, unless the caret is on it. */
+  line?: number
+  /** The line that the caret moved to, from 1. */
   onLine?: (line: number) => void
   onChange: (text: string) => void
 }) {
@@ -37,7 +39,17 @@ export function TextLinesField({
     placed.current = true
   }
 
-  const tellLine = ({ value, selectionStart }: HTMLTextAreaElement) => onLine?.(value.slice(0, selectionStart).split("\n").length)
+  const tellLine = (field: HTMLTextAreaElement) => onLine?.(lineOf(field))
+  useLayoutEffect(() => {
+    const field = area.current
+    if (!field || line === undefined || lineOf(field) === line) return
+    const end = value.split("\n").slice(0, line).join("\n").length
+    field.setSelectionRange(end, end)
+    // The browser scrolls to a caret only when a key moves it.
+    const row = field.scrollHeight / value.split("\n").length
+    if (row * line > field.scrollTop + field.clientHeight || row * (line - 1) < field.scrollTop) field.scrollTop = row * line - field.clientHeight / 2
+    placed.current = true
+  }, [line, value])
 
   function insert(char: string) {
     const field = area.current
@@ -59,7 +71,8 @@ export function TextLinesField({
         value={value}
         rows={1}
         spellCheck={false}
-        maxLength={maxLength}
+        // Room for a long list. A shorter limit would cut a paste without a word, while the letter limits explain themselves.
+        maxLength={4000}
         className="max-h-48 min-h-9 text-sm md:text-sm"
         onSelect={(e) => tellLine(e.currentTarget)}
         aria-invalid={!!error || undefined}

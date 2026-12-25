@@ -52,12 +52,15 @@ it("reads a keychain from each line, and breaks a name only at a slash between s
 it("says which line of the list is wrong", () => {
   expect(check(list(CLASS))).toEqual({})
   expect(issue(list(" \n\n"), "text")).toBe("Digite pelo menos uma letra.")
-  expect(issue(list("Ana\n\nBia ♪"), "text")).toBe("Linha 3: tire ♪. A fonte Fredoka Bold não tem esse caractere.")
-  expect(issue(list("Ana\nBia 🔥"), "text")).toBe("Linha 2: tire 🔥. Os desenhos disponíveis estão abaixo do texto.")
+  expect(issue(list("Ana\n\nBia ♪"), "text")).toBe("Linha 3 (Bia ♪): tire ♪. A fonte Fredoka Bold não tem esse caractere.")
+  expect(issue(list("Ana\nBia 🔥"), "text")).toBe("Linha 2 (Bia 🔥): tire 🔥. Os desenhos disponíveis estão abaixo do texto.")
   expect(issue(list(`Ana\n${"a".repeat(41)}`), "text")).toBe("Linha 2: use até 40 letras.")
-  expect(issue(list("Ana\na / b / c / d"), "text")).toBe("Linha 2: use no máximo 3 linhas por chaveiro.")
+  expect(issue(list("Ana\na / b / c / d"), "text")).toBe("Linha 2 (a b c d): use no máximo 3 linhas por chaveiro.")
   expect(issue(list("Ana\n".repeat(61)), "text")).toBe("A lista tem 61 chaveiros. Use até 60 por vez.")
   expect(check(list("Ana\n".repeat(60)))).toEqual({})
+  // A list pasted before the choice.
+  expect(issue(list(CLASS, { batch: "one" }), "text")).toBe("Um chaveiro tem até 3 linhas. Para fazer um chaveiro por linha, mude “Linhas do texto”.")
+  expect(issue(list("a".repeat(41), { batch: "one" }), "text")).toBe("Use até 40 letras.")
   // The setting is wrong for the last name only.
   expect(check(list("Ana / Bia\nBia", { leading: 10 }))).toHaveProperty("leading")
   expect(check(list("Ana\nBia", { leading: 10 }))).toEqual({})
@@ -68,6 +71,8 @@ it("limits the corners by the keychain that allows the least", () => {
   const max = Number(issue(p, "radius")!.match(/até ([\d,]+) mm/)![1].replace(",", "."))
   expect(check({ ...p, radius: max })).toEqual({})
   expect(check({ ...p, radius: max + 0.5 })).toHaveProperty("radius")
+  expect(issue({ ...p, radius: -1 }, "radius")).toBe("Use de 0 a 40 mm.")
+  expect(issue({ ...p, text: "♪\n♪", radius: -1 }, "radius")).toBe("Use de 0 a 40 mm.")
 })
 
 it("packs a class on two beds, in the file as announced", () => {
@@ -107,6 +112,7 @@ it("keeps both colors of each keychain together, turned or not", () => {
   )
   for (let i = 0; i < parts.length; i += 2) {
     const [body, letters] = [parts[i], parts[i + 1]]
+    expect(body.x0 > -0.01 && body.x1 < 60.01).toBe(true)
     expect(letters.x0 > body.x0 && letters.x1 < body.x1 && letters.y0 > body.y0 && letters.y1 < body.y1).toBe(true)
     for (const other of parts.slice(i + 2)) expect(gap(body, other)).toBeGreaterThan(2.9)
   }
@@ -124,6 +130,24 @@ it("writes a file for each keychain, named after its text", () => {
   const stl = buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "stl").file
   expect(stl.filename).toBe("chaveiros-5-fredoka-14mm-stl.zip")
   expect(Object.keys(unzipSync(stl.data))).toEqual(bases.map((b) => `${b}.stl`))
+})
+
+it("turns the files of one keychain that only fit the bed that way", () => {
+  const p = list("BLOCO A 101\nB")
+  for (const format of ["3mf-each", "3mf"] as const) {
+    const data = buildExport(wasm, p, { bedWidth: 100, bedDepth: 220 }, format).file.data
+    const all = format === "3mf" ? rects(data) : Object.values(unzipSync(data)).flatMap(rects)
+    expect(all.map((r) => r.name)).toEqual(["BLOCO A 101", "B"])
+    expect(all[0].y1 - all[0].y0).toBeGreaterThan(120)
+    for (const r of all) expect(r.x1 - r.x0).toBeLessThan(100)
+  }
+})
+
+it("tells which names of the file had to give something up", () => {
+  const notes = (p: Keychain) => buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "3mf").notes!.map((note) => messageText(note))
+  expect(notes(list("Ana\nBia"))).toEqual([])
+  expect(notes(list("Ana\nlua\nlia", { font: "pacifico", size: 7 }))[0]).toMatch(/^“Ana” e outros nomes têm traços com menos de 0,8 mm/)
+  expect(notes(list("H\n♥", { font: "anton", edge: "chamfer", chamfer: 1.5 }))).toEqual(["“H” tem traços estreitos para esse chanfro. A peça usa um menor."])
 })
 
 it("finds the letters at which the whole list fits", () => {

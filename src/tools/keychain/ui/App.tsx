@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from "react"
+import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 
 import { formatCount, formatMm, formatMmUp, formatNumber } from "@/shared/format"
@@ -18,7 +18,8 @@ export function App() {
   const shared = useTranslations("lettering.editor")
   const common = useTranslations("shared.editor")
   const editor = useLetteringEditor(tool)
-  const { p, fonts, valid, invalid, dragging, overflow, bed } = editor
+  const { p, fonts, valid, invalid, ready, dragging, overflow, bed } = editor
+  const each = editor.history.value.batch === "each"
   // Notes describe the keychain on screen until the next one replaces it, so they don't blink during an edit.
   const built = invalid ? undefined : editor.shown?.preview
   const thin = useOnRelease(!!built?.thin, dragging)
@@ -31,8 +32,7 @@ export function App() {
   const swap = shared("swap", { height: formatMm(p.plateDepth) })
   const single = useBodyFormats("fundo", swap)
   const { value } = editor.history
-  // Packing 60 names takes about 100 ms, so a letter typed in the list shows before the new count.
-  const list = useDeferredValue(useOnRelease<Keychain | undefined>(valid && value.batch === "each" ? value : undefined, dragging))
+  const list = useOnRelease<Keychain | undefined>(valid && value.batch === "each" ? value : undefined, dragging || !ready)
   const area = bed.area
   const largest = useMemo(() => overflow && withFonts(fonts, () => largestSize(p, area)), [overflow, fonts, p, area])
   const plan = useMemo(
@@ -47,18 +47,18 @@ export function App() {
       }),
     [list, fonts, area]
   )
-  const each = value.batch === "each"
   const beds = plan?.beds ?? 1
-  const bySheet = beds > 1 ? `${t("bedsOpen")} ${swap}` : swap
+  // The file is of the settings at the click, which the count on screen can still be behind.
+  const zipped = (text: string) => (filename: string) => (filename.endsWith(".zip") ? `${t("bedsOpen")} ${text}` : text)
   const batch: [FormatOption, ...FormatOption[]] = [
-    { format: "3mf", label: beds > 1 ? t("beds", { count: formatCount(beds) }) : common("export3mf"), menu: t("bedsMenu"), next: bySheet },
-    { format: "3mf-colors", label: t("bedsColors"), hint: t("bedsColorsHint"), next: beds > 1 ? `${t("bedsOpen")} ${t("bedsColorsOpen")}` : t("bedsColorsOpen") },
+    { format: "3mf", label: beds > 1 ? t("beds", { count: formatCount(beds) }) : common("export3mf"), menu: t("bedsMenu"), next: zipped(swap) },
+    { format: "3mf-colors", label: t("bedsColors"), hint: t("bedsColorsHint"), next: zipped(t("bedsColorsOpen")) },
     { format: "3mf-each", label: t("each3mf"), next: swap },
     { format: "stl", label: t("eachStl"), next: swap },
   ]
   const [worst] = plan?.big ?? []
-  const tooBig = plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
-  const batchNotes = plan
+  const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
+  const batchNotes = each && plan
     ? [
         t("plan", { count: plan.count, beds: plan.beds, width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
         ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
@@ -67,7 +67,7 @@ export function App() {
   return (
     <LetteringEditor
       editor={editor}
-      notes={built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap, shared("multicolor")] : []}
+      notes={built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap, each ? t("listMulticolor") : shared("multicolor")] : []}
       bedNote={
         tooBig
           ? plan.max
@@ -76,11 +76,15 @@ export function App() {
           : overflow && (largest ? t("bedOverflow", { ...overflow, max: formatMm(largest) }) : t("bedSplit", overflow))
       }
       batchNotes={batchNotes}
+      onFix={() => {
+        const wrong = editor.issues.text?.values?.line
+        if (typeof wrong === "number") editor.setLine(wrong)
+      }}
       copy={{ exportHint: t(each ? "listExportHint" : "exportHint"), lastValid: t("lastValid") }}
       formats={each ? batch : single}
       fitKey="keychain"
     >
-      <Controls history={editor.history} issues={editor.issues} warnings={warnings} shown={editor.index} onLine={editor.setLine} />
+      <Controls history={editor.history} issues={editor.issues} warnings={warnings} shown={editor.index} line={editor.line} onLine={editor.setLine} />
     </LetteringEditor>
   )
 }

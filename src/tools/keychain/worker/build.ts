@@ -2,7 +2,7 @@ import type { ManifoldToplevel } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
 import { MessageError } from "@/shared/errors"
-import type { ExportProgress } from "@/shared/export"
+import type { EncodedFile, ExportProgress } from "@/shared/export"
 import { exportMesh, toMeshData } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import type { MeshData } from "@/shared/geometry/stl"
@@ -10,6 +10,7 @@ import { toThreeMf } from "@/shared/geometry/threemf"
 import type { Quality } from "@/shared/lettering/build"
 import { colorParts, colorsFile, fileBase, inColors, stlFile, threeMfFile, zipFile, type LetteringFormat } from "@/shared/lettering/files"
 import type { LetteringPreview } from "@/shared/lettering/protocol"
+import { message, type Message } from "@/shared/message"
 import { buildParts } from "../core/build"
 import { arrange, check, keychains, nameOf } from "../core/list"
 import { layout, type Keychain } from "../core/params"
@@ -30,14 +31,15 @@ export function preview(wasm: ManifoldToplevel, p: Keychain): KeychainPreview {
   })
 }
 
-/** One mesh, or the backing and the letters when each has its color. */
-function certified(wasm: ManifoldToplevel, p: Keychain, colors: boolean, turned = false): MeshData[] {
+/** One mesh, or the backing and the letters when each has its color, and what the keychain had to give up. */
+function certified(wasm: ManifoldToplevel, p: Keychain, colors: boolean, turned: boolean) {
   // A shaped edge is assembled outside the kernel's operations, so it goes through full certification.
   const provenance = p.edge === "straight" && !p.bevel ? "operations" : "mesh"
   return scoped((s) => {
-    const { letters, plate } = ownParts(wasm, p, "export", s, colors)
+    const { letters, plate, thin, chamfer } = ownParts(wasm, p, "export", s, colors)
     const solids = colors ? [plate, letters] : [s.own(plate.add(letters))]
-    return solids.map((m) => exportMesh(turned ? s.own(m.rotate([0, 0, 90])) : m, wasm, provenance).mesh)
+    const meshes = solids.map((m) => exportMesh(turned ? s.own(m.rotate([0, 0, 90])) : m, wasm, provenance).mesh)
+    return { meshes, thin, chamfer }
   })
 }
 
@@ -58,23 +60,28 @@ type Progress = (p: ExportProgress) => void
 function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: LetteringFormat, progress?: Progress) {
   const list = keychains(p)
   const colors = inColors(format)
-  const built = new Map<string, MeshData[]>()
+  // On a bed, the place turns the keychain.
+  const alone = format === "3mf-each" || format === "stl"
+  const built = new Map<string, ReturnType<typeof certified>>()
   list.forEach((one, i) => {
     progress?.({ phase: "build", done: i, total: list.length })
-    if (!built.has(one.text)) built.set(one.text, certified(wasm, one, colors))
+    if (!built.has(one.text)) built.set(one.text, certified(wasm, one, colors, alone && layout(one, bed).turned))
   })
   progress?.({ phase: "encode" })
   const names = unique(list.map(nameOf), (name, n) => `${name} (${n})`)
-  const all = list.map((one, i) => ({ name: names[i], meshes: built.get(one.text)! }))
+  const all = list.map((one, i) => ({ name: names[i], ...built.get(one.text)! }))
   const base = fileBase("chaveiros", "", String(list.length), p.font, `${p.size}mm`)
   const triangles = all.reduce((n, { meshes }) => n + triangleCount(meshes), 0)
-  if (format === "3mf-each" || format === "stl") {
+  // The editor shows these for one keychain at a time.
+  const some = (key: "thin" | "narrow", which: typeof all) => (which.length ? [message(`keychain.editor.${key}List`, { count: which.length, name: which[0].name })] : [])
+  const notes = [...some("thin", all.filter((one) => one.thin)), ...(p.edge === "chamfer" ? some("narrow", all.filter((one) => one.chamfer !== undefined)) : [])]
+  if (alone) {
     const bases = unique(list.map((one) => fileBase("chaveiro", one.text, p.font, `${p.size}mm`)), (name, n) => `${name}-${n}`)
     const files = all.map(({ name, meshes: [mesh] }, i) => {
       const { filename, data } = format === "stl" ? stlFile(bases[i], mesh) : threeMfFile(bases[i], "Chaveiro", [{ name, mesh }])
       return [filename, data]
     })
-    return { file: zipFile(`${base}-${format === "stl" ? "stl" : "3mf"}`, Object.fromEntries(files)), triangles }
+    return { file: zipFile(`${base}-${format === "stl" ? "stl" : "3mf"}`, Object.fromEntries(files)), triangles, notes }
   }
   const { places, beds } = arrange(list, bed)
   const suffix = colors ? "-cores" : ""
@@ -90,17 +97,17 @@ function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: Let
     return { filename: `${base}${beds > 1 ? `-mesa-${k + 1}-de-${beds}` : ""}${suffix}.3mf`, mime: "model/3mf", data }
   })
   const file = beds > 1 ? zipFile(`${base}-${beds}-mesas${suffix}`, Object.fromEntries(sheets.map(({ filename, data }) => [filename, data]))) : sheets[0]
-  return { file, triangles }
+  return { file, triangles, notes }
 }
 
 const triangleCount = (meshes: readonly MeshData[]) => meshes.reduce((n, mesh) => n + mesh.indices.length / 3, 0)
 
-export function buildExport(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: LetteringFormat, progress?: Progress) {
+export function buildExport(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: LetteringFormat, progress?: Progress): { file: EncodedFile; triangles: number; notes?: Message[] } {
   const [issue] = Object.values(check(p))
   if (issue) throw new MessageError(issue)
   if (p.batch === "each") return listFile(wasm, p, bed, format, progress)
   progress?.({ phase: "build", done: 0, total: 1 })
-  const meshes = certified(wasm, p, inColors(format), layout(p, bed).turned)
+  const { meshes } = certified(wasm, p, inColors(format), layout(p, bed).turned)
   progress?.({ phase: "encode" })
   const name = nameOf(p)
   const base = fileBase("chaveiro", p.text, p.font, `${p.size}mm`)

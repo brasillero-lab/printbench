@@ -3,9 +3,10 @@ import type { Affine } from "@/shared/geometry/stl"
 import { packBeds } from "@/shared/grid/pack"
 import { formatMm } from "@/shared/format"
 import { textLines } from "@/shared/lettering/layout"
-import { largestThatFits } from "@/shared/lettering/params"
+import { largestThatFits, placeOnBed } from "@/shared/lettering/params"
 import { message } from "@/shared/message"
-import { extent, frame, layout, MAX_KEYCHAINS, ranges, roundest, validate, type Issues, type Keychain } from "./params"
+import type { Box } from "@/shared/text/layout"
+import { extent, frame, MAX_KEYCHAINS, MAX_LINES, ranges, roundest, validate, type Issues, type Keychain } from "./params"
 
 /** mm between keychains on a bed. */
 const GAP = 3
@@ -39,9 +40,23 @@ export interface Place {
   fits: boolean
 }
 
+/** The ring of each keychain takes about 2 ms to place, and an edit of a long list changes one line. */
+const boxes = new Map<string, Box>()
+function boxOf(p: Keychain): Box {
+  const key = JSON.stringify(p)
+  let box = boxes.get(key)
+  if (!box) {
+    box = extent(frame(p), p)
+    // Room for the sizes that a search tries.
+    if (boxes.size >= 20 * MAX_KEYCHAINS) boxes.clear()
+    boxes.set(key, box)
+  }
+  return box
+}
+
 /** Where each keychain goes, on as few beds as the rows allow. Needs the font. */
 export function arrange(list: readonly Keychain[], bed: BedArea): { places: Place[]; beds: number } {
-  const boxes = list.map((p) => extent(frame(p), p))
+  const boxes = list.map(boxOf)
   const packed = packBeds(boxes.map((b) => ({ width: b.x1 - b.x0, depth: b.y1 - b.y0 })), bed.bedWidth, bed.bedDepth, GAP)
   const places = packed.map(({ bed, x, y, rotated, fits }, i): Place => {
     const { x0, y0, y1 } = boxes[i]
@@ -50,11 +65,16 @@ export function arrange(list: readonly Keychain[], bed: BedArea): { places: Plac
   return { places, beds: Math.max(0, ...places.map((p) => p.bed + 1)) }
 }
 
+function overflows(p: Keychain, bed: BedArea) {
+  const { x0, y0, x1, y1 } = boxOf(p)
+  return placeOnBed({ width: x1 - x0, height: y1 - y0 }, bed).overflows
+}
+
 /** The tallest letters, in half millimetres, at which every keychain of a list fits the bed. Undefined when none does. */
 export function largestForAll(list: readonly Keychain[], bed: BedArea): number | undefined {
   // Smaller letters never make a keychain that fits stop fitting.
-  const big = list.filter((p) => layout(p, bed).overflows)
-  const size = largestThatFits(ranges.size[0], list[0].size, 0.5, (size) => big.every((p) => !layout({ ...p, size }, bed).overflows))
+  const big = list.filter((p) => overflows(p, bed))
+  const size = largestThatFits(ranges.size[0], list[0].size, 0.5, (size) => big.every((p) => !overflows({ ...p, size }, bed)))
   return size === undefined || list.some((p) => Object.keys(validate({ ...p, size })).length) ? undefined : size
 }
 
@@ -68,7 +88,11 @@ const ON_LINE = {
 
 /** For everything that the settings make. Needs the font. */
 export function check(p: Keychain): Issues {
-  if (p.batch === "one") return validate(p)
+  if (p.batch === "one") {
+    const issues = validate(p)
+    // Most likely a list that was pasted before the choice.
+    return issues.text && textLines(p.text).length > MAX_LINES ? { ...issues, text: message("keychain.errors.toList", { max: MAX_LINES }) } : issues
+  }
   const list = items(p)
   if (!list.length) return { text: message("lettering.errors.empty") }
   if (list.length > MAX_KEYCHAINS) return { text: message("keychain.errors.many", { count: list.length, max: MAX_KEYCHAINS }) }
@@ -77,10 +101,11 @@ export function check(p: Keychain): Issues {
   for (const { line, part } of list) {
     const { text, ...others } = validate(part)
     if (!text) written.push(part)
-    else if (!issues.text) issues.text = { key: ON_LINE[text.key as keyof typeof ON_LINE], values: { ...text.values, line } }
+    else if (!issues.text) issues.text = { key: ON_LINE[text.key as keyof typeof ON_LINE], values: { ...text.values, line, name: nameOf(part) } }
     Object.assign(issues, others)
   }
-  if (issues.radius && p.radius <= ranges.radius[1])
+  // A radius outside its range keeps that message.
+  if (p.radius >= ranges.radius[0] && p.radius <= ranges.radius[1] && issues.radius)
     issues.radius = message("lettering.errors.radius", { max: formatMm(Math.min(...written.map(roundest))) })
   return issues
 }

@@ -18,12 +18,12 @@
     "holeHint": "5 mm serve para argolas de metal de 25 ou 30 mm de diâmetro.",
     "wall": "Material em volta do furo",
     "listField": "Lista de chaveiros",
-    "listHint": "Um nome por linha. Para dividir um nome em duas linhas, use uma barra: João / Pedro.",
+    "listHint": "Um nome por linha. Para dividir um nome em duas linhas, use uma barra entre espaços: João / Pedro.",
     "batch": "Linhas do texto",
     "batchOne": "No mesmo chaveiro",
     "batchEach": "Um chaveiro por linha",
     "shownLabel": "Chaveiro na prévia",
-    "shown": "Prévia: {index} de {count} · {name}",
+    "shown": "Chaveiro {index} de {count} · {name}",
     "previous": "Chaveiro anterior",
     "next": "Próximo chaveiro"
   },
@@ -42,13 +42,16 @@
     "listSplit": "{count, plural, =1 {“{name}” não cabe na mesa} other {“{name}” e outros não cabem na mesa}}: ocupa {width} × {height}. Divida o nome em duas linhas ou escolha uma mesa maior.",
     "beds": "Baixar {count} mesas (ZIP)",
     "bedsMenu": "3MF por mesa (recomendado)",
-    "bedsOpen": "Extraia o ZIP. Cada 3MF é uma mesa pronta.",
+    "bedsOpen": "Extraia o ZIP. Há um 3MF para cada mesa.",
     "bedsColors": "3MF por mesa em duas cores",
     "bedsColorsHint": "Fundo e letras de cada chaveiro como partes separadas, já alinhadas.",
     "bedsColorsOpen": "No fatiador, escolha o filamento de cada parte dos chaveiros.",
     "each3mf": "Um 3MF por chaveiro (ZIP)",
     "eachStl": "Um STL por chaveiro (ZIP)",
-    "listExportHint": "Todos os chaveiros da lista, na posição de impressão."
+    "listExportHint": "Todos os chaveiros da lista, na posição de impressão.",
+    "thinList": "{count, plural, =1 {“{name}” tem} other {“{name}” e outros nomes têm}} traços com menos de 0,8 mm, que podem falhar na impressão.",
+    "narrowList": "{count, plural, =1 {“{name}” tem traços estreitos para esse chanfro. A peça usa um menor.} other {“{name}” e outros nomes têm traços estreitos para esse chanfro. As peças usam um menor.}}",
+    "listMulticolor": "Para duas cores em uma impressora multicor, baixe “3MF por mesa em duas cores”, na seta ao lado do botão de exportar."
   },
   "errors": {
     "chamfer": "Reduza o chanfro das letras para até {max} ou aumente o relevo.",
@@ -58,9 +61,10 @@
     "many": "A lista tem {count} chaveiros. Use até {max} por vez.",
     "line": {
       "long": "Linha {line}: use até {max} letras.",
-      "lines": "Linha {line}: use no máximo {max} linhas por chaveiro.",
-      "missing": "{count, plural, =1 {Linha {line}: tire {chars}. A fonte {font} não tem esse caractere.} other {Linha {line}: tire {chars}. A fonte {font} não tem esses caracteres.}}",
-      "drawing": "Linha {line}: tire {chars}. Os desenhos disponíveis estão abaixo do texto."
-    }
+      "lines": "Linha {line} ({name}): use no máximo {max} linhas por chaveiro.",
+      "missing": "{count, plural, =1 {Linha {line} ({name}): tire {chars}. A fonte {font} não tem esse caractere.} other {Linha {line} ({name}): tire {chars}. A fonte {font} não tem esses caracteres.}}",
+      "drawing": "Linha {line} ({name}): tire {chars}. Os desenhos disponíveis estão abaixo do texto."
+    },
+    "toList": "Um chaveiro tem até {max} linhas. Para fazer um chaveiro por linha, mude “Linhas do texto”."
   }
 }

@@ -40,7 +40,7 @@ export class LetteringClient<P, V extends LetteringPreview> {
     return this.pool.withExportWorkers(async (_, handle) => {
       const reply = await handle.call({ id: this.pool.allocId(), type: "export", params, bed, format }, [], onProgress)
       if (reply.type !== "export") throw failed()
-      return { file: reply.file }
+      return { file: reply.file, notes: reply.notes }
     }, signal)
   }
 

@@ -145,6 +145,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     p,
     items,
     index,
+    line,
     setLine,
     issues,
     invalid,
@@ -168,17 +169,20 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     runner,
     disabled,
     /** `next` becomes the steps, once the file is saved. */
-    async exportFile(format: LetteringFormat, next?: string) {
+    async exportFile(format: LetteringFormat, next?: string | ((filename: string) => string)) {
       const worker = client.current
       if (disabled || !worker) return
       setExportError(null)
       let filename = ""
+      let notes: readonly Message[] = []
       const result = await runner.run(async ({ signal, onProgress }) => {
         const saved = await worker.exportFile(value, bedArea, format, signal, onProgress)
         filename = saved.file.filename
+        notes = saved.notes ?? []
         return saved
       })
-      if (result.ok) setSteps(next ? { filename, text: next } : null)
+      const text = [typeof next === "function" ? next(filename) : next, ...notes.map((note) => msg(note))].filter(Boolean).join(" ")
+      if (result.ok) setSteps(text ? { filename, text } : null)
       if (!result.ok && "error" in result) setExportError(result.failure ?? result.error)
     },
     retry() {

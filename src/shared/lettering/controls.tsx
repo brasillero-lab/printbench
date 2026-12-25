@@ -62,8 +62,9 @@ export function TextGroup<P extends LetteringSettings>({
   thin,
   hint,
   multiline,
-  maxLength,
+  line,
   onLine,
+  before,
   children,
 }: {
   label: string
@@ -76,11 +77,13 @@ export function TextGroup<P extends LetteringSettings>({
   /** The letters keep the spacing that the person asks for. */
   spaced?: boolean
   thin?: string
-  /** For a list: how to write it, whether a part has more than one line, the room for it and where the caret is. */
+  /** For a list: how to write it, whether a part has more than one line, and the line of the part on screen. */
   hint?: string
   multiline?: boolean
-  maxLength?: number
+  line?: number
   onLine?: (line: number) => void
+  /** What changes the meaning of the text. */
+  before?: ReactNode
   children?: ReactNode
 }) {
   const t = useTranslations("lettering.controls")
@@ -88,11 +91,12 @@ export function TextGroup<P extends LetteringSettings>({
   const { value: p, set } = history
   return (
     <ParameterGroup title={t("text")} icon="text">
+      {before}
       <TextLinesField
         id="text"
         label={label}
         hint={hint ?? t("textHint")}
-        maxLength={maxLength}
+        line={line}
         onLine={onLine}
         value={p.text}
         error={issue && msg(issue)}
