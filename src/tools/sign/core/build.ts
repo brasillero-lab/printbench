@@ -197,13 +197,14 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
       const above = block(wasm, box.x0, line, box.x1, box.y1, s)
       const { tied, links } = tie(s.own(exact.intersect(above)), front)
       const word = s.own(tied.intersect(above))
-      const thin = info.thin || hasWeakJoints(light(s.own(word.add(front))), QUALITY.preview, s)
+      // On the exact outline: with fewer points, a sliver can look solid.
+      const thin = info.thin || hasWeakJoints(s.own(word.add(front)), QUALITY.preview, s)
       return { letters: raise(wasm, drawn(word), p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info, thin }
     }
     if (!joined) return { letters: raise(wasm, drawn(exact), p.depth, edge, q), links: 0, pieces: pieceCount(exact), ...info }
     const { tied, links } = tie(exact)
     // A bridge wider than the stroke it lands on would stick out of the text.
     const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
-    return { letters: raise(wasm, drawn(word), p.depth, edge, q), links, pieces: pieceCount(word), ...info, thin: info.thin || hasWeakJoints(light(word), QUALITY.preview, s) }
+    return { letters: raise(wasm, drawn(word), p.depth, edge, q), links, pieces: pieceCount(word), ...info, thin: info.thin || hasWeakJoints(word, QUALITY.preview, s) }
   })
 }

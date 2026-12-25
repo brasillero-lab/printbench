@@ -197,6 +197,11 @@ it("warns when joined letters hang on by a sliver", () => {
     expect(thin({ text: "Vinícius", size: 14 }, "preview")).toBe(true)
     expect(thin({ text: "Luís", size: 9, thicken: 0.1 })).toBe(true)
     expect(thin({ text: "Vinícius", size: 40 })).toBe(false)
+    for (const quality of ["preview", "export"] as const) {
+      for (const shape of ["letters", "stand"] as const) expect(thin({ text: "Põe", font: "bungee", size: 59, thicken: 0.9, shape }, quality)).toBe(true)
+      for (const thicken of [0.8, 1]) expect(thin({ text: "Põe", font: "bungee", size: 59, thicken }, quality)).toBe(false)
+      expect(thin({ text: "Luís", font: "oleo-script", size: 21, thicken: 1.1 }, quality)).toBe(true)
+    }
     // On a plate the same contact holds nothing.
     expect(whole(plate({ text: "Vinícius", font: "bangers", size: 14 }), s).thin).toBe(false)
   })
