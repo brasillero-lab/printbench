@@ -79,6 +79,28 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "
 await sleep(6000)
 check(await evaluate('document.querySelector("[data-slot=export-steps]").innerText.includes("Extraia o ZIP") && !document.querySelector("[data-sonner-toast]")'), "the steps of the last file wait to be closed")
 await capture("steps")
+await resize(390, 730)
+check(
+  await evaluate(`(() => {
+    const dock = document.querySelector("#exportar").getBoundingClientRect(), button = keychain.button("Exportar 3MF").getBoundingClientRect()
+    const steps = document.querySelector("[data-slot=export-steps]").getBoundingClientRect()
+    return button.top >= dock.top && button.bottom <= Math.min(dock.bottom, innerHeight) && steps.top < button.top - 16
+  })()`),
+  "on a short phone the steps leave the export button in sight"
+)
+await capture("steps-short")
+await resize(1920, 1080)
+await evaluate('keychain.edit("text","")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+await evaluate('keychain.button("Fechar instruções").click()')
+check(await evaluate('document.activeElement.id === "exportar"'), "closing the steps of a wrong part keeps the focus in the panel")
+await change('edit("text","Ana")', 'text === "Ana"')
+{
+  const before = completed().length
+  await evaluate('keychain.button("Exportar 3MF").click()')
+  await waitForDownload(before)
+  await waitFor('!!document.querySelector("[data-slot=export-steps]")')
+}
 await evaluate('keychain.button("Fechar instruções").click()')
 check(await evaluate('!document.querySelector("[data-slot=export-steps]") && document.activeElement.textContent === "Exportar 3MF"'), "closing the steps leaves the focus on the export button")
 finish()

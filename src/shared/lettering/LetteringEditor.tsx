@@ -148,11 +148,6 @@ export function LetteringEditor<P extends TextSettings>({
           </InspectorBody>
         </FieldResetContext.Provider>
         <ExportDock>
-          {bedNote && (
-            <p role="note" className="text-xs text-warning">
-              {bedNote}
-            </p>
-          )}
           <div role="status" className="empty:absolute">
             {editor.steps && (
               <div data-slot="export-steps" className="flex items-start gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5 text-xs">
@@ -166,7 +161,10 @@ export function LetteringEditor<P extends TextSettings>({
                   aria-label={t("closeSteps")}
                   onClick={() => {
                     editor.closeSteps()
-                    exportButton.current?.focus()
+                    const button = exportButton.current
+                    // A wrong value takes the button away, and a running export disables it.
+                    if (button && !button.disabled) button.focus()
+                    else document.getElementById("exportar")?.focus()
                   }}
                 >
                   <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
@@ -174,45 +172,53 @@ export function LetteringEditor<P extends TextSettings>({
               </div>
             )}
           </div>
-          {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
-          {invalid ? (
-            <ExportBlocker messages={messages} />
-          ) : (
-            <ButtonGroup className="w-full">
-              <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">
-                <ExportButton ref={exportButton} disabled={disabled} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
-                  {runner.exporting ? common("exporting") : recommended.label}
-                </ExportButton>
-              </ActionTooltip>
-              <DropdownMenu>
-                <ActionTooltip label={common("otherFormats")} description={disabled ? hint : t(others.length > 1 ? "chooseColors" : "chooseFormat")} disabled={disabled} side="top">
-                  <DropdownMenuTrigger asChild>
-                    <Button aria-label={common("otherFormats")} size="lg" className="rounded-l-none px-2" disabled={disabled}>
-                      <HugeiconsIcon icon={ArrowDown01Icon} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </ActionTooltip>
-                <DropdownMenuContent side="top" align="end" className="w-auto max-w-[calc(100vw-1.5rem)] whitespace-nowrap">
-                  {[{ ...recommended, label: common("recommended") }, ...others].map(({ format, label, hint, next }) => (
-                    <DropdownMenuItem key={format} onSelect={() => editor.exportFile(format, next)}>
-                      {hint ? (
-                        <span className="flex flex-col">
-                          {label}
-                          <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">{hint}</span>
-                        </span>
-                      ) : (
-                        label
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </ButtonGroup>
+          {bedNote && (
+            <p role="note" className="text-xs text-warning">
+              {bedNote}
+            </p>
           )}
-          {runner.progress && <ExportProgressRow progress={runner.progress} onCancel={runner.cancel} />}
-          <PreviewStatus previewError={previewError} exportError={editor.exportError} onRetry={editor.retry}>
-            {!ready && !editor.fontFailed ? t("loadingFont") : !shown && (invalid ? t("fixToPreview") : common("loading"))}
-          </PreviewStatus>
+          {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
+          {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
+          <div className="sticky bottom-0 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-mb-3 md:pb-3">
+            {invalid ? (
+              <ExportBlocker messages={messages} />
+            ) : (
+              <ButtonGroup className="w-full">
+                <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">
+                  <ExportButton ref={exportButton} disabled={disabled} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
+                    {runner.exporting ? common("exporting") : recommended.label}
+                  </ExportButton>
+                </ActionTooltip>
+                <DropdownMenu>
+                  <ActionTooltip label={common("otherFormats")} description={disabled ? hint : t(others.length > 1 ? "chooseColors" : "chooseFormat")} disabled={disabled} side="top">
+                    <DropdownMenuTrigger asChild>
+                      <Button aria-label={common("otherFormats")} size="lg" className="rounded-l-none px-2" disabled={disabled}>
+                        <HugeiconsIcon icon={ArrowDown01Icon} />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </ActionTooltip>
+                  <DropdownMenuContent side="top" align="end" className="w-auto max-w-[calc(100vw-1.5rem)] whitespace-nowrap">
+                    {[{ ...recommended, label: common("recommended") }, ...others].map(({ format, label, hint, next }) => (
+                      <DropdownMenuItem key={format} onSelect={() => editor.exportFile(format, next)}>
+                        {hint ? (
+                          <span className="flex flex-col">
+                            {label}
+                            <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">{hint}</span>
+                          </span>
+                        ) : (
+                          label
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </ButtonGroup>
+            )}
+            {runner.progress && <ExportProgressRow progress={runner.progress} onCancel={runner.cancel} />}
+            <PreviewStatus previewError={previewError} exportError={editor.exportError} onRetry={editor.retry}>
+              {!ready && !editor.fontFailed ? t("loadingFont") : !shown && (invalid ? t("fixToPreview") : common("loading"))}
+            </PreviewStatus>
+          </div>
         </ExportDock>
       </Inspector>
       <PreviewPane data-preview-parts={parts.length} data-preview-settings={displayed && JSON.stringify(displayed)}>
