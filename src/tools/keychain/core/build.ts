@@ -12,8 +12,8 @@ import { BLEND, frame, SINK, validate, type Keychain } from "./params"
 
 export type Quality = "preview" | "export"
 const QUALITY = {
-  preview: { arcStepDeg: 12, rings: 6, segments: 32, tolerance: 0.03 },
-  export: { arcStepDeg: 4, rings: 10, segments: 90, tolerance: 0.01 },
+  preview: { arcStepDeg: 12, rings: 5, segments: 32, tolerance: 0.03 },
+  export: { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 },
 } as const
 
 /** Share of the widest stroke that a chamfer may take, so that every letter keeps a flat top. */
