@@ -38,25 +38,34 @@ const buttonVariants = cva(
   }
 )
 
-const ignore = (e: React.SyntheticEvent) => {
-  if ("key" in e && e.key === "Tab") return
+const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+const cancel = (e: React.SyntheticEvent) => {
   e.preventDefault()
   e.stopPropagation()
 }
-// While they go down the tree, before the handlers of a menu that opens from the button.
-const IGNORE = { onClickCapture: ignore, onPointerDownCapture: ignore, onKeyDownCapture: ignore }
+// On the way down the tree, before the handlers of a menu that opens from the button.
+const workHandlers = (busy: boolean) => ({
+  onKeyDownCapture(e: React.KeyboardEvent) {
+    // A held Enter would start the work again each time it ends.
+    if (e.key === "Enter" && (busy || e.repeat)) cancel(e)
+    else if (busy && e.key === " ") cancel(e)
+    // Opens a menu, and scrolls the page when there is none.
+    else if (busy && e.key === "ArrowDown") stop(e)
+  },
+  ...(busy && { "aria-disabled": true, onClickCapture: cancel, onPointerDownCapture: stop }),
+})
 
 function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
-  busy = false,
+  busy,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
-    /** Off while its own work runs. It keeps the focus, which a disabled button would drop. */
+    /** For a button that starts work: whether it runs. Meanwhile it is off but keeps the focus, which a disabled button would drop. */
     busy?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
@@ -68,7 +77,7 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-      {...(busy && { "aria-disabled": true, ...IGNORE })}
+      {...(busy !== undefined && workHandlers(busy))}
     />
   )
 }

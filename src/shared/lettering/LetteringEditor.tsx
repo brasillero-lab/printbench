@@ -110,6 +110,9 @@ export function LetteringEditor<P extends TextSettings>({
   const hint = runner.exporting ? t("exportBusy") : copy.exportHint
   // A note that comes or goes would move the slider under the pointer.
   const held = useOnRelease(notes.join("\n"), editor.dragging)
+  // Announced when it appears. The sizes in it change with each edit, and the export button carries the latest ones.
+  const [heard, setHeard] = useState<string>()
+  if (!bedNote ? heard : !heard && !editor.dragging) setHeard(bedNote)
   const parts = useMemo(() => {
     if (!shown) return []
     const { letters, body } = shown.preview
@@ -185,9 +188,14 @@ export function LetteringEditor<P extends TextSettings>({
               <p key={note}>{note}</p>
             ))}
           </div>
-          <div role="status" id="bed-note" className="text-xs wrap-anywhere text-warning empty:absolute">
-            {bedNote}
-          </div>
+          <p role="status" className="sr-only">
+            {heard}
+          </p>
+          {bedNote && (
+            <p id="bed-note" role="note" className="text-xs wrap-anywhere text-warning">
+              {bedNote}
+            </p>
+          )}
           {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
           {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
           <div className="sticky -bottom-2 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-bottom-3 md:-mb-3 md:pb-3">

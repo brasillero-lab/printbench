@@ -76,17 +76,18 @@ export function TextLinesField({
     goToLine(field, line)
   }, [line, value])
 
-  /** Said aloud, because the button reads the same before and after. */
-  const [added, setAdded] = useState("")
+  /** Said aloud, because the button reads the same before and after. It holds only for the text it is about, so an undo clears it. */
+  const [added, setAdded] = useState({ message: "", value: "" })
   /** The text with the drawings by name, since not every screen reader knows the characters. */
-  const spoken = (text: string) =>
-    Array.from(text, (c) => {
+  function spoken(text: string) {
+    const parts = [""]
+    for (const c of text.replaceAll("\uFE0F", "")) {
       const drawing = drawingOf(c)
-      return drawing ? `, ${t(drawing).toLowerCase()}, ` : c
-    })
-      .join("")
-      .replace(/[\s,]*,[\s,]*/g, ", ")
-      .replace(/^, |, $/g, "")
+      if (drawing) parts.push(t(drawing).toLowerCase(), "")
+      else parts[parts.length - 1] += c
+    }
+    return parts.map((part) => part.trim()).filter(Boolean).join(", ")
+  }
 
   function add(drawing: DrawingId) {
     const field = area.current
@@ -94,7 +95,7 @@ export function TextLinesField({
     insert(field, DRAWING_CHARS[drawing])
     const at = lineOf(field)
     const values = { name: t(drawing).toLowerCase(), text: spoken(field.value.split("\n")[at - 1]) }
-    setAdded(field.value.includes("\n") ? t("addedOnLine", { ...values, line: String(at) }) : t("added", values))
+    setAdded({ message: field.value.includes("\n") ? t("addedOnLine", { ...values, line: String(at) }) : t("added", values), value: field.value })
   }
 
   function insert(field: HTMLTextAreaElement, char: string) {
@@ -126,7 +127,6 @@ export function TextLinesField({
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
         onChange={(e) => {
           place()
-          setAdded("")
           const field = e.currentTarget
           // The undo of `retype` selects the whole text, and the next key would replace it.
           const whole = field.selectionStart === 0 && field.selectionEnd === field.value.length
@@ -166,7 +166,7 @@ export function TextLinesField({
         </div>
       </div>
       <p role="status" className="sr-only">
-        {added}
+        {added.value === value && added.message}
       </p>
       {error && (
         <p id={`${id}-error`} role="alert" className="sr-only">

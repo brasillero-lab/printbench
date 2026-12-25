@@ -62,7 +62,7 @@ export function SkipLink({ href, children }: { href: `#${string}`; children: str
     if (!target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     target.focus()
-    target.scrollIntoView({ block: "nearest" })
+    target.scrollIntoView({ block: "start" })
   }
   return <a href={href} onClick={skip} className="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:rounded-md focus:bg-card focus:p-3">{children}</a>
 }

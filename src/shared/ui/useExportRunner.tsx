@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
@@ -124,8 +124,19 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
 export function ExportProgressRow({ progress, onCancel }: { progress: ProgressView; onCancel: () => void }) {
   const t = useTranslations("shared.export")
   const text = useMessage()
+  const row = useRef<HTMLDivElement>(null)
+  // The row goes away with its button, so the focus moves to the one that started the export.
+  useLayoutEffect(() => {
+    const here = row.current
+    return () => {
+      if (!here?.contains(document.activeElement)) return
+      const panel = here.closest<HTMLElement>('[data-slot="export-dock"], [role="dialog"]')
+      const button = panel?.querySelector<HTMLElement>("[data-export]:not(:disabled)")
+      ;(button ?? panel)?.focus()
+    }
+  }, [])
   return (
-    <div className="flex flex-col gap-1.5" role="status">
+    <div ref={row} className="flex flex-col gap-1.5" role="status">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Spinner aria-hidden="true" className="size-3" />
         <span className="flex-1 tabular-nums">{text(progress.label)}</span>

@@ -551,7 +551,7 @@ export function SetSheetView(props: SetSheetViewProps) {
             </p>
           )}
           <ButtonGroup className="w-full">
-            <Button className="flex-1" disabled={!canExport} busy={props.exporting} onClick={() => props.onExport("3mf")}>
+            <Button data-export="" className="flex-1" disabled={!canExport} busy={props.exporting} onClick={() => props.onExport("3mf")}>
               {props.exporting ? common("exporting") : t("export")}
             </Button>
             <DropdownMenu>

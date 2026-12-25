@@ -207,11 +207,22 @@ for (const [label, id] of [["parâmetros", "parametros"], ["prévia", "previa"],
   await waitFor(`document.activeElement.id === "${id}"`)
   check(await evaluate(`history.length === ${steps} && !location.hash`), `the skip link to ${label} moves the focus without a step in the history`)
 }
+// From the end of the page at 200% zoom, the form comes to its start.
+await send("Emulation.setDeviceMetricsOverride", { width: 640, height: 360, deviceScaleFactor: 1, mobile: false }, page)
+await evaluate(`scrollTo(0, document.documentElement.scrollHeight), document.querySelector('a[href="#parametros"]').focus({ preventScroll: true })`)
+await key("Enter", "Enter", 13)
+await send("Input.dispatchKeyEvent", { type: "char", text: "\r" }, page)
+await waitFor(`Math.abs(document.getElementById("parametros").getBoundingClientRect().top) < 40`)
+check(true, "the skip link to parâmetros brings the start of the form into sight")
+await send("Emulation.clearDeviceMetricsOverride", {}, page)
+// An address saved with a skip link.
+await send("Page.navigate", { url: `${base}/letras/chaveiro/?s=1#parametros` }, page)
+await waitFor(editorOpen("Chaveiro") + ' && location.search === "?s=1" && !location.hash', 30000)
 await click('.pb-crumbs a[href="/"], header a[href="/"]')
 await waitFor(`location.pathname === "/" && document.querySelector(".pb-posters") !== null`)
 await evaluate("history.back()")
 await waitFor(editorOpen("Chaveiro"), 30000)
-check(true, "going back once from the library reopens the editor after a skip link")
+check(true, "going back once from the library reopens the editor, also from a saved skip link")
 
 // At 200% zoom the page scrolls, also from over the form.
 for (const [width, height, scroller] of [[640, 360, "document.scrollingElement"], [720, 450, "document.scrollingElement"], [390, 844, `document.querySelector('[data-slot="inspector-body"]')`]]) {
@@ -228,6 +239,27 @@ for (const [width, height, scroller] of [[640, 360, "document.scrollingElement"]
   await waitFor(`${scroller}.scrollTop > ${next} + 50`)
   check(true, `the wheel and Page Down over the form scroll at ${width} × ${height}`)
 }
+// Where the panel scrolls around the form, both reach the export button.
+for (const [width, height] of [[844, 390], [960, 540]])
+  for (const by of ["wheel", "Page Down"]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, page)
+    await sleep(300)
+    const [x, y] = JSON.parse(await evaluate(`(() => {
+      const body = document.querySelector('[data-slot="inspector-body"]')
+      body.scrollTop = document.getElementById("parametros").scrollTop = 0
+      body.querySelector('button[aria-label="Coração"]').focus({ preventScroll: true })
+      const r = document.querySelector('[data-slot="section-header"]').getBoundingClientRect()
+      return JSON.stringify([r.x + 40, r.y + r.height / 2])
+    })()`))
+    const inSight = `Math.round(document.querySelector("#exportar [data-export]").getBoundingClientRect().bottom) <= innerHeight`
+    let tries = 0
+    while (!(await evaluate(inSight)) && tries++ < 25) {
+      if (by === "wheel") await send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: 300 }, page)
+      else await key("PageDown", "PageDown", 34)
+      await sleep(250)
+    }
+    check(await evaluate(inSight), `the ${by} over the form reaches the export button at ${width} × ${height}`)
+  }
 await send("Emulation.clearDeviceMetricsOverride", {}, page)
 
 // 5. Gridfinity drafts, undo and the Conjunto stay with the tab while parts open and close in it.

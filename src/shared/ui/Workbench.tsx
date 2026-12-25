@@ -16,6 +16,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ComponentProps,
   type Dispatch,
@@ -52,6 +53,8 @@ export interface WorkbenchBedStatus {
 }
 
 const WorkbenchSummaryContext = createContext<WorkbenchSummary | undefined>(undefined)
+
+const SKIPS = ["#parametros", "#previa", "#exportar"]
 
 interface WorkbenchProps extends Content {
   tool: ToolId
@@ -232,6 +235,11 @@ export function Workbench({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsFocusBed, setSettingsFocusBed] = useState(false)
 
+  // A saved address of a skip link. Going back to it from another page doesn't open the editor.
+  useEffect(() => {
+    if (SKIPS.includes(window.location.hash)) window.history.replaceState(null, "", window.location.pathname + window.location.search)
+  }, [])
+
   const openSettings = useCallback((focusBed = false) => {
     setSettingsFocusBed(focusBed)
     setSettingsOpen(true)
@@ -336,7 +344,7 @@ export function ExportDock({ children }: Content) {
 
 export function ExportButton({ children, ...props }: ComponentProps<typeof Button>) {
   return (
-    <Button size="lg" {...props}>
+    <Button size="lg" data-export="" {...props}>
       <HugeiconsIcon icon={Download04Icon} strokeWidth={2} />
       {children}
     </Button>

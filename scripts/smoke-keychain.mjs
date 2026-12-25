@@ -270,9 +270,57 @@ for (const [label, open] of [["Exportar 3MF", false], ["Outros formatos", true]]
   await waitFor(`document.activeElement === keychain.button(${JSON.stringify(label)}) && document.activeElement.ariaDisabled !== "true"`)
   check(true, `${label} has the focus after the export`)
 }
+{
+  // A key held for longer than several exports take.
+  const down = (autoRepeat) => press({ type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r", autoRepeat })
+  const up = () => press({ type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 })
+  for (const [label, files] of [["Exportar 3MF", 1], ["Outros formatos", 0]]) {
+    const before = completed().length
+    await evaluate(`keychain.button(${JSON.stringify(label)}).focus()`)
+    await down(false)
+    for (let i = 0; i < 40; i++) {
+      await down(true)
+      await sleep(40)
+    }
+    await up()
+    await sleep(600)
+    check(completed().length - before === files, `holding Enter on ${label} saves ${files} file(s)`, String(completed().length - before))
+  }
+  for (const type of ["keyDown", "keyUp"]) await press({ type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+  await waitFor("!document.querySelector('[role=menu]')")
+
+  // Other keys go through the button of a running export, and its cancel button hands the focus back.
+  await evaluate('keychain.edit("text","Sala 1,5 ❤️ Lia")')
+  await evaluate('keychain.button("Estrela").focus(), keychain.button("Estrela").click()')
+  await waitFor('document.getElementById("text").value.includes("★")')
+  const said = '[...document.querySelectorAll("[role=status]")].some((e) => e.textContent.startsWith("Desenho adicionado"))'
+  await waitFor(said)
+  const spoken = await evaluate('[...document.querySelectorAll("[role=status]")].map((e) => e.textContent).find((text) => text.startsWith("Desenho adicionado"))')
+  check(spoken.endsWith(": estrela. A linha agora é: Sala 1,5, coração, Lia, estrela.") || spoken.endsWith(": estrela. O texto agora é: Sala 1,5, coração, Lia, estrela."), "the text is read with its own commas and the shapes by name", spoken)
+  await holdRequests(evaluate, "export")
+  await evaluate('keychain.button("Exportar 3MF").focus()')
+  await enter()
+  await waitFor("backlog.held.length === 1")
+  for (const type of ["rawKeyDown", "keyUp"]) await press({ type, key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 })
+  await waitFor('!document.getElementById("text").value.includes("★")')
+  check(!(await evaluate(said)), "undo works from the button of a running export and clears what was said")
+  await waitFor('!!keychain.button("Cancelar")')
+  await evaluate('keychain.button("Cancelar").focus()')
+  await enter()
+  await waitFor('!keychain.button("Cancelar")')
+  check(await evaluate('document.activeElement === keychain.button("Exportar 3MF")'), "cancelling hands the focus back to the export button")
+  await evaluate("backlog.held.length = 0, backlog.resume()")
+}
 await evaluate('keychain.edit("text", "W".repeat(30))')
 await waitFor('document.getElementById("bed-note").textContent.includes("não cabe na mesa")')
-check(await evaluate('document.getElementById(keychain.button("Exportar 3MF").getAttribute("aria-describedby")).closest("[role=status]") !== null'), "the note about the bed is announced and describes the export button")
+{
+  const heard = '[...document.querySelectorAll("[role=status]")].filter((e) => e.textContent.includes("não cabe na mesa")).map((e) => e.textContent).join()'
+  const [note, first] = JSON.parse(await evaluate(`JSON.stringify([document.getElementById(keychain.button("Exportar 3MF").getAttribute("aria-describedby")).textContent, ${heard}])`))
+  check(note === first, "the note about the bed is announced and describes the export button")
+  await evaluate('keychain.edit("text", "W".repeat(34))')
+  await waitFor(`document.getElementById("bed-note").textContent !== ${JSON.stringify(note)}`)
+  check((await evaluate(heard)) === first, "another size of the same note is not announced again")
+}
 await resize(390, 844)
 await capture("list-mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow with a list")

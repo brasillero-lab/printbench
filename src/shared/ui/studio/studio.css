@@ -80,15 +80,16 @@
   [data-slot="workbench"] [data-slot="preview-stage"] { height: 20dvh; }
   .studio-inspector > #exportar { max-height: 6rem; }
   .studio-inspector > #exportar:has([data-slot="export-steps"]) { max-height: 45%; }
-  .studio-inspector { overflow-y: auto; }
+  .studio-inspector { overflow-y: auto; overscroll-behavior: contain; }
+  .studio-inspector > [data-slot="inspector-body"] { overscroll-behavior: auto; }
   .studio-search { padding-block: .25rem; }
 }
 @media (max-height: 600px) {
-  .studio-inspector { overflow-y: auto; }
-  .studio-inspector > [data-slot="inspector-body"] { min-height: 11rem; }
+  .studio-inspector { overflow-y: auto; overscroll-behavior: contain; }
+  .studio-inspector > [data-slot="inspector-body"] { min-height: 11rem; overscroll-behavior: auto; }
   .studio-inspector > #exportar { max-height: none; }
 }
-/* The workbench grows to its content here and the page scrolls, so the form passes the wheel and the keys on. */
+/* The workbench grows to its content here and the page scrolls. */
 @media (width < 48rem) and (height < 38rem) {
-  .studio-inspector > [data-slot="inspector-body"] { overscroll-behavior: auto; }
+  .studio-inspector { overscroll-behavior: auto; }
 }
