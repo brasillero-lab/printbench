@@ -165,7 +165,7 @@ await send("Page.enable", {}, page)
 export const resize = (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, page)
 await resize(1920, 1080)
 
-export const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }, page)
+export const mouse = (type, x, y, pointerType = "mouse") => send("Input.dispatchMouseEvent", { type, x, y, pointerType, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }, page)
 export const touch = (kind, points = []) => send("Input.dispatchTouchEvent", { type: kind, touchPoints: points }, page)
 /** One or two fingers down, along the points and up again. `after` runs before they lift. */
 export async function swipe(points, { steps = 8, fingers = [0], after } = {}) {

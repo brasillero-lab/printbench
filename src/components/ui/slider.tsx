@@ -9,7 +9,7 @@ import { Slider as SliderPrimitive } from "radix-ui"
 const DRAG = 6
 /** px up or down that turn it into a scroll. */
 const SCROLL = 6
-/** px that a finger can wobble in a tap. */
+/** px between where a tap lands and where it lifts. */
 const TAP = 10
 /** px that a finger on the thumb moves to nudge it. */
 const NUDGE = 3
@@ -28,7 +28,7 @@ interface Gesture {
  */
 function useTouchIntent(
   vertical: boolean,
-  { onPointerDown, onPointerMove, onPointerUp, onPointerCancel }: Pick<RootProps, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">
+  { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture }: Pick<RootProps, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onLostPointerCapture">
 ) {
   const root = React.useRef<HTMLSpanElement>(null)
   const gesture = React.useRef<Gesture | null>(null)
@@ -61,7 +61,11 @@ function useTouchIntent(
       onPointerDown: (event: React.PointerEvent<HTMLSpanElement>) => {
         if (direct(event)) return onPointerDown?.(event)
         event.preventDefault()
-        gesture.current ??= { id: event.pointerId, x: event.clientX, y: event.clientY, target: event.target as Element, phase: "waiting" }
+        const target = event.target as Element
+        // A pen is not captured by itself, and lifting it elsewhere would leave its gesture open.
+        target.setPointerCapture(event.pointerId)
+        if (event.isPrimary) gesture.current = null
+        gesture.current ??= { id: event.pointerId, x: event.clientX, y: event.clientY, target, phase: "waiting" }
       },
       onPointerMove: (event: React.PointerEvent<HTMLSpanElement>) => {
         const g = own(event)
@@ -80,8 +84,10 @@ function useTouchIntent(
       onPointerUp: (event: React.PointerEvent<HTMLSpanElement>) => {
         if (direct(event)) return onPointerUp?.(event)
         const g = own(event)
-        if (g) gesture.current = null
-        setHeld(false)
+        if (g) {
+          gesture.current = null
+          setHeld(false)
+        }
         if (g?.phase === "sliding") return onPointerUp?.(event)
         event.preventDefault()
         const across = event.clientX - (g?.x ?? 0)
@@ -89,7 +95,7 @@ function useTouchIntent(
         if (g?.phase !== "waiting" || Math.hypot(across, along) > TAP) return
         // The slider compares the value before and after, so the first change has to be in place.
         flushSync(() => replay("pointerdown", g.target, event))
-        if (Math.abs(across) >= NUDGE && Math.abs(across) > Math.abs(along)) flushSync(() => replay("pointermove", g.target, event))
+        if (Math.abs(across) >= NUDGE && Math.abs(across) > Math.abs(along)) replay("pointermove", g.target, event)
         replay("pointerup", g.target, event)
       },
       onPointerCancel: (event: React.PointerEvent<HTMLSpanElement>) => {
@@ -99,6 +105,10 @@ function useTouchIntent(
           setHeld(false)
         }
         if (direct(event) || g?.phase === "sliding") onPointerCancel?.(event)
+      },
+      onLostPointerCapture: (event: React.PointerEvent<HTMLSpanElement>) => {
+        // Another finger lifting does not end the drag of this one.
+        if (!gesture.current || own(event)) onLostPointerCapture?.(event)
       },
     },
   }
@@ -120,6 +130,7 @@ function Slider({
   onPointerMove,
   onPointerUp,
   onPointerCancel,
+  onLostPointerCapture,
   ...props
 }: RootProps & {
   thumbLabel?: string
@@ -135,7 +146,7 @@ function Slider({
     [value, defaultValue, min, max]
   )
 
-  const { root, held, handlers } = useTouchIntent(orientation === "vertical", { onPointerDown, onPointerMove, onPointerUp, onPointerCancel })
+  const { root, held, handlers } = useTouchIntent(orientation === "vertical", { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture })
   React.useImperativeHandle(ref, () => root.current!)
 
   return (

@@ -117,12 +117,20 @@ for (const [what, path, options] of [
   check(quick.value > 5.5, "a drag in a single move counts", said(quick))
   const tap = await gesture((s) => from(s.left + 0.15 * s.width, s))
   check(tap.value < 4, "a tap moves the value there", said(tap))
-  let before
-  let live = false
+  // A pen that lifts away from the slider must not leave it stuck.
   await set(5)
+  const pen = await place()
+  await mouse("mousePressed", pen.left + 0.2 * pen.width, pen.y, "pen")
+  await mouse("mouseMoved", pen.left + 0.2 * pen.width, pen.y - 60, "pen")
+  await mouse("mouseReleased", pen.left + 0.2 * pen.width, pen.y - 60, "pen")
+  const after = await gesture((s) => from(s.left + 0.8 * s.width, s))
+  check(after.value > 8, "a tap works after a pen lifted elsewhere", said(after))
+  const shown = 'JSON.parse(document.querySelector("main").dataset.previewSettings).margin'
+  await set(5)
+  await waitFor(`${shown} === 5`)
   const s = await place()
-  before = await evaluate(stats)
-  await swipe(from(s.thumb, s, [60, 0]), { after: async () => { live = !!(await waitFor(`Number(${stats}) > ${before}`)) } })
+  let live = false
+  await swipe(from(s.thumb, s, [60, 0]), { after: async () => { live = !!(await waitFor(`${shown} > 5`)) } })
   check(live, "the preview follows a finger before it lifts")
   check(await evaluate('[...document.querySelectorAll("#exportar button")].some((b) => b.textContent.trim() === "Exportar 3MF" && !b.disabled)'), "export stays enabled after the touches")
 }
