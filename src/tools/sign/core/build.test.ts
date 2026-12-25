@@ -14,7 +14,7 @@ import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { looseAdvice, smallest } from "./advice"
 import { buildParts } from "./build"
-import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, footing, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -97,6 +97,15 @@ it("does not take a thick stroke for a tail", () => {
   const p = sign({ text: "Ana", font: "fredoka", size: 20 })
   expect(hasTails({ ...p, thicken: 2 })).toBe(false)
   expect(hasTails({ ...p, text: "Ang", thicken: 2 })).toBe(true)
+})
+
+it("judges tails and the foot by the line that stands on the base", () => {
+  const p = sign({ text: "Souza\nJorge", font: "fredoka", size: 40, line2: 30 })
+  expect(hasTails(p)).toBe(true)
+  expect(hasTails({ ...p, text: "Jorge\nSouza" })).toBe(false)
+  // 4% of 40 mm and of 16 mm letters.
+  expect(footing({ ...p, line2: 100 })).toBeCloseTo(1.6, 6)
+  expect(footing({ ...p, line2: 40 })).toBeCloseTo(0.64, 6)
 })
 
 it("ends hidden tails inside a low base", () => {
@@ -408,6 +417,18 @@ it("names touching letters and a spacing that really parts them", () => {
   })
 })
 
+it("names letters that touch only on a line smaller than the others", () => {
+  scoped((s) => {
+    // At the height of the first line, V and a stand apart.
+    const p = loose({ text: "MM\nVa", font: "fredoka", size: 40, line2: 25, thicken: 0.5 })
+    expect(looseAdvice(wasm, { ...p, line2: 100 }, BED)).toEqual({})
+    const { touching } = looseAdvice(wasm, p, BED)
+    expect(touching).toMatchObject({ a: "V", b: "a", count: 1 })
+    expect(whole(p, s).fused).toBe(true)
+    expect(whole({ ...p, spacing: touching!.spacing }, s).fused).toBe(false)
+  })
+})
+
 it("points to the line spacing when only letters of two lines touch", () => {
   scoped((s) => {
     const p = loose({ text: "Jorge\nÁgata", font: "fredoka", leading: 110 })
@@ -502,6 +523,30 @@ it("leaves no sliver of a hidden tail in the color of the letters", () => {
     s.own(parts.body!)
     expect(bodies(s.own(parts.letters), s)).toBe(1)
   })
+})
+
+it("builds lines of two sizes as one certified piece in every shape and finish", () => {
+  const files = [
+    plate({ text: "Quarto da\nHelena", line1: 50 }),
+    plate({ text: "Dra. Conceição\nDentista", font: "atkinson", line2: 60, plate: "rect", mount: "screws", edge: "balloon" }),
+    sign({ text: "Família\nSouza 2026", line2: 40, edge: "chamfer", size: 30 }),
+    sign({ text: "Quarto da\nJorge", line1: 45, shape: "letters", edge: "balloon", size: 30 }),
+  ]
+  for (const p of files) {
+    const { items } = readThreeMf(buildExport(wasm, p, { bedWidth: 400, bedDepth: 400 }, "3mf").file.data)
+    expect(items).toHaveLength(1)
+    const { min, max } = at(items[0])
+    const size = dimensions(p)
+    expect(max[0] - min[0]).toBeCloseTo(size.width, 1)
+    expect(max[1] - min[1]).toBeCloseTo(size.height, 1)
+    scoped((s) => expect(bodies(whole(p, s).solid, s)).toBe(1))
+  }
+  // The names in the issue: the smaller first line leaves the name at 40 mm and the sign on the bed.
+  const door = plate({ text: "Quarto da\nHelena", font: "fredoka", size: 40 })
+  expect(layout(door, BED).overflows).toBe(true)
+  expect(layout({ ...door, line1: 50 }, BED).overflows).toBe(false)
+  expect(issue({ ...door, line1: 10 }, "line1")).toBe("Use de 20 a 100% da altura das letras.")
+  expect(validate({ ...door, text: "Helena", line1: 10 })).toEqual({})
 })
 
 it("stands a drawing beside a name like a letter, in one piece, and loose as a piece of its own", () => {
