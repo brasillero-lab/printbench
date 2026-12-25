@@ -155,6 +155,10 @@
     min-height: 100dvh;
     overflow: visible;
   }
+  /* The page scrolls here, so the form passes the wheel and the keys on. */
+  .studio-inspector > [data-slot="inspector-body"] {
+    overscroll-behavior: auto;
+  }
   [data-slot="preview-stage"] {
     height: 15rem;
   }

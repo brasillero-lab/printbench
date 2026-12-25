@@ -814,7 +814,8 @@ export function App() {
             <ExportButton
               className="flex-1"
               onClick={() => exportCurrent("3mf")}
-              disabled={exportsRunner.exporting || !currentValid}
+              disabled={!currentValid}
+              busy={exportsRunner.exporting}
             >
               {exportsRunner.exporting ? common("exporting") : common("export3mf")}
             </ExportButton>
@@ -823,7 +824,8 @@ export function App() {
                 <Button
                   size="lg"
                   aria-label={common("otherFormats")}
-                  disabled={exportsRunner.exporting || !currentValid}
+                  disabled={!currentValid}
+                  busy={exportsRunner.exporting}
                   className="px-2"
                 >
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
@@ -860,7 +862,7 @@ export function App() {
               size="sm"
               className="w-full"
               onClick={exportSet}
-              disabled={exportsRunner.exporting}
+              busy={exportsRunner.exporting}
               title={t("set.hint")}
             >
               <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} data-icon="inline-start" />

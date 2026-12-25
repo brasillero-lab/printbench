@@ -421,7 +421,7 @@ export function SetSheetView(props: SetSheetViewProps) {
   const full = set.entries.length >= MAX_SET_ENTRIES
   const totals = withFonts(fonts, () => setTotals(set, bedArea))
   const fontsPending = withFonts(fonts, () => set.entries.filter((e) => e.part.kind === "bin" && binTextPending(e.part.params)).length)
-  const canExport = set.entries.length > 0 && totals.invalid === 0 && fontsPending === 0 && !props.exporting
+  const canExport = set.entries.length > 0 && totals.invalid === 0 && fontsPending === 0
   const misfit = props.misfit ?? withFonts(fonts, () => setMisfits(set, bedArea))
 
   const setRowNameDraft = (id: string, draft: EntryNameDraft | null) =>
@@ -551,12 +551,12 @@ export function SetSheetView(props: SetSheetViewProps) {
             </p>
           )}
           <ButtonGroup className="w-full">
-            <Button className="flex-1" disabled={!canExport} onClick={() => props.onExport("3mf")}>
+            <Button className="flex-1" disabled={!canExport} busy={props.exporting} onClick={() => props.onExport("3mf")}>
               {props.exporting ? common("exporting") : t("export")}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button aria-label={t("otherFormats")} disabled={!canExport} className="px-2">
+                <Button aria-label={t("otherFormats")} disabled={!canExport} busy={props.exporting} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>

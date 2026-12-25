@@ -41,7 +41,7 @@
   outline: 1px solid var(--destructive); outline-offset: 1px;
 }
 .studio-inspector > #exportar { order: 5; max-height: 45%; overflow-y: auto; scrollbar-width: thin; }
-.studio-inspector button:not(:disabled), .studio-inspector select { cursor: pointer; }
+.studio-inspector button:not(:disabled, [aria-disabled="true"]), .studio-inspector select { cursor: pointer; }
 .studio-inspector [data-slot="native-select-wrapper"] { min-width: 0; }
 .studio-inspector [data-slot="native-select"] { text-overflow: ellipsis; }
 .studio-search {

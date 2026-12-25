@@ -4,6 +4,7 @@ import { Moon02Icon, Sun02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useTranslations } from "next-intl"
 import Link from "next/link"
+import type { MouseEvent } from "react"
 
 import { LocaleSwitch } from "@/components/LocaleSwitch"
 import { useTheme } from "@/components/theme-provider"
@@ -54,8 +55,16 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
   )
 }
 
-export function SkipLink({ href, children }: { href: string; children: string }) {
-  return <a href={href} className="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:rounded-md focus:bg-card focus:p-3">{children}</a>
+export function SkipLink({ href, children }: { href: `#${string}`; children: string }) {
+  // Following the address would add a step to the history, and going back to it from another page doesn't open the editor.
+  const skip = (e: MouseEvent) => {
+    const target = document.getElementById(href.slice(1))
+    if (!target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    target.focus()
+    target.scrollIntoView({ block: "nearest" })
+  }
+  return <a href={href} onClick={skip} className="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:rounded-md focus:bg-card focus:p-3">{children}</a>
 }
 
 export function HubHeader() {

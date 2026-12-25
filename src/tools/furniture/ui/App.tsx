@@ -227,13 +227,14 @@ export function App() {
             <ActionTooltip
               label={common("export3mf")}
               description={hint}
-              disabled={disabled}
+              disabled={!valid}
               side="top"
               className="w-full"
             >
               <ExportButton
                 className="w-full"
-                disabled={disabled}
+                disabled={!valid}
+                busy={runner.exporting}
                 onClick={exportFile}
               >
                 {runner.exporting ? common("exporting") : common("export3mf")}

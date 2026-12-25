@@ -380,12 +380,13 @@ export function App() {
               <ActionTooltip
                 label={common("export3mf")}
                 description={exportHint}
-                disabled={!ready}
+                disabled={!!issue}
                 side="top"
                 className="flex-1"
               >
                 <ExportButton
-                  disabled={!ready}
+                  disabled={!!issue}
+                  busy={runner.exporting}
                   className="w-full rounded-r-none"
                   onClick={() => download("3mf")}
                 >
@@ -396,7 +397,7 @@ export function App() {
                 <ActionTooltip
                   label={common("otherFormats")}
                   description={ready ? t("chooseFormat") : exportHint}
-                  disabled={!ready}
+                  disabled={!!issue}
                   side="top"
                 >
                   <DropdownMenuTrigger asChild>
@@ -404,7 +405,8 @@ export function App() {
                       aria-label={common("otherFormats")}
                       size="lg"
                       className="rounded-l-none px-2"
-                      disabled={!ready}
+                      disabled={!!issue}
+                      busy={runner.exporting}
                     >
                       <HugeiconsIcon icon={ArrowDown01Icon} />
                     </Button>

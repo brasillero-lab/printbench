@@ -86,10 +86,11 @@ function SeriesTask(props: {
   shown: boolean
   /** Exporting already, or the series doesn't pass validation. */
   blocked: boolean
+  exporting: boolean
   onShow: () => void
   onExport: () => void
 }) {
-  const { step, task, fit, shown, blocked, onShow, onExport } = props
+  const { step, task, fit, shown, blocked, exporting, onShow, onExport } = props
   const t = useTranslations("skadis.series")
   // What the series varies and the dimension it keeps from the fit.
   const varies =
@@ -118,7 +119,7 @@ function SeriesTask(props: {
       </div>
       <p className="text-xs leading-snug text-muted-foreground tabular-nums">{varies}</p>
       <p className="text-xs leading-snug text-muted-foreground">{t(`${task}.observe`)}</p>
-      <Button size="xs" variant="secondary" className="self-start" disabled={blocked} onClick={onExport}>
+      <Button size="xs" variant="secondary" className="self-start" disabled={blocked} busy={exporting} onClick={onExport}>
         {t(`${task}.export`)}
       </Button>
     </section>
@@ -313,9 +314,9 @@ export function App() {
   )
 
   // A 4-piece test series is a bed-dependent multi-part layout, so bed overflow blocks set export while keeping 3D preview.
-  const canExport = errors.length === 0 && !(setSeries && bedWarning) && !exportsRunner.exporting
+  const canExport = errors.length === 0 && !(setSeries && bedWarning)
   const exportCurrent = (format: ExportFormat) => {
-    if (!canExport) return
+    if (!canExport || exportsRunner.exporting) return
     void runExport(setSeries ? { kind: "testSet", fit: state.fit, series: setSeries, bed } : { kind: "part", acc, format, bed })
   }
 
@@ -464,7 +465,8 @@ export function App() {
                   task={task}
                   fit={state.fit}
                   shown={state.test.series === task}
-                  blocked={exportsRunner.exporting || testSetIssues(state.fit, task, bedArea).length > 0}
+                  blocked={testSetIssues(state.fit, task, bedArea).length > 0}
+                  exporting={exportsRunner.exporting}
                   onShow={() => on.series(state.test.series === task ? "single" : task)}
                   onExport={() => runExport({ kind: "testSet", fit: state.fit, series: task, bed })}
                 />
@@ -503,12 +505,12 @@ export function App() {
           {errors.length > 0 && <ExportBlocker messages={blockerMessages} />}
 
           <ButtonGroup className="w-full">
-            <ExportButton className="flex-1" onClick={() => exportCurrent("3mf")} disabled={!canExport}>
+            <ExportButton className="flex-1" onClick={() => exportCurrent("3mf")} disabled={!canExport} busy={exportsRunner.exporting}>
               {exportsRunner.exporting ? common("exporting") : setSeries ? t("export.series") : common("export3mf")}
             </ExportButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="lg" aria-label={common("otherFormats")} disabled={!canExport || !!setSeries} className="px-2">
+                <Button size="lg" aria-label={common("otherFormats")} disabled={!canExport || !!setSeries} busy={exportsRunner.exporting} className="px-2">
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
               </DropdownMenuTrigger>

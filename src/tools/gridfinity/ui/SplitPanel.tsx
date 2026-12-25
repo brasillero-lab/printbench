@@ -329,7 +329,7 @@ export function SplitPanel({
               {t("clipPrintNote")}
             </p>
             {onExportClipKit && (
-              <Button size="sm" variant="outline" onClick={onExportClipKit} disabled={exporting || !clipKitReady}>
+              <Button size="sm" variant="outline" onClick={onExportClipKit} disabled={!clipKitReady} busy={exporting}>
                 {t("clipKit")}
               </Button>
             )}
