@@ -82,7 +82,7 @@ export function TextGroup<P extends LetteringSettings>({
   /** The letters keep the spacing that the person asks for. */
   spaced?: boolean
   thin?: string
-  /** For a list: how to write it, the lines that a part can have, and the lines of the caret and of the part on screen. */
+  /** For a list: how to write it, the lines that a part can have, without their text, and the lines of the caret and of the part on screen. */
   hint?: string
   rows?: readonly string[]
   line?: number
@@ -117,7 +117,7 @@ export function TextGroup<P extends LetteringSettings>({
           const key = LINE_KEYS[i]
           const height = (p.size * (p[key] ?? 100)) / 100
           // A tool with fewer lines refuses the text before it gets here.
-          return key && key in p && <Fragment key={key}>{field(key as Common, t("line", { n: String(i + 1), text: short(row) || "empty" }), Number.isFinite(height) ? t("lineHint", { height: formatMm(height) }) : undefined, "%")}</Fragment>
+          return key && key in p && <Fragment key={key}>{field(key as Common, row ? t("line", { n: String(i + 1), text: short(row) }) : t("lineOfEach", { n: String(i + 1) }), Number.isFinite(height) ? t("lineHint", { height: formatMm(height) }) : undefined, "%")}</Fragment>
         })}
       {spaced && field("spacing", t("spacing"), undefined, "%")}
       {rows.length > 1 && (

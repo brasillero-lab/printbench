@@ -14,7 +14,7 @@ import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { looseAdvice, smallest } from "./advice"
 import { buildParts } from "./build"
-import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, footing, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -97,6 +97,15 @@ it("does not take a thick stroke for a tail", () => {
   const p = sign({ text: "Ana", font: "fredoka", size: 20 })
   expect(hasTails({ ...p, thicken: 2 })).toBe(false)
   expect(hasTails({ ...p, text: "Ang", thicken: 2 })).toBe(true)
+})
+
+it("judges tails and the foot by the line that stands on the base", () => {
+  const p = sign({ text: "Souza\nJorge", font: "fredoka", size: 40, line2: 30 })
+  expect(hasTails(p)).toBe(true)
+  expect(hasTails({ ...p, text: "Jorge\nSouza" })).toBe(false)
+  // 4% of 40 mm and of 16 mm letters.
+  expect(footing({ ...p, line2: 100 })).toBeCloseTo(1.6, 6)
+  expect(footing({ ...p, line2: 40 })).toBeCloseTo(0.64, 6)
 })
 
 it("ends hidden tails inside a low base", () => {

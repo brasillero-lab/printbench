@@ -14,7 +14,7 @@ export interface TextSettings {
   size: number
   /** Extra room between letters, % of the size. */
   spacing: number
-  /** Baseline to baseline, % of the size. Between lines of two sizes, the gap follows both. */
+  /** Baseline to baseline, % of the size. Between lines of two sizes, the gap follows the larger one. */
   leading: number
   /** Height of the letters of each line, % of the size. A text of one line ignores them. */
   line1?: number
@@ -108,8 +108,8 @@ export function lineSizes(p: TextSettings): number[] {
 function baselines(p: TextSettings): number[] {
   const sizes = lineSizes(p)
   const ys = sizes.map(() => 0)
-  // With one size, this is the leading times the size.
-  for (let i = sizes.length - 2; i >= 0; i--) ys[i] = ys[i + 1] + sizes[i + 1] + ((p.leading / 100 - 1) * (sizes[i] + sizes[i + 1])) / 2
+  // The larger line sets the gap, because its tails or accents need the most room. With one size, this is the leading times the size.
+  for (let i = sizes.length - 2; i >= 0; i--) ys[i] = ys[i + 1] + sizes[i + 1] + (p.leading / 100 - 1) * Math.max(sizes[i], sizes[i + 1])
   return ys
 }
 

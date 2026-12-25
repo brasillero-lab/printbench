@@ -126,10 +126,10 @@ it("gives each line its own height, and a gap that follows both", () => {
   })
   const p = style("H\nH\nH", "anton")
   const near = (rows: number[][]) => rows.map((row) => row.map((y) => expect.closeTo(y, 6)))
-  // 10 mm between lines of 20 mm at 150%, and 7.5 mm between 10 and 20 mm.
+  // 10 mm between lines when the larger is 20 mm at 150%, and 5 mm when both are 10 mm.
   expect(heights(p)).toEqual(near([[60, 80], [30, 50], [0, 20]]))
-  expect(heights({ ...p, line1: 50 })).toEqual(near([[57.5, 67.5], [30, 50], [0, 20]]))
-  expect(heights({ ...p, line2: 50, line3: 50 })).toEqual(near([[32.5, 52.5], [15, 25], [0, 10]]))
+  expect(heights({ ...p, line1: 50 })).toEqual(near([[60, 70], [30, 50], [0, 20]]))
+  expect(heights({ ...p, line2: 50, line3: 50 })).toEqual(near([[35, 55], [15, 25], [0, 10]]))
   // One line has the height that the person typed.
   expect(layText({ ...style("H", "anton"), line1: 50 }, RES)).toEqual(layText(style("H", "anton"), RES))
   // Spacing is a share of each line.
@@ -137,13 +137,30 @@ it("gives each line its own height, and a gap that follows both", () => {
   expect(wide(50)).toBeCloseTo(wide(100) / 2, 6)
 })
 
-it.each(LETTER_FONTS)("keeps tails and accents of %s apart between lines of two sizes", (font) => {
-  const gap = (sizes: Partial<TextSettings>) => {
-    const [above, below] = layText({ ...style("gç\nÁÉ", font), leading: 200, ...sizes }, RES).lines.map((line) => line.flat(2).map(([, y]) => y))
-    return Math.min(...above) - Math.max(...below)
+it.each(LETTER_FONTS)("lets no line of %s run into the other when one of them shrinks", (font) => {
+  // The least distance along any upright between the ink of the two lines, at the spacing that the sign starts with.
+  const gap = (text: string, sizes: Partial<TextSettings> = {}) => {
+    const [above, below] = layText({ ...style(text, font), ...sizes }, RES).lines.map((line) => line.flat())
+    const ys = (loops: Vec2[][], x: number, pick: typeof Math.max) =>
+      pick(...loops.flatMap((loop) => loop.flatMap((b, i) => {
+        const a = loop.at(i - 1)!
+        return (a[0] <= x) === (b[0] <= x) ? [] : [a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1])]
+      })))
+    return Math.min(...Array.from({ length: 1200 }, (_, i) => -150 + i / 4).map((x) => ys(above, x, Math.min) - ys(below, x, Math.max)))
   }
-  expect(gap({})).toBeGreaterThan(0)
-  for (const small of [20, 50, 80]) for (const line of ["line1", "line2"] as const) expect(gap({ [line]: small })).toBeGreaterThan(0)
+  // A shorter line also moves sideways, so a tail can end above another letter and graze it.
+  for (const text of ["Jorge\nDENTISTA", "Quarto da\nÁgata"]) {
+    const equal = gap(text)
+    if (equal > 0.4) for (const small of [30, 50, 70]) for (const line of ["line1", "line2"] as const) expect(gap(text, { [line]: small }), `${text} ${line} ${small}`).toBeGreaterThan(-0.05)
+  }
+})
+
+it("measures the strokes of a letter again where it is smaller", () => {
+  scoped((s) => {
+    const thin = (o: Partial<TextSettings>) => hasThinLetters(wasm, { ...style("Ana Maria\nMaria", "atkinson"), size: 14, thicken: 0, ...o }, { ...QUALITY.preview }, s)
+    expect(thin({})).toBe(false)
+    expect(thin({ line2: 50 })).toBe(true)
+  })
 })
 
 it("aligns the ink of short lines", () => {

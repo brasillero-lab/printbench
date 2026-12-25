@@ -67,7 +67,8 @@ it("offers only the fields that change the keychain", async () => {
   // A list offers the lines of its longest name.
   expect(ids(controls({ batch: "each", text: "a\nb" }))).not.toContain("line1")
   expect(ids(controls({ batch: "each", text: "a / b\nc" }))).toEqual(expect.arrayContaining(["line1", "line2", "leading"]))
-  expect(controls({ text: "Quarto da\nHelena", size: 14, line1: 50 })).toMatch(/Linha 1: Quarto da.*Letras de 7 mm\./)
+  expect(controls({ batch: "each", text: "a / b" })).toContain("Altura da linha 2 de cada nome")
+  expect(controls({ text: "Quarto da\nHelena", size: 14, line1: 50 })).toMatch(/Altura da linha 1: Quarto da.*Letras de 7 mm\./)
   expect(controls({ side: "top" })).toContain("Da esquerda para a direita.")
 })
 

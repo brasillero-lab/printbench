@@ -2,7 +2,7 @@ import type { CrossSection, ManifoldToplevel, Vec2 } from "manifold-3d"
 
 import type { Scope } from "@/shared/geometry/scope"
 import { signedArea } from "@/shared/text/outline"
-import { layText, type TextSettings } from "./layout"
+import { layText, lineSizes, type TextSettings } from "./layout"
 import { pieceCount } from "./links"
 
 export interface LetterQuality {
@@ -78,11 +78,13 @@ export function hasWeakJoints(section: CrossSection, q: LetterQuality, s: Scope)
 /** Letter by letter, because on a backing the neck where two neighbours graze does no harm. */
 export function hasThinLetters(wasm: ManifoldToplevel, p: TextSettings & { thicken: number }, q: LetterQuality, s: Scope): boolean {
   const { lines, chars } = layText(p, q)
+  const sizes = lineSizes(p)
   const seen = new Set<string>()
   return lines.some((letters, l) =>
     letters.some((letter, i) => {
-      const repeated = seen.has(chars[l][i])
-      seen.add(chars[l][i])
+      const key = `${sizes[l]}|${chars[l][i]}`
+      const repeated = seen.has(key)
+      seen.add(key)
       return !repeated && hasThinStrokes(outline(wasm, letter, p.thicken, q, s), q, s)
     })
   )
