@@ -27,7 +27,9 @@ type Props = { params: Promise<{ path?: string[] }> }
 function editorNamespaces(piece: Piece): Namespace[] {
   if (piece.id === "chargers" || piece.id === "cables") return [piece.id]
   if (piece.id === "sign" || piece.id === "keychain") return ["lettering", piece.id]
-  return [piece.tool === "moveis" ? "furniture" : piece.tool === "letras" ? "lettering" : piece.tool]
+  // Its page is prerendered, so a new part without messages of its own stops the build.
+  if (piece.tool === "letras") throw new Error(`No messages for ${piece.id}`)
+  return [piece.tool === "moveis" ? "furniture" : piece.tool]
 }
 
 function resolve(path: string[]) {

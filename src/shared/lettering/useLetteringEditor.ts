@@ -19,7 +19,7 @@ import type { TextSettings } from "./layout"
 import type { placeOnBed } from "./params"
 import type { LetteringPreview } from "./protocol"
 
-type Issues = Partial<Record<string, Message>>
+export type Issues = Partial<Record<string, Message>>
 
 /** What a part made of text brings to its editor. A module constant: the editor builds its worker once. */
 export interface LetteringTool<P extends TextSettings, V extends LetteringPreview, F, I extends Issues> {
@@ -123,7 +123,10 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
 
   // While the font loads, the worker loads it too and validates before it builds.
   const disabled = invalid || runner.exporting
-  const placement = valid ? withFonts(fonts, () => tool.layout(p, bedArea)) : undefined
+  // Memoized by hand: a search for the letters that fit hangs on these, and each preview or export event renders again.
+  const placement = useMemo(() => (valid ? withFonts(fonts, () => tool.layout(p, bedArea)) : undefined), [valid, fonts, tool, p, bedArea])
+  /** The size that does not fit the bed, rounded up so that it never looks as if it did. */
+  const overflow = useMemo(() => (placement?.overflows ? { width: formatMmUp(placement.width), height: formatMmUp(placement.height) } : undefined), [placement])
   const displayed = shown?.params
   return {
     tool,
@@ -136,8 +139,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     fonts,
     fontFailed,
     bed: { area: bedArea, set: setBedArea, notice, turned: !!placement?.turned },
-    /** The size that does not fit the bed, rounded up so that it never looks as if it did. */
-    overflow: placement?.overflows ? { width: formatMmUp(placement.width), height: formatMmUp(placement.height) } : undefined,
+    overflow,
     shown,
     displayed,
     size: displayed && withFonts(fonts, () => tool.dimensions(displayed)),

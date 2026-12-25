@@ -31,7 +31,7 @@ import {
 } from "@/shared/ui/Workbench"
 import type { TextSettings } from "./layout"
 import type { LetteringPreview } from "./protocol"
-import type { useLetteringEditor } from "./useLetteringEditor"
+import type { Issues, useLetteringEditor } from "./useLetteringEditor"
 
 const Scene = memo(Viewport)
 const BODY = "#2f7f7b"
@@ -48,7 +48,7 @@ export interface LetteringFormat<F> {
 }
 
 type Editor<P extends TextSettings, F> = Pick<
-  ReturnType<typeof useLetteringEditor<P, LetteringPreview, F, object>>,
+  ReturnType<typeof useLetteringEditor<P, LetteringPreview, F, Issues>>,
   "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "retry"
 > & { tool: { defaults: P; isDefault: (p: P) => boolean } }
 
@@ -84,7 +84,7 @@ export function LetteringEditor<P extends TextSettings, F extends string>({
   const [showDimensions, setShowDimensions] = useState(false)
   const { history, p, issues, invalid, valid, ready, bed, shown, displayed, size, previewError, timer, runner, disabled, tool } = editor
   const reset = () => history.set(() => tool.defaults)
-  const messages = [...new Set(Object.values(issues).map(msg))]
+  const messages = [...new Set(Object.values(issues).flatMap((issue) => (issue ? msg(issue) : [])))]
   const turned = valid && bed.turned
   const hint = runner.exporting ? t("exportBusy") : copy.exportHint
   const parts = useMemo(() => {

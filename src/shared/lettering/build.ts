@@ -1,16 +1,16 @@
-import type { CrossSection, ManifoldToplevel, Vec2 } from "manifold-3d"
+import type { CrossSection, ManifoldToplevel } from "manifold-3d"
 
 import type { Scope } from "@/shared/geometry/scope"
 import { layText } from "./layout"
 import { fillLines } from "./links"
-import type { LetteringSettings } from "./params"
+import { FINE, type LetteringSettings } from "./params"
 import { commonHalfStroke, type Edge, type ReliefQuality } from "./relief"
 import { fromLoops, type LetterQuality } from "./section"
 
 export type Quality = "preview" | "export"
 export const QUALITY: Readonly<Record<Quality, LetterQuality & ReliefQuality>> = {
   preview: { arcStepDeg: 12, chord: 0.1, rings: 5, segments: 32, tolerance: 0.03 },
-  export: { arcStepDeg: 4, chord: 0.02, rings: 9, segments: 90, tolerance: 0.01 },
+  export: { ...FINE, rings: 9, segments: 90, tolerance: 0.01 },
 }
 
 /** Share of the widest stroke that a chamfer may take, so that every letter keeps a flat top. */
@@ -23,12 +23,6 @@ export function letterEdge(p: LetteringSettings, outline: () => CrossSection, s:
   const width = Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(outline(), s))
   return { edge: { kind: "chamfer", width }, chamfer: width < p.chamfer - 0.005 ? width : undefined }
 }
-
-export const disc = ([cx, cy]: readonly [number, number], r: number, segments: number): Vec2[] =>
-  Array.from({ length: segments }, (_, i) => {
-    const a = (2 * Math.PI * i) / segments
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
-  })
 
 /** Grows and shrinks back, which rounds inner corners and closes narrow notches. */
 export const closeNotches = (section: CrossSection, r: number, segments: number, s: Scope) =>

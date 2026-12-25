@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 
 import { formatMm } from "@/shared/format"
@@ -27,7 +28,8 @@ export function App() {
     position: stuck ? t(p.plate === "rect" ? "fixedRing" : "fixedRingContour") : undefined,
   }
   const swap = shared("swap", { height: formatMm(p.plateDepth) })
-  const largest = overflow && withFonts(fonts, () => largestSize(p, bed.area))
+  const area = bed.area
+  const largest = useMemo(() => overflow && withFonts(fonts, () => largestSize(p, area)), [overflow, fonts, p, area])
   return (
     <LetteringEditor
       editor={editor}

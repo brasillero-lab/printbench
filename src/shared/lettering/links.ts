@@ -189,6 +189,12 @@ export function fillLines(
   return bands.length ? s.own(wasm.CrossSection.union([section, ...bands])) : section
 }
 
+export const disc = ([cx, cy]: readonly [number, number], r: number, segments: number): Vec2[] =>
+  Array.from({ length: segments }, (_, i) => {
+    const a = (2 * Math.PI * i) / segments
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
+  })
+
 /** Each link as a bar with round ends that reach half its width into both pieces. */
 export function drawLinks(
   wasm: ManifoldToplevel,
@@ -200,12 +206,7 @@ export function drawLinks(
 ): CrossSection {
   if (!links.length) return section
   const bars = links.map(([a, b]) => {
-    const points: Vec2[] = []
-    for (const [x, y] of [a, b])
-      for (let i = 0; i < segments; i++) {
-        const t = (2 * Math.PI * i) / segments
-        points.push([x + (width / 2) * Math.cos(t), y + (width / 2) * Math.sin(t)])
-      }
+    const points = [a, b].flatMap((end) => disc(end, width / 2, segments))
     return s.own(wasm.CrossSection.hull([[points]]))
   })
   return s.own(wasm.CrossSection.union([section, ...bars]))
