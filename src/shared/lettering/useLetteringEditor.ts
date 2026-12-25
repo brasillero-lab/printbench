@@ -79,6 +79,9 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   // A part whose font is still loading is pending, neither valid nor wrong.
   const invalid = Object.keys(issues).length > 0
   const valid = ready && !invalid
+  const alone = p === value
+  /** A wrong line of a list stops the export, and the other parts still show. */
+  const drawable = useMemo(() => (alone ? valid : ready && !Object.keys(withFonts(fonts, () => tool.validate(p))).length), [alone, valid, ready, fonts, tool, p])
 
   useEffect(() => {
     const keyDown = (e: KeyboardEvent) => {
@@ -109,7 +112,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
 
   const previewBed = tool.previewReadsBed?.(p) ? bedArea : ANY_BED
   useLayoutEffect(() => {
-    if (!valid || !client.current) return sequence.invalidate()
+    if (!drawable || !client.current) return sequence.invalidate()
     const trace = timer.begin("worker")
     const accept = sequence.request(trace.id)
     client.current.preview(p, previewBed).then(
@@ -124,7 +127,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
         if (accept(false)) setFailure({ params: p, message: errorMessage(err, message("lettering.editor.previewFailed")) })
       }
     )
-  }, [p, previewBed, valid, attempt, timer, sequence])
+  }, [p, previewBed, drawable, attempt, timer, sequence])
 
   useLayoutEffect(() => {
     if (shown) timer.bind(shown, shown.trace)
@@ -133,7 +136,6 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   // While the font loads, the worker loads it too and validates before it builds.
   const disabled = invalid || runner.exporting
   // Memoized by hand: a search for the letters that fit hangs on these, and each preview or export event renders again.
-  const alone = p === value
   const placement = useMemo(() => (valid && alone ? withFonts(fonts, () => tool.layout(p, bedArea)) : undefined), [valid, alone, fonts, tool, p, bedArea])
   /** The size that does not fit the bed, rounded up so that it never looks as if it did. */
   const overflow = useMemo(() => (placement?.overflows ? { width: formatMmUp(placement.width), height: formatMmUp(placement.height) } : undefined), [placement])
@@ -150,6 +152,9 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     issues,
     invalid,
     valid,
+    drawable,
+    /** The part on screen is an older one, because the one that the person is on has a mistake. */
+    outdated: ready && !drawable,
     ready,
     fonts,
     fontFailed,

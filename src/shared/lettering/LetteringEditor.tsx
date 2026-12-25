@@ -63,7 +63,7 @@ export function useBodyFormats(body: "placa" | "base" | "fundo", swap?: string):
 
 type Editor<P extends TextSettings> = Pick<
   ReturnType<typeof useLetteringEditor<P, LetteringPreview, Issues>>,
-  "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "steps" | "closeSteps" | "retry"
+  "history" | "p" | "issues" | "invalid" | "valid" | "outdated" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "steps" | "closeSteps" | "retry"
 > & { tool: { defaults: P; isDefault: (p: P) => boolean } }
 
 /** The screen of a part made of text: its controls, notes and export on one side, the preview on the other. */
@@ -251,7 +251,7 @@ export function LetteringEditor<P extends TextSettings>({
         </PreviewStage>
         <PreviewGuidance>
           <PreviewNotice>
-            {shown && (invalid || previewError) && (
+            {shown && (editor.outdated || previewError) && (
               <p role="status" className="rounded-md border bg-card px-2.5 py-1 text-xs text-destructive">
                 {copy.lastValid}
               </p>

@@ -18,12 +18,12 @@ export function App() {
   const shared = useTranslations("lettering.editor")
   const common = useTranslations("shared.editor")
   const editor = useLetteringEditor(tool)
-  const { p, fonts, valid, invalid, ready, dragging, overflow, bed } = editor
+  const { p, fonts, valid, drawable, outdated, ready, dragging, overflow, bed } = editor
   const each = editor.history.value.batch === "each"
   // Notes describe the keychain on screen until the next one replaces it, so they don't blink during an edit.
-  const built = invalid ? undefined : editor.shown?.preview
+  const built = outdated ? undefined : editor.shown?.preview
   const thin = useOnRelease(!!built?.thin, dragging)
-  const stuck = useOnRelease(valid && withFonts(fonts, () => frame(p).travel) < 1, dragging)
+  const stuck = useOnRelease(drawable && withFonts(fonts, () => frame(p).travel) < 1, dragging)
   const warnings = {
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? shared("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
     thin: thin ? t("thin") : undefined,
