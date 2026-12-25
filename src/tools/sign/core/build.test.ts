@@ -202,6 +202,25 @@ it("warns when joined letters hang on by a sliver", () => {
   })
 })
 
+it("decides what meets on the outline of the file, in the preview too", () => {
+  scoped((s) => {
+    for (const [o, thin] of [
+      [{ text: "Bia", font: "fredoka", size: 38 }, undefined],
+      // The dot only grazes the i in the file.
+      [{ text: "Bia", font: "fredoka", size: 40 }, true],
+      [{ text: "Cláudia", font: "pacifico", size: 14, thicken: 0.2 }, true],
+      [{ text: "Cláudia", font: "pacifico", size: 14, thicken: 0.2, shape: "stand" }, true],
+    ] as const) {
+      const p = sign({ shape: "letters", thicken: 0.5, ...o })
+      const [a, b] = (["preview", "export"] as const).map((quality) => whole(p, s, quality))
+      expect([a.links, a.pieces, a.thin], o.text).toEqual([b.links, b.pieces, b.thin])
+      const parts = s.own(s.own(b.solid.slice(p.depth / 2)).offset(-0.4, "Round", 2, 90)).decompose().map((c) => s.own(c)).filter((c) => c.area() > 0.05)
+      expect(b.thin).toBe(p.shape === "stand" ? thin : parts.length > 1)
+      if (thin !== undefined) expect(b.thin).toBe(thin)
+    }
+  })
+})
+
 it("names touching letters that the rows miss", () => {
   const at = (text: string, font: Sign["font"], thicken = 0) => looseAdvice(wasm, loose({ text, font, size: 40, thicken }), BED).touching
   expect(at("IVY", "lilita")).toMatchObject({ a: "V", b: "Y", count: 1 })

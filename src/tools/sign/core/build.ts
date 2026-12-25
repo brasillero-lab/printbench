@@ -32,6 +32,9 @@ const STRIP = 0.4
 const CHAMFER_SHARE = 0.8
 /** mm. A thinner bar between two words would snap. */
 const MIN_BAR = 4
+/** mm that the outline of the preview may move to drop points. More on large letters, seen from farther away. */
+const LIGHT = 0.05
+
 export interface SignParts {
   letters: Manifold
   /** The plate or the desk base. */
@@ -157,19 +160,20 @@ function buildBase(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope) 
 export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): SignParts {
   const [issue] = Object.values(validate(p))
   if (issue) throw new MessageError(issue)
-  // On screen, large letters are seen from farther away.
-  const q = { ...QUALITY[quality], chord: quality === "preview" ? Math.max(QUALITY.preview.chord, p.size / 750) : QUALITY.export.chord }
+  const q = QUALITY[quality]
   return scoped((s) => {
     const joined = p.shape === "letters" && p.join === "joined"
-    const section = letterSection(wasm, p, q, joined, s)
+    const exact = letterSection(wasm, p, QUALITY.export, joined, s)
+    // The same outline with fewer points. Letters that barely touch in one resolution can be apart in another, so the
+    // preview is drawn from it, and the bridges and notes come from it at both qualities.
+    const light = s.own(exact.simplify(Math.max(LIGHT, p.size / 1000)))
+    const section = quality === "export" ? exact : light
     const box = letterBox(p)
-    // The export outline sets the limit at both qualities, so the note and the preview match the file.
-    const limit = () => CHAMFER_SHARE * commonHalfStroke(quality === "export" ? section : letterSection(wasm, p, QUALITY.export, joined, s), s)
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, limit()) : 0
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(light, s)) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const info = {
-      thin: hasThinLetters(wasm, p, q, s),
-      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, section, p, q, s),
+      thin: hasThinLetters(wasm, p, QUALITY.preview, s),
+      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, light, p, QUALITY.preview, s),
       chamfer: width < p.chamfer - 0.005 && p.edge === "chamfer" ? width : undefined,
     }
     if (p.shape === "plate") {
@@ -177,27 +181,32 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
       const letters = s.own(raise(wasm, section, p.relief, edge, q, SINK))
       return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, ...info }
     }
-    /** Ties the text to itself, and to the front of the base if there is one. */
-    const tie = (letters: CrossSection, front?: CrossSection) => {
-      const rows = layText(p, q, joined).lines.map((line) => fromLoops(wasm, line.flat(), s))
+    const draw = (letters: CrossSection, bridges: readonly Segment[]) => drawLinks(wasm, letters, bridges, p.link, q.segments, s)
+    /** What ties the text to itself, and to the front of the base if there is one. */
+    const findBridges = (letters: CrossSection, front?: CrossSection): Segment[] => {
+      const rows = layText(p, QUALITY.preview, joined).lines.map((line) => fromLoops(wasm, line.flat(), s))
       const across = linkLines(rows, p.link, s)
-      const hung = drawLinks(wasm, letters, across, p.link, q.segments, s)
-      const links = linkPieces(front ? s.own(hung.add(front)) : hung, p.link)
-      return { tied: drawLinks(wasm, hung, links, p.link, q.segments, s), links: across.length + links.length }
+      const hung = draw(letters, across)
+      return [...across, ...linkPieces(front ? s.own(hung.add(front)) : hung, p.link)]
+    }
+    /** The text tied and trimmed, as drawn and as judged. */
+    const finish = (bridges: readonly Segment[], trim: (c: CrossSection) => CrossSection) => {
+      const word = trim(draw(section, bridges))
+      return { word, judged: section === light ? word : trim(draw(light, bridges)) }
     }
     if (p.shape === "stand") {
       const { front, body, line } = buildBase(wasm, p, q.segments, s)
       // The trim ends hidden tails inside the base and keeps wide bridges from coming out under it.
       const above = block(wasm, box.x0, line, box.x1, box.y1, s)
-      const standing = s.own(section.intersect(above))
-      const { tied, links } = tie(standing, front)
-      const letters = s.own(tied.intersect(above))
-      return { letters: raise(wasm, letters, p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info, thin: info.thin || hasWeakJoints(s.own(letters.add(front)), q, s) }
+      const bridges = findBridges(s.own(light.intersect(above)), front)
+      const { word, judged } = finish(bridges, (c) => s.own(c.intersect(above)))
+      const thin = info.thin || hasWeakJoints(s.own(judged.add(front)), QUALITY.preview, s)
+      return { letters: raise(wasm, word, p.depth, edge, q), body: s.keep(body), links: bridges.length, pieces: 1, ...info, thin }
     }
-    if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(section), ...info }
-    const { tied, links } = tie(section)
+    if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(light), ...info }
+    const bridges = findBridges(light)
     // A bridge wider than the stroke it lands on would stick out of the text.
-    const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
-    return { letters: raise(wasm, word, p.depth, edge, q), links, pieces: pieceCount(word), ...info, thin: info.thin || hasWeakJoints(word, q, s) }
+    const { word, judged } = finish(bridges, (c) => (bridges.length ? s.own(c.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : c))
+    return { letters: raise(wasm, word, p.depth, edge, q), links: bridges.length, pieces: pieceCount(judged), ...info, thin: info.thin || hasWeakJoints(judged, QUALITY.preview, s) }
   })
 }
