@@ -1,0 +1,210 @@
+import { memo, useMemo, useState, type ReactNode } from "react"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { useTranslations } from "next-intl"
+
+import { Button } from "@/components/ui/button"
+import { ButtonGroup } from "@/components/ui/button-group"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { formatNumber } from "@/shared/format"
+import { ControlDragContext } from "@/shared/ui/controlDrag"
+import { DraftNotice } from "@/shared/ui/DraftNotice"
+import { FieldResetContext } from "@/shared/ui/FieldReset"
+import { PreviewStats } from "@/shared/ui/PreviewStats"
+import { ExportProgressRow } from "@/shared/ui/useExportRunner"
+import { useMessage } from "@/shared/ui/useMessage"
+import { Viewport, type CameraView } from "@/shared/ui/Viewport"
+import {
+  ActionTooltip,
+  ExportBlocker,
+  ExportButton,
+  ExportDock,
+  Inspector,
+  InspectorBody,
+  PreviewGuidance,
+  PreviewNotice,
+  PreviewPane,
+  PreviewStage,
+  PreviewStatus,
+  ViewportControls,
+  Workbench,
+} from "@/shared/ui/Workbench"
+import type { TextSettings } from "./layout"
+import type { LetteringPreview } from "./protocol"
+import type { useLetteringEditor } from "./useLetteringEditor"
+
+const Scene = memo(Viewport)
+const BODY = "#2f7f7b"
+const LETTERS = "#f0b24a"
+// Letters with nothing behind them stand against the scene, so they are lighter for the dark theme.
+const ALONE = "#429e99"
+
+export interface LetteringFormat<F> {
+  format: F
+  label: string
+  hint?: string
+  /** What to do with the saved file. */
+  next?: string
+}
+
+type Editor<P extends TextSettings, F> = Pick<
+  ReturnType<typeof useLetteringEditor<P, LetteringPreview, F, object>>,
+  "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "retry"
+> & { tool: { defaults: P; isDefault: (p: P) => boolean } }
+
+/** The screen of a part made of text: its controls, notes and export on one side, the preview on the other. */
+export function LetteringEditor<P extends TextSettings, F extends string>({
+  editor,
+  children,
+  notes,
+  bedNote,
+  details,
+  copy,
+  formats: [recommended, ...others],
+  fitKey,
+}: {
+  editor: Editor<P, F>
+  /** The tool's controls. */
+  children: ReactNode
+  /** Facts about the part on screen, under the controls. */
+  notes: readonly string[]
+  /** Why the part does not fit the bed. */
+  bedNote?: string
+  details?: string[]
+  copy: { exportHint: string; chooseFormat: string; lastValid: string }
+  /** The first one is the main button's. */
+  formats: readonly [LetteringFormat<F>, ...LetteringFormat<F>[]]
+  /** The camera frames the part again when this changes. */
+  fitKey?: string
+}) {
+  const t = useTranslations("lettering.editor")
+  const common = useTranslations("shared.editor")
+  const msg = useMessage()
+  const [view, setView] = useState<{ mode: CameraView; n: number }>({ mode: "orbit", n: 0 })
+  const [showDimensions, setShowDimensions] = useState(false)
+  const { history, p, issues, invalid, valid, ready, bed, shown, displayed, size, previewError, timer, runner, disabled, tool } = editor
+  const reset = () => history.set(() => tool.defaults)
+  const messages = [...new Set(Object.values(issues).map(msg))]
+  const turned = valid && bed.turned
+  const hint = runner.exporting ? t("exportBusy") : copy.exportHint
+  const parts = useMemo(() => {
+    if (!shown) return []
+    const { letters, body } = shown.preview
+    return body
+      ? [
+          { mesh: letters, color: LETTERS },
+          { mesh: body, color: BODY },
+        ]
+      : [{ mesh: letters, color: ALONE }]
+  }, [shown])
+  const summary = size && {
+    dimensions: [size.width, size.height, size.depth].map((v) => formatNumber(v, 1)).join(" × ") + " mm",
+    details,
+  }
+
+  return (
+    <Workbench
+      tool="letras"
+      bedArea={bed.area}
+      onBedChange={bed.set}
+      bedStatus={{ overflows: !!bedNote, reason: bedNote ?? (turned ? t("bedTurned") : undefined) }}
+      summary={summary}
+      canUndo={history.canUndo}
+      canRedo={history.canRedo}
+      undo={history.undo}
+      redo={history.redo}
+      reset={reset}
+      isDefault={tool.isDefault(p)}
+    >
+      <Inspector>
+        <FieldResetContext.Provider value={history.isolate}>
+          <InspectorBody>
+            {bed.notice && (
+              <p role="status" className="text-xs text-warning">
+                {bed.notice}
+              </p>
+            )}
+            <ControlDragContext.Provider value={editor.drag}>{children}</ControlDragContext.Provider>
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
+              {notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </div>
+          </InspectorBody>
+        </FieldResetContext.Provider>
+        <ExportDock>
+          {bedNote && (
+            <p role="note" className="text-xs text-warning">
+              {bedNote}
+            </p>
+          )}
+          {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
+          {invalid ? (
+            <ExportBlocker messages={messages} />
+          ) : (
+            <ButtonGroup className="w-full">
+              <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">
+                <ExportButton disabled={disabled} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
+                  {runner.exporting ? common("exporting") : recommended.label}
+                </ExportButton>
+              </ActionTooltip>
+              <DropdownMenu>
+                <ActionTooltip label={common("otherFormats")} description={disabled ? hint : copy.chooseFormat} disabled={disabled} side="top">
+                  <DropdownMenuTrigger asChild>
+                    <Button aria-label={common("otherFormats")} size="lg" className="rounded-l-none px-2" disabled={disabled}>
+                      <HugeiconsIcon icon={ArrowDown01Icon} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </ActionTooltip>
+                <DropdownMenuContent side="top" align="end" className="w-auto max-w-[calc(100vw-1.5rem)] whitespace-nowrap">
+                  {[{ ...recommended, label: common("recommended") }, ...others].map(({ format, label, hint, next }) => (
+                    <DropdownMenuItem key={format} onSelect={() => editor.exportFile(format, next)}>
+                      {hint ? (
+                        <span className="flex flex-col">
+                          {label}
+                          <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">{hint}</span>
+                        </span>
+                      ) : (
+                        label
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </ButtonGroup>
+          )}
+          {runner.progress && <ExportProgressRow progress={runner.progress} onCancel={runner.cancel} />}
+          <PreviewStatus previewError={previewError} exportError={editor.exportError} onRetry={editor.retry}>
+            {!ready && !editor.fontFailed ? t("loadingFont") : !shown && (invalid ? t("fixToPreview") : common("loading"))}
+          </PreviewStatus>
+        </ExportDock>
+      </Inspector>
+      <PreviewPane data-preview-parts={parts.length} data-preview-settings={displayed && JSON.stringify(displayed)}>
+        <PreviewStage>
+          <Scene
+            parts={parts}
+            previewKey={shown}
+            timer={timer}
+            fitKey={fitKey}
+            fitOnEdit={!editor.dragging && displayed === p}
+            view={view.mode}
+            viewRequest={view.n}
+            showDimensions={showDimensions}
+          />
+          {shown && <PreviewStats timer={timer} triangles={parts.reduce((n, { mesh }) => n + mesh.indices.length / 3, 0)} />}
+          {history.recovered && !tool.isDefault(history.recovered) && <DraftNotice onResume={history.settle} onDiscard={reset} />}
+        </PreviewStage>
+        <PreviewGuidance>
+          <PreviewNotice>
+            {shown && (invalid || previewError) && (
+              <p role="status" className="rounded-md border bg-card px-2.5 py-1 text-xs text-destructive">
+                {copy.lastValid}
+              </p>
+            )}
+          </PreviewNotice>
+        </PreviewGuidance>
+        <ViewportControls setView={setView} showDimensions={showDimensions} setShowDimensions={setShowDimensions} />
+      </PreviewPane>
+    </Workbench>
+  )
+}

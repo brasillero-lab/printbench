@@ -6,10 +6,11 @@ import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold, signedVolume, weld } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
+import type { Quality } from "@/shared/lettering/build"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport } from "../worker/build"
-import { buildParts, type Quality } from "./build"
+import { buildParts } from "./build"
 import { defaults, dimensions, frame, largestSize, layout, validate, type Field, type Keychain } from "./params"
 
 let wasm: ManifoldToplevel

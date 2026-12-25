@@ -1,28 +1,24 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
-import type { EncodedFile, ExportProgress } from "@/shared/export"
+import type { ExportProgress } from "@/shared/export"
 import { exportMesh, toMeshData } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
-import { toBinaryStl, type MeshData } from "@/shared/geometry/stl"
-import { toThreeMf } from "@/shared/geometry/threemf"
-import { bounds, layText, textLines } from "@/shared/lettering/layout"
+import type { Quality } from "@/shared/lettering/build"
+import { fileBase, stlFile, threeMfFile } from "@/shared/lettering/files"
+import { bounds, layText } from "@/shared/lettering/layout"
+import type { LetteringPreview } from "@/shared/lettering/protocol"
 import { looseAdvice, type Advice } from "../core/advice"
-import { buildParts, type Quality } from "../core/build"
+import { buildParts } from "../core/build"
 import { layout, letterBox, restLine, type Sign } from "../core/params"
 
 export type Format = "3mf" | "stl"
 
-export interface SignPreview {
-  letters: MeshData
-  body?: MeshData
-  links: number
+export interface SignPreview extends LetteringPreview {
   pieces: number
-  thin: boolean
   fused: boolean
   /** Loose letters only. */
   advice?: Advice
-  chamfer?: number
 }
 
 function ownParts(wasm: ManifoldToplevel, p: Sign, quality: Quality, s: Scope) {
@@ -42,16 +38,6 @@ export function preview(wasm: ManifoldToplevel, p: Sign, bed: BedArea): SignPrev
     return { letters: mesh(letters), body: body && mesh(body), advice, ...info }
   })
 }
-
-const slug = (text: string) =>
-  textLines(text)
-    .join(" ")
-    .normalize("NFD")
-    .replace(/\p{Mark}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 32)
 
 /** Each solid with the letters whose ink it holds as its name, in reading order, so dots and accents are easy to match. */
 function looseLetters(wasm: ManifoldToplevel, solids: readonly Manifold[], p: Sign, s: Scope) {
@@ -77,10 +63,6 @@ function looseLetters(wasm: ManifoldToplevel, solids: readonly Manifold[], p: Si
 }
 
 const SHAPE_SLUG = { letters: "letras", plate: "placa", stand: "mesa" } as const
-
-function filename(p: Sign, format: Format) {
-  return ["letreiro", slug(p.text), p.font, SHAPE_SLUG[p.shape], `${p.size}mm`].filter(Boolean).join("-") + `.${format}`
-}
 
 export function buildExport(
   wasm: ManifoldToplevel,
@@ -113,10 +95,7 @@ export function buildExport(
     }))
   })
   progress?.({ phase: "encode" })
-  const file: EncodedFile = {
-    filename: filename(p, format),
-    mime: format === "3mf" ? "model/3mf" : "model/stl",
-    data: format === "3mf" ? toThreeMf(parts, { title: name }) : new Uint8Array(toBinaryStl(parts[0].mesh)),
-  }
+  const base = fileBase("letreiro", p.text, p.font, SHAPE_SLUG[p.shape], `${p.size}mm`)
+  const file = format === "3mf" ? threeMfFile(base, name, parts) : stlFile(base, parts[0].mesh)
   return { file, triangles: parts.reduce((n, { mesh }) => n + mesh.indices.length / 3, 0) }
 }

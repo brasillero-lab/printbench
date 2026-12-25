@@ -165,6 +165,13 @@ export const lineBands = (lines: readonly Box[]): Box[] =>
     return band.x1 > band.x0 && band.y1 > band.y0 ? [band] : []
   })
 
+/** mm. A thinner bar between two words would snap. */
+const MIN_BAR = 4
+/** mm: width of the bars that tie a plate that follows the letters. */
+export const plateBar = (margin: number) => Math.max(MIN_BAR, 2 * margin)
+/** Over a smaller gap the margins of the two sides already meet, as wide as the thinnest bar. */
+export const needsBar = (gap: number, margin: number) => gap > 2 * Math.sqrt(Math.max(0, margin ** 2 - (MIN_BAR / 2) ** 2))
+
 /** Fills the bands between lines. */
 export function fillLines(
   wasm: ManifoldToplevel,

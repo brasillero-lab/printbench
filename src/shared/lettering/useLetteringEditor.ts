@@ -1,0 +1,172 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
+
+import type { BedArea } from "@/shared/bed/bedArea"
+import { useBedArea } from "@/shared/bed/useBedArea"
+import { errorMessage, MessageError } from "@/shared/errors"
+import { formatMmUp } from "@/shared/format"
+import { message, type Message } from "@/shared/message"
+import type { Trace } from "@/shared/timing/previewTimer"
+import { withFonts } from "@/shared/text/fonts"
+import { usePreviewSequence } from "@/shared/ui/previewSequence"
+import { useExportRunner } from "@/shared/ui/useExportRunner"
+import { useFont } from "@/shared/ui/useFonts"
+import { useHistory, type HistorySlot } from "@/shared/ui/useHistory"
+import { useMessage } from "@/shared/ui/useMessage"
+import { usePreviewTimer } from "@/shared/ui/usePreviewTimer"
+import type { LetteringClient } from "./client"
+import type { TextSettings } from "./layout"
+import type { placeOnBed } from "./params"
+import type { LetteringPreview } from "./protocol"
+
+type Issues = Partial<Record<string, Message>>
+
+/** What a part made of text brings to its editor. A module constant: the editor builds its worker once. */
+export interface LetteringTool<P extends TextSettings, V extends LetteringPreview, F, I extends Issues> {
+  defaults: P
+  session: HistorySlot<P>
+  isDefault: (p: P) => boolean
+  createClient: () => LetteringClient<P, V, F>
+  validate: (p: P) => I
+  dimensions: (p: P) => { width: number; height: number; depth: number }
+  layout: (p: P, bed: BedArea) => ReturnType<typeof placeOnBed>
+  /** The preview reads the bed. Every other one doesn't rebuild when it changes. */
+  previewReadsBed?: (p: P) => boolean
+}
+
+const ANY_BED: BedArea = { bedWidth: Infinity, bedDepth: Infinity }
+const NO_ISSUES = {}
+const exportFailure = (e: unknown) => (e instanceof MessageError ? e.detail : undefined)
+
+/** Everything that the editor of a part made of text does between its controls and the screen. */
+export function useLetteringEditor<P extends TextSettings, V extends LetteringPreview, F, I extends Issues>(tool: LetteringTool<P, V, F, I>) {
+  const t = useTranslations("lettering.editor")
+  const msg = useMessage()
+  const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
+  const history = useHistory(tool.defaults, tool.session)
+  const { value: p, undo, redo } = history
+  const { bedArea, setBedArea, notice } = useBedArea()
+  const [shown, setShown] = useState<{ params: P; preview: V; trace: Trace } | null>(null)
+  const [failure, setFailure] = useState<{ params: P; message: Message | string } | null>(null)
+  const [exportError, setExportError] = useState<Message | string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const timer = usePreviewTimer()
+  const sequence = usePreviewSequence()
+  const [dragging, setDragging] = useState(false)
+  const drag = {
+    start() {
+      sequence.drag.start()
+      setDragging(true)
+    },
+    end() {
+      sequence.drag.end()
+      setDragging(false)
+    },
+  }
+  const runner = useExportRunner({ mapFailure: exportFailure })
+  const client = useRef<LetteringClient<P, V, F> | null>(null)
+  const { fonts, ready, failed: fontFailed } = useFont(p.font, attempt)
+  const issues = useMemo(() => (ready ? withFonts(fonts, () => tool.validate(p)) : (NO_ISSUES as I)), [fonts, ready, p, tool])
+  // A part whose font is still loading is pending, neither valid nor wrong.
+  const invalid = Object.keys(issues).length > 0
+  const valid = ready && !invalid
+
+  useEffect(() => {
+    const keyDown = (e: KeyboardEvent) => {
+      if (
+        !(e.metaKey || e.ctrlKey) ||
+        (e.target instanceof Element && e.target.closest('[role="dialog"]')) ||
+        (e.target instanceof HTMLElement && (e.target.matches("input, textarea") || e.target.isContentEditable))
+      )
+        return
+      const key = e.key.toLowerCase()
+      if (key !== "z" && key !== "y") return
+      e.preventDefault()
+      if (key === "y" || e.shiftKey) redo()
+      else undo()
+    }
+    window.addEventListener("keydown", keyDown)
+    return () => window.removeEventListener("keydown", keyDown)
+  }, [undo, redo])
+
+  useLayoutEffect(() => {
+    const worker = tool.createClient()
+    client.current = worker
+    return () => {
+      client.current = null
+      worker.dispose()
+    }
+  }, [tool])
+
+  const previewBed = tool.previewReadsBed?.(p) ? bedArea : ANY_BED
+  useLayoutEffect(() => {
+    if (!valid || !client.current) return sequence.invalidate()
+    const trace = timer.begin("worker")
+    const accept = sequence.request(trace.id)
+    client.current.preview(p, previewBed).then(
+      (result) => {
+        if (!result || !accept(true)) return
+        const { preview, timing } = result
+        timer.addJobs(trace, [timing])
+        setShown({ params: p, preview, trace })
+        setFailure(null)
+      },
+      (err: unknown) => {
+        if (accept(false)) setFailure({ params: p, message: errorMessage(err, message("lettering.editor.previewFailed")) })
+      }
+    )
+  }, [p, previewBed, valid, attempt, timer, sequence])
+
+  useLayoutEffect(() => {
+    if (shown) timer.bind(shown, shown.trace)
+  }, [shown, timer])
+
+  // While the font loads, the worker loads it too and validates before it builds.
+  const disabled = invalid || runner.exporting
+  const placement = valid ? withFonts(fonts, () => tool.layout(p, bedArea)) : undefined
+  const displayed = shown?.params
+  return {
+    tool,
+    history,
+    p,
+    issues,
+    invalid,
+    valid,
+    ready,
+    fonts,
+    fontFailed,
+    bed: { area: bedArea, set: setBedArea, notice, turned: !!placement?.turned },
+    /** The size that does not fit the bed, rounded up so that it never looks as if it did. */
+    overflow: placement?.overflows ? { width: formatMmUp(placement.width), height: formatMmUp(placement.height) } : undefined,
+    shown,
+    displayed,
+    size: displayed && withFonts(fonts, () => tool.dimensions(displayed)),
+    previewError: fontFailed ? t("fontFailed") : failure?.params === p ? show(failure.message) : null,
+    exportError: exportError && show(exportError),
+    timer,
+    drag,
+    dragging,
+    runner,
+    disabled,
+    /** `next` tells what to do with the file, once it is saved. */
+    async exportFile(format: F, next?: string) {
+      const worker = client.current
+      if (disabled || !worker) return
+      setExportError(null)
+      const result = await runner.run(({ signal, onProgress }) => worker.exportFile(p, bedArea, format, signal, onProgress), next)
+      if (!result.ok && "error" in result) setExportError(result.failure ?? result.error)
+    },
+    retry() {
+      client.current?.reset()
+      setFailure(null)
+      setAttempt((n) => n + 1)
+    },
+  }
+}
+
+/** The last value from before a drag. A note above a held slider would push it off the pointer. */
+export function useOnRelease<T extends string | boolean | undefined>(value: T, dragging: boolean): T {
+  const [held, setHeld] = useState(value)
+  if (!dragging && held !== value) setHeld(value)
+  return dragging ? held : value
+}
