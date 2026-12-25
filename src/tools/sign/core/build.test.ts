@@ -189,6 +189,20 @@ it("keeps a neck of 4 mm between letters on a plate with a slim margin", () => {
   })
 })
 
+it("announces the length that joined letters have in the file", () => {
+  scoped((s) => {
+    // Each join moves the next letter, so small differences would add up.
+    for (const [text, font, size, width] of [["2026", "chewy", 109, 260.04], ["Miguel", "lora", 70, 259.93]] as const) {
+      const p = sign({ text, font, size, shape: "letters" })
+      for (const quality of ["preview", "export"] as const) {
+        const { min, max } = whole(p, s, quality).solid.boundingBox()
+        expect(max[0] - min[0], `${text} ${quality}`).toBeCloseTo(width, 1)
+      }
+      expect(dimensions(p).width).toBeCloseTo(width, 1)
+    }
+  })
+})
+
 it("does not call the crossing of two joined letters a thin stroke", () => {
   scoped((s) => expect(whole(sign({ text: "Ana Lia", font: "atkinson", shape: "letters" }), s).thin).toBe(false))
 })

@@ -10,10 +10,10 @@ import { missingChars } from "@/shared/text/layout"
 import { fontSamples } from "../../../scripts/font-samples.mjs"
 import samples from "./fontSamples.json"
 import { acrossBand, splitEdges } from "./band"
-import { layText, type TextSettings } from "./layout"
+import { layText, touchingLetters, type TextSettings } from "./layout"
 import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
 import { commonHalfStroke, halfStroke, raise, type Edge } from "./relief"
-import { hasThinStrokes, letterSection } from "./section"
+import { hasThinLetters, hasThinStrokes, letterSection } from "./section"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -332,6 +332,19 @@ it("fills the pinholes of a glyph and keeps its counters", () => {
     const eight = letterSection(wasm, { ...style("8", "fredoka"), thicken: 0 }, { ...RES, chord: 0.02, segments: 60, tolerance: 0.01 }, false, s)
     expect([pieceCount(eight), eight.numContour()]).toEqual([1, 3])
   })
+})
+
+it("looks for thin strokes in each letter, not where two of them graze", () => {
+  scoped((s) => {
+    const thin = (text: string, font: LetterFont) => hasThinLetters(wasm, { ...style(text, font), size: 14, thicken: 0 }, EXPORT, s)
+    expect(thin("MARIA", "bangers")).toBe(false)
+    expect(thin("MARIA", "oleo-script")).toBe(false)
+    expect(thin("Ana", "anton")).toBe(true)
+  })
+})
+
+it("names letters that barely graze", () => {
+  expect(touchingLetters({ ...style("MARIA", "oleo-script"), size: 40, thicken: 0 })).toEqual({ pairs: [["M", "A"]], spacing: 2 })
 })
 
 it("frees every letter it checks for thin strokes", () => {

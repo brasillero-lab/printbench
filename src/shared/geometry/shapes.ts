@@ -7,7 +7,7 @@ export interface Resolution {
   arcStepDeg: number
   /** mm, like OpenSCAD's $fs; segments may come out a little shorter after rounding to whole steps. */
   minSegment?: number
-  /** mm that a straight piece may stand off the curve. Text reads it, because a long gentle curve turns too little for the angle. */
+  /** mm that a straight piece may stand off the curve. Text reads it, because a long gentle curve turns too little for the angle. Simplifying the outline later adds its own tolerance. */
   chord?: number
 }
 

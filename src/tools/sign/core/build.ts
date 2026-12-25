@@ -6,7 +6,7 @@ import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { layText } from "@/shared/lettering/layout"
 import { drawLinks, fillLines, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
-import { fromLoops, hasFusedLetters, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
+import { fromLoops, hasFusedLetters, hasThinLetters, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import {
   footing,
@@ -157,7 +157,8 @@ function buildBase(wasm: ManifoldToplevel, p: Sign, segments: number, s: Scope) 
 export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): SignParts {
   const [issue] = Object.values(validate(p))
   if (issue) throw new MessageError(issue)
-  const q = QUALITY[quality]
+  // On screen, large letters are seen from farther away.
+  const q = { ...QUALITY[quality], chord: quality === "preview" ? Math.max(QUALITY.preview.chord, p.size / 750) : QUALITY.export.chord }
   return scoped((s) => {
     const joined = p.shape === "letters" && p.join === "joined"
     const section = letterSection(wasm, p, q, joined, s)
@@ -167,8 +168,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
     const width = p.edge === "chamfer" ? Math.min(p.chamfer, limit()) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const info = {
-      // Where joined letters meet is a crossing, not a stroke.
-      thin: hasThinStrokes(joined ? letterSection(wasm, p, q, false, s) : section, q, s),
+      thin: hasThinLetters(wasm, p, q, s),
       fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, section, p, q, s),
       chamfer: width < p.chamfer - 0.005 && p.edge === "chamfer" ? width : undefined,
     }

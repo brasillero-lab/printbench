@@ -59,8 +59,8 @@ const glyphCache = new Map<string, Vec2[][]>()
 
 /** In font units. `scale` is mm per unit, for the chord. */
 export function glyphContours(fontId: FontId, glyph: Glyph, res: Resolution, scale = 1): Vec2[][] {
-  // In powers of two, so that a drag of the size reuses the outlines.
-  const chord = res.chord && 2 ** Math.floor(Math.log2(res.chord / scale))
+  // In steps of a fifth, so that a drag of the size reuses the outlines.
+  const chord = res.chord && 2 ** (Math.floor(4 * Math.log2(res.chord / scale)) / 4)
   const key = `${fontId}|${glyph.index}|${res.arcStepDeg}|${chord}`
   let hit = glyphCache.get(key)
   if (!hit) {

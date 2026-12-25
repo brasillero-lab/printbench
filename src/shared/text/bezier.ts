@@ -75,6 +75,8 @@ const offLine = (p: Vec2, a: Vec2, chord: Vec2): number => {
 /** `step` in radians. No piece stands more than `chord` off the curve, in the curve's own units. */
 export function flattenParams(ctrl: Ctrl, step: number, chord = Infinity): number[] {
   const n = Math.max(1, Math.ceil(controlTurn(ctrl) / step - 1e-9))
+  // A quadratic is farthest from its chord halfway. An S can cross it there.
+  const looks = ctrl.length > 3 ? [0.25, 0.5, 0.75] : [0.5]
   let ts = Array.from({ length: n + 1 }, (_, i) => i / n)
   const [t0, t1] = endTangents(ctrl)
   for (let pass = 0; pass < 64; pass++) {
@@ -82,8 +84,7 @@ export function flattenParams(ctrl: Ctrl, step: number, chord = Infinity): numbe
     const chords = pts.slice(1).map((p, i) => sub(p, pts[i]))
     const split = new Set<number>()
     for (let i = 0; i < chords.length; i++) {
-      const mid = (ts[i] + ts[i + 1]) / 2
-      if (controlTurn(subCurve(ctrl, ts[i], ts[i + 1])) > step + ANGLE_EPS || offLine(bezierAt(ctrl, mid), pts[i], chords[i]) > chord) split.add(i)
+      if (controlTurn(subCurve(ctrl, ts[i], ts[i + 1])) > step + ANGLE_EPS || looks.some((k) => offLine(bezierAt(ctrl, ts[i] + k * (ts[i + 1] - ts[i])), pts[i], chords[i]) > chord)) split.add(i)
       if (i + 1 < chords.length && angleBetween(chords[i], chords[i + 1]) > step + ANGLE_EPS) {
         split.add(i)
         split.add(i + 1)

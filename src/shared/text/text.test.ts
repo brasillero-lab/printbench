@@ -215,6 +215,10 @@ describe("glyph outlines → polygons", () => {
     const cusp = flattenParams([[0, 0], [100, 100], [0, 100], [100, 0]], step)
     expect(cusp.length).toBeLessThan(5000)
     expect(cusp.every(Number.isFinite)).toBe(true)
+    // An S that crosses its chord halfway still gets points where it bows.
+    const s: Vec2[] = [[0, 0], [100, 4], [200, -4], [300, 0]]
+    expect(flattenParams(s, Math.PI / 4)).toHaveLength(2)
+    expect(flattenParams(s, Math.PI / 4, 0.1).length).toBeGreaterThan(4)
     // Midpoint (75, 75) of this quarter.
     const q = [
       { type: "M" as const, x: 100, y: 0 },

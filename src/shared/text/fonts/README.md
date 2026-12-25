@@ -24,4 +24,4 @@ Atkinson and Barlow are bold sans faces with even strokes, which engrave and pri
 
 ## Letters
 
-`LETTER_FONTS` in `../fonts.ts` lists the display fonts. Each covers Portuguese, has a static file and works with the parser: some Google Fonts use substitutions that make it throw on whole words, so letters are always laid one by one, and a variable font always comes out at its default weight. Only Pacifico joins its letters, and not every pair. Dots and accents stay separate in all of them. Run `node scripts/font-samples.mjs` after changing a file, because the font picker draws from the samples it writes.
+`LETTER_FONTS` in `../fonts.ts` lists the display fonts. Each covers Portuguese, has a static file and works with the parser: some Google Fonts use substitutions that make it throw on whole words, so letters are always laid one by one, and a variable font always comes out at its default weight. Only Pacifico is drawn to join its letters, and not every pair does. In Oleo Script a few pairs overlap. Dots and accents stay separate in all of them. Run `node scripts/font-samples.mjs` after changing a file, because the font picker draws from the samples it writes.

@@ -6,7 +6,7 @@ import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { layText } from "@/shared/lettering/layout"
 import { drawLinks, fillLines, pieceCount } from "@/shared/lettering/links"
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
-import { fromLoops, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
+import { fromLoops, hasThinLetters, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import { BLEND, frame, SINK, validate, type Keychain } from "./params"
 
@@ -82,7 +82,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality
   const q = QUALITY[quality]
   return scoped((s) => {
     const section = letterSection(wasm, p, q, false, s)
-    const thin = hasThinStrokes(section, q, s)
+    const thin = hasThinLetters(wasm, p, q, s)
     // The export outline sets the limit at both qualities, so the note and the preview match the file.
     const limit = () => CHAMFER_SHARE * commonHalfStroke(quality === "export" ? section : letterSection(wasm, p, QUALITY.export, false, s), s)
     const width = p.edge === "chamfer" ? Math.min(p.chamfer, limit()) : 0
