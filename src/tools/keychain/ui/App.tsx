@@ -19,7 +19,7 @@ import {
 import { useTranslations } from "next-intl"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import { errorMessage, MessageError } from "@/shared/errors"
-import { formatMm, formatNumber } from "@/shared/format"
+import { formatMm, formatMmUp, formatNumber } from "@/shared/format"
 import { message, type Message } from "@/shared/message"
 import type { Trace } from "@/shared/timing/previewTimer"
 import { withFonts } from "@/shared/text/fonts"
@@ -223,7 +223,7 @@ export function App() {
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
   const largest = placement?.overflows ? withFonts(fonts, () => largestSize(p, bedArea)) : undefined
-  const taken = placement && { width: formatMm(placement.width, 1), height: formatMm(placement.height, 1) }
+  const taken = placement && { width: formatMmUp(placement.width), height: formatMmUp(placement.height) }
   const bedNote =
     placement?.overflows && taken
       ? largest

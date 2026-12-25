@@ -189,6 +189,25 @@ it("keeps a neck of 4 mm between letters on a plate with a slim margin", () => {
   })
 })
 
+it("warns when joined letters hang on by a sliver", () => {
+  scoped((s) => {
+    const thin = (o: Partial<Sign>, quality?: Quality) => whole(sign({ shape: "letters", font: "bangers", ...o }), s, quality).thin
+    // The accent only grazes the letter below it.
+    expect(thin({ text: "Vinícius", size: 14 })).toBe(true)
+    expect(thin({ text: "Vinícius", size: 14 }, "preview")).toBe(true)
+    expect(thin({ text: "Luís", size: 9, thicken: 0.1 })).toBe(true)
+    expect(thin({ text: "Vinícius", size: 40 })).toBe(false)
+    // On a plate the same contact holds nothing.
+    expect(whole(plate({ text: "Vinícius", font: "bangers", size: 14 }), s).thin).toBe(false)
+  })
+})
+
+it("names touching letters that the rows miss", () => {
+  const at = (text: string, font: Sign["font"], thicken = 0) => looseAdvice(wasm, loose({ text, font, size: 40, thicken }), BED).touching
+  expect(at("IVY", "lilita")).toMatchObject({ a: "V", b: "Y", count: 1 })
+  expect(at("Luís", "bangers", 0.5)?.spacing).toBeGreaterThan(0)
+})
+
 it("announces the length that joined letters have in the file", () => {
   scoped((s) => {
     // Each join moves the next letter, so small differences would add up.

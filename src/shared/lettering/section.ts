@@ -67,7 +67,15 @@ export function hasThinStrokes(section: CrossSection, q: LetterQuality, s: Scope
   return pieces.some((piece) => shape(s.own(piece.offset(-THIN / 2, "Round", 2, q.segments))) !== shape(piece))
 }
 
-/** Letter by letter, because the neck where two neighbours graze is not a stroke. */
+/** Pieces hang together only by a neck narrower than two passes of a common nozzle. Counters that close don't matter. */
+export function hasWeakJoints(section: CrossSection, q: LetterQuality, s: Scope): boolean {
+  return section.decompose().some((c) => {
+    const inset = s.own(s.own(c).offset(-THIN / 2, "Round", 2, q.segments))
+    return pieceCount(inset) > 1
+  })
+}
+
+/** Letter by letter, because on a backing the neck where two neighbours graze does no harm. */
 export function hasThinLetters(wasm: ManifoldToplevel, p: TextSettings & { thicken: number }, q: LetterQuality, s: Scope): boolean {
   const { lines, chars } = layText(p, q)
   const seen = new Set<string>()

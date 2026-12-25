@@ -62,7 +62,7 @@
   "editor": {
     "pieces": "{count, plural, =1 {1 peça} other {# peças}}",
     "links": "{count, plural, =1 {Uma ponte liga uma parte solta.} other {# pontes ligam as partes soltas.}}",
-    "thin": "Há traços com menos de 0,8 mm, que podem falhar na impressão. Aumente a altura das letras ou use “Engrossar o traço”, em Letras.",
+    "thin": "Há traços ou junções com menos de 0,8 mm, que podem falhar na impressão. Aumente a altura das letras ou use “Engrossar o traço”, em Letras.",
     "swap": "Para duas cores, programe no fatiador uma troca de filamento na primeira camada acima de {height}, quando o fundo já terminou.",
     "standHint": "A peça sai deitada de costas na mesa e não precisa de suportes.",
     "bedOverflow": "O letreiro ocupa {width} × {height}. Use letras de até {max} ou escolha uma mesa maior.",

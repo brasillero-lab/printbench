@@ -6,7 +6,7 @@ import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { layText } from "@/shared/lettering/layout"
 import { drawLinks, fillLines, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
-import { fromLoops, hasFusedLetters, hasThinLetters, letterSection, type LetterQuality } from "@/shared/lettering/section"
+import { fromLoops, hasFusedLetters, hasThinLetters, hasWeakJoints, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import {
   footing,
@@ -192,12 +192,12 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
       const standing = s.own(section.intersect(above))
       const { tied, links } = tie(standing, front)
       const letters = s.own(tied.intersect(above))
-      return { letters: raise(wasm, letters, p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info }
+      return { letters: raise(wasm, letters, p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info, thin: info.thin || hasWeakJoints(s.own(letters.add(front)), q, s) }
     }
     if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(section), ...info }
     const { tied, links } = tie(section)
     // A bridge wider than the stroke it lands on would stick out of the text.
     const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
-    return { letters: raise(wasm, word, p.depth, edge, q), links, pieces: pieceCount(word), ...info }
+    return { letters: raise(wasm, word, p.depth, edge, q), links, pieces: pieceCount(word), ...info, thin: info.thin || hasWeakJoints(word, q, s) }
   })
 }

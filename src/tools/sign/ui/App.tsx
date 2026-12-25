@@ -20,7 +20,7 @@ import { useTranslations } from "next-intl"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { useBedArea } from "@/shared/bed/useBedArea"
 import { errorMessage, MessageError } from "@/shared/errors"
-import { formatMm, formatNumber } from "@/shared/format"
+import { formatMm, formatMmUp, formatNumber } from "@/shared/format"
 import { message, type Message } from "@/shared/message"
 import type { Trace } from "@/shared/timing/previewTimer"
 import { SCRIPT_FONTS, withFonts } from "@/shared/text/fonts"
@@ -247,13 +247,13 @@ export function App() {
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
-  const taken = placement && { width: formatMm(placement.width, 1), height: formatMm(placement.height, 1) }
+  const taken = placement && { width: formatMmUp(placement.width), height: formatMmUp(placement.height) }
   const bedNote = !placement?.overflows || !taken ? undefined : overflowNote(taken)
   function overflowNote(taken: { width: string; height: string }) {
     if (p.shape === "letters" && p.join === "loose" && built?.advice) {
       const { tooBig } = built.advice
       if (!tooBig) return t("bedSpread", taken)
-      const piece = { width: formatMm(tooBig.width, 1), height: formatMm(tooBig.height, 1) }
+      const piece = { width: formatMmUp(tooBig.width), height: formatMmUp(tooBig.height) }
       return tooBig.max ? t("bedPiece", { ...piece, max: formatMm(tooBig.max) }) : t("bedPieceNone", piece)
     }
     const max = withFonts(fonts, () => largestSize(p, bedArea))

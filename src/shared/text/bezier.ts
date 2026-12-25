@@ -75,7 +75,8 @@ const offLine = (p: Vec2, a: Vec2, chord: Vec2): number => {
 /** `step` in radians. No piece stands more than `chord` off the curve, in the curve's own units. */
 export function flattenParams(ctrl: Ctrl, step: number, chord = Infinity): number[] {
   const n = Math.max(1, Math.ceil(controlTurn(ctrl) / step - 1e-9))
-  // A quadratic is farthest from its chord halfway. An S can cross it there.
+  // A quadratic is farthest from its chord halfway, so the limit holds. A cubic can cross it there, and with these looks
+  // the limit is only close.
   const looks = ctrl.length > 3 ? [0.25, 0.5, 0.75] : [0.5]
   let ts = Array.from({ length: n + 1 }, (_, i) => i / n)
   const [t0, t1] = endTangents(ctrl)
