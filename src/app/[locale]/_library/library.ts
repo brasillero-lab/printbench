@@ -1,7 +1,7 @@
 import type { useTranslations } from "next-intl"
 import { catalog, type ToolId } from "@/components/catalog"
 
-export const systems: ToolId[] = ["gridfinity", "opengrid", "skadis", "sofa", "moveis"]
+export const systems: ToolId[] = ["gridfinity", "opengrid", "skadis", "sofa", "moveis", "letras"]
 export const system = (id: ToolId) => catalog.find((s) => s.id === id)!
 // Message keys under `catalog.groups`, in the order a system page lists them.
 export const groups = ["essentials", "configurable", "accessories", "fitTests"] as const
@@ -34,7 +34,7 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
     tool,
     id,
     slug,
-    beta: id === "drawers" || id === "cables",
+    beta: id === "drawers" || id === "cables" || id === "sign",
     group: id === "kit" || id === "test" ? "fitTests" : tool === "skadis" || id === "peg" || id === "snap" ? "accessories" : "essentials",
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
   }))
@@ -73,9 +73,14 @@ export function forwardOf(pathname: string, search: string) {
   return target === pathname && !part ? null : target
 }
 
+// Words that join a phrase, such as "nome para porta", and name no part.
+const LINKING = new Set("a as o os e de da do das dos em no na para pra com um uma an and the for of in on to with".split(" "))
+
 /** `describe` returns the piece's words in the current language: name, description, keywords, system and group. */
 export function search(list: Piece[], query: string, describe: (piece: Piece) => string) {
-  const words = normalize(query).split(" ")
+  const all = normalize(query).split(" ")
+  const said = all.filter((word) => !LINKING.has(word))
+  const words = said.length ? said : all
   return list.filter((p) => {
     const text = [describe(p), p.tool].join(" ")
     const tokens = normalize(text + " " + text.replaceAll("-", "")).split(" ")

@@ -47,7 +47,7 @@ test.each([false, true])("finds a generator in either language and links to its 
 })
 
 test("lists every generator without a query, and none for words that match nothing", async () => {
-  expect((await list({})).structuredContent.generators).toHaveLength(17)
+  expect((await list({})).structuredContent.generators).toHaveLength(18)
   expect((await list({ query: "helicóptero" })).structuredContent.generators).toEqual([])
 })
 

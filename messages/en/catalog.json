@@ -4,7 +4,8 @@
     "opengrid": { "name": "openGrid", "keywords": "build a wall panel" },
     "skadis": { "name": "Pegboard", "keywords": "build a wall panel" },
     "sofa": { "name": "Sofa arm", "keywords": "equip the sofa" },
-    "moveis": { "name": "Furniture", "keywords": "" }
+    "moveis": { "name": "Furniture", "keywords": "" },
+    "letras": { "name": "Letters", "keywords": "name text" }
   },
   "parts": {
     "bin": { "label": "Bin", "description": "Bin with dividers and labels", "keywords": "box organizer" },
@@ -27,7 +28,8 @@
     "shelf": { "label": "Shelf", "description": "Shelf with an optional lip", "keywords": "" },
     "test": { "label": "Test piece", "description": "Sample to check the fit clearance", "keywords": "" },
     "cables": { "label": "Cable holder", "description": "Cable channels mounted with double-sided tape or screws", "keywords": "organize cords wires clip desk wall organizer cord management" },
-    "pull": { "label": "Drawer pull", "description": "Handle fixed with two screws", "keywords": "open drawer door cabinet replace handle pull screw insert" }
+    "pull": { "label": "Drawer pull", "description": "Handle fixed with two screws", "keywords": "open drawer door cabinet replace handle pull screw insert" },
+    "sign": { "label": "Sign", "description": "Names and words in 3D, loose, on a plate or for the desk", "keywords": "sign nameplate name text letter door plate wall desk decor bedroom gift 3D word baby kids birthday party balloon cake topper" }
   },
   "groups": {
     "essentials": "Essentials",

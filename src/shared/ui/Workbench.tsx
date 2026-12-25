@@ -391,7 +391,7 @@ export function PreviewHint(props: ComponentProps<"p">) {
   )
 }
 
-export const INVALID_FIELD_SELECTOR = 'input[aria-invalid="true"]:not(:disabled), [aria-invalid="true"] button:not(:disabled)'
+export const INVALID_FIELD_SELECTOR = 'input[aria-invalid="true"]:not(:disabled), textarea[aria-invalid="true"], [aria-invalid="true"] button:not(:disabled)'
 
 export function focusFirstInvalidField(body: ParentNode | null | undefined, message?: string) {
   const matchingField = message && Array.from(body?.querySelectorAll<HTMLElement>(INVALID_FIELD_SELECTOR) ?? []).find((el) =>

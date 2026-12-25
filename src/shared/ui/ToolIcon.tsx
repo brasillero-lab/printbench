@@ -16,6 +16,12 @@ export function ToolIcon({ tool, className = "size-4.5" }: { tool: ToolId; class
           <path d="M2 10h16M8 6h4M8 13h4" strokeLinecap="round" />
         </svg>
       )
+    case "letras":
+      return (
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className={className}>
+          <path d="M5.5 13.5L10 3.5l4.5 10M7 10.5h6M3 17h14" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
     case "sofa":
       return (
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className={className}>

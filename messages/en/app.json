@@ -49,6 +49,7 @@
     },
     "count": "{count, plural, one {# generator} other {{formatted} generators}}",
     "subtitle": {
+      "letras": "Names and words in 3D, on a plate or for the desk",
       "gridfinity": "Bins, baseplates and accessories for drawers",
       "opengrid": "Boards and connectors for the wall",
       "skadis": "Hooks, cups and shelves for the pegboard",
@@ -56,6 +57,7 @@
       "sofa": "Tray and hinged flap for the sofa arm"
     },
     "description": {
+      "letras": "Names and signs in 3D",
       "home": "Search by category or part.",
       "gridfinity": "Created by Zack Freedman in 2022",
       "opengrid": "Modular wall system",
@@ -88,12 +90,14 @@
     }
   },
   "intro": {
+    "letras": "Type a name, choose the font and see the word in 3D. The letters can come out loose to stick on a wall, on a plate or standing on a base.",
     "moveis": "To reuse the drawer’s holes, measure center to center on the inside. To organize cables, measure their outer diameters and choose how to mount the holder.",
     "gridfinity": "Gridfinity lets you rearrange the drawer without replacing the baseplate. On the {pitch} grid, one 2 × 2 bin takes the place of four 1 × 1 bins.",
     "opengrid": "With openGrid, you build a tool wall from boards and snaps. Three {pitch} cells take the same width as two Gridfinity cells.",
     "skadis": "Make hooks, cups and shelves for {width} × {height} slots, {pitch} apart center to center in the same row. The fit is still being tested.",
     "sofa": "Fit the tray to the width of the sofa arm. The flaps follow the curve of the upholstery and come off the printer with the hinges already assembled.",
     "links": {
+      "sign": "Make a sign",
       "pull": "Adjust pull",
       "tray": "Adjust tray",
       "test": "Test the fit",
@@ -111,7 +115,7 @@
     "switchPart": "Switch part",
     "compat": {
       "skadis": "Fit under test. Check the clearance with a test piece.",
-      "unprinted": "Beta · Fit not yet print-tested."
+      "unprinted": "Beta · Not yet print-tested."
     }
   }
 }

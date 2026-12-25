@@ -99,9 +99,17 @@ export function Segments<Value extends string>({
 function Choice<Value extends string>({
   label,
   error,
+  hint,
   ...options
-}: Options<Value> & { label: string; error?: string }) {
-  const errorId = useId()
+}: Options<Value> & {
+  label: string
+  error?: string
+  /** What the current choice does, below the options. */
+  hint?: string
+}) {
+  const id = useId()
+  const errorId = `${id}-error`
+  const hintId = `${id}-hint`
   return (
     <Field className="gap-1.5" data-invalid={!!error || undefined}>
       <Segments
@@ -109,8 +117,13 @@ function Choice<Value extends string>({
         label={label}
         caption={label}
         invalid={!!error}
-        describedBy={error ? errorId : undefined}
+        describedBy={[error && errorId, hint && hintId].filter(Boolean).join(" ") || undefined}
       />
+      {hint && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={errorId} role="alert" className="sr-only">
           {error}

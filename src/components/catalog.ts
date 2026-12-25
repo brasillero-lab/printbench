@@ -46,6 +46,10 @@ export const catalog = [
       { id: "cables", slug: "porta-cabos" },
     ],
   },
+  {
+    id: "letras",
+    parts: [{ id: "sign", slug: "letreiro" }],
+  },
 ] as const satisfies readonly CatalogEntry[]
 
 export type ToolId = (typeof catalog)[number]["id"]

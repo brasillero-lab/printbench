@@ -1,0 +1,107 @@
+// TMPDIR=/var/tmp node scripts/smoke-sign.mjs [--no-build] [--shots <dir>]
+import { readFileSync } from "node:fs"
+import { check, completed, evaluate, finish, objectNames, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { checkPreviewControls } from "./check-preview-controls.mjs"
+
+await open("/")
+await waitFor('window.next?.router && document.querySelector(".pb-section") !== null')
+await evaluate('window.next.router.push("/letras/letreiro/")')
+// The first font arrives after the editor: a render that misses it would never show a sign.
+await waitFor('!!document.querySelector("[data-preview-stats]")?.dataset.traceId')
+check(await evaluate('document.querySelector("[data-slot=part-summary]").innerText.includes("1 peça")'), "the first preview follows the first font")
+await evaluate(`window.sign = {
+  stats: () => document.querySelector("[data-preview-stats]").dataset,
+  current: () => JSON.parse(document.querySelector("main").dataset.previewSettings),
+  summary: () => document.querySelector("[data-slot=part-summary]").innerText,
+  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text),
+  edit(id, value) {
+    const input = document.getElementById(id)
+    const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
+    Object.getOwnPropertyDescriptor(proto.prototype, "value").set.call(input, value)
+    input.dispatchEvent(new Event("input", {bubbles:true}))
+  }
+}`)
+async function change(action, condition) {
+  const before = await evaluate("sign.stats().traceId")
+  await evaluate("sign." + action)
+  const stats = await waitFor(`Number(sign.stats().traceId) > ${before} && sign.current().${condition} && ({...sign.stats()})`)
+  check(Number(stats.totalMs) > 0, condition, stats.totalMs + " ms")
+}
+async function capture(name) {
+  await sleep(450)
+  await shot(name)
+}
+
+await checkPreviewControls(evaluate, check)
+await capture("stand")
+await change('button("Só letras").click()', 'shape === "letters"')
+await change('button("Soltas").click()', 'join === "loose"')
+check(await evaluate('document.querySelector("aside").innerText.includes("Escolha uma fonte como Fredoka")'), "loose script letters suggest another font")
+// The first load of the suggested font happens with the note still on screen.
+await change('button("Fredoka Bold").click()', 'font === "fredoka"')
+check(await evaluate('!document.querySelector("aside").innerText.includes("Nesta fonte as letras se ligam") && sign.summary().includes("7 peças")'), "following the suggestion parts the letters")
+// A typed fraction between two lines that touch: the advice must end, or every later edit waits forever.
+await change('edit("text","Ana\\nÁ")', 'text.includes("Á")')
+await change('edit("leading","119.3")', 'leading === 119.3')
+check(await evaluate('document.querySelector("aside").innerText.includes("de distância entre linhas para separá-las")'), "letters that touch across lines point to the line spacing")
+await change('edit("leading",150)', 'leading === 150')
+await change('edit("text","Marina")', 'text === "Marina"')
+await change('button("Unidas").click()', 'join === "joined"')
+await change('button("Pacifico").click()', 'font === "pacifico"')
+await change('button("De mesa").click()', 'shape === "stand"')
+await change('edit("text","João")', 'text === "João"')
+await evaluate(`{
+  window.exportOff = false
+  const button = sign.button("Exportar 3MF")
+  new MutationObserver(() => { exportOff ||= button.disabled }).observe(button, {attributeFilter: ["disabled"]})
+}`)
+await change('button("Fredoka Bold").click()', 'font === "fredoka"')
+check(await evaluate('!exportOff && sign.button("Exportar 3MF").isConnected'), "export stays enabled while a new font loads")
+await change('button("Balão").click()', 'edge === "balloon"')
+await capture("stand-balloon")
+await change('edit("text","Gonçalves")', 'text === "Gonçalves"')
+check(await evaluate('!!sign.button("Dentro da base")'), "a cedilla brings the choice for parts below the line")
+await capture("tails")
+await change('button("Dentro da base").click()', 'tails === "hide"')
+await evaluate('sign.edit("text","_")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+check(await evaluate('!!sign.button("À mostra")'), "a text that would sink whole keeps the choice that repairs it")
+await change('edit("text","João")', 'text === "João"')
+check(await evaluate('!sign.button("Dentro da base")'), "a name without tails does not")
+await change('button("Só letras").click()', 'shape === "letters"')
+check(await evaluate('sign.summary().includes("1 peça") && document.querySelector("aside").innerText.includes("ponte")'), "joined letters come out in one piece and mention the bridge")
+await change('button("Soltas").click()', 'join === "loose"')
+check(await evaluate('sign.summary().includes("5 peças")'), "loose letters are counted with the tilde")
+await capture("loose")
+await change('button("Com placa").click()', 'shape === "plate"')
+await capture("contour")
+check(await evaluate('document.querySelector("aside").innerText.includes("troque o filamento na altura de 4 mm")'), "the plate tells where to change the filament")
+await change('button("Parafusos").click()', 'mount === "screws"')
+await change('button("Retangular").click()', 'plate === "rect"')
+await capture("plate-screws")
+await evaluate('sign.edit("text","Oi ♥")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+check(await evaluate('sign.current().text === "João" && !sign.button("Exportar 3MF")'), "a missing character keeps the last sign and blocks export")
+await evaluate('sign.button("Corrigir").click()')
+check(await evaluate('document.activeElement.id === "text"'), "fix focuses the text")
+await change('edit("text","Ana Lia\\nBar & Café")', 'text.includes("Café")')
+check(await evaluate('!!document.getElementById("leading")'), "a second line brings its spacing")
+await resize(390, 844)
+await capture("mobile")
+check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow")
+await resize(1920, 1080)
+for (const format of ["3mf", "stl"]) {
+  const before = completed().length
+  if (format === "stl") {
+    await evaluate('sign.button("Outros formatos").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}))')
+    await waitFor('!!sign.button("STL")')
+  }
+  const start = performance.now()
+  await evaluate(`sign.button("${format === "stl" ? "STL" : "Exportar 3MF"}").click()`)
+  const file = await waitForDownload(before)
+  const expected = "letreiro-ana-lia-bar-cafe-fredoka-placa-40mm." + format
+  const data = readFileSync(file.filePath)
+  const valid = format === "stl" ? data.readUInt32LE(80) * 50 + 84 === data.length : objectNames(file.filePath).join() === "Letreiro"
+  check(file.suggestedFilename === expected && valid, expected, Math.round(file.completedAt - start) + " ms")
+}
+finish()

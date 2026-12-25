@@ -26,7 +26,7 @@ type Props = { params: Promise<{ path?: string[] }> }
 // An editor's page carries its tool's messages besides the shell's.
 function editorNamespaces(piece: Piece): Namespace[] {
   if (piece.id === "chargers" || piece.id === "cables") return [piece.id]
-  return [piece.tool === "moveis" ? "furniture" : piece.tool]
+  return [piece.tool === "moveis" ? "furniture" : piece.tool === "letras" ? "sign" : piece.tool]
 }
 
 function resolve(path: string[]) {

@@ -134,12 +134,12 @@ function SofaExample() {
 
 const badgeClass = "h-8 gap-1.5 px-3 text-xs [&>svg]:size-4!"
 
-function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull"; label: string }) {
+function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull" | "sign"; label: string }) {
   const piece = pieces.find((p) => p.id === id)!
   return (
     <Badge asChild variant="outline" className={badgeClass}>
       <Link prefetch={false} href={pathOf(piece)}>
-        <Icon icon={id === "tray" || id === "pull" ? RulerIcon : TestTube01Icon} strokeWidth={1.8} aria-hidden="true" />
+        <Icon icon={id === "tray" || id === "pull" || id === "sign" ? RulerIcon : TestTube01Icon} strokeWidth={1.8} aria-hidden="true" />
         {label}
       </Link>
     </Badge>
@@ -149,6 +149,7 @@ function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull"; label:
 function References({ tool }: { tool: ToolId }) {
   const t = useTranslations("app.intro.links")
   if (tool === "moveis") return <PieceLink id="pull" label={t("pull")} />
+  if (tool === "letras") return <PieceLink id="sign" label={t("sign")} />
   if (tool === "sofa") return <PieceLink id="tray" label={t("tray")} />
   if (tool === "skadis") return <PieceLink id="test" label={t("test")} />
   const links =
@@ -203,7 +204,19 @@ function DrawerExample() {
   )
 }
 
+function LettersExample() {
+  return (
+    <svg viewBox="0 0 224 96" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="var(--selection)">
+      <rect x="22" y="74" width="180" height="16" rx="4" fill="var(--card)" stroke="var(--muted-foreground)" />
+      <path d="M44 76L62 24H76L94 76H80L77 66H61L58 76ZM65 54H73L69 41Z" fillRule="evenodd" />
+      <path d="M104 24H124Q140 24 140 37Q140 45 133 48Q143 51 143 61Q143 76 126 76H104ZM117 34V45H123Q128 45 128 39.5Q128 34 123 34ZM117 55V66H124Q130 66 130 60.5Q130 55 124 55Z" fillRule="evenodd" />
+      <path d="M190 43H176Q174 35 167 35Q157 35 157 50Q157 65 167 65Q174 65 176 57H190Q187 77 167 77Q143 77 143 50Q143 23 167 23Q187 23 190 43Z" transform="translate(6 0)" />
+    </svg>
+  )
+}
+
 const illustrations = {
+  letras: LettersExample,
   moveis: DrawerExample,
   gridfinity: GridExample,
   opengrid: BoardExample,

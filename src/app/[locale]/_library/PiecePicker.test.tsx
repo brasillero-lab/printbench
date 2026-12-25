@@ -12,13 +12,14 @@ test("the part switcher lists every generator by system and shows no second titl
     </IntlProvider>
   )
   expect(html).toContain('aria-label="Trocar de peça"')
-  expect(html.match(/<option /g)).toHaveLength(17)
+  expect(html.match(/<option /g)).toHaveLength(18)
   expect(html.match(/<optgroup label="([^"]+)"/g)!.map((g) => g.slice(17, -1))).toEqual([
     "Gridfinity",
     "openGrid",
     "Painel perfurado",
     "Braço de sofá",
     "Móveis",
+    "Letras",
   ])
   expect(html).toContain('<option value="/gridfinity/base/" selected="">Base</option>')
   expect(html).toContain("opacity-0")

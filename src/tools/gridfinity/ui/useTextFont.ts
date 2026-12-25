@@ -1,18 +1,12 @@
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect } from "react"
 
 import { binTextFonts, type BinParams } from "@/tools/gridfinity/core/bin"
 import {
   fontLoaded,
   loadFont,
-  loadedFonts,
-  onFontLoaded,
   type LoadedFonts,
 } from "@/shared/text/fonts"
-
-/** The same snapshot on the server renderer: tests render panels to markup. */
-export function useLoadedFonts(): LoadedFonts {
-  return useSyncExternalStore(onFontLoaded, loadedFonts, loadedFonts)
-}
+import { useLoadedFonts } from "@/shared/ui/useFonts"
 
 /** Every render-time read that depends on the fonts goes through `withFonts` with this snapshot. */
 export function useTextFont(

@@ -1,5 +1,5 @@
 {
-  "/": { "date": "2026-12-23", "text": "cc3d248edaf1" },
+  "/": { "date": "2026-12-24", "text": "c2f5861f4ff3" },
   "/aviso-legal/": { "date": "2026-12-23", "text": "883997325f82" },
   "/contato/": { "date": "2026-12-23", "text": "ea0572d591e1" },
   "/gridfinity/": { "date": "2026-12-23", "text": "853d8cd529ad" },
@@ -8,6 +8,8 @@
   "/gridfinity/gaveteiro/": { "date": "2026-12-23", "text": "84ec7b182326" },
   "/gridfinity/porta-carregadores/": { "date": "2026-12-23", "text": "b492a92c8581" },
   "/gridfinity/tampa/": { "date": "2026-12-23", "text": "c614cb7aea8b" },
+  "/letras/": { "date": "2026-12-24", "text": "9aa5e5a82655" },
+  "/letras/letreiro/": { "date": "2026-12-24", "text": "ab167b13c5b4" },
   "/moveis/": { "date": "2026-12-23", "text": "a76fb5b19e30" },
   "/moveis/porta-cabos/": { "date": "2026-12-23", "text": "3fb46b951041" },
   "/moveis/puxador-de-alca/": { "date": "2026-12-23", "text": "f8438ddc1563" },
@@ -21,7 +23,7 @@
   "/painel/gancho/": { "date": "2026-12-23", "text": "41b43766df98" },
   "/painel/pote/": { "date": "2026-12-23", "text": "2666b09df037" },
   "/painel/prateleira/": { "date": "2026-12-23", "text": "17c8b11651d4" },
-  "/sobre/": { "date": "2026-12-24", "text": "4bc4884d2c28" },
+  "/sobre/": { "date": "2026-12-24", "text": "f33f617bbbbc" },
   "/sofa/": { "date": "2026-12-23", "text": "70a98fa6f09c" },
   "/sofa/aba-articulada/": { "date": "2026-12-23", "text": "330f1cf094ad" },
   "/sofa/bandeja/": { "date": "2026-12-23", "text": "02254d950956" }

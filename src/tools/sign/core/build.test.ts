@@ -1,0 +1,531 @@
+import type { Manifold, ManifoldToplevel } from "manifold-3d"
+import { beforeAll, expect, it } from "vitest"
+
+import { messageText } from "@/i18n/testing"
+import { loadKernel } from "@/shared/geometry/kernel"
+import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
+import { scoped, type Scope } from "@/shared/geometry/scope"
+import { layText } from "@/shared/lettering/layout"
+import { placedBounds, readThreeMf, type ReadItem } from "@/shared/test/threemf"
+import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
+import { buildExport, preview } from "../worker/build"
+import { looseAdvice, smallest } from "./advice"
+import { buildParts, type Quality } from "./build"
+import { defaults, dimensions, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
+
+let wasm: ManifoldToplevel
+beforeAll(async () => {
+  wasm = await loadKernel()
+  await Promise.all(LETTER_FONTS.map(loadFont))
+})
+
+const at = ({ mesh, transform }: ReadItem) => placedBounds(mesh, transform)
+const BED = { bedWidth: 260, bedDepth: 260 }
+const sign = (p: Partial<Sign>): Sign => ({ ...defaults, ...p })
+const plate = (p: Partial<Sign>) => sign({ shape: "plate", relief: 2, size: 25, ...p })
+
+function whole(p: Sign, s: Scope, quality: Quality = "export") {
+  const parts = buildParts(wasm, p, quality)
+  const letters = s.own(parts.letters)
+  const body = parts.body && s.own(parts.body)
+  const solid = body ? s.own(letters.add(body)) : letters
+  expect(solid.status()).toBe("NoError")
+  return { ...parts, letters, body, solid }
+}
+const bodies = (m: Manifold, s: Scope) => m.decompose().map((c) => s.own(c)).length
+const issue = (p: Sign, field: Field) => {
+  const found = validate(p)[field]
+  return found && messageText(found)
+}
+
+it("stands a joined name on a base that prints flat on its back", () => {
+  scoped((s) => {
+    const { solid, letters, body, links } = whole(defaults, s)
+    expect(bodies(solid, s)).toBe(1)
+    // The dot of the i.
+    expect(links).toBe(1)
+    const box = solid.boundingBox()
+    expect(box.min[2]).toBe(0)
+    expect(box.max[2]).toBeCloseTo(28, 4)
+    expect(box.min[1]).toBeCloseTo(-10, 4)
+    expect(letters.boundingBox().max[2]).toBeCloseTo(12, 4)
+    expect(body!.boundingBox().max[1]).toBeCloseTo(1.6, 4)
+    // Nothing overhangs: every section fits inside the one below it.
+    for (const z of [0.1, 6, 11.9, 12.1, 20, 27.9]) {
+      const above = s.own(solid.slice(z))
+      const below = s.own(solid.slice(z - 0.09))
+      expect(s.own(above.subtract(below)).area()).toBeLessThan(0.01)
+    }
+    const size = dimensions(defaults)
+    expect(size.width).toBeCloseTo(box.max[0] - box.min[0], 1)
+    expect(size.height).toBeCloseTo(box.max[1] - box.min[1], 1)
+  })
+})
+
+it("shows the desk sign standing with the text facing the front", () => {
+  const shown = preview(wasm, defaults, BED)
+  const z = shown.body!.positions.filter((_, i) => i % 3 === 2)
+  const y = shown.letters.positions.filter((_, i) => i % 3 === 1)
+  expect(Math.min(...z)).toBeCloseTo(0, 4)
+  expect([Math.min(...y), Math.max(...y)]).toEqual([expect.closeTo(-12, 4), expect.closeTo(0, 4)])
+})
+
+it("shows a cedilla and tails in front of a strip that carries the other letters", () => {
+  scoped((s) => {
+    const p = sign({ text: "Gonçalves", font: "anton" })
+    const { solid, letters, body } = whole(p, s)
+    expect(bodies(solid, s)).toBe(1)
+    const plain = whole({ ...p, text: "Goncalves" }, s)
+    const low = letters.boundingBox().min[1]
+    expect(low).toBeLessThan(-5)
+    expect(plain.letters.boundingBox().min[1]).toBeGreaterThan(-1)
+    // The strip is 0.4 of the 12 mm letters: the mark still stands 7.2 mm in front of it.
+    const mark = s.own(s.own(letters.slice(6)).intersect([[[-500, -50], [500, -50], [500, -2], [-500, -2]]]))
+    expect(mark.area()).toBeGreaterThan(5)
+    expect(s.own(mark.intersect(s.own(body!.slice(6)))).area()).toBeLessThan(mark.area() / 2)
+    const strip = s.own(s.own(body!.slice(4.7)).subtract(s.own(body!.slice(4.9))))
+    expect(strip.bounds().max[1]).toBeCloseTo(1.6, 4)
+    expect(solid.boundingBox().min[1]).toBeCloseTo(low - 10, 1)
+    expect(dimensions(p).height).toBeCloseTo(solid.boundingBox().max[1] - solid.boundingBox().min[1], 1)
+  })
+})
+
+it("does not take a thick stroke for a tail", () => {
+  const p = sign({ text: "Ana", font: "fredoka", size: 20 })
+  expect(hasTails({ ...p, thicken: 2 })).toBe(false)
+  expect(hasTails({ ...p, text: "Ang", thicken: 2 })).toBe(true)
+})
+
+it("ends hidden tails inside a low base", () => {
+  const p = sign({ text: "Jorge", font: "chewy", baseHeight: 4, tails: "hide" })
+  scoped((s) => {
+    const { solid, letters } = whole(p, s)
+    expect(solid.boundingBox().min[1]).toBeCloseTo(-4, 4)
+    expect(letters.boundingBox().min[1]).toBeCloseTo(0, 4)
+    expect(bodies(solid, s)).toBe(1)
+  })
+})
+
+it("keeps wide bridges inside the text and above the underside of the base", () => {
+  scoped((s) => {
+    const joined = sign({ text: "Mimi", font: "anton", size: 141, shape: "letters", link: 12 })
+    const { min, max } = whole(joined, s).solid.boundingBox()
+    expect(max[0] - min[0]).toBeCloseTo(dimensions(joined).width, 1)
+    expect(max[1] - min[1]).toBeCloseTo(dimensions(joined).height, 1)
+    const desk = sign({ text: "Ana - Lia", size: 20, baseHeight: 4, link: 12, tails: "hide" })
+    const { letters, solid } = whole(desk, s)
+    expect(letters.boundingBox().min[1]).toBeGreaterThan(-1e-6)
+    expect(solid.boundingBox().min[1]).toBeCloseTo(-4, 4)
+    expect(bodies(solid, s)).toBe(1)
+  })
+})
+
+it("keeps the full thickness when strokes are too narrow for the chamfer, and says which one it used", () => {
+  scoped((s) => {
+    const p = sign({ text: "H", font: "anton", size: 12, shape: "letters", depth: 6, edge: "chamfer", chamfer: 5 })
+    const sizes = (["preview", "export"] as const).map((quality) => {
+      const { solid, chamfer } = whole(p, s, quality)
+      expect(solid.boundingBox().max[2]).toBeCloseTo(6, 5)
+      return chamfer!
+    })
+    expect(sizes[0]).toBeCloseTo(sizes[1], 1)
+    expect(sizes[0]).toBeLessThan(1.5)
+    expect(whole({ ...p, chamfer: 0.4 }, s).chamfer).toBeUndefined()
+    const parts = whole(sign({ text: "Marina Lu", shape: "letters", join: "loose", edge: "chamfer", chamfer: 5 }), s)
+    for (const piece of parts.solid.decompose()) expect(s.own(piece).boundingBox().max[2]).toBeCloseTo(12, 5)
+  })
+  expect(validate(sign({ shape: "letters", depth: 0.6, edge: "chamfer", chamfer: 0.4 }))).toEqual({})
+})
+
+it("holds two lines with at least two bars", () => {
+  scoped((s) => {
+    for (const shape of ["stand", "letters"] as const) {
+      const p = sign({ text: "Família\nSouza", font: "fredoka", shape })
+      const { solid } = whole(p, s)
+      // The gap between the lines, above the o and below the F.
+      const between = [30, 45, 50].map((y) => {
+        const cut = s.own(s.own(solid.slice(2)).intersect([[[-500, y], [500, y], [500, y + 0.1], [-500, y + 0.1]]]))
+        return cut.numContour()
+      })
+      expect(Math.min(...between)).toBeGreaterThanOrEqual(2)
+      expect(bodies(solid, s)).toBe(1)
+    }
+  })
+})
+
+it("shows an underscore that barely leaves the line", () => {
+  scoped((s) => {
+    const p = sign({ text: "ana_maria", font: "damion" })
+    const { letters } = whole(p, s)
+    const plain = whole({ ...p, text: "ana maria" }, s)
+    const below = (m: Manifold) => s.own(s.own(m.slice(6)).intersect([[[-500, -50], [500, -50], [500, -0.7], [-500, -0.7]]])).area()
+    expect(below(letters) - below(plain.letters)).toBeGreaterThan(80)
+  })
+})
+
+it("keeps two supports under a short line when the bridges are wide", () => {
+  scoped((s) => {
+    const { solid } = whole(sign({ text: "PARABÉNS\nBIA", font: "anton", link: 9 }), s)
+    const cut = s.own(s.own(solid.slice(2)).intersect([[[-500, 50], [500, 50], [500, 50.1], [-500, 50.1]]]))
+    expect(cut.numContour()).toBe(2)
+  })
+})
+
+it("stands an underscore up, and refuses to sink a text whole", () => {
+  scoped((s) => {
+    const p = sign({ text: "_", font: "fredoka", edge: "balloon" })
+    const { solid } = whole(p, s)
+    expect(bodies(solid, s)).toBe(1)
+    expect(solid.boundingBox().max[1] - solid.boundingBox().min[1]).toBeCloseTo(dimensions(p).height, 1)
+    expect(issue({ ...p, tails: "hide" }, "text")).toBe("Nada deste texto fica acima da linha. Mostre as partes abaixo dela ou troque o texto.")
+  })
+})
+
+it("keeps a neck of 4 mm between letters on a plate with a slim margin", () => {
+  scoped((s) => {
+    const { body } = whole(plate({ text: "Sant'Ana", font: "damion", margin: 1 }), s)
+    const inset = s.own(s.own(body!.slice(1)).offset(-1.4, "Round", 2, 90))
+    expect(inset.toPolygons().length).toBeLessThanOrEqual(2)
+  })
+})
+
+it("does not call the crossing of two joined letters a thin stroke", () => {
+  scoped((s) => expect(whole(sign({ text: "Ana Lia", font: "atkinson", shape: "letters" }), s).thin).toBe(false))
+})
+
+it("notices loose letters that touch", () => {
+  scoped((s) => {
+    const p = sign({ text: "Ana", shape: "letters", join: "loose" })
+    expect(whole(p, s).fused).toBe(true)
+    expect(whole({ ...p, spacing: 40 }, s)).toMatchObject({ fused: false, pieces: 3 })
+    expect(whole({ ...p, text: "Lia", font: "lilita" }, s)).toMatchObject({ fused: false, pieces: 4 })
+    expect(whole({ ...p, text: "Lia", font: "lilita", thicken: 3 }, s).fused).toBe(true)
+  })
+})
+
+it("keeps loose letters apart and ties joined ones into one solid", () => {
+  scoped((s) => {
+    const p = sign({ text: "Lia", font: "lilita", shape: "letters", depth: 10 })
+    const loose = whole({ ...p, join: "loose" }, s)
+    expect(loose.pieces).toBe(4)
+    expect(bodies(loose.solid, s)).toBe(4)
+    const joined = whole({ ...p, join: "joined" }, s)
+    expect([joined.pieces, bodies(joined.solid, s), joined.links]).toEqual([1, 1, 1])
+    const words = whole({ ...p, text: "Ana Lia\nBar", join: "joined" }, s)
+    expect(bodies(words.solid, s)).toBe(1)
+    expect(words.links).toBeGreaterThanOrEqual(3)
+  })
+})
+
+it("rests a bridge of the chosen width on the baseline", () => {
+  scoped((s) => {
+    for (const link of [4, 8]) {
+      const { solid } = whole(sign({ text: "I I", font: "anton", shape: "letters", depth: 5, link }), s)
+      const strip = s.own(s.own(wasm.CrossSection.square([0.1, 200], true)).intersect(s.own(solid.slice(2))))
+      expect(strip.area() / 0.1).toBeCloseTo(link, 2)
+      expect(strip.bounds().min[1]).toBeCloseTo(0, 2)
+    }
+  })
+})
+
+it.each([
+  ["Ana Lia", "righteous", 2.5],
+  ["OI!\ntudo bem", "atkinson", 1],
+  ["João é 27", "silkscreen", 1.5],
+] as const)("follows %j in %s with one plate and no holes", (text, font, margin) => {
+  scoped((s) => {
+    const { solid, body } = whole(plate({ text, font, margin }), s)
+    expect(bodies(body!, s)).toBe(1)
+    expect(body!.genus()).toBe(0)
+    expect(bodies(solid, s)).toBe(1)
+    const box = body!.boundingBox()
+    const size = dimensions(plate({ text, font, margin }))
+    expect(size.width).toBeCloseTo(box.max[0] - box.min[0], 1)
+    expect(size.height).toBeCloseTo(box.max[1] - box.min[1], 1)
+  })
+})
+
+it("keeps the margin all around the letters", () => {
+  scoped((s) => {
+    const { body, letters } = whole(plate({ text: "Maria", font: "fredoka", margin: 3 }), s)
+    const outline = s.own(body!.slice(2))
+    const ink = s.own(letters.slice(5))
+    expect(s.own(s.own(ink.offset(2.95, "Round", 2, 90)).subtract(outline)).area()).toBeLessThan(0.05)
+    expect(s.own(s.own(ink.offset(3.05, "Round", 2, 90)).subtract(outline)).area()).toBeGreaterThan(1)
+  })
+})
+
+it("fills the space between two lines and puts each screw beside the line that reaches it", () => {
+  scoped((s) => {
+    const p = plate({ text: "Quarto da\nMaria Júlia", mount: "screws" })
+    const { body, solid } = whole(p, s)
+    expect(bodies(solid, s)).toBe(1)
+    const outline = s.own(body!.slice(0.5))
+    // 25 mm letters, 37.5 mm between lines: the gap is centred near y = 31.
+    const gap = s.own(outline.intersect([[[-500, 30.9], [500, 30.9], [500, 31], [-500, 31]]]))
+    const upper = layText({ ...p, text: "Quarto da" }, { arcStepDeg: 15 }).box
+    expect(gap.numContour()).toBe(1)
+    expect(gap.area() / 0.1).toBeGreaterThan(upper.x1 - upper.x0)
+    const holes = outline.toPolygons().filter((l) => l.reduce((a, [x, y], i) => a + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) < 0)
+    expect(holes).toHaveLength(2)
+    // The longer line is the lower one, whose capitals span 0 to 25.
+    for (const hole of holes) {
+      const y = hole.reduce((a, [, v]) => a + v, 0) / hole.length
+      expect(y).toBeGreaterThan(0)
+      expect(y).toBeLessThan(25)
+    }
+    const box = body!.boundingBox()
+    expect(dimensions(p).height).toBeCloseTo(box.max[1] - box.min[1], 1)
+  })
+})
+
+const loose = (p: Partial<Sign>) => sign({ shape: "letters", join: "loose", ...p })
+
+it("judges loose pieces one by one on the bed, joined pairs included", () => {
+  const p = loose({ text: "FELIZ\nANIVERSÁRIO", font: "fredoka", size: 120, depth: 25 })
+  const bed = { bedWidth: 220, bedDepth: 220 }
+  expect(layout(p, bed).overflows).toBe(true)
+  expect(looseAdvice(wasm, p, bed).tooBig).toBeUndefined()
+  // The joined I and V are the widest piece, about 133 mm.
+  const { tooBig } = looseAdvice(wasm, p, { bedWidth: 130, bedDepth: 125 })
+  expect(tooBig!.width).toBeGreaterThan(130)
+  expect(tooBig!.max).toBeGreaterThan(110)
+})
+
+it("suggests a height at which every piece really fits, or none", () => {
+  scoped((s) => {
+    const cases = [
+      loose({ text: "Marina", size: 120, thicken: 3 }),
+      loose({ text: "Ana Lu", font: "damion", size: 150, thicken: 1 }),
+      loose({ text: "WWW", font: "fredoka", size: 150, spacing: -20 }),
+    ]
+    for (const p of cases) {
+      const { max } = looseAdvice(wasm, p, BED).tooBig!
+      for (const piece of whole({ ...p, size: max! }, s).solid.decompose()) {
+        const { min, max: top } = s.own(piece).boundingBox()
+        const [w, h] = [top[0] - min[0], top[1] - min[1]]
+        expect(Math.min(w, h)).toBeLessThanOrEqual(260)
+        expect(Math.max(w, h)).toBeLessThanOrEqual(260)
+      }
+    }
+    const wall = loose({ text: "M".repeat(40), font: "fredoka", thicken: 3, spacing: -20 })
+    expect(looseAdvice(wasm, wall, BED).tooBig!.max).toBeUndefined()
+  })
+})
+
+it("names touching letters and a spacing that really parts them", () => {
+  scoped((s) => {
+    const party = loose({ text: "ANIVERSÁRIO", font: "fredoka", size: 120 })
+    expect(looseAdvice(wasm, party, BED).touching).toMatchObject({ a: "I", b: "V", count: 1 })
+    const cases = [
+      party,
+      loose({ text: "AVATAR LTDA", font: "atkinson" }),
+      loose({ text: "Lia Souza", font: "chewy", thicken: 2 }),
+      loose({ text: "AV", font: "fredoka", size: 25, thicken: 3 }),
+      loose({ text: "Te", font: "fredoka", size: 15, thicken: 3 }),
+    ]
+    for (const p of cases) {
+      const { touching } = looseAdvice(wasm, p, BED)
+      expect(!!touching).toBe(whole(p, s).fused)
+      for (const quality of ["preview", "export"] as const)
+        if (touching) expect(whole({ ...p, spacing: touching.spacing }, s, quality).fused).toBe(false)
+    }
+    expect(looseAdvice(wasm, loose({ text: "Lia", font: "lilita" }), BED)).toEqual({})
+  })
+})
+
+it("points to the line spacing when only letters of two lines touch", () => {
+  scoped((s) => {
+    const p = loose({ text: "Jorge\nÁgata", font: "fredoka", leading: 110 })
+    const { touching, leading } = looseAdvice(wasm, p, BED)
+    expect(touching).toBeUndefined()
+    expect(leading).toBeGreaterThan(110)
+    expect(whole(p, s).fused).toBe(true)
+    expect(whole({ ...p, leading: leading! }, s)).toMatchObject({ fused: false, pieces: 11 })
+  })
+})
+
+it("searches whole steps from any typed fraction and always ends", () => {
+  for (const from of [119.3, 120, 90.0000001, -3.7, 249.9])
+    for (const least of [-10, 121, 135, 250, 251]) {
+      const seen: number[] = []
+      const found = smallest(from, 5, 250, (v) => {
+        seen.push(v)
+        if (seen.length > 40) throw new Error("no end")
+        return v >= least
+      })
+      const first = (Math.floor(from / 5) + 1) * 5
+      const expected = Math.max(first, Math.ceil(least / 5) * 5)
+      expect(found).toBe(expected <= 250 ? expected : undefined)
+    }
+  const p = loose({ text: "Ana\nÁ", font: "fredoka", leading: 119.3 })
+  const { leading } = looseAdvice(wasm, p, BED)
+  expect(leading).toBeGreaterThan(119.3)
+  scoped((s) => expect(whole({ ...p, leading: leading! }, s).fused).toBe(false))
+})
+
+it("finds a height for a script word that joins as it shrinks", () => {
+  const p = loose({ text: "Alessandra", font: "damion", size: 150, thicken: 1 })
+  expect(looseAdvice(wasm, p, BED).tooBig!.max).toBeGreaterThan(38)
+})
+
+it("names the tallest letters that fit the bed", () => {
+  const p = plate({ text: "Maria Júlia", size: 40, mount: "screws" })
+  const size = largestSize(p, BED)!
+  expect(layout({ ...p, size }, BED).overflows).toBe(false)
+  expect(layout({ ...p, size: size + 1 }, BED).overflows).toBe(true)
+  const round = plate({ text: "Maria Júlia", plate: "rect", radius: 15 })
+  expect(largestSize(round, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
+  expect(largestSize({ ...p, text: "M".repeat(60) }, { bedWidth: 100, bedDepth: 100 })).toBeUndefined()
+})
+
+it("sinks raised letters into the plate and stops them at its face", () => {
+  scoped((s) => {
+    const { solid, body, letters } = whole(plate({ text: "Bia", font: "lilita" }), s)
+    expect(s.own(letters.intersect(body!)).volume() / s.own(letters.slice(5)).area()).toBeCloseTo(0.4, 2)
+    expect(solid.boundingBox().max[2]).toBeCloseTo(6, 4)
+    expect(s.own(solid.slice(4.01)).area()).toBeCloseTo(s.own(letters.slice(5)).area(), 1)
+  })
+})
+
+it("recesses a 4 mm countersunk head at each end, clear of the letters", () => {
+  for (const shape of ["rect", "contour"] as const)
+    scoped((s) => {
+      const { body, letters, solid } = whole(plate({ text: "Sala", font: "anton", plate: shape, mount: "screws" }), s)
+      expect(body!.genus()).toBe(2)
+      expect(bodies(solid, s)).toBe(1)
+      const holes = (z: number) => {
+        const slice = s.own(body!.slice(z))
+        return slice.toPolygons().map((loop) => ({
+          area: loop.reduce((a, [x, y], i) => a + (x * loop[(i + 1) % loop.length][1] - loop[(i + 1) % loop.length][0] * y) / 2, 0),
+          x: loop.reduce((a, [x]) => a + x, 0) / loop.length,
+          y: loop.reduce((a, [, y]) => a + y, 0) / loop.length,
+        })).filter((l) => l.area < 0)
+      }
+      const diameters = (z: number) => holes(z).map((h) => 2 * Math.sqrt(-h.area / Math.PI))
+      for (const d of diameters(0.5)) expect(d).toBeCloseTo(4.5, 1)
+      for (const d of diameters(3.9)) expect(d).toBeCloseTo(8.4, 1)
+      // A 90° cone: 1 mm below the rim, the recess is 2 mm narrower.
+      for (const d of diameters(2.5)) expect(d).toBeCloseTo(6.4, 1)
+      expect(diameters(0.5)).toHaveLength(2)
+      for (const { x, y } of holes(3.9)) {
+        const at = (dx: number, r: number) => {
+          const head = s.own(s.own(wasm.Manifold.cylinder(6, r, r, 90)).translate([x + dx, y, 4]))
+          return s.own(head.intersect(letters)).volume()
+        }
+        expect(at(0, 4.2 + 1.95)).toBe(0)
+        expect(at(-Math.sign(x) * 14, 4.2)).toBeGreaterThan(1)
+        // 2 mm of plate outside the head.
+        const wall = s.own(s.own(wasm.Manifold.cylinder(1, 6.15, 6.15, 90)).translate([x, y, 0.3]))
+        expect(s.own(wall.subtract(body!)).volume()).toBeCloseTo(Math.PI * 2.25 ** 2, 0)
+      }
+    })
+})
+
+it("rounds or squares the corners of a rectangular plate", () => {
+  scoped((s) => {
+    const area = (radius: number) => s.own(whole(plate({ plate: "rect", radius }), s).body!.slice(1)).area()
+    const { width, height } = dimensions(plate({ plate: "rect" }))
+    expect(area(0)).toBeCloseTo(width * height, 0)
+    expect(area(0) - area(10)).toBeCloseTo((4 - Math.PI) * 100, 0)
+  })
+})
+
+it("refuses corners so round that a letter would hang over the plate", () => {
+  const p = plate({ text: "HAH", font: "anton", plate: "rect", margin: 3, thicken: 0.4 })
+  const refusal = issue({ ...p, radius: 18 }, "radius")!
+  expect(refusal).toMatch(/^Reduza o raio dos cantos para até/)
+  const max = Number(refusal.match(/até ([\d,]+) mm/)![1].replace(",", "."))
+  // The H's own corner is 3.4 mm from both edges: (r − 3.4)·√2 = r − 0.9 gives 9.4, shown in half millimetres.
+  expect(max).toBe(9)
+  scoped((s) => {
+    const { body, letters } = whole({ ...p, radius: max }, s)
+    expect(s.own(s.own(letters.slice(5)).subtract(s.own(body!.slice(1)))).area()).toBeLessThan(1e-6)
+  })
+})
+
+it("thickens strokes on both sides and warns about thin ones", () => {
+  scoped((s) => {
+    const thin = sign({ text: "lua", font: "damion", size: 10, shape: "letters", depth: 3 })
+    expect(whole(thin, s).thin).toBe(true)
+    expect(whole({ ...thin, thicken: 0.5 }, s).thin).toBe(false)
+    expect(whole({ ...thin, size: 60 }, s).thin).toBe(false)
+    expect(dimensions({ ...thin, thicken: 0.5 }).width - dimensions(thin).width).toBeCloseTo(1, 6)
+  })
+})
+
+it("explains every refusal instead of changing the value", () => {
+  expect(issue(sign({ text: " \n " }), "text")).toBe("Digite pelo menos uma letra.")
+  expect(issue(sign({ text: "Oi ♥" }), "text")).toBe("Tire ♥ do texto. A fonte Pacifico não tem esse caractere.")
+  expect(issue(sign({ text: "Ana ❤\uFE0F" }), "text")).toBe("Tire ❤ do texto. A fonte Pacifico não tem esse caractere.")
+  expect(issue(sign({ text: "a".repeat(61) }), "text")).toBe("Use até 60 letras.")
+  expect(issue(sign({ text: "a\nb\nc\nd\ne" }), "text")).toBe("Use até 4 linhas.")
+  expect(issue(sign({ size: 200 }), "size")).toBe("Use de 8 a 150 mm.")
+  expect(issue(sign({ spacing: -30 }), "spacing")).toBe("Use de -20 a 60% da altura das letras.")
+  expect(issue(sign({ edge: "chamfer", depth: 2, chamfer: 2 }), "chamfer")).toBe("Reduza o chanfro para até 1,8 mm ou aumente a espessura das letras.")
+  expect(issue(sign({ depth: 30 }), "baseDepth")).toBe("Aumente a profundidade da base para pelo menos 30 mm, a espessura das letras.")
+  expect(issue(sign({ radius: 40 }), "radius")).toBe("Reduza o raio dos cantos para até 28 mm.")
+  expect(issue(plate({ mount: "screws", plateDepth: 3 }), "plateDepth")).toBe("Aumente a espessura da placa para pelo menos 3,8 mm ou use um parafuso menor.")
+  const low = plate({ text: "on", font: "atkinson", size: 8, margin: 1, plate: "rect", radius: 0, mount: "screws" })
+  const need = issue(low, "margin")!
+  expect(need).toMatch(/^Aumente a margem para pelo menos/)
+  const min = Number(need.match(/menos ([\d,]+) mm/)![1].replace(",", "."))
+  expect(validate({ ...low, margin: min })).toEqual({})
+  expect(validate({ ...low, margin: min - 0.5 }).margin).toBeDefined()
+  expect(() => buildParts(wasm, sign({ text: "" }), "export")).toThrow()
+})
+
+it("ignores the values of options that are not in use", () => {
+  expect(validate(sign({ plateDepth: 99, chamfer: 99, leading: 999 }))).toEqual({})
+  expect(validate(sign({ shape: "letters", baseHeight: 0, radius: 99, spacing: 99 }))).toEqual({})
+})
+
+it.each(["balloon", "chamfer", "straight"] as const)("exports one closed %s object on the bed", (edge) => {
+  const p = plate({ text: "Zoé", font: "fredoka", edge, relief: 3 })
+  const { file, triangles } = buildExport(wasm, p, BED, "3mf")
+  expect(file.filename).toBe("letreiro-zoe-fredoka-placa-25mm.3mf")
+  const objects = readThreeMf(file.data).items
+  expect(objects.map((o) => o.name)).toEqual(["Letreiro"])
+  expect(isClosedManifold(objects[0].mesh)).toBe(true)
+  expect(at(objects[0]).min[2]).toBe(0)
+  expect(objects[0].mesh.indices.length / 3).toBe(triangles)
+  scoped((s) => {
+    const volume = whole(p, s).solid.volume()
+    expect(signedVolume(objects[0].mesh) / volume).toBeCloseTo(1, 4)
+    // The preview is coarser, never a different shape.
+    expect(whole(p, s, "preview").solid.volume() / volume).toBeCloseTo(1, 1)
+  })
+})
+
+it("exports each loose letter as its own object, and one mesh in STL", () => {
+  const p = sign({ text: "Lia", font: "lilita", shape: "letters", join: "loose" })
+  const objects = readThreeMf(buildExport(wasm, p, BED, "3mf").file.data).items
+  expect(objects.map((o) => o.name)).toEqual(["1 L", "2 i", "3 i", "4 a"])
+  const script = buildExport(wasm, { ...p, text: "Ana Lu", font: "pacifico" }, BED, "3mf")
+  expect(readThreeMf(script.file.data).items.map((o) => o.name)).toEqual(["1 Ana", "2 Lu"])
+  const dotted = buildExport(wasm, { ...p, text: "F. ã", font: "fredoka", edge: "balloon" }, BED, "3mf")
+  expect(readThreeMf(dotted.file.data).items.map((o) => o.name)).toEqual(["1 F", "2 .", "3 ã", "4 ã"])
+  for (const o of objects) expect(at(o).min[2]).toBe(0)
+  const stl = buildExport(wasm, p, BED, "stl")
+  expect(stl.file.data.byteLength).toBe(84 + 50 * stl.triangles)
+})
+
+it("turns a long sign to fit a narrow bed and warns when it cannot", () => {
+  const { width } = dimensions(defaults)
+  const narrow = { bedWidth: 100, bedDepth: width + 1 }
+  expect(layout(defaults, narrow)).toMatchObject({ turned: true, overflows: false })
+  const [object] = readThreeMf(buildExport(wasm, defaults, narrow, "3mf").file.data).items
+  const { min, max } = at(object)
+  expect(max[1] - min[1]).toBeCloseTo(width, 1)
+  expect(layout(defaults, { bedWidth: 100, bedDepth: 100 }).overflows).toBe(true)
+})
+
+it.for(LETTER_FONTS)("builds every shape and finish of %s as certified solids", { tags: ["deep"] }, (font) => {
+  for (const shape of ["letters", "plate", "stand"] as const)
+    for (const edge of ["straight", "chamfer", "balloon"] as const)
+      for (const plate of shape === "plate" ? (["contour", "rect"] as const) : (["contour"] as const)) {
+        const p = sign({ font, shape, edge, plate, text: "Ação & Lia\nJorge 8", mount: "screws", size: 25, depth: 6 })
+        expect(validate(p)).toEqual({})
+        expect(readThreeMf(buildExport(wasm, p, BED, "3mf").file.data).items, `${shape} ${edge} ${plate}`).toHaveLength(1)
+      }
+})

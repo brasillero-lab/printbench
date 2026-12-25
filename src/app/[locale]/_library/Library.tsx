@@ -194,7 +194,7 @@ function SystemsHome({ ctx, recent }: { ctx: Context; recent: Piece[] | null }) 
       </div>
       <section className="pb-band">
         <h2>{t("independent")}</h2>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           <Link href={pathOf("moveis")} className="pb-solo">
             <img src="/generators/pull.webp" alt="" />
             <div>
@@ -208,6 +208,14 @@ function SystemsHome({ ctx, recent }: { ctx: Context; recent: Piece[] | null }) 
             <div>
               <strong>{t("sofaTitle")}</strong>
               <p>{t("subtitle.sofa")}</p>
+            </div>
+            <Icon icon={ArrowRight02Icon} />
+          </Link>
+          <Link href={pathOf("letras")} className="pb-solo">
+            <img src="/generators/sign.webp" alt="" />
+            <div>
+              <strong>{systemName("letras")}</strong>
+              <p>{t("subtitle.letras")}</p>
             </div>
             <Icon icon={ArrowRight02Icon} />
           </Link>
