@@ -73,8 +73,12 @@ function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: Let
   const base = fileBase("chaveiros", "", String(list.length), p.font, `${p.size}mm`)
   const triangles = all.reduce((n, { meshes }) => n + triangleCount(meshes), 0)
   // The editor shows these for one keychain at a time.
-  const some = (key: "thin" | "narrow", which: typeof all) => (which.length ? [message(`keychain.editor.${key}List`, { count: which.length, name: which[0].name })] : [])
-  const notes = [...some("thin", all.filter((one) => one.thin)), ...(p.edge === "chamfer" ? some("narrow", all.filter((one) => one.chamfer !== undefined)) : [])]
+  const some = (key: "thin" | "narrow", texts: string[]) => (texts.length ? [message(`keychain.editor.${key}List`, { count: texts.length, name: nameOf({ ...p, text: texts[0] }) })] : [])
+  const texts = [...built.keys()]
+  const notes = [
+    ...some("thin", texts.filter((text) => built.get(text)!.thin)),
+    ...(p.edge === "chamfer" ? some("narrow", texts.filter((text) => built.get(text)!.chamfer !== undefined)) : []),
+  ]
   if (alone) {
     const bases = unique(list.map((one) => fileBase("chaveiro", one.text, p.font, `${p.size}mm`)), (name, n) => `${name}-${n}`)
     const files = all.map(({ name, meshes: [mesh] }, i) => {

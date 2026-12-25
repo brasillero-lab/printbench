@@ -27,6 +27,13 @@ export function goToLine(field: HTMLTextAreaElement, line: number) {
   if (bottom > field.scrollTop + field.clientHeight || bottom - 2 * row < field.scrollTop) field.scrollTop = bottom - field.clientHeight / 2
 }
 
+/** Changes the whole text as if typed, so the field's own undo takes it back. False when the browser can't. */
+export function retype(field: HTMLTextAreaElement, text: string) {
+  field.focus()
+  field.select()
+  return document.execCommand("insertText", false, text)
+}
+
 export function TextLinesField({
   id,
   label,

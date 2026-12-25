@@ -160,6 +160,40 @@ check(
   await evaluate('[...document.querySelectorAll("#exportar p")].find(p => p.innerText.includes("6 chaveiros")).getBoundingClientRect().bottom + 6 <= keychain.button("Exportar 3MF").getBoundingClientRect().top'),
   "the count of beds stands clear of the export button"
 )
+{
+  // A numbered list from a chat, with a quantity.
+  const field = 'document.getElementById("text")'
+  const pasted = "1. Alice ♥\n2. 3x Miguel\n3. Zoé"
+  const clean = "Alice ♥\n3x Miguel\nZoé"
+  const holds = (text) => waitFor(`${field}.value === ${JSON.stringify(text)}`)
+  const paste = async () => {
+    await evaluate(`${field}.focus(), ${field}.select(), document.execCommand("insertText", false, ${JSON.stringify(pasted)}), ${field}.setSelectionRange(12, 12)`)
+    await waitFor('!!keychain.button("Tirar os números")')
+  }
+  await paste()
+  await settings('text === "3x Miguel" || keychain.current().text === "2. 3x Miguel"')
+  await capture("list-numbered")
+  // From the keyboard: the focus lands on the text, and its own undo brings the numbers back.
+  await evaluate('keychain.button("Tirar os números").focus()')
+  for (const type of ["keyDown", "keyUp"]) await press({ type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: type === "keyDown" ? "\r" : undefined })
+  await holds(clean)
+  check(await evaluate('document.activeElement.id === "text" && !keychain.button("Tirar os números")'), "removing the numbers from the keyboard leaves the focus on the list")
+  await settings('text === "Miguel"')
+  check(await aside("Chaveiros 2 a 4 de 5 · Miguel"), "the preview stays on the same line, now with its quantity")
+  await waitFor('document.querySelector("aside").innerText.includes("5 chaveiros em 1 mesa")')
+  await capture("list-quantity")
+  await evaluate('document.execCommand("undo")')
+  await holds(pasted)
+  check(true, "the undo of the text brings the numbers back")
+  // From a tap elsewhere: no focus on the text, which would open a phone's keyboard, and the editor's undo works.
+  await evaluate('document.activeElement.blur()')
+  await evaluate('keychain.button("Tirar os números").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))')
+  await holds(clean)
+  check(await evaluate('document.activeElement.id !== "text"'), "a tap removes the numbers without opening the keyboard")
+  await evaluate('keychain.button("Desfazer").click()')
+  await holds(pasted)
+  check(true, "the editor's undo brings only the numbers back")
+}
 await evaluate('keychain.edit("text","Miguel\\nBia ♪\\nAna")')
 await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
 check(await evaluate('document.querySelector("[data-slot=issue-bar]").innerText.includes("Linha 2 (Bia ♪): tire ♪")'), "a wrong line is named before the export")

@@ -11,24 +11,38 @@ import { extent, frame, MAX_KEYCHAINS, MAX_LINES, ranges, roundest, validate, ty
 /** mm between keychains on a bed. */
 const GAP = 3
 
-/** Every keychain that the settings make, with the line of the field that it comes from, counted from 1. */
-export function items(p: Keychain): { line: number; part: Keychain }[] {
-  if (p.batch === "one") return [{ line: 1, part: p }]
+/** 3x before a name. After the name, x3 can be part of it. */
+const COPIES = /^[\s\p{Cf}]*0*([1-9]\d*)\s*[x×][\s\p{Cf}]+(?=\S)/iu
+
+export interface Item {
+  /** In the field, counted from 1. */
+  line: number
+  part: Keychain
+  copies: number
+}
+
+/** Each different keychain that the settings ask for. */
+export function items(p: Keychain): Item[] {
+  if (p.batch === "one") return [{ line: 1, part: p, copies: 1 }]
   return p.text.split(/\r?\n/).flatMap((row, i) => {
+    const copies = Number(COPIES.exec(row)?.[1] ?? 1)
     // Only a slash between spaces breaks a name, so that 1/2 and c/ stay whole.
-    const text = row.split(/\s+\/\s+/).join("\n")
-    return textLines(text).length ? [{ line: i + 1, part: { ...p, batch: "one" as const, text } }] : []
+    const text = row.replace(COPIES, "").split(/\s+\/\s+/).join("\n")
+    return textLines(text).length ? [{ line: i + 1, part: { ...p, batch: "one" as const, text }, copies }] : []
   })
 }
 
-export const keychains = (p: Keychain): Keychain[] => items(p).map(({ part }) => part)
+export const total = (list: readonly Item[]) => list.reduce((n, { copies }) => n + copies, 0)
+
+/** Every keychain to print. Only for a list that `check` accepts, because a quantity can be any number. */
+export const keychains = (p: Keychain): Keychain[] => items(p).flatMap(({ part, copies }) => Array<Keychain>(copies).fill(part))
 
 /** The text in one line, as people call the keychain. */
 export const nameOf = (p: Keychain) => textLines(p.text).join(" ")
 
-/** Names that come more than once, in the order of the list. */
-export function repeated(list: readonly Keychain[]): string[] {
-  const names = list.map(nameOf)
+/** Names on more than one line, in the order of the list. */
+export function repeated(list: readonly Item[]): string[] {
+  const names = list.map(({ part }) => nameOf(part))
   return [...new Set(names.filter((name, i) => names.indexOf(name) !== i))]
 }
 
@@ -95,7 +109,8 @@ export function check(p: Keychain): Issues {
   }
   const list = items(p)
   if (!list.length) return { text: message("lettering.errors.empty") }
-  if (list.length > MAX_KEYCHAINS) return { text: message("keychain.errors.many", { count: list.length, max: MAX_KEYCHAINS }) }
+  const count = total(list)
+  if (count > MAX_KEYCHAINS) return { text: message("keychain.errors.many", { count, max: MAX_KEYCHAINS }) }
   const issues: Issues = {}
   const written: Keychain[] = []
   for (const { line, part } of list) {
