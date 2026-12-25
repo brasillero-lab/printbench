@@ -1,3 +1,5 @@
+import type { Vec2 } from "manifold-3d"
+
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm } from "@/shared/format"
 import { bounds, layText, lineSizes, textLines } from "@/shared/lettering/layout"
@@ -155,26 +157,34 @@ export function hasTails(p: Sign): boolean {
 /** The line on which the desk base starts, mm. Shown tails rest on it. Hidden ones end inside the base. */
 export const restLine = (p: Sign, box: LetterBox) => (p.tails === "show" && hasTails(p) ? Math.min(0, box.y0) : 0)
 
-/** Height of a screw: mid-plate on a rectangle, and beside the line that reaches that end on a contour. */
-function screwLine(p: Sign, box: LetterBox, end: "x0" | "x1"): number {
-  if (p.plate === "rect") return (box.y0 + box.y1) / 2
+/**
+ * Height of both screws, so the sign hangs level: half way up the plate. On a contour that goes in too far there, as
+ * beside a short middle line, they would hang on long arms, so they go beside the widest line.
+ */
+function screwHeight(p: Sign, box: LetterBox, reach: number): number {
+  const middle = (box.y0 + box.y1) / 2
+  if (p.plate === "rect") return middle
+  // From the top.
   const lines = layText(p, COARSE).lines.map((line) => bounds(line.flat()))
-  const out = (b: LetterBox) => (end === "x0" ? -b.x0 : b.x1)
-  const line = lines.reduce((a, b) => (out(b) > out(a) + EPS ? b : a))
-  return (line.y0 + line.y1) / 2
+  // An ear beside the corner of a line still overlaps its margin by half.
+  const near = lines.filter((l) => Math.abs(middle - (l.y0 + l.y1) / 2) < (l.y1 - l.y0) / 2 + p.margin + reach / 2)
+  const above = lines.findLastIndex((l) => l.y0 >= middle)
+  const around = above >= 0 && above + 1 < lines.length ? [lines[above], lines[above + 1]] : []
+  // Between two lines, the plate is as wide as the shorter one.
+  const x0 = Math.min(...near.map((l) => l.x0), Math.max(...around.map((l) => l.x0), around.length ? -Infinity : Infinity))
+  const x1 = Math.max(...near.map((l) => l.x1), Math.min(...around.map((l) => l.x1), around.length ? Infinity : -Infinity))
+  if (x0 - box.x0 <= 2 * reach && box.x1 - x1 <= 2 * reach) return middle
+  const widest = lines.reduce((a, b) => (b.x1 - b.x0 > a.x1 - a.x0 + EPS ? b : a))
+  return (widest.y0 + widest.y1) / 2
 }
 
 /** Extents of the plate and the screw axes, from the letters' box. */
 export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {
-  const screw = SCREWS[p.screw]
-  const reach = screw.head / 2 + SCREW_CLEARANCE
+  const reach = SCREWS[p.screw].head / 2 + SCREW_CLEARANCE
   const side = hasScrews(p) ? Math.max(p.margin, 2 * reach) : p.margin
-  const x0 = box.x0 - side
-  const x1 = box.x1 + side
-  const screws = hasScrews(p)
-    ? [[box.x0 - reach, screwLine(p, box, "x0")] as const, [box.x1 + reach, screwLine(p, box, "x1")] as const]
-    : []
-  return { x0, x1, y0: box.y0 - p.margin, y1: box.y1 + p.margin, screws, reach }
+  const y = hasScrews(p) ? screwHeight(p, box, reach) : 0
+  const screws: Vec2[] = hasScrews(p) ? [[box.x0 - reach, y], [box.x1 + reach, y]] : []
+  return { x0: box.x0 - side, x1: box.x1 + side, y0: box.y0 - p.margin, y1: box.y1 + p.margin, screws, reach }
 }
 
 /** Needs the font. */

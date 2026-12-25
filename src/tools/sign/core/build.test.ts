@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate"
-import type { Manifold, ManifoldToplevel } from "manifold-3d"
+import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { beforeAll, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
@@ -338,27 +338,66 @@ it("keeps the margin all around the letters", () => {
   })
 })
 
-it("fills the space between two lines and puts each screw beside the line that reaches it", () => {
+it("fills the space between two lines", () => {
   scoped((s) => {
-    const p = plate({ text: "Quarto da\nMaria Júlia", mount: "screws" })
-    const { body, solid } = whole(p, s)
-    expect(bodies(solid, s)).toBe(1)
-    const outline = s.own(body!.slice(0.5))
+    const p = plate({ text: "Quarto da\nMaria Júlia" })
+    const outline = s.own(whole(p, s).body!.slice(0.5))
     // 25 mm letters, 37.5 mm between lines: the gap is centred near y = 31.
     const gap = s.own(outline.intersect([[[-500, 30.9], [500, 30.9], [500, 31], [-500, 31]]]))
     const upper = layText({ ...p, text: "Quarto da" }, { arcStepDeg: 15 }).box
     expect(gap.numContour()).toBe(1)
     expect(gap.area() / 0.1).toBeGreaterThan(upper.x1 - upper.x0)
-    const holes = outline.toPolygons().filter((l) => l.reduce((a, [x, y], i) => a + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) < 0)
-    expect(holes).toHaveLength(2)
-    // The longer line is the lower one, whose capitals span 0 to 25.
-    for (const hole of holes) {
-      const y = hole.reduce((a, [, v]) => a + v, 0) / hole.length
-      expect(y).toBeGreaterThan(0)
-      expect(y).toBeLessThan(25)
+  })
+})
+
+/** The middle of each hole, from the left, and the solid outline around them. */
+function drilled(p: Sign, s: Scope) {
+  const { body, solid } = whole(p, s)
+  expect(bodies(solid, s)).toBe(1)
+  expect(body!.genus()).toBe(2)
+  const box = body!.boundingBox()
+  const size = dimensions(p)
+  expect(size.width).toBeCloseTo(box.max[0] - box.min[0], 1)
+  expect(size.height).toBeCloseTo(box.max[1] - box.min[1], 1)
+  const loops = s.own(body!.slice(0.5)).toPolygons()
+  const area = (l: Vec2[]) => l.reduce((a, [x, y], i) => a + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) / 2
+  const holes = loops.filter((l) => area(l) < 0).map((l) => [0, 1].map((k) => l.reduce((a, v) => a + v[k], 0) / l.length))
+  holes.sort((a, b) => a[0] - b[0])
+  expect(holes).toHaveLength(2)
+  return { holes, box, outline: s.own(new wasm.CrossSection(loops.filter((l) => area(l) > 0))) }
+}
+
+it.each([
+  ["Ateliê 🌸\nBotânico", "lora", 130, 8],
+  ["Ateliê Botânico\n🌸 Flores", "alfa-slab", 130, 8],
+  ["Ateliê Botânico\n🌸 Flores", "alfa-slab", 150, 5],
+  ["Ateliê 🌸\nBotânico", "pacifico", 250, 5],
+  ["Quarto da\nMaria Júlia", "fredoka", 150, 5],
+  ["j\nMMMMM\nj", "lora", 130, 3],
+] as const)("holds %j in %s, with lines at %i percent and a margin of %i, by two screws half way up", (text, font, leading, margin) => {
+  scoped((s) => {
+    const { holes, box, outline } = drilled(plate({ text, font, leading, margin, size: 32, mount: "screws" }), s)
+    for (const [x, y] of holes) {
+      expect(y).toBeCloseTo((box.min[1] + box.max[1]) / 2, 0)
+      // 6.2 mm from the axis to the edge of the ear.
+      expect(Math.min(x - box.min[0], box.max[0] - x)).toBeCloseTo(Math.max(6.2, margin - 6.2), 0)
     }
-    const box = body!.boundingBox()
-    expect(dimensions(p).height).toBeCloseTo(box.max[1] - box.min[1], 1)
+    // Every neck is wider than 4 mm: what is left of the plate still goes from one ear to the other.
+    const core = s.own(outline.offset(-2, "Round", 2, 48)).decompose().map((c) => s.own(c).bounds())
+    expect(core.some((c) => c.min[0] < holes[0][0] && c.max[0] > holes[1][0])).toBe(true)
+  })
+})
+
+it.each([
+  // Capitals from 64 · 1.3 = 83.2 mm up, and from 0.
+  ["Maria Clara\ne\nJoão Pedro", 80, 120],
+  ["I\ne\nBOMBAS E MOTORES", -1, 33],
+])("puts the screws of %j beside the widest line, because the middle goes in too far", (text, from, to) => {
+  scoped((s) => {
+    const { holes } = drilled(plate({ text, font: "lora", leading: 130, size: 32, mount: "screws" }), s)
+    expect(holes[0][1]).toBeCloseTo(holes[1][1], 3)
+    expect(holes[0][1]).toBeGreaterThan(from)
+    expect(holes[0][1]).toBeLessThan(to)
   })
 })
 

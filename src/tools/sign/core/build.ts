@@ -65,9 +65,15 @@ function contourPlate(
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
   const ears = screws.map((at, i) => {
+    const inwards = i ? -1 : 1
     // An arm runs to the text, or a round letter would hold the screw by a thin neck.
-    const inner: Vec2 = [at[0] + (i ? -1 : 1) * (reach + p.margin), at[1]]
-    const arm = disc(inner, Math.min(reach, p.margin), segments)
+    const near = at[0] + inwards * (reach + p.margin)
+    // Half way up there can be a shorter line or the gap between two, and then the arm runs on to the plate that is there.
+    const strip = s.own(word.intersect(block(wasm, x0, at[1] - reach / 2, x1, at[1] + reach / 2, s)))
+    const { min, max } = strip.bounds()
+    const edge = (i ? max[0] : min[0]) + inwards * reach
+    const far = !strip.isEmpty() && inwards * (edge - near) > 0
+    const arm = disc([far ? edge : near, at[1]], far ? reach : Math.min(reach, p.margin), segments)
     return s.own(wasm.CrossSection.hull([[...disc(at, reach, segments), ...arm]]))
   })
   const outline = ears.length ? s.own(wasm.CrossSection.union([word, ...ears])) : word
