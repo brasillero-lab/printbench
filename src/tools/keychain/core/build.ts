@@ -8,7 +8,7 @@ import { drawLinks, fillLines, linkPieces, type Segment } from "@/shared/letteri
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
 import { fromLoops, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
-import { extent, frame, SINK, validate, type Keychain } from "./params"
+import { BLEND, extent, frame, SINK, validate, type Keychain } from "./params"
 
 export type Quality = "preview" | "export"
 const QUALITY = {
@@ -20,8 +20,6 @@ const QUALITY = {
 const MIN_BAR = 4
 /** Share of the widest stroke that a chamfer may take, so that every letter keeps a flat top. */
 const CHAMFER_SHARE = 0.8
-/** mm: radius of the blend between the ring and the plate. */
-const BLEND = 1.5
 
 export interface KeychainParts {
   letters: Manifold
@@ -95,7 +93,8 @@ export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality
   return scoped((s) => {
     const section = letterSection(wasm, p, q, false, s)
     const thin = hasThinStrokes(section, q, s)
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(section, s)) : 0
+    // The export outline sets the limit at both qualities, so the note and the preview match the file.
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(letterSection(wasm, p, QUALITY.export, false, s), s)) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const { section: outline, links } = plateSection(wasm, p, section, q, s)
     const raised = s.own(raise(wasm, section, p.relief, edge, q, sink))

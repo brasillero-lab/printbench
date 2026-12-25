@@ -14,7 +14,7 @@ The editor at `/letras/chaveiro/` raises typed text on a backing with a hole for
 
 ## Construction
 
-- `frame` slides the ring towards the text until its hole is one margin away from the nearest letter, so the hole never thins the material under a letter. The filled space between lines counts as an obstacle too, or the hole would end up where no split ring can reach. On a rectangle the hole starts at the edge and moves between the rounded corners. The editor says when a side leaves no room to move it.
+- `frame` slides the ring towards the text until its hole is one margin away from the nearest letter, so the hole never thins the material under a letter. The filled space between lines counts as an obstacle too, or the hole would end up where no split ring can reach. In a notch too narrow for the tab, such as inside a U, the hole goes up to the notch's mouth, because the backing closes over it. On a rectangle the hole starts at the edge and moves between the rounded corners. The editor says when a side leaves no room to move it.
 - The outline has a single hole, the ring's. Bars between distant words stay inside the margin, and the arm that can hold the ring stays inside `extent`, which the editor announces.
 - Letters sink into the plate to join by volume and start exactly at its face, the height the editor announces for a filament change.
 - The bevel also breaks the edge of the hole. It stays outside the letters' feet and leaves half of the ring's wall flat, so it takes at most a quarter of the wall on each side.

@@ -94,6 +94,9 @@ it("keeps the hole at the outside of the backing, one wall away from the open", 
     { text: "Ana\nMaria Eduarda\nLu", side: "top", position: 40 },
     { text: "Ana\nMaria Eduarda\nLu", side: "right", position: 90 },
     { text: "O I\nI O", font: "anton", side: "top", leading: 250 },
+    { text: "U", font: "righteous", size: 60, margin: 9.4, side: "top" },
+    { text: "[ [\nMIA", font: "alfa-slab", size: 60, margin: 10, spacing: -1, side: "top" },
+    { text: "C", font: "fredoka", size: 60, margin: 9, side: "right" },
   ] as Partial<Keychain>[]) {
     const p = tag({ bevel: 0, ...o })
     scoped((s) => {
@@ -164,6 +167,8 @@ it("reads invisible characters and odd blanks as nothing or a space", () => {
     const pasted = whole(tag({ text: "\u200B\nAna\u200B\uFEFF", font: "anton" }), s)
     expect(pasted.solid.volume()).toBeCloseTo(plain.solid.volume(), 6)
     expect(issue(tag({ text: "\u200B\n\u00A0" }), "text")).toBe("Digite pelo menos uma letra.")
+    // Bungee maps this private character to an empty glyph.
+    expect(issue(tag({ text: "\uE189\nAna", font: "bungee" }), "text")).toMatch(/^Tire /)
     expect(dimensions(tag({ text: "Ana\u00A0Lia" }))).toEqual(dimensions(tag({ text: "Ana Lia" })))
   })
 })
@@ -250,6 +255,9 @@ it("keeps the full relief when strokes are too narrow for the chamfer, and says 
     expect(solid.boundingBox().max[2]).toBeCloseTo(6, 5)
     expect(chamfer).toBeLessThan(1)
     expect(whole({ ...p, font: "fredoka", chamfer: 0.4 }, s).chamfer).toBeUndefined()
+    for (const [o, used] of [[{ text: "I", chamfer: 1.5 }, 1.472], [{ text: "A", font: "chewy", chamfer: 1.4 }, 1.378]] as const)
+      for (const quality of ["preview", "export"] as const)
+        expect(whole(tag({ ...o, edge: "chamfer" }), s, quality).chamfer).toBeCloseTo(used, 2)
     // A small cut is still a cut.
     expect(whole(tag({ text: "I", edge: "chamfer", chamfer: 1.5 }), s).chamfer).toBeCloseTo(1.47, 1)
   })

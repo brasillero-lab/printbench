@@ -211,14 +211,14 @@ export function App() {
   const built = invalid ? undefined : shown?.preview
   const swap = t("swap", { height: formatMm(p.plateDepth) })
   const notes = built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap] : []
-  // The note sits above most sliders, so it waits for the release: moving a held slider would slip it off the pointer.
-  const [thin, setThin] = useState(false)
-  const nowThin = !!built?.thin
-  if (!dragging && thin !== nowThin) setThin(nowThin)
+  // These notes sit above most sliders, so they wait for the release: moving a held slider would slip it off the pointer.
+  const [held, setHeld] = useState({ thin: false, stuck: false })
+  const now = { thin: !!built?.thin, stuck: valid && withFonts(fonts, () => frame(p).travel) < 1 }
+  if (!dragging && (held.thin !== now.thin || held.stuck !== now.stuck)) setHeld(now)
   const warnings = {
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
-    thin: thin ? t("thin") : undefined,
-    position: valid && withFonts(fonts, () => frame(p).travel) < 1 ? t("fixedRing") : undefined,
+    thin: held.thin ? t("thin") : undefined,
+    position: held.stuck ? t(p.plate === "rect" ? "fixedRing" : "fixedRingContour") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned

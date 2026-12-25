@@ -2,11 +2,11 @@ import type { Vec2 } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
-import { bounds, cornerRoom, layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
+import { bounds, cornerRoom, layText, letterCount, missingLetters, textLines, type TextSettings } from "@/shared/lettering/layout"
 import { lineBands } from "@/shared/lettering/links"
 import { message, type Message } from "@/shared/message"
 import type { Box } from "@/shared/text/layout"
-import { FONT_LABELS, getFont } from "@/shared/text/fonts"
+import { FONT_LABELS } from "@/shared/text/fonts"
 
 export const plates = ["contour", "rect"] as const
 export const edges = ["straight", "chamfer", "balloon"] as const
@@ -84,17 +84,27 @@ const COARSE = { arcStepDeg: 15 }
 
 const grow = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d })
 
+/** mm: radius of the blend between the ring and the plate. */
+export const BLEND = 1.5
+
 /**
  * How far the ring's centre goes from the text along its side: just enough for the hole to stay `clear` of every
- * letter that it passes.
+ * outline that it passes. A notch narrower than `room` on both sides would close over the ring, so there the centre
+ * goes up to the notch's mouth.
  */
-function standoff(contours: readonly Vec2[][], at: number, clear: number, along: 0 | 1, outward: 1 | -1): number | null {
+function standoff(contours: readonly Vec2[][], at: number, clear: number, room: number, along: 0 | 1, outward: 1 | -1): number | null {
   const across = along === 0 ? 1 : 0
   let far: number | null = null
+  let [before, after] = [-Infinity, -Infinity]
   const reach = (a: number, c: number) => {
     const off = Math.abs(a - at)
+    const out = outward * c
+    if (off < room) {
+      if (a <= at) before = Math.max(before, out)
+      if (a >= at) after = Math.max(after, out)
+    }
     if (off >= clear) return
-    const d = outward * c + Math.sqrt(clear * clear - off * off)
+    const d = out + Math.sqrt(clear * clear - off * off)
     if (far === null || d > far) far = d
   }
   for (const loop of contours)
@@ -107,7 +117,7 @@ function standoff(contours: readonly Vec2[][], at: number, clear: number, along:
         reach(p[along] + t * (q[along] - p[along]), p[across] + t * (q[across] - p[across]))
       }
     }
-  return far
+  return far === null ? null : Math.max(far, Math.min(before, after))
 }
 
 /** The plate without the ring, and the ring's centre. In mm, with y = 0 on the last baseline. Needs the font. */
@@ -127,7 +137,10 @@ export function frame(p: Keychain) {
   const at = low + inset + (travel * p.position) / 100
   // The filled space between lines is backing too: through a gap between words the hole would end up deep inside it.
   const bands = lineBands(lines.map((line) => bounds(line.flat()))).map(({ x0, y0, x1, y1 }): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
-  const free = p.plate === "rect" ? null : standoff([...contours, ...bands], at, p.hole / 2 + p.margin + p.thicken, along, outward)
+  const clear = p.hole / 2 + p.margin + p.thicken
+  // The tab, the plate around the letters, and what rounding the plate's notches fills in.
+  const room = clear + p.wall + p.margin / 2 + BLEND
+  const free = p.plate === "rect" ? null : standoff([...contours, ...bands], at, clear, room, along, outward)
   // Over a gap between words, the ring rests against the edge of the text's box.
   const out = free ?? edge + p.hole / 2
   const centre: Vec2 = along === 0 ? [at, out] : [outward * out, at]
@@ -147,8 +160,7 @@ export function validate(p: Keychain): Issues {
   const text = textIssue(p)
   if (text) issues.text = text
   else {
-    const font = getFont(p.font)
-    const missing = [...new Set(textLines(p.text).join(""))].filter((c) => c !== " " && !font.hasChar(c))
+    const missing = missingLetters(p.font, p.text)
     if (missing.length)
       issues.text = message("keychain.errors.missing", {
         count: missing.length,

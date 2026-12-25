@@ -65,7 +65,8 @@
     "bedSplit": "O chaveiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior.",
     "colorsHint": "Fundo e letras em arquivos separados, para impressora multicor.",
     "colorsOpen": "Abra os dois STL, fundo e letras, juntos no fatiador, como um só objeto com várias partes.",
-    "fixedRing": "Este lado é curto para mover o furo. Reduza o raio dos cantos ou escolha outro lado."
+    "fixedRing": "Este lado é curto para mover o furo. Reduza o raio dos cantos ou escolha outro lado.",
+    "fixedRingContour": "Este lado é curto para mover o furo. Escolha outro lado."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

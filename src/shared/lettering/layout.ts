@@ -48,6 +48,12 @@ export function capitalUnits(font: Font): number {
   return font.charToGlyph("H").getBoundingBox().y2
 }
 
+/** Characters the font lacks or draws as nothing. */
+export function missingLetters(font: LetterFont, text: string): string[] {
+  const f = getFont(font)
+  return [...new Set(textLines(text).join(""))].filter((c) => c !== " " && !(f.hasChar(c) && f.charToGlyph(c).path.commands.length))
+}
+
 const kerning = new WeakMap<Font, KerningTable[] | null>()
 
 // Some fonts keep their pairs only under the Latin script, where the parser does not look by default.
