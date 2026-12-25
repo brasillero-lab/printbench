@@ -95,7 +95,7 @@ export function Controls({
           onChange={(shape) => patch({ shape })}
         />
         <FontField label={t("font")} value={p.font} defaultValue={defaults.font} onChange={(font) => patch({ font })} />
-        {field("size", t("size"), t("sizeHint"))}
+        {field("size", t("size"), t("sizeHint"), "mm", warnings.thin)}
         {!joined && field("spacing", t("spacing"), undefined, "%")}
         {textLines(p.text).length > 1 && (
           <>
@@ -169,7 +169,7 @@ export function Controls({
           onChange={(edge) => patch({ edge })}
         />
         {p.edge === "chamfer" && field("chamfer", t("chamferWidth"), undefined, "mm", warnings.chamfer ?? null)}
-        {field("thicken", t("thicken"), t("thickenHint"), "mm", warnings.thin)}
+        {field("thicken", t("thicken"), t("thickenHint"))}
       </ParameterGroup>
       {p.shape !== "stand" && (
         <ParameterGroup title={t("mount")} icon="mount">

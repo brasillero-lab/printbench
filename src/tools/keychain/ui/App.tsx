@@ -192,7 +192,7 @@ export function App() {
     setExportError(null)
     const result = await runner.run(({ signal, onProgress }) =>
       worker.exportFile(p, bedArea, format, signal, onProgress),
-      format === "colors" ? undefined : swap
+      format === "colors" ? t("colorsOpen") : swap
     )
     if (!result.ok && "error" in result)
       setExportError(result.failure ?? result.error)
@@ -210,9 +210,13 @@ export function App() {
   const built = invalid ? undefined : shown?.preview
   const swap = t("swap", { height: formatMm(p.plateDepth) })
   const notes = built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap] : []
+  // The note sits above most sliders, so it waits for the release: moving a held slider would slip it off the pointer.
+  const [thin, setThin] = useState(false)
+  const nowThin = !!built?.thin
+  if (!dragging && thin !== nowThin) setThin(nowThin)
   const warnings = {
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
-    thin: built?.thin ? t("thin") : undefined,
+    thin: thin ? t("thin") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned
@@ -315,7 +319,10 @@ export function App() {
                     {t("stl")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => exportFile("colors")}>
-                    {t("colors")}
+                    <span className="flex flex-col">
+                      {t("colors")}
+                      <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">{t("colorsHint")}</span>
+                    </span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

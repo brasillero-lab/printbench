@@ -13,7 +13,7 @@ check(await evaluate('document.querySelector("[data-slot=part-summary]").innerTe
 await evaluate(`window.keychain = {
   stats: () => document.querySelector("[data-preview-stats]").dataset,
   current: () => JSON.parse(document.querySelector("main").dataset.previewSettings),
-  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text),
+  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text || (b.role === "menuitem" && b.textContent.startsWith(text + " ("))),
   edit(id, value) {
     const input = document.getElementById(id)
     const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
@@ -37,7 +37,7 @@ await capture("default")
 await change('edit("text","Ana Lia")', 'text === "Ana Lia"')
 await change('button("Pacifico").click()', 'font === "pacifico"')
 await change('button("Reto").click()', 'edge === "straight"')
-check(await evaluate('document.querySelector("aside").innerText.includes("troque o filamento na altura de 3 mm")'), "tells where to change the filament")
+check(await evaluate('document.querySelector("aside").innerText.includes("troca de filamento na altura de 3 mm")'), "tells where to change the filament")
 await change('button("Em cima").click()', 'side === "top"')
 await change('edit("position",30)', 'position === 30')
 await capture("ring-top")
@@ -55,7 +55,7 @@ await capture("mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow")
 await resize(1920, 1080)
 const base = "chaveiro-ana-lia-pacifico-14mm"
-for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única", ".stl"], ["STL por cor (ZIP)", "-cores.zip"]]) {
+for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
   const before = completed().length
   if (suffix !== ".3mf") {
     await evaluate('keychain.button("Outros formatos").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}))')

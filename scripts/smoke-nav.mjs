@@ -515,7 +515,7 @@ for (const width of libraryWidths) {
         const diagram = panel.querySelector(".pb-grid-example svg")
         const validLink = (a) => {
           if (location.pathname === "/moveis/") return a.pathname === "/moveis/puxador-de-alca/"
-          if (location.pathname === "/letras/") return a.pathname === "/letras/letreiro/"
+          if (location.pathname === "/letras/") return ["/letras/letreiro/", "/letras/chaveiro/"].includes(a.pathname)
           if (location.pathname === "/sofa/") return a.pathname === "/sofa/bandeja/"
           if (location.pathname === "/painel/") {
             return document.querySelector("h1").innerText.includes("Painel perfurado") && a.pathname === "/painel/corpo-de-prova/"

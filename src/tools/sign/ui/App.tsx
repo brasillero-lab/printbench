@@ -236,10 +236,14 @@ export function App() {
       : built?.advice?.leading
         ? t("fusedLines", { leading: formatNumber(built.advice.leading) })
         : t("fused")
+  // The note sits above most sliders, so it waits for the release: moving a held slider would slip it off the pointer.
+  const [thin, setThin] = useState(false)
+  const nowThin = !!built?.thin
+  if (!dragging && thin !== nowThin) setThin(nowThin)
   const warnings = {
     fused: built?.fused ? fusedNote : undefined,
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
-    thin: built?.thin ? t("thin") : undefined,
+    thin: thin ? t("thin") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned

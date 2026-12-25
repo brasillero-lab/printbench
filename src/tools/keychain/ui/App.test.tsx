@@ -60,10 +60,10 @@ const ids = (html: string) => [...html.matchAll(/<input[^>]* id="(\w+)"/g)].map(
 
 it("offers only the fields that change the keychain", async () => {
   await loadFont(defaults.font)
-  const always = ["margin", "plateDepth", "bevel", "relief", "thicken", "position", "hole", "wall"]
+  const always = ["position", "hole", "wall", "margin", "plateDepth", "bevel", "relief", "thicken"]
   expect(ids(controls({}))).toEqual(["size", "spacing", ...always])
   const all = ids(controls({ text: "a\nb", plate: "rect", edge: "chamfer" }))
-  expect(all).toEqual(["size", "spacing", "leading", "margin", "radius", "plateDepth", "bevel", "relief", "chamfer", "thicken", "position", "hole", "wall"])
+  expect(all).toEqual(["size", "spacing", "leading", "position", "hole", "wall", "margin", "radius", "plateDepth", "bevel", "relief", "chamfer", "thicken"])
   expect(controls({ side: "top" })).toContain("Da esquerda para a direita.")
 })
 

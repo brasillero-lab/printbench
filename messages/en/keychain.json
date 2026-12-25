@@ -32,8 +32,8 @@
     "plateGroup": "Backing",
     "bevel": "Edge chamfer",
     "bevelHint": "Use 0 for a straight edge.",
-    "ring": "Ring",
-    "side": "Ring side",
+    "ring": "Ring hole",
+    "side": "Hole side",
     "sideLeft": "Left",
     "sideTop": "Top",
     "sideRight": "Right",
@@ -41,12 +41,12 @@
     "positionLeft": "From bottom to top.",
     "positionTop": "From left to right.",
     "hole": "Hole diameter",
-    "holeHint": "5 mm suits common 25 and 30 mm split rings.",
+    "holeHint": "5 mm suits metal split rings 25 or 30 mm across.",
     "wall": "Material around the hole"
   },
   "editor": {
-    "thin": "Some strokes are under 0,8 mm. Raise the letter height or thicken the strokes.",
-    "swap": "For two colors, change the filament at a height of {height}.",
+    "thin": "Some strokes are under 0,8 mm and may not print. Raise the letter height or use “Thicken strokes”, under Letters.",
+    "swap": "For two colors, set a filament change in the slicer at a height of {height}.",
     "bedTurned": "The part fits the bed when turned 90°.",
     "turnedNote": "The part will be turned 90° to fit the bed.",
     "exportBusy": "Generating the file…",
@@ -62,7 +62,9 @@
     "colors": "STL per color (ZIP)",
     "lastValid": "Showing the last valid keychain.",
     "chamferUsed": "The strokes are too narrow for this chamfer. The part uses {used}.",
-    "bedSplit": "The keychain takes {width} × {height}. Split the text into lines or choose a larger bed."
+    "bedSplit": "The keychain takes {width} × {height}. Split the text into lines or choose a larger bed.",
+    "colorsHint": "Backing and letters in separate files, for a multi-color printer.",
+    "colorsOpen": "Open both STL files, “fundo” (backing) and “letras” (letters), together in the slicer, as one object with multiple parts."
   },
   "errors": {
     "empty": "Type at least one letter.",

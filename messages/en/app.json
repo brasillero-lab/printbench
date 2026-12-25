@@ -98,6 +98,7 @@
     "sofa": "Fit the tray to the width of the sofa arm. The flaps follow the curve of the upholstery and come off the printer with the hinges already assembled.",
     "links": {
       "sign": "Make a sign",
+      "keychain": "Create keychain",
       "pull": "Adjust pull",
       "tray": "Adjust tray",
       "test": "Test the fit",

@@ -57,7 +57,7 @@ export function Controls({
           onChange={(text) => set((prev) => ({ ...prev, text }), "text")}
         />
         <FontField label={t("font")} value={p.font} defaultValue={defaults.font} onChange={(font) => patch({ font })} />
-        {field("size", t("size"), t("sizeHint"))}
+        {field("size", t("size"), t("sizeHint"), "mm", warnings.thin)}
         {field("spacing", t("spacing"), undefined, "%")}
         {textLines(p.text).length > 1 && (
           <>
@@ -71,6 +71,22 @@ export function Controls({
             />
           </>
         )}
+      </ParameterGroup>
+      <ParameterGroup title={t("ring")} icon="connect">
+        <ChoiceField
+          label={t("side")}
+          value={p.side}
+          options={sides.map((value) => ({
+            value,
+            label: t(value === "left" ? "sideLeft" : value === "top" ? "sideTop" : "sideRight"),
+          }))}
+          defaultValue={defaults.side}
+          // The same share of another side can be the opposite corner.
+          onChange={(side) => patch({ side, position: defaults.position })}
+        />
+        {field("position", t("position"), t(p.side === "top" ? "positionTop" : "positionLeft"), "%")}
+        {field("hole", t("hole"), t("holeHint"))}
+        {field("wall", t("wall"))}
       </ParameterGroup>
       <ParameterGroup title={t("plateGroup")} icon="part">
         <ChoiceField
@@ -96,22 +112,7 @@ export function Controls({
           onChange={(edge) => patch({ edge })}
         />
         {p.edge === "chamfer" && field("chamfer", t("chamferWidth"), undefined, "mm", warnings.chamfer ?? null)}
-        {field("thicken", t("thicken"), t("thickenHint"), "mm", warnings.thin)}
-      </ParameterGroup>
-      <ParameterGroup title={t("ring")} icon="connect">
-        <ChoiceField
-          label={t("side")}
-          value={p.side}
-          options={sides.map((value) => ({
-            value,
-            label: t(value === "left" ? "sideLeft" : value === "top" ? "sideTop" : "sideRight"),
-          }))}
-          defaultValue={defaults.side}
-          onChange={(side) => patch({ side })}
-        />
-        {field("position", t("position"), t(p.side === "top" ? "positionTop" : "positionLeft"), "%")}
-        {field("hole", t("hole"), t("holeHint"))}
-        {field("wall", t("wall"))}
+        {field("thicken", t("thicken"), t("thickenHint"))}
       </ParameterGroup>
     </>
   )

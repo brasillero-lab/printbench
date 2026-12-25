@@ -32,8 +32,8 @@
     "plateGroup": "Fundo",
     "bevel": "Chanfro da borda",
     "bevelHint": "Use 0 para uma borda reta.",
-    "ring": "Argola",
-    "side": "Lado da argola",
+    "ring": "Furo da argola",
+    "side": "Lado do furo",
     "sideLeft": "Esquerda",
     "sideTop": "Em cima",
     "sideRight": "Direita",
@@ -41,12 +41,12 @@
     "positionLeft": "De baixo para cima.",
     "positionTop": "Da esquerda para a direita.",
     "hole": "Diâmetro do furo",
-    "holeHint": "5 mm serve para argolas comuns de 25 e 30 mm.",
+    "holeHint": "5 mm serve para argolas de metal de 25 ou 30 mm de diâmetro.",
     "wall": "Material em volta do furo"
   },
   "editor": {
-    "thin": "Há traços com menos de 0,8 mm. Aumente a altura das letras ou engrosse o traço.",
-    "swap": "Para duas cores, troque o filamento na altura de {height}.",
+    "thin": "Há traços com menos de 0,8 mm, que podem falhar na impressão. Aumente a altura das letras ou use “Engrossar o traço”, em Letras.",
+    "swap": "Para duas cores, programe no fatiador uma troca de filamento na altura de {height}.",
     "bedTurned": "A peça cabe girada 90° na mesa.",
     "turnedNote": "A peça será girada 90° para caber na mesa.",
     "exportBusy": "Gerando o arquivo…",
@@ -62,7 +62,9 @@
     "colors": "STL por cor (ZIP)",
     "lastValid": "Mostrando o último chaveiro válido.",
     "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}.",
-    "bedSplit": "O chaveiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior."
+    "bedSplit": "O chaveiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior.",
+    "colorsHint": "Fundo e letras em arquivos separados, para impressora multicor.",
+    "colorsOpen": "Abra os dois STL, fundo e letras, juntos no fatiador, como um só objeto com várias partes."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

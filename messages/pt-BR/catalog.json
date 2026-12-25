@@ -30,7 +30,7 @@
     "cables": { "label": "Porta-cabos", "description": "Canais para organizar cabos com fita dupla face ou parafusos", "keywords": "cable holder prender fios mesa parede suporte organizador móvel" },
     "pull": { "label": "Puxador de alça", "description": "Alça para gaveta com dois parafusos", "keywords": "abrir gaveta porta armário trocar puxador parafuso inserto" },
     "sign": { "label": "Letreiro", "description": "Nomes e palavras em 3D, soltos, em placa ou de mesa", "keywords": "letreiro nome texto letra placa de porta parede mesa decoração quarto presente 3D plaquinha enfeite bebê infantil aniversário festa balão topo de bolo" },
-    "keychain": { "label": "Chaveiro", "description": "Nome em relevo com argola e fundo que segue as letras", "keywords": "chaveiro nome argola tag etiqueta mochila mala chave presente lembrancinha" }
+    "keychain": { "label": "Chaveiro", "description": "Nome em relevo com furo para argola e fundo que segue as letras", "keywords": "chaveiro nome argola tag etiqueta mochila mala bolsa escola chave presente lembrancinha brinde aniversário festa" }
   },
   "groups": {
     "essentials": "Essenciais",

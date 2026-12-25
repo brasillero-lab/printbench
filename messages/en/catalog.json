@@ -30,7 +30,7 @@
     "cables": { "label": "Cable holder", "description": "Cable channels mounted with double-sided tape or screws", "keywords": "organize cords wires clip desk wall organizer cord management" },
     "pull": { "label": "Drawer pull", "description": "Handle fixed with two screws", "keywords": "open drawer door cabinet replace handle pull screw insert" },
     "sign": { "label": "Sign", "description": "Names and words in 3D, loose, on a plate or for the desk", "keywords": "sign nameplate name text letter door plate wall desk decor bedroom gift 3D word baby kids birthday party balloon cake topper" },
-    "keychain": { "label": "Keychain", "description": "Raised name with a ring hole and a backing that follows the letters", "keywords": "keychain keyring key ring name tag luggage backpack gift party favor" }
+    "keychain": { "label": "Keychain", "description": "Raised name with a ring hole and a backing that follows the letters", "keywords": "keychain keyring key ring name tag luggage backpack bag school gift party favor birthday" }
   },
   "groups": {
     "essentials": "Essentials",

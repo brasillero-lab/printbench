@@ -84,7 +84,8 @@ export function search(list: Piece[], query: string, describe: (piece: Piece) =>
   return list.filter((p) => {
     const text = [describe(p), p.tool].join(" ")
     const tokens = normalize(text + " " + text.replaceAll("-", "")).split(" ")
-    return words.every((word) => tokens.some((t) => t.startsWith(word)))
+    // A plural, such as "chaveiros", also finds the singular that names the part.
+    return words.every((word) => tokens.some((t) => t.startsWith(word) || (/...s$/.test(word) && t.startsWith(word.slice(0, -1)))))
   })
 }
 
