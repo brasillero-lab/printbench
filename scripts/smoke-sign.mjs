@@ -99,6 +99,8 @@ await resize(1920, 1080)
 for (const format of ["3mf", "stl"]) {
   const before = completed().length
   if (format === "stl") {
+    // The last menu fades out with its items still in place.
+    await waitFor('!document.querySelector("[role=menu]")')
     await evaluate('sign.button("Outros formatos").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}))')
     await waitFor('!!sign.button("STL")')
   }

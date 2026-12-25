@@ -58,6 +58,8 @@ const base = "chaveiro-ana-lia-pacifico-14mm"
 for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
   const before = completed().length
   if (suffix !== ".3mf") {
+    // The last menu fades out with its items still in place.
+    await waitFor('!document.querySelector("[role=menu]")')
     await evaluate('keychain.button("Outros formatos").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}))')
     await waitFor(`!!keychain.button("${label}")`)
   }
