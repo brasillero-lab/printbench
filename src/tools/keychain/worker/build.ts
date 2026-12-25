@@ -83,7 +83,8 @@ function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: Let
     })
     return { file: zipFile(`${base}-${format === "stl" ? "stl" : "3mf"}`, Object.fromEntries(files)), triangles, notes }
   }
-  const { places, beds } = arrange(list, bed)
+  const { places, beds: counts } = arrange(list, bed)
+  const beds = counts.length
   const suffix = colors ? "-cores" : ""
   const sheets = Array.from({ length: beds }, (_, k) => {
     const here = all.flatMap((one, i) => (places[i].bed === k ? [{ ...one, transform: places[i].transform }] : []))
