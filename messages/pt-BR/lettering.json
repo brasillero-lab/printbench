@@ -46,7 +46,8 @@
     "colors3mfOpen": "No fatiador, escolha o filamento de cada parte. Se ele perguntar, abra como um só objeto com várias partes.",
     "colorsStl": "STL por cor (ZIP)",
     "colorsStlHint": "{body, select, placa {Letras e placa} base {Letras e base} other {Letras e fundo}} em arquivos separados.",
-    "colorsStlOpen": "Extraia o ZIP e abra os dois STL juntos no fatiador, como um só objeto com várias partes."
+    "colorsStlOpen": "Extraia o ZIP e abra os dois STL juntos no fatiador, como um só objeto com várias partes.",
+    "closeSteps": "Fechar instruções"
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

@@ -77,8 +77,8 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "
 }
 // The steps for the slicer stay on screen, and only those of the last file.
 await sleep(6000)
-check(await evaluate('[...document.querySelectorAll("[data-sonner-toast]")].filter(t => t.innerText.includes("no fatiador")).map(t => t.innerText.includes("Extraia o ZIP")).join()') === "true", "the steps of the last file wait to be closed")
+check(await evaluate('document.querySelector("[data-slot=export-steps]").innerText.includes("Extraia o ZIP") && !document.querySelector("[data-sonner-toast]")'), "the steps of the last file wait to be closed")
 await capture("steps")
-await evaluate('document.querySelector("[data-sonner-toast] [data-close-button]").click()')
-await waitFor('!document.querySelector("[data-sonner-toast]")')
+await evaluate('keychain.button("Fechar instruções").click()')
+check(await evaluate('!document.querySelector("[data-slot=export-steps]") && document.activeElement.textContent === "Exportar 3MF"'), "closing the steps leaves the focus on the export button")
 finish()

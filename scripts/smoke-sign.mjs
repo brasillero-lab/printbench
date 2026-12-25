@@ -136,4 +136,13 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "
         : Object.keys(unzipSync(data)).join() === `${base}-placa.stl,${base}-letras.stl`
   check(file.suggestedFilename === base + suffix && valid, base + suffix, Math.round(file.completedAt - start) + " ms")
 }
+// What to do with a plate is wrong for the next file.
+await change('button("De mesa").click()', 'shape === "stand"')
+{
+  const before = completed().length
+  check(await evaluate('!!document.querySelector("[data-slot=export-steps]")'), "the steps wait to be closed")
+  await evaluate('sign.button("Exportar 3MF").click()')
+  await waitForDownload(before)
+  await waitFor('!document.querySelector("[data-slot=export-steps]")')
+}
 finish()

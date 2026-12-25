@@ -46,7 +46,8 @@
     "colors3mfOpen": "In the slicer, choose the filament for each part. If it asks, open the file as one object with multiple parts.",
     "colorsStl": "STL per color (ZIP)",
     "colorsStlHint": "{body, select, placa {Letters and plate} base {Letters and base} other {Letters and backing}} in separate files.",
-    "colorsStlOpen": "Extract the ZIP and open both STL files together in the slicer, as one object with multiple parts. The one that ends in “letras” has the letters."
+    "colorsStlOpen": "Extract the ZIP and open both STL files together in the slicer, as one object with multiple parts. The one that ends in “letras” has the letters.",
+    "closeSteps": "Close instructions"
   },
   "errors": {
     "empty": "Type at least one letter.",

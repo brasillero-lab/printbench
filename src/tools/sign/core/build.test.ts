@@ -495,6 +495,15 @@ it("keeps the strip behind the letters whole and in the color of the base", () =
   })
 })
 
+it("leaves no sliver of a hidden tail in the color of the letters", () => {
+  const p = sign({ text: "g", font: "anton", size: 20, tails: "hide" })
+  scoped((s) => {
+    const parts = buildParts(wasm, p, "export", true)
+    s.own(parts.body!)
+    expect(bodies(s.own(parts.letters), s)).toBe(1)
+  })
+})
+
 it("sinks raised letters into the plate and stops them at its face", () => {
   scoped((s) => {
     const { solid, body, letters } = whole(plate({ text: "Bia", font: "lilita" }), s)

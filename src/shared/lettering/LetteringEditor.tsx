@@ -1,5 +1,5 @@
-import { memo, useMemo, useState, type ReactNode } from "react"
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { memo, useMemo, useRef, useState, type ReactNode } from "react"
+import { ArrowDown01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useTranslations } from "next-intl"
 
@@ -61,7 +61,7 @@ export function useBodyFormats(body: "placa" | "base" | "fundo", swap?: string):
 
 type Editor<P extends TextSettings> = Pick<
   ReturnType<typeof useLetteringEditor<P, LetteringPreview, Issues>>,
-  "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "retry"
+  "history" | "p" | "issues" | "invalid" | "valid" | "ready" | "fontFailed" | "bed" | "shown" | "displayed" | "size" | "previewError" | "exportError" | "timer" | "drag" | "dragging" | "runner" | "disabled" | "exportFile" | "steps" | "closeSteps" | "retry"
 > & { tool: { defaults: P; isDefault: (p: P) => boolean } }
 
 /** The screen of a part made of text: its controls, notes and export on one side, the preview on the other. */
@@ -95,6 +95,7 @@ export function LetteringEditor<P extends TextSettings>({
   const [view, setView] = useState<{ mode: CameraView; n: number }>({ mode: "orbit", n: 0 })
   const [showDimensions, setShowDimensions] = useState(false)
   const { history, p, issues, invalid, valid, ready, bed, shown, displayed, size, previewError, timer, runner, disabled, tool } = editor
+  const exportButton = useRef<HTMLButtonElement>(null)
   const reset = () => history.set(() => tool.defaults)
   const messages = [...new Set(Object.values(issues).flatMap((issue) => (issue ? msg(issue) : [])))]
   const turned = valid && bed.turned
@@ -152,13 +153,34 @@ export function LetteringEditor<P extends TextSettings>({
               {bedNote}
             </p>
           )}
+          <div role="status" className="empty:absolute">
+            {editor.steps && (
+              <div data-slot="export-steps" className="flex items-start gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5 text-xs">
+                <p className="min-w-0 flex-1 py-1">
+                  <span className="block font-medium wrap-anywhere">{editor.steps.filename}</span>
+                  {editor.steps.text}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("closeSteps")}
+                  onClick={() => {
+                    editor.closeSteps()
+                    exportButton.current?.focus()
+                  }}
+                >
+                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+                </Button>
+              </div>
+            )}
+          </div>
           {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
           {invalid ? (
             <ExportBlocker messages={messages} />
           ) : (
             <ButtonGroup className="w-full">
               <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">
-                <ExportButton disabled={disabled} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
+                <ExportButton ref={exportButton} disabled={disabled} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
                   {runner.exporting ? common("exporting") : recommended.label}
                 </ExportButton>
               </ActionTooltip>

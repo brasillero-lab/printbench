@@ -50,6 +50,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   const [shown, setShown] = useState<{ params: P; preview: V; trace: Trace } | null>(null)
   const [failure, setFailure] = useState<{ params: P; message: Message | string } | null>(null)
   const [exportError, setExportError] = useState<Message | string | null>(null)
+  const [steps, setSteps] = useState<{ filename: string; text: string } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const timer = usePreviewTimer()
   const sequence = usePreviewSequence()
@@ -145,18 +146,27 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     displayed,
     size: displayed && withFonts(fonts, () => tool.dimensions(displayed)),
     previewError: fontFailed ? t("fontFailed") : failure?.params === p ? show(failure.message) : null,
+    /** What to do in the slicer with the last saved file. */
+    steps,
+    closeSteps: () => setSteps(null),
     exportError: exportError && show(exportError),
     timer,
     drag,
     dragging,
     runner,
     disabled,
-    /** `next` tells what to do with the file, once it is saved. */
+    /** `next` becomes the steps, once the file is saved. */
     async exportFile(format: LetteringFormat, next?: string) {
       const worker = client.current
       if (disabled || !worker) return
       setExportError(null)
-      const result = await runner.run(({ signal, onProgress }) => worker.exportFile(p, bedArea, format, signal, onProgress), next)
+      let filename = ""
+      const result = await runner.run(async ({ signal, onProgress }) => {
+        const saved = await worker.exportFile(p, bedArea, format, signal, onProgress)
+        filename = saved.file.filename
+        return saved
+      })
+      if (result.ok) setSteps(next ? { filename, text: next } : null)
       if (!result.ok && "error" in result) setExportError(result.failure ?? result.error)
     },
     retry() {
