@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
@@ -9,10 +9,12 @@ import { formatCount } from "@/shared/format"
 import { textLines } from "@/shared/lettering/layout"
 import { LettersGroup, TextGroup, useSettings } from "@/shared/lettering/controls"
 import { plates } from "@/shared/lettering/params"
+import { retype } from "@/shared/lettering/TextLinesField"
 import { ChoiceField } from "@/shared/ui/ChoiceField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
-import { items, nameOf } from "../core/list"
+import { items, nameOf, total } from "../core/list"
+import { markersOf } from "../core/markers"
 import { batches, defaults, ranges, sides, type Issues, type Keychain, type Measure } from "../core/params"
 
 export function Controls({
@@ -39,11 +41,24 @@ export function Controls({
   const { p, patch, field } = useSettings<Measure, Keychain>(history, issues, { defaults, ranges })
   const each = p.batch === "each"
   const list = items(p)
+  const markers = each ? markersOf(p.text) : undefined
+  const first = total(list.slice(0, shown)) + 1
+  const place = { count: formatCount(total(list)), name: list[shown] && nameOf(list[shown].part) }
   // Said aloud only for the arrows. While typing, it would repeat every letter.
   const [stepped, setStepped] = useState(false)
   const step = (by: number) => {
     setStepped(true)
     onLine?.(list[(shown + by + list.length) % list.length].line)
+  }
+  const touched = useRef(false)
+  /** As if typed, so that the undo of the field takes it back. A tap outside the field doesn't, because the focus would open a phone's keyboard. */
+  function unmark(clean: string, tapped: boolean) {
+    const text = document.getElementById("text")
+    history.isolate(() => {
+      const typed = text instanceof HTMLTextAreaElement && (!tapped || document.activeElement === text) && retype(text, clean)
+      if (!typed) patch({ text: clean })
+    })
+    if (line !== undefined) onLine?.(line)
   }
   return (
     <>
@@ -55,7 +70,28 @@ export function Controls({
         align={defaults.align}
         field={field}
         thin={warnings.thin}
-        hint={each ? t("listHint") : undefined}
+        hint={each ? [t("listHint"), ...(list.some(({ copies }) => copies > 1) ? [t("listLiteral")] : [])].join(" ") : undefined}
+        notice={
+          // Always there, so that a screen reader hears the notice when it comes.
+          <div className="flex items-center gap-2 py-1 text-xs leading-4 not-has-[button]:sr-only">
+            <span role="status" className="min-w-0 flex-1">
+              {markers && t(markers.kind === "numbers" ? "numbered" : "bulleted")}
+            </span>
+            {markers && (
+              <Button
+                variant="outline"
+                size="sm"
+                onPointerDown={(e) => {
+                  touched.current = e.pointerType !== "mouse"
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => unmark(markers.clean, touched.current && e.detail > 0)}
+              >
+                {t(markers.kind === "numbers" ? "removeNumbers" : "removeBullets")}
+              </Button>
+            )}
+          </div>
+        }
         rows={each ? Array.from({ length: Math.max(0, ...list.map(({ part }) => textLines(part.text).length)) }, () => "") : undefined}
         line={each ? line : undefined}
         shownLine={each ? list[shown]?.line : undefined}
@@ -76,7 +112,9 @@ export function Controls({
         {each && list.length > 1 && (
           <div role="group" aria-label={t("shownLabel")} className="flex items-center text-xs">
             <span aria-live={stepped ? "polite" : "off"} className="min-w-0 flex-1 truncate">
-              {t("shown", { index: formatCount(shown + 1), count: formatCount(list.length), name: nameOf(list[shown].part) })}
+              {list[shown].copies > 1
+                ? t("shownCopies", { ...place, from: formatCount(first), to: formatCount(first + list[shown].copies - 1) })
+                : t("shown", { ...place, index: formatCount(first) })}
             </span>
             <Button variant="ghost" size="icon-sm" aria-label={t("previous")} title={t("previous")} onClick={() => step(-1)}>
               <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />

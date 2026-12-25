@@ -47,7 +47,45 @@ it("reads a keychain from each line, and breaks a name only at a slash between s
   expect(keychains(p).map(nameOf)).toEqual(["Ana", "João Pedro", "APTO 1/2", "♥"])
   const one = { ...p, batch: "one" as const }
   expect(keychains(one)).toEqual([one])
-  expect(repeated(keychains(list("101\n102\n101\n103\n102\n101")))).toEqual(["101", "102"])
+  expect(repeated(items(list("101\n102\n101\n103\n102\n101")))).toEqual(["101", "102"])
+})
+
+it("reads a quantity only before a name", () => {
+  const read = (text: string) => items(list(text)).map(({ line, part, copies }) => [line, copies, nameOf(part)])
+  expect(read("3x Miguel\n\n 2 X João / Pedro\n12× 101\n03x Ana\n\u20601x Bia\n3xMiguel\n2XÁgata")).toEqual([
+    [1, 3, "Miguel"],
+    [3, 2, "João Pedro"],
+    [4, 12, "101"],
+    [5, 3, "Ana"],
+    [6, 1, "Bia"],
+    [7, 3, "Miguel"],
+    [8, 2, "Ágata"],
+  ])
+  const plain = ["BMW x3", "Bia (2)", "4x4", "2xl", "2XL", "2xGG", "3xmiguel", "0x Ana", "3x", "x3 Ana"]
+  expect(read(plain.join("\n"))).toEqual(plain.map((name, i) => [i + 1, 1, name]))
+  // How to write a quantity as text.
+  expect(read("1x 2x Campeão")).toEqual([[1, 1, "2x Campeão"]])
+  expect(items({ ...list("3x Miguel"), batch: "one" }).map(({ part, copies }) => [copies, nameOf(part)])).toEqual([[1, "3x Miguel"]])
+
+  const p = list("3x Miguel\nAna\n2x Bia")
+  expect(keychains(p).map(nameOf)).toEqual(["Miguel", "Miguel", "Miguel", "Ana", "Bia", "Bia"])
+  expect(repeated(items(p))).toEqual([])
+  expect(repeated(items(list("3x Miguel\nMiguel")))).toEqual(["Miguel"])
+  expect(check(list("30x Ana\n30x Bia"))).toEqual({})
+  expect(issue(list("30x Ana\n31x Bia"), "text")).toBe("A lista tem 61 chaveiros. Use até 60 por vez.")
+  expect(issue(list(`${"9".repeat(12)}x Ana`), "text")).toBe("A lista tem 999.999.999.999 chaveiros. Use até 60 por vez.")
+  expect(issue(list("2x Ana\n3x Bia ♪"), "text")).toBe("Linha 2 (Bia ♪): tire ♪. A fonte Fredoka Bold não tem esse caractere.")
+})
+
+it("puts every copy in the files", () => {
+  const p = list("3x Miguel\nAna")
+  const bed = { bedWidth: 260, bedDepth: 260 }
+  const { file } = buildExport(wasm, p, bed, "3mf")
+  expect(file.filename).toBe("chaveiros-4-fredoka-14mm.3mf")
+  const parts = rects(file.data)
+  expect(parts.map((r) => r.name)).toEqual(["Miguel", "Miguel (2)", "Miguel (3)", "Ana"])
+  parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => expect(gap(a, b)).toBeGreaterThan(2.9)))
+  expect(Object.keys(unzipSync(buildExport(wasm, p, bed, "stl").file.data))).toEqual(["miguel", "miguel", "miguel", "ana"].map((n, i) => `chaveiro-${n}-fredoka-14mm${["", "-2", "-3", ""][i]}.stl`))
 })
 
 it("says which line of the list is wrong", () => {
@@ -191,7 +229,8 @@ it("tells which names of the file had to give something up", () => {
   const notes = (p: Keychain) => buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "3mf").notes!.map((note) => messageText(note))
   expect(notes(list("Ana\nBia"))).toEqual([])
   expect(notes(list("Ana\nlua\nlia", { font: "pacifico", size: 7 }))[0]).toMatch(/^“Ana” e outros nomes têm traços com menos de 0,8 mm/)
-  expect(notes(list("H\n♥", { font: "anton", edge: "chamfer", chamfer: 1.5 }))).toEqual(["“H” tem traços estreitos para esse chanfro. A peça usa um menor."])
+  expect(notes(list("3x lua / lia\nlua / lia ", { font: "pacifico", size: 7 }))[0]).toMatch(/^“lua lia” tem traços/)
+  expect(notes(list("3x H\n♥", { font: "anton", edge: "chamfer", chamfer: 1.5 }))).toEqual(["“H” tem traços estreitos para esse chanfro. A peça usa um menor."])
 })
 
 it("finds the letters at which the whole list fits with its border", () => {
