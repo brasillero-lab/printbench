@@ -36,7 +36,7 @@
     "bedSplit": "The keychain takes {width} × {height}. Split the text into lines or choose a larger bed.",
     "fixedRing": "This side is too short to move the hole. Reduce the corner radius or choose another side.",
     "fixedRingContour": "This side is too short to move the hole. Choose another side.",
-    "plan": "{count, plural, =1 {1 keychain} other {# keychains}} on {beds, plural, =1 {1 bed} other {# beds}} of {width} × {depth} mm{split}.",
+    "plan": "{count, plural, =1 {1 keychain} other {# keychains}} on {beds, plural, =1 {1 bed} other {# beds}} of {width} × {depth} mm{beds, plural, =1 {} other {: {split}}}.",
     "twice": "{count, plural, =1 {“{name}” is on the list more than once.} other {“{name}” and other names are on the list more than once.}}",
     "listOverflow": "{count, plural, =1 {“{name}” doesn’t fit the bed} other {“{name}” and others don’t fit the bed}}: it takes {width} × {height}. Use letters up to {max} or choose a larger bed.",
     "listSplit": "{count, plural, =1 {“{name}” doesn’t fit the bed} other {“{name}” and others don’t fit the bed}}: it takes {width} × {height}. Split the name into two lines or choose a larger bed.",
@@ -53,7 +53,8 @@
     "narrowList": "{count, plural, =1 {“{name}” has strokes too narrow for this chamfer. The part uses a smaller one.} other {“{name}” and other names have strokes too narrow for this chamfer. The parts use a smaller one.}}",
     "listMulticolor": "For two colors on a multi-color printer, download “Two-color 3MF per bed”, under the arrow next to the export button.",
     "exportList": "Export list",
-    "planPending": "{count, plural, =1 {1 keychain} other {# keychains}}. Counting the beds…"
+    "planPending": "{count, plural, =1 {1 keychain} other {# keychains}}. Counting the beds…",
+    "tight": "{count, plural, =1 {The bed with “{name}” goes} other {The bed with “{name}” and others go}} without the 5 mm free border, because the name is almost as long as the bed."
   },
   "errors": {
     "chamfer": "Reduce the letter chamfer to {max} or less, or raise the relief.",

@@ -95,7 +95,7 @@ it("packs a class on two beds, in the file as announced", () => {
       expect(Math.max(a.x1, a.y1)).toBeLessThan(215.01)
       for (const b of sheet.slice(i + 1)) expect(gap(a, b), `${a.name} ${b.name}`).toBeGreaterThan(2.9)
     })
-  expect(sheets.map((sheet) => sheet.length)).toEqual(beds)
+  expect(sheets.map((sheet) => sheet.length)).toEqual(beds.map((b) => b.count))
   for (const sheet of sheets) {
     expect(Math.min(...sheet.map((r) => r.x0)) + Math.max(...sheet.map((r) => r.x1))).toBeCloseTo(220, 1)
     expect(Math.min(...sheet.map((r) => r.y0)) + Math.max(...sheet.map((r) => r.y1))).toBeCloseTo(220, 1)
@@ -139,18 +139,31 @@ it("writes a file for each keychain, named after its text", () => {
   expect(Object.keys(unzipSync(stl.data))).toEqual(bases.map((b) => `${b}.stl`))
 })
 
-it("gives a keychain that fills the bed one to itself, in the middle", () => {
-  const p = list("Maria Clara\nAna")
-  const { width, height } = dimensions(keychains(p)[0])
+it("gives up the border only where a long name needs it, and still shares its bed", () => {
+  const p = list("Ana\nMaria Clara\nMaria Clara")
+  const { width, height } = dimensions(keychains(p)[1])
   for (const bed of [{ bedWidth: width + 4, bedDepth: 100 }, { bedWidth: 100, bedDepth: width + 4 }]) {
     const { places, beds } = arrange(keychains(p), bed)
-    expect(beds).toEqual([1, 1])
-    expect(places.map((at) => at.fits)).toEqual([true, true])
-    const [long] = rects(Object.values(unzipSync(buildExport(wasm, p, bed, "3mf").file.data))[0])
-    const [w, d] = bed.bedWidth > 100 ? [width, height] : [height, width]
-    expect([long.x0, long.y0, long.x1, long.y1]).toEqual([(bed.bedWidth - w) / 2, (bed.bedDepth - d) / 2, (bed.bedWidth + w) / 2, (bed.bedDepth + d) / 2].map((v) => expect.closeTo(v, 1)))
+    expect(beds).toEqual([{ count: 3, tight: 1 }])
+    expect(places.every((at) => at.fits)).toBe(true)
+    const all = rects(buildExport(wasm, p, bed, "3mf").file.data)
+    const across = bed.bedWidth > 100
+    for (const r of all) {
+      expect(Math.min(across ? r.x0 : r.y0, across ? width + 4 - r.x1 : width + 4 - r.y1)).toBeGreaterThan(1.9)
+      expect(Math.min(across ? r.y0 : r.x0, 100 - (across ? r.y1 : r.x1))).toBeGreaterThan(4.99)
+    }
   }
-  expect(arrange(keychains(p), { bedWidth: width - 1, bedDepth: 100 }).places.map((at) => at.fits)).toEqual([false, true])
+  // Without room for a border on any side.
+  expect(arrange(keychains(p), { bedWidth: width + 4, bedDepth: height + 4 }).beds.map((b) => b.count)).toEqual([1, 1, 1])
+  const small = arrange(keychains(p), { bedWidth: width - 1, bedDepth: 100 })
+  expect(small.places.map((at) => at.fits)).toEqual([true, false, false])
+})
+
+it("does not spread long names over more beds than they need", () => {
+  const long = "Pedro Henrique\nMaria Eduarda\nAna Carolina\nJoão Guilherme\nMaria Fernanda\nLuiz Gustavo\nAna Beatriz\nCarlos Eduardo"
+  const bed = { bedWidth: 220, bedDepth: 220 }
+  expect(arrange(keychains(list(long, { size: 20 })), bed).beds).toHaveLength(2)
+  expect(arrange(keychains(list(Array(60).fill("João Guilherme").join("\n"), { size: 20 })), bed).beds).toHaveLength(9)
 })
 
 it("turns the files of one keychain that only fit the bed that way", () => {
@@ -171,12 +184,12 @@ it("tells which names of the file had to give something up", () => {
   expect(notes(list("H\n♥", { font: "anton", edge: "chamfer", chamfer: 1.5 }))).toEqual(["“H” tem traços estreitos para esse chanfro. A peça usa um menor."])
 })
 
-it("finds the letters at which the whole list fits", () => {
+it("finds the letters at which the whole list fits with its border", () => {
   const parts = keychains(list("Ana\nPedro Henrique\nMaria Clara", { size: 30 }))
   const bed = { bedWidth: 150, bedDepth: 150 }
   expect(arrange(parts, bed).places.map((p) => p.fits)).toEqual([true, false, false])
   const max = largestForAll(parts, bed)!
   const widest = (size: number) => Math.max(...parts.map((p) => dimensions({ ...p, size }).width))
-  expect(widest(max)).toBeLessThanOrEqual(150)
-  expect(widest(max + 0.5)).toBeGreaterThan(150)
+  expect(widest(max)).toBeLessThanOrEqual(140)
+  expect(widest(max + 0.5)).toBeGreaterThan(140)
 })

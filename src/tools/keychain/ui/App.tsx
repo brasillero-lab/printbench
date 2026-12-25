@@ -44,7 +44,7 @@ export function App() {
         const { places, beds } = arrange(parts, area)
         const big = parts.filter((_, i) => !places[i].fits).map((p) => ({ name: nameOf(p), ...dimensions(p) }))
         big.sort((a, b) => b.width - a.width)
-        return { count: parts.length, beds, twice: repeated(parts), big, max: big.length ? largestForAll(parts, area) : undefined }
+        return { count: parts.length, beds, tight: beds.flatMap((b) => (b.tight === undefined ? [] : [nameOf(parts[b.tight])])), twice: repeated(parts), big, max: big.length ? largestForAll(parts, area) : undefined }
       }),
     [list, fonts, area]
   )
@@ -63,7 +63,8 @@ export function App() {
   const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
   const batchNotes = pending ? [t("planPending", { count: editor.items.length })] : each && plan
     ? [
-        t("plan", { count: plan.count, beds: plan.beds.length, split: plan.beds.length > 1 ? `: ${plan.beds.map(formatCount).join(" + ")}` : "", width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
+        t("plan", { count: plan.count, beds: plan.beds.length, split: plan.beds.map((b) => formatCount(b.count)).join(" + "), width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
+        ...(plan.tight.length ? [t("tight", { count: plan.tight.length, name: plan.tight[0] })] : []),
         ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
       ]
     : []
