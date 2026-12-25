@@ -111,11 +111,11 @@ const SEAT = 4
  * `keep` around the text and closes over notches, so a disc of radius `roller` rolls over it from outside. The hole
  * rests on the surface that the disc leaves, and the seat fills the plate up to that same surface.
  */
-function standoff(contours: readonly Vec2[][], at: number, hole: number, keep: number, roller: number, along: 0 | 1, outward: 1 | -1): { out: number; seat: Vec2[] } {
+function standoff(contours: readonly Vec2[][], at: number, hole: number, ringWall: number, keep: number, roller: number, along: 0 | 1, outward: 1 | -1): { out: number; seat: Vec2[] } {
   const across = along === 0 ? 1 : 0
   const clear = hole + keep
-  // Reaches the walls of the widest gap that the disc rests across.
-  const wide = Math.max(hole, roller) + 2 * STEP
+  // From one wall of the widest gap that the disc rests across to the other.
+  const wide = 2 * roller + 2 * STEP
   const cells = Math.ceil((wide + 2 * roller + keep) / STEP)
   /** The outermost point of the text in each cell. */
   const top: (Vec2 | undefined)[] = Array.from({ length: 2 * cells + 1 })
@@ -147,16 +147,27 @@ function standoff(contours: readonly Vec2[][], at: number, hole: number, keep: n
     .filter(([, out]) => Number.isFinite(out))
   const height = ([x, out]: Vec2) => (Math.abs(x) < hole ? out + Math.sqrt(hole * hole - x * x) : -Infinity)
   const contact = surface.reduce((best, q, i) => (height(q) > height(surface[best]) ? i : best), 0)
-  // Past a drop deeper than the seat, nothing holds the ring and a loose end would stick out.
-  const holds = (q?: Vec2) => !!q && q[1] >= surface[contact][1] - SEAT
-  let [first, last] = [contact, contact]
-  while (holds(surface[first - 1])) first--
-  while (holds(surface[last + 1])) last++
-  const under = surface.slice(first, last + 1)
-  const ring = [...under, ...under.map(([x, out]): Vec2 => [x, out - SEAT]).reverse()]
+  const out = Math.max(far, height(surface[contact]))
+  // The seat never needs to climb past the hole's centre.
+  const shelf = surface.map(([x, y]): Vec2 => [x, Math.min(y, out)])
+  const touches = ([x, y]: Vec2) => tops.some(([a, b]) => Math.hypot(a - x, b - y) < keep + 0.1)
+  /** Where the seat meets the plate on one side, or undefined when the gap falls away before that. */
+  const wall = (step: 1 | -1) => {
+    for (let i = contact; shelf[i]?.[1] >= shelf[contact][1] - SEAT; i += step) if (touches(shelf[i])) return i
+  }
+  const [before, after] = [wall(-1), wall(1)]
+  const [first, last] = [before ?? contact, after ?? contact]
+  // Held on one side only, the seat thins out until the ring's own wall hides its end.
+  const depth = (i: number) => {
+    const share = before === undefined ? (i - first) / (last - first) : after === undefined ? (last - i) / (last - first) : 1
+    return ringWall + (SEAT - ringWall) * share
+  }
+  const under = shelf.slice(first, last + 1)
+  const ring = [...under, ...under.map(([x, y], i): Vec2 => [x, y - depth(first + i)]).reverse()]
   return {
-    out: Math.max(far, height(surface[contact])),
-    seat: ring.map(([x, out]) => (along === 0 ? [at + x, out] : [outward * out, at + x])),
+    out,
+    // Resting on the plate itself, the ring needs no seat.
+    seat: first === last ? [] : ring.map(([x, y]) => (along === 0 ? [at + x, y] : [outward * y, at + x])),
   }
 }
 
@@ -176,7 +187,7 @@ function plateBars(p: Keychain, plate: Box) {
     const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - 2 * p.thicken
     // Closer letters already meet over that width.
     if (gap <= 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2))) return []
-    return [{ gap, link: [[a[0], inside(a[1])], [b[0], inside(b[1])]] as Segment }]
+    return [[[a[0], inside(a[1])], [b[0], inside(b[1])]] as Segment]
   })
   return { bar, bars }
 }
@@ -208,13 +219,13 @@ export function frame(p: Keychain) {
     // The space between lines and the bars are backing too, and the hole would end up deep inside them.
     const bands = lineBands(lines.map((line) => bounds(line.flat()))).map(loopOf)
     const extra = Math.max(0, bar / 2 - keep)
-    const beams = bars.map(({ link: [a, b] }): Vec2[] => {
+    const beams = bars.map(([a, b]): Vec2[] => {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
       const [nx, ny] = [((a[1] - b[1]) * extra) / length, ((b[0] - a[0]) * extra) / length]
       return [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]
     })
     // The slack covers the sampling, or a gap at the limit would still close over the hole.
-    ;({ out, seat } = standoff([...contours, ...bands, ...beams], at, p.hole / 2, keep, roller + STEP, along, outward))
+    ;({ out, seat } = standoff([...contours, ...bands, ...beams], at, p.hole / 2, Math.min(p.wall, SEAT), keep, roller + STEP, along, outward))
   }
   const centre: Vec2 = along === 0 ? [at, out] : [outward * out, at]
   return { plate, centre, seat, travel, bar, bars }

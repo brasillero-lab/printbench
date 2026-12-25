@@ -144,6 +144,26 @@ it("rests the hole on a wide bar without weakening it", () => {
   }
 })
 
+it("ends the ring's seat at the plate, with no loose corner or tip", () => {
+  for (const o of [{ text: "Lia", size: 22, position: 40 }, { text: "L T", position: 60 }] as Partial<Keychain>[])
+    expect(frame(tag({ side: "top", ...o })).seat, o.text).toEqual([])
+  scoped((s) => {
+    const p = tag({ text: "Íris", font: "damion", size: 34, side: "top", position: 60, margin: 2, thicken: 1, hole: 8, wall: 4, bevel: 0 })
+    expect(frame(p).seat.length).toBeGreaterThan(0)
+    const outline = s.own(whole(p, s).plate.slice(0.2))
+    const blunt = s.own(s.own(outline.offset(-0.6, "Round", 2, 90)).offset(0.6, "Round", 2, 90))
+    const tips = s.own(outline.subtract(blunt)).decompose().map((c) => s.own(c).area())
+    expect(Math.max(0, ...tips)).toBeLessThan(0.12)
+  })
+})
+
+it("counts only the bars that bridge an open gap", () => {
+  scoped((s) => {
+    expect(whole(tag({ text: "S S", font: "lilita", size: 40, margin: 7.4 }), s).links).toBe(0)
+    expect(whole(tag({ text: "S S", font: "lilita", size: 40, margin: 2.5 }), s).links).toBe(1)
+  })
+})
+
 it("moves the hole along a short rectangle, whatever its size", () => {
   const p = tag({ text: "Maria", plate: "rect", radius: 3, hole: 10, wall: 5, bevel: 0 })
   const at = (position: number) => frame({ ...p, position }).centre[1]

@@ -4,7 +4,7 @@ import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { layText } from "@/shared/lettering/layout"
-import { drawLinks, fillLines } from "@/shared/lettering/links"
+import { drawLinks, fillLines, pieceCount } from "@/shared/lettering/links"
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
 import { fromLoops, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
@@ -49,6 +49,7 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
   const outer = p.hole / 2 + p.wall
   const tab = s.own(new wasm.CrossSection([disc(centre, outer, segments)]))
   let body: CrossSection
+  let links = 0
   if (p.plate === "rect") {
     const centred = s.own(new wasm.CrossSection([roundedRectPoints(x1 - x0, y1 - y0, p.radius, { arcStepDeg: 360 / segments })]))
     body = s.own(centred.translate([(x0 + x1) / 2, (y0 + y1) / 2]))
@@ -56,16 +57,18 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
     const rows = layText(p, { arcStepDeg: 360 / segments }).lines.map((line) => fromLoops(wasm, line.flat(), s))
     const text = fillLines(wasm, letters, rows, s)
     const grown = s.own(s.own(text.offset(p.margin, "Round", 2, segments)).simplify(tolerance))
-    const tied = drawLinks(wasm, grown, bars.map((b) => b.link), bar, segments, s)
+    // A bar between letters that already meet only widens the joint.
+    links = Math.min(bars.length, pieceCount(grown) - 1)
+    const tied = drawLinks(wasm, grown, bars, bar, segments, s)
     const closed = close(tied, p.margin / 2, segments, s)
     // Without the seat, slivers would hold a ring that sits across a gap.
-    const seated = s.own(closed.add(fromLoops(wasm, [seat], s)))
+    const seated = seat.length ? s.own(closed.add(fromLoops(wasm, [seat], s))) : closed
     // Neither the round ends of a bar nor the seat stick out of the plate.
     body = s.own(seated.intersect([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
   }
   const whole = filled(wasm, close(s.own(body.add(tab)), BLEND, segments, s), s)
   const hole = s.own(new wasm.CrossSection([disc(centre, p.hole / 2, segments)]))
-  return { section: s.own(s.own(whole.subtract(hole)).simplify(tolerance)), links: bars.filter((b) => b.gap > 2 * p.margin).length }
+  return { section: s.own(s.own(whole.subtract(hole)).simplify(tolerance)), links }
 }
 
 /**
