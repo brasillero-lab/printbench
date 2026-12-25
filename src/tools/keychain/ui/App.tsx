@@ -6,7 +6,7 @@ import { LetteringEditor, useBodyFormats, type FormatOption } from "@/shared/let
 import { goToLine } from "@/shared/lettering/TextLinesField"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { withFonts } from "@/shared/text/fonts"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "../core/list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf, textKey, total } from "../core/list"
 import { defaults, dimensions, frame, largestSize, layout, type Keychain } from "../core/params"
 import { createKeychainClient } from "../worker/client"
 import { Controls } from "./Controls"
@@ -42,9 +42,10 @@ export function App() {
       withFonts(fonts, () => {
         const parts = keychains(list)
         const { places, beds } = arrange(parts, area)
-        const big = parts.filter((_, i) => !places[i].fits).map((p) => ({ name: nameOf(p), ...dimensions(p) }))
+        const keys = parts.map(textKey)
+        const big = parts.filter((_, i) => !places[i].fits && keys.indexOf(keys[i]) === i).map((p) => ({ name: nameOf(p), ...dimensions(p) }))
         big.sort((a, b) => b.width - a.width)
-        return { count: parts.length, beds, tight: beds.flatMap((b) => (b.tight === undefined ? [] : [nameOf(parts[b.tight])])), twice: repeated(parts), big, max: big.length ? largestForAll(parts, area) : undefined }
+        return { count: parts.length, beds, tight: beds.flatMap((b) => (b.tight === undefined ? [] : [nameOf(parts[b.tight])])), twice: repeated(items(list)), big, max: big.length ? largestForAll(parts, area) : undefined }
       }),
     [list, fonts, area]
   )
@@ -61,7 +62,7 @@ export function App() {
   ]
   const [worst] = plan?.big ?? []
   const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
-  const batchNotes = pending ? [t("planPending", { count: editor.items.length })] : each && plan
+  const batchNotes = pending ? [t("planPending", { count: total(items(value)) })] : each && plan
     ? [
         t("plan", { count: plan.count, beds: plan.beds.length, split: splitOf(plan.beds) ?? "none", width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
         ...(plan.tight.length ? [t("tight", { count: plan.tight.length, name: plan.tight[0] })] : []),

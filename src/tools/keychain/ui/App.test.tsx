@@ -84,3 +84,15 @@ it("reopens edits including invalid measures but refuses incomplete and unknown 
   for (const broken of [{ v: 2 }, { size: undefined }, { font: "barlow-condensed" }, { text: 5 }, { extra: true }, { hole: "4" }, { side: "bottom" }])
     expect(decode(JSON.stringify({ ...draft, ...broken }))).toBeUndefined()
 })
+
+it("counts the copies of a list and offers to clean a pasted one", async () => {
+  await loadFont(defaults.font)
+  const plain = controls({ batch: "each", text: "3x Miguel\nAna" })
+  expect(plain).toContain("Chaveiros 1 a 3 de 4 · Miguel")
+  expect(plain).not.toContain("numerada")
+  expect(plain).toContain("comece com 1x: 1x 3x Campeão.")
+  expect(controls({ batch: "each", text: "Ana" })).not.toContain("1x 3x")
+  expect(controls({ batch: "each", text: "1. Ana\n2. Bia" })).toContain("Tirar os números")
+  expect(controls({ batch: "each", text: "- Ana\n- Bia" })).toContain("Tirar os marcadores")
+  expect(controls({ text: "1. Ana\n2. Bia" })).not.toContain("Tirar os números")
+})

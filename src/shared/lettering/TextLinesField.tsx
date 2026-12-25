@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
@@ -27,10 +27,18 @@ export function goToLine(field: HTMLTextAreaElement, line: number) {
   if (bottom > field.scrollTop + field.clientHeight || bottom - 2 * row < field.scrollTop) field.scrollTop = bottom - field.clientHeight / 2
 }
 
+/** Changes the whole text as if typed, so the field's own undo takes it back. False when the browser can't. */
+export function retype(field: HTMLTextAreaElement, text: string) {
+  field.focus()
+  field.select()
+  return document.execCommand("insertText", false, text)
+}
+
 export function TextLinesField({
   id,
   label,
   hint,
+  notice,
   value,
   error,
   line,
@@ -41,6 +49,8 @@ export function TextLinesField({
   id: string
   label: string
   hint: string
+  /** About the text as it is now. Above it, because a long list pushes what comes after under the export panel of a phone. */
+  notice?: ReactNode
   value: string
   error?: string
   /** When each line is a part of its own: the line that the person is on, from 1, which can be blank. The caret follows it. */
@@ -102,6 +112,7 @@ export function TextLinesField({
   return (
     <Field className="gap-1" data-invalid={!!error || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {notice}
       <Textarea
         ref={area}
         id={id}
@@ -116,7 +127,11 @@ export function TextLinesField({
         onChange={(e) => {
           place()
           setAdded("")
-          tellLine(e.currentTarget)
+          const field = e.currentTarget
+          // The undo of `retype` selects the whole text, and the next key would replace it.
+          const whole = field.selectionStart === 0 && field.selectionEnd === field.value.length
+          if (line !== undefined && whole && (e.nativeEvent as InputEvent).inputType === "historyUndo") goToLine(field, line)
+          tellLine(field)
           onChange(e.currentTarget.value)
         }}
         onPointerDown={place}

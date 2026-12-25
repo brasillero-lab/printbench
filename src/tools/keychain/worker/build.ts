@@ -12,7 +12,7 @@ import { colorParts, colorsFile, fileBase, inColors, stlFile, threeMfFile, zipFi
 import type { LetteringPreview } from "@/shared/lettering/protocol"
 import { message, type Message } from "@/shared/message"
 import { buildParts } from "../core/build"
-import { arrange, check, keychains, nameOf } from "../core/list"
+import { arrange, check, keychains, nameOf, textKey } from "../core/list"
 import { layout, type Keychain } from "../core/params"
 
 export type KeychainPreview = LetteringPreview
@@ -65,16 +65,20 @@ function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: Let
   const built = new Map<string, ReturnType<typeof certified>>()
   list.forEach((one, i) => {
     progress?.({ phase: "build", done: i, total: list.length })
-    if (!built.has(one.text)) built.set(one.text, certified(wasm, one, colors, alone && layout(one, bed).turned))
+    if (!built.has(textKey(one))) built.set(textKey(one), certified(wasm, one, colors, alone && layout(one, bed).turned))
   })
   progress?.({ phase: "encode" })
   const names = unique(list.map(nameOf), (name, n) => `${name} (${n})`)
-  const all = list.map((one, i) => ({ name: names[i], ...built.get(one.text)! }))
+  const all = list.map((one, i) => ({ name: names[i], ...built.get(textKey(one))! }))
   const base = fileBase("chaveiros", "", String(list.length), p.font, `${p.size}mm`)
   const triangles = all.reduce((n, { meshes }) => n + triangleCount(meshes), 0)
   // The editor shows these for one keychain at a time.
-  const some = (key: "thin" | "narrow", which: typeof all) => (which.length ? [message(`keychain.editor.${key}List`, { count: which.length, name: which[0].name })] : [])
-  const notes = [...some("thin", all.filter((one) => one.thin)), ...(p.edge === "chamfer" ? some("narrow", all.filter((one) => one.chamfer !== undefined)) : [])]
+  const some = (key: "thin" | "narrow", texts: string[]) => (texts.length ? [message(`keychain.editor.${key}List`, { count: texts.length, name: nameOf({ ...p, text: texts[0] }) })] : [])
+  const texts = [...built.keys()]
+  const notes = [
+    ...some("thin", texts.filter((text) => built.get(text)!.thin)),
+    ...(p.edge === "chamfer" ? some("narrow", texts.filter((text) => built.get(text)!.chamfer !== undefined)) : []),
+  ]
   if (alone) {
     const bases = unique(list.map((one) => fileBase("chaveiro", one.text, p.font, `${p.size}mm`)), (name, n) => `${name}-${n}`)
     const files = all.map(({ name, meshes: [mesh] }, i) => {

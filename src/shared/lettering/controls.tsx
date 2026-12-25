@@ -68,6 +68,7 @@ export function TextGroup<P extends LetteringSettings>({
   spaced = true,
   thin,
   hint,
+  notice,
   rows = textLines(history.value.text),
   line,
   shownLine,
@@ -87,6 +88,7 @@ export function TextGroup<P extends LetteringSettings>({
   thin?: string
   /** For a list: how to write it, the lines that a part can have, without their text, and the lines of the caret and of the part on screen. */
   hint?: string
+  notice?: ReactNode
   rows?: readonly string[]
   line?: number
   shownLine?: number
@@ -105,6 +107,7 @@ export function TextGroup<P extends LetteringSettings>({
         id="text"
         label={label}
         hint={hint ?? t("textHint")}
+        notice={notice}
         line={line}
         shownLine={shownLine}
         onLine={onLine}
