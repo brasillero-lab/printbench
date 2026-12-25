@@ -19,7 +19,7 @@ The editor at `/letras/letreiro/` turns typed text into loose letters, a joined 
 - Letters sink into the plate and into the base to join by volume. The letters start exactly at the plate's face, because the editor announces that height for a filament change.
 - The letters' backs are flush with the back of the base, so the desk sign prints without supports. Only the front corners of the base are rounded. A strip behind the text carries the letters when tails or cedillas are shown below the line. Hidden ones end inside the base.
 - Bridges are trimmed to the text's box, so the announced size and the underside of the base hold.
-- A shaped edge is a height field over inset contours. `band.ts` keeps its triangles compact and adds points where a crest lies off its true height, or grooves show on the finished letters. `relief.ts` assembles its triangles, so exports certify it as an untrusted mesh.
+- A shaped edge is a height field over inset contours. `band.ts` keeps its triangles compact, and `relief.ts` adds points where an edge or a long face lies off its true height. Without either, grooves and ridges show on the finished letters. `relief.ts` assembles its triangles, so exports certify it as an untrusted mesh.
 
 ## Validation and export
 

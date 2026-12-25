@@ -156,47 +156,64 @@ it("cuts a 45° chamfer and lowers the crown of a stroke that is narrower than i
   })
 })
 
-/** mm: the deepest dent in a balloon, square to the surface that its distance from the outline calls for. */
-function deepestDent(m: Manifold, outline: CrossSection, depth: number, tolerance: number): number {
-  const widest = halfStroke(outline)
-  const half = widest - 3 * tolerance
-  const rise = Math.min(half, 0.75 * depth)
-  const ideal = (d: number) => depth - rise + rise * Math.sqrt(1 - (1 - Math.min(1, d / half)) ** 2)
+/** mm: the deepest dent and the highest ridge, square to the surface that the distance from the outline calls for. */
+function flaws(m: Manifold, outline: CrossSection, ideal: (inset: number) => number) {
   const sides = outline.toPolygons().flatMap((l) => l.map((a, i) => [a, l[(i + 1) % l.length]]))
-  const away = (x: number, y: number) =>
-    Math.min(...sides.map(([[ax, ay], [bx, by]]) => {
+  const away = (x: number, y: number) => {
+    let best = Infinity
+    for (const [[ax, ay], [bx, by]] of sides) {
       const [dx, dy] = [bx - ax, by - ay]
       const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
-      return Math.hypot(x - ax - t * dx, y - ay - t * dy)
-    }))
+      best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy))
+    }
+    return best
+  }
   const { triVerts, vertProperties, numProp } = m.getMesh()
-  let dent = 0
+  let [dent, ridge] = [0, 0]
   for (let f = 0; f < triVerts.length; f += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => [...vertProperties.slice(triVerts[f + k] * numProp, triVerts[f + k] * numProp + 3)])
     // Walls and the floor are not part of the crown.
     if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0.01) continue
-    for (const w of [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) {
+    for (const w of [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [1, 9, 9], [9, 1, 9], [9, 9, 1]]) {
       const n = w[0] + w[1] + w[2]
       const [x, y, z] = [0, 1, 2].map((k) => (w[0] * a[k] + w[1] * b[k] + w[2] * c[k]) / n)
       const d = away(x, y)
       if (d < 0.05) continue
-      const slope = (ideal(d + 0.001) - ideal(d - 0.001)) / 0.002
-      dent = Math.max(dent, (ideal(d) - z) / Math.hypot(1, slope))
+      const off = (z - ideal(d)) / Math.hypot(1, (ideal(d + 0.001) - ideal(d - 0.001)) / 0.002)
+      dent = Math.max(dent, -off)
+      ridge = Math.max(ridge, off)
     }
   }
-  return dent
+  return { dent, ridge }
 }
 
+const EXPORT = { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 }
+
 it.each([
-  ["MAX", "lilita", 4, 0.07],
-  ["MAX", "bungee", 4, 0.07],
-  ["MAX", "alfa-slab", 2, 0.05],
-  ["Lucas", "pacifico", 2, 0.05],
-] as const)("leaves no groove along the balloon strokes of %s in %s", (text, font, depth, limit) => {
+  ["MAX", "lilita", 14, 4, 0.07],
+  ["MAX", "bungee", 14, 4, 0.06],
+  ["MAX", "alfa-slab", 14, 2, 0.05],
+  ["Lucas", "pacifico", 14, 2, 0.05],
+  // Long straight stems, where one triangle can span a whole stroke.
+  ["Lucas", "alfa-slab", 40, 10, 0.1],
+  ["MAX", "anton", 40, 10, 0.1],
+] as const)("leaves no groove or ridge on the balloon strokes of %s in %s at %d mm", (text, font, size, depth, limit) => {
   scoped((s) => {
-    const word = letterSection(wasm, { ...style(text, font), size: 14, thicken: 0 }, { arcStepDeg: 4, segments: 90, tolerance: 0.01 }, false, s)
-    const m = s.own(raise(wasm, word, depth, { kind: "balloon" }, { rings: 9, segments: 90, tolerance: 0.01 }))
-    expect(deepestDent(m, word, depth, 0.01)).toBeLessThan(limit)
+    const word = letterSection(wasm, { ...style(text, font), size, thicken: 0 }, EXPORT, false, s)
+    const half = halfStroke(word) - 0.03
+    const rise = Math.min(half, 0.75 * depth)
+    const { dent, ridge } = flaws(s.own(raise(wasm, word, depth, { kind: "balloon" }, EXPORT)), word, (d) => depth - rise + rise * Math.sqrt(1 - (1 - Math.min(1, d / half)) ** 2))
+    expect(dent).toBeLessThan(limit)
+    expect(ridge).toBeLessThan(limit)
+  })
+})
+
+it("cuts a clean chamfer across strokes that are narrower than it", () => {
+  scoped((s) => {
+    const word = letterSection(wasm, { ...style("Íris", "damion"), size: 9, thicken: 0 }, EXPORT, false, s)
+    const { dent, ridge } = flaws(s.own(raise(wasm, word, 1.5, { kind: "chamfer", width: 0.6 }, EXPORT)), word, (d) => 0.9 + Math.min(0.6, d))
+    expect(dent).toBeLessThan(0.06)
+    expect(ridge).toBeLessThan(0.06)
   })
 })
 
@@ -283,14 +300,14 @@ it.each([
 ] as const)("certifies the balloon crown of %s in %s, which vanishes along a thin strip", (text, font) => {
   scoped((s) => {
     const word = letterSection(wasm, { ...style(text, font), size: 14, thicken: 0 }, { arcStepDeg: 4, segments: 90, tolerance: 0.01 }, false, s)
-    const m = s.own(raise(wasm, word, 2, { kind: "balloon" }, { rings: 9, segments: 90, tolerance: 0.01 }))
+    const m = s.own(raise(wasm, word, 2, { kind: "balloon" }, EXPORT))
     expect(exportMesh(m, wasm, "mesh").warning).toBeUndefined()
     expect(m.boundingBox().max[2]).toBeCloseTo(2, 5)
   })
 })
 
 it.for(LETTER_FONTS)("certifies every character of %s with a shaped edge", { tags: ["deep"] }, (font) => {
-  const q = { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 }
+  const q = EXPORT
   for (const size of [9, 14, 30])
     for (const text of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÃÇÉÍÓÕÚáãçéíóõú&!?.,")
       for (const edge of [{ kind: "balloon" }, { kind: "chamfer", width: size / 30 }] as const)

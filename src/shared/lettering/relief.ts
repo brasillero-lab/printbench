@@ -7,7 +7,7 @@ import { acrossBand, distanceTo, splitEdges } from "./band"
 export type Edge = { kind: "straight" } | { kind: "chamfer"; width: number } | { kind: "balloon" }
 
 export interface ReliefQuality {
-  /** Contours between the side and the crown. */
+  /** Contours between the side and the crown of a balloon, more on wide strokes. */
   rings: number
   /** Points per circle on inset corners. */
   segments: number
@@ -18,10 +18,8 @@ export interface ReliefQuality {
 /** Share of the depth that a balloon may round. The rest stays a straight side. */
 const BALLOON_RISE = 0.75
 
-/** mm. A crest closer than this to its true height gets no more points. */
-const CREST = 0.02
-/** Each pass halves the distance between the points of a crest. */
-const PASSES = 4
+/** Each pass at least halves the edges that are still off. The cap only guards against a corner that never settles. */
+const PASSES = 8
 
 /** The deepest inset that leaves material, which is half the widest stroke. */
 export function halfStroke(section: CrossSection): number {
@@ -66,20 +64,16 @@ export function commonHalfStroke(section: CrossSection, s: Scope): number {
 
 /** The insets that shape the edge, and the height over the bed at any inset. */
 function profile(section: CrossSection, depth: number, edge: Edge, q: ReliefQuality): { insets: number[]; height: (inset: number) => number } {
-  if (edge.kind === "chamfer") {
-    // Steps of a print layer or so, or the crown of a narrowing stroke comes out in visible terraces.
-    const steps = Math.min(q.rings, Math.max(2, Math.ceil(edge.width / 0.2)))
-    return {
-      insets: Array.from({ length: steps + 1 }, (_, i) => (edge.width * i) / steps),
-      height: (inset) => depth - edge.width + Math.min(edge.width, inset),
-    }
-  }
+  // A straight slope needs few contours. The one in between helps where a stroke ends before the full width.
+  if (edge.kind === "chamfer") return { insets: [0, edge.width / 2, edge.width], height: (inset) => depth - edge.width + Math.min(edge.width, inset) }
   // Short of the very middle, so that the widest stroke still has a crown at the full height.
   const widest = halfStroke(section)
   const half = widest - 3 * Math.min(q.tolerance, widest / 8)
   const rise = Math.min(half, BALLOON_RISE * depth)
+  // A quarter circle in n straight steps is off by 0.31 r / n². Wide strokes get more steps.
+  const rings = Math.max(q.rings, Math.ceil(Math.sqrt((0.31 * half) / (4 * q.tolerance))))
   return {
-    insets: Array.from({ length: q.rings + 1 }, (_, i) => half * (1 - Math.cos((Math.PI / 2) * (i / q.rings)))),
+    insets: Array.from({ length: rings + 1 }, (_, i) => half * (1 - Math.cos((Math.PI / 2) * (i / rings)))),
     height: (inset) => depth - rise + rise * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, inset / half)) ** 2)),
   }
 }
@@ -111,6 +105,8 @@ export function raise(
   return scoped((s: Scope) => {
     if (edge.kind === "straight") return s.own(section.extrude(depth + sink)).translate([0, 0, -sink])
     const { insets, height } = profile(section, depth, edge, q)
+    /** mm. A surface closer than this to its true height gets no more points. */
+    const slack = 2 * q.tolerance
     const positions: number[] = []
     const indices: number[] = []
     const point = ([x, y]: Vec2, z: number) => {
@@ -145,46 +141,76 @@ export function raise(
         const band = next ? [...loops, ...reversed(next.loops)] : loops
         const ids = (next ? [...tops[k], ...reversed(tops[k + 1])] : tops[k]).flat()
         const points = band.flat()
+        const base = height(inset)
+        const triangles = wasm.triangulate(band)
+        const emit = (done: readonly (readonly number[])[]) => {
+          for (const face of done) indices.push(ids[face[0]], ids[face[1]], ids[face[2]])
+        }
+        // A crown at the full height is flat.
+        if (!next && depth - base < slack) return emit(triangles)
         const outer = loops.flat().length
         /** How far inside the outline each point is. */
         const depths = points.map((_, i) => (i < outer ? inset : next.inset))
         const heights = depths.map(height)
-        const away = distanceTo(loops)
-        /** mm: half an edge, and how far its middle can be from the contour. */
-        const half = (a: number, b: number) => Math.hypot(points[a][0] - points[b][0], points[a][1] - points[b][1]) / 2
-        const reach = (a: number, b: number) => Math.min(depths[a], depths[b]) - inset + half(a, b)
-        /** The first point of the last pass, if any. Edges between older points were measured before. */
-        let fresh: number | undefined
-        /** mm: half of an edge that runs along the stroke instead of straight across the band. */
-        const long = Math.max(2 * ((next?.inset ?? 0) - inset), insets[insets.length - 1] / 4)
-        const may = (a: number, b: number) => {
-          if (fresh !== undefined) return Math.max(a, b) >= fresh
-          // Straight across, the band is as fine as the rings.
-          if (a < outer !== b < outer) return half(a, b) > long
-          return height(inset + reach(a, b)) - Math.min(heights[a], heights[b]) >= CREST
+        let measure: ReturnType<typeof distanceTo> | undefined
+        const away = (p: Vec2, limit: number) => (measure ??= distanceTo(loops))(p, limit)
+        const span = (a: number, b: number) => {
+          const dx = points[a][0] - points[b][0]
+          const dy = points[a][1] - points[b][1]
+          return Math.sqrt(dx * dx + dy * dy)
         }
-        const crest = (a: number, b: number) => {
-          const flat = (heights[a] + heights[b]) / 2
-          const middle: Vec2 = [(points[a][0] + points[b][0]) / 2, (points[a][1] + points[b][1]) / 2]
-          const at = inset + away(middle, reach(a, b))
-          const z = height(at)
-          // Halfway across a band, the arc stands up to a fifth of the band's height off the straight edge.
-          if (Math.abs(z - flat) < Math.max(CREST, 0.3 * Math.abs(heights[a] - heights[b]))) return
-          points.push(middle)
+        /** mm: an edge that runs along the stroke instead of straight across the band. */
+        const long = Math.max(4 * ((next?.inset ?? 0) - inset), insets[insets.length - 1] / 2)
+        const add = (p: Vec2, at: number) => {
+          points.push(p)
           depths.push(at)
-          heights.push(z)
-          ids.push(point(middle, z))
+          heights.push(height(at))
+          ids.push(point(p, height(at)))
           return points.length - 1
         }
-        const emit = (done: readonly (readonly number[])[]) => {
-          for (const face of done) indices.push(ids[face[0]], ids[face[1]], ids[face[2]])
+        const checked = new Set<number>()
+        const key = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b)
+        const may = (a: number, b: number) => {
+          if (Math.max(a, b) < first) {
+            // Straight across, the band is as fine as the rings.
+            if (a < outer !== b < outer ? span(a, b) <= long : height(Math.min(depths[a], depths[b]) + span(a, b) / 2) - Math.min(heights[a], heights[b]) < slack) return false
+          }
+          return !checked.has(key(a, b))
         }
-        let faces = acrossBand(points, wasm.triangulate(band))
+        /** The worst of a few places along an edge, if it is off. */
+        const crest = (a: number, b: number) => {
+          checked.add(key(a, b))
+          const length = span(a, b)
+          const acrossRings = a < first && b < first && a < outer !== b < outer
+          let worst = slack
+          let found: [Vec2, number] | undefined
+          for (const t of length > long ? [0.5, 0.25, 0.75] : [0.5]) {
+            const p: Vec2 = [points[a][0] + t * (points[b][0] - points[a][0]), points[a][1] + t * (points[b][1] - points[a][1])]
+            const at = inset + away(p, Math.min(depths[a] - inset + t * length, depths[b] - inset + (1 - t) * length))
+            // Between two contours, the straight edge under the arc is not an error.
+            const flat = acrossRings ? height(depths[a] + t * (depths[b] - depths[a])) : heights[a] + t * (heights[b] - heights[a])
+            const off = Math.abs(height(at) - flat)
+            if (off > worst) [worst, found] = [off, [p, at]]
+          }
+          return found && add(...found)
+        }
+        const first = points.length
+        let faces = acrossBand(points, triangles)
         for (let pass = 0; pass < PASSES; pass++) {
           const count = points.length
-          const cut = splitEdges(faces, may, crest, count)
+          let cut = splitEdges(faces, may, crest, count)
+          // The sides of a long face can be right and its middle wrong.
+          cut = cut.flatMap((face) => {
+            const [a, b, c] = face
+            if (Math.max(a, b, c) >= count || Math.max(span(a, b), span(b, c), span(c, a)) <= long) return [face]
+            const p: Vec2 = [(points[a][0] + points[b][0] + points[c][0]) / 3, (points[a][1] + points[b][1] + points[c][1]) / 3]
+            const at = inset + away(p, Infinity)
+            const flat = height((depths[a] + depths[b] + depths[c]) / 3)
+            if (Math.abs(height(at) - flat) < 2 * slack) return [face]
+            const m = add(p, at)
+            return [[a, b, m], [b, c, m], [c, a, m]]
+          })
           if (points.length === count) break
-          fresh = count
           // Only the faces around the new points can need more.
           const open = (face: readonly number[]) => face.some((v) => v >= count)
           emit(cut.filter((face) => !open(face)))
