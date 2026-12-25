@@ -1,5 +1,12 @@
+import { useLayoutEffect, useRef } from "react"
+import { useTranslations } from "next-intl"
+
+import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
+import { DRAWING_CHARS, DRAWING_IDS, DRAWINGS, svgPath } from "./drawings"
+
+const ICONS = DRAWING_IDS.map((id) => ({ id, width: DRAWINGS[id].advance, d: svgPath(DRAWINGS[id].path) }))
 
 export function TextLinesField({
   id,
@@ -16,10 +23,28 @@ export function TextLinesField({
   error?: string
   onChange: (text: string) => void
 }) {
+  const t = useTranslations("lettering.drawings")
+  const area = useRef<HTMLTextAreaElement>(null)
+  // Until the person places the caret, drawings go after the text.
+  const visited = useRef(false)
+  const placed = useRef<number>(undefined)
+  useLayoutEffect(() => {
+    if (placed.current === undefined) return
+    area.current?.setSelectionRange(placed.current, placed.current)
+    placed.current = undefined
+  }, [value])
+
+  function insert(char: string) {
+    const { selectionStart: start, selectionEnd: end } = visited.current && area.current ? area.current : { selectionStart: value.length, selectionEnd: value.length }
+    placed.current = start + char.length
+    onChange(value.slice(0, start) + char + value.slice(end))
+  }
+
   return (
     <Field className="gap-1" data-invalid={!!error || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Textarea
+        ref={area}
         id={id}
         value={value}
         rows={1}
@@ -30,10 +55,27 @@ export function TextLinesField({
         aria-invalid={!!error || undefined}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
         onChange={(e) => onChange(e.currentTarget.value)}
+        onFocus={() => {
+          visited.current = true
+        }}
       />
       <p id={`${id}-hint`} className="text-xs leading-4 text-muted-foreground">
         {hint}
       </p>
+      <div role="group" aria-labelledby={`${id}-drawings`} className="flex flex-wrap items-center justify-between gap-x-2" data-search-terms={DRAWING_IDS.map((d) => t(d)).join(" ")}>
+        <span id={`${id}-drawings`} className="text-xs">
+          {t("add")}
+        </span>
+        <div className="flex">
+          {ICONS.map(({ id, width, d }) => (
+            <Button key={id} variant="ghost" size="icon-sm" aria-label={t(id)} title={t(id)} onClick={() => insert(DRAWING_CHARS[id])}>
+              <svg aria-hidden="true" viewBox={`0 -1.1 ${width} 1.2`} className="size-4 fill-current">
+                <path d={d} />
+              </svg>
+            </Button>
+          ))}
+        </div>
+      </div>
       {error && (
         <p id={`${id}-error`} role="alert" className="sr-only">
           {error}

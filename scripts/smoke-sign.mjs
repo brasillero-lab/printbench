@@ -35,6 +35,17 @@ async function capture(name) {
 
 await checkPreviewControls(evaluate, check)
 await capture("stand")
+await change('button("Coração").click()', 'text === "Marina♥"')
+await evaluate('document.getElementById("text").focus(), document.getElementById("text").setSelectionRange(3, 3)')
+await change('button("Estrela").click()', 'text === "Mar★ina♥"')
+await change('button("Brilho").click()', 'text === "Mar★✨ina♥"')
+check(await evaluate('document.getElementById("text").value === "Mar★✨ina♥"'), "a drawing goes after the text, or where the caret is, and moves the caret past itself")
+await change('edit("text","Helena ❤\uFE0F")', 'text.startsWith("Helena")')
+await capture("heart")
+await evaluate('sign.edit("text","Helena 🔥")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+check(await evaluate('document.querySelector("[data-slot=issue-bar]").innerText.includes("Os desenhos disponíveis estão abaixo do texto")'), "another emoji points to the drawings")
+await change('edit("text","Marina")', 'text === "Marina"')
 // Thicker strokes swallow the bridge of the i and its note, and the slider stays under the pointer.
 {
   const place = 'JSON.stringify((() => { const thumb = document.querySelector("#thicken").closest("[data-slot=field]").querySelector("[role=slider]").getBoundingClientRect(); return { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 } })())'
@@ -97,7 +108,7 @@ check(await evaluate('document.querySelector("aside").innerText.includes("troca 
 await change('button("Parafusos").click()', 'mount === "screws"')
 await change('button("Retangular").click()', 'plate === "rect"')
 await capture("plate-screws")
-await evaluate('sign.edit("text","Oi ♥")')
+await evaluate('sign.edit("text","Oi ♪")')
 await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
 check(await evaluate('sign.current().text === "João" && !sign.button("Exportar 3MF")'), "a missing character keeps the last sign and blocks export")
 await evaluate('sign.button("Corrigir").click()')

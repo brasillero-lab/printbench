@@ -10,6 +10,7 @@ import { missingChars } from "@/shared/text/layout"
 import { fontSamples } from "../../../scripts/font-samples.mjs"
 import samples from "./fontSamples.json"
 import { acrossBand, splitEdges } from "./band"
+import { QUALITY } from "./build"
 import { layText, touchingLetters, type TextSettings } from "./layout"
 import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
 import { commonHalfStroke, halfStroke, raise, type Edge } from "./relief"
@@ -41,6 +42,45 @@ it.each(LETTER_FONTS)("%s writes Portuguese with 20 mm capitals", (font) => {
   expect(box.y0).toBeGreaterThan(-1.5)
   expect(box.x0).toBeCloseTo(-box.x1, 6)
   for (const word of ["Sofia", "João", "Ação & Café", "Difícil"]) expect(layText(style(word, font), RES).contours.length).toBeGreaterThan(3)
+})
+
+it.each([
+  ["♥", "❤\uFE0F❤♡💙🖤", 1, 0],
+  ["★", "⭐\uFE0F☆🌟", 1, 0],
+  ["✨", "✦", 2, 0],
+  ["🌸", "🌼🌺✿", 1, 1],
+  ["🌙", "☾🌛", 1, 0],
+  ["☁", "☁\uFE0F", 1, 0],
+  ["👑", "♛", 1, 0],
+] as const)("draws %s as tall as a capital in every font, whichever way it is typed", (char, others, pieces, holes) => {
+  scoped((s) => {
+    const shape = section(style(char, "fredoka"), s)
+    const parts = shape.decompose().map((c) => s.own(c))
+    expect(parts).toHaveLength(pieces)
+    expect(shape.numContour() - parts.length).toBe(holes)
+    const { min, max } = shape.bounds()
+    expect(min[1]).toBeGreaterThan(-0.4)
+    expect(min[1]).toBeLessThan(0.6)
+    expect(max[1]).toBeGreaterThan(16)
+    expect(max[1]).toBeLessThan(21)
+    for (const font of LETTER_FONTS) expect(layText(style(char, font), RES)).toEqual(layText(style(char, "fredoka"), RES))
+    const same = layText(style(char, "fredoka"), RES).contours
+    for (const other of others.replaceAll("\uFE0F", "")) expect(layText(style(other, "fredoka"), RES).contours).toEqual(same)
+    expect(layText(style(others, "fredoka"), RES).chars[0]).toHaveLength([...others.replaceAll("\uFE0F", "")].length)
+  })
+})
+
+it.each(["straight", "balloon", "chamfer"] as const)("raises every drawing with a %s finish into a certified solid", (kind) => {
+  scoped((s) => {
+    for (const size of [8, 14, 40, 150]) {
+      const flat = letterSection(wasm, { ...style("♥★✨🌸🌙☁👑", "lora"), size, thicken: 0 }, QUALITY.export, false, s)
+      const edge: Edge = kind === "chamfer" ? { kind, width: 0.4 } : { kind }
+      const solid = s.own(raise(wasm, flat, size / 5, edge, QUALITY.export))
+      expect(solid.boundingBox().max[2]).toBeCloseTo(size / 5, 3)
+      expect(() => exportMesh(solid, wasm, "mesh")).not.toThrow()
+      expect(solid.decompose().map((m) => s.own(m))).toHaveLength(8)
+    }
+  })
 })
 
 it("draws each font's sample from the bundled file", () => {

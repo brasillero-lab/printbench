@@ -55,8 +55,19 @@
     "long": "Use até {max} letras.",
     "lines": "Use até {max} linhas.",
     "missing": "{count, plural, =1 {Tire {chars} do texto. A fonte {font} não tem esse caractere.} other {Tire {chars} do texto. A fonte {font} não tem esses caracteres.}}",
+    "drawing": "Tire {chars} do texto. Os desenhos disponíveis estão abaixo do texto.",
     "range": "Use de {min} a {max} mm.",
     "percent": "Use de {min} a {max}% da altura das letras.",
     "radius": "Reduza o raio dos cantos para até {max}."
+  },
+  "drawings": {
+    "add": "Adicionar desenho",
+    "heart": "Coração",
+    "star": "Estrela",
+    "sparkles": "Brilho",
+    "flower": "Flor",
+    "moon": "Lua",
+    "cloud": "Nuvem",
+    "crown": "Coroa"
   }
 }

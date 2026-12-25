@@ -1,10 +1,11 @@
-import type { Font, Glyph, KerningTable } from "opentype.js"
+import type { Font, Glyph, KerningTable, PathCommand } from "opentype.js"
 import type { Vec2 } from "manifold-3d"
 
 import type { Resolution } from "@/shared/geometry/shapes"
 import { getFont, type LetterFont } from "@/shared/text/fonts"
 import type { Box, TextAlign } from "@/shared/text/layout"
-import { glyphContours } from "@/shared/text/outline"
+import { pathContours } from "@/shared/text/outline"
+import { DRAWINGS, drawingOf } from "./drawings"
 
 export interface TextSettings {
   text: string
@@ -48,10 +49,10 @@ export function capitalUnits(font: Font): number {
   return font.charToGlyph("H").getBoundingBox().y2
 }
 
-/** Characters the font lacks or draws as nothing. */
+/** Characters that neither the drawings nor the font have, or that the font draws as nothing. */
 export function missingLetters(font: LetterFont, text: string): string[] {
   const f = getFont(font)
-  return [...new Set(textLines(text).join(""))].filter((c) => c !== " " && !(f.hasChar(c) && f.charToGlyph(c).path.commands.length))
+  return [...new Set(textLines(text).join(""))].filter((c) => c !== " " && !drawingOf(c) && !(f.hasChar(c) && f.charToGlyph(c).path.commands.length))
 }
 
 const kerning = new WeakMap<Font, KerningTable[] | null>()
@@ -67,6 +68,26 @@ function kern(font: Font, left: Glyph, right: Glyph): number {
   return tables
     ? font.position.getKerningValue(tables, left.index, right.index)
     : font.getKerningValue(left, right)
+}
+
+/** A letter or a drawing. */
+interface Shape {
+  /** Names the path in the cache of outlines. */
+  id: string
+  path: readonly PathCommand[]
+  /** mm per unit of the path. */
+  scale: number
+  /** Units of the path. */
+  advance: number
+  /** What the font kerns. Drawings keep their own margins. */
+  glyph?: Glyph
+}
+
+function shapeOf(char: string, p: TextSettings, font: Font, scale: number): Shape {
+  const drawing = drawingOf(char)
+  if (drawing) return { id: drawing, ...DRAWINGS[drawing], scale: p.size }
+  const glyph = font.charToGlyph(char)
+  return { id: `${p.font}|${glyph.index}`, path: glyph.path.commands, scale, advance: glyph.advanceWidth ?? 0, glyph }
 }
 
 const ROWS = 48
@@ -103,19 +124,19 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
   const font = getFont(p.font)
   const scale = p.size / capitalUnits(font)
   const laid = textLines(p.text).map((line) => {
-    const glyphs = [...line].map((c) => font.charToGlyph(c))
+    const shapes = [...line].map((c) => shapeOf(c, p, font, scale))
     const letters: Vec2[][][] = []
     const chars: string[] = []
     let pen = 0
     let last: number[] | null = null
     const y0 = -p.size / 2
     const step = (2 * p.size) / (ROWS - 1)
-    glyphs.forEach((glyph, i) => {
-      const outline = glyphContours(p.font, glyph, res, scale)
+    shapes.forEach(({ id, path, scale, advance, glyph }, i) => {
+      const outline = pathContours(id, path, res, scale)
       if (outline.length) {
         let placed = outline.map((c) => c.map(([x, y]): Vec2 => [x * scale + pen, y * scale]))
         if (touching) {
-          const guide = glyphContours(p.font, glyph, JOINING, scale).map((c) => c.map(([x, y]): Vec2 => [x * scale + pen, y * scale]))
+          const guide = pathContours(id, path, JOINING, scale).map((c) => c.map(([x, y]): Vec2 => [x * scale + pen, y * scale]))
           const edge = reach(guide, y0, step, false)
           let slide = 0
           if (last) {
@@ -134,9 +155,10 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
         letters.push(placed)
         chars.push([...line][i])
       } else last = null
-      pen += (glyph.advanceWidth ?? 0) * scale
-      if (i + 1 < glyphs.length)
-        pen += kern(font, glyph, glyphs[i + 1]) * scale + (touching ? 0 : (p.spacing / 100) * p.size)
+      pen += advance * scale
+      const next = shapes[i + 1]
+      if (next)
+        pen += (glyph && next.glyph ? kern(font, glyph, next.glyph) * scale : 0) + (touching ? 0 : (p.spacing / 100) * p.size)
     })
     return { letters, chars, box: bounds(letters.flat()) }
   })

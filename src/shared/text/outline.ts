@@ -58,13 +58,17 @@ export function flattenPath(commands: readonly PathCommand[], res: Resolution): 
 const glyphCache = new Map<string, Vec2[][]>()
 
 /** In font units. `scale` is mm per unit, for the chord. */
-export function glyphContours(fontId: FontId, glyph: Glyph, res: Resolution, scale = 1): Vec2[][] {
+export const glyphContours = (fontId: FontId, glyph: Glyph, res: Resolution, scale = 1): Vec2[][] =>
+  pathContours(`${fontId}|${glyph.index}`, glyph.path.commands, res, scale)
+
+/** In the units of the path, which `id` names. `scale` is mm per unit, for the chord. */
+export function pathContours(id: string, path: readonly PathCommand[], res: Resolution, scale: number): Vec2[][] {
   // In steps of a fifth, so that a drag of the size reuses the outlines.
   const chord = res.chord && 2 ** (Math.floor(4 * Math.log2(res.chord / scale)) / 4)
-  const key = `${fontId}|${glyph.index}|${res.arcStepDeg}|${chord}`
+  const key = `${id}|${res.arcStepDeg}|${chord}`
   let hit = glyphCache.get(key)
   if (!hit) {
-    hit = flattenPath(glyph.path.commands, { arcStepDeg: res.arcStepDeg, chord })
+    hit = flattenPath(path, { arcStepDeg: res.arcStepDeg, chord })
     if (glyphCache.size > 4096) glyphCache.clear()
     glyphCache.set(key, hit)
   }
