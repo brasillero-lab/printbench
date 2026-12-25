@@ -52,7 +52,7 @@ export function Controls({
   const msg = useMessage()
   const { value: p, set } = history
   const patch = (next: Partial<Sign>) => set((prev) => ({ ...prev, ...next }))
-  function field(key: Measure, label: string, hint?: string, unit = "mm") {
+  function field(key: Measure, label: string, hint?: string, unit = "mm", note?: string | null) {
     const [min, max, step] = ranges[key]
     const error = issues[key]
     return (
@@ -65,6 +65,7 @@ export function Controls({
         step={step}
         unit={unit}
         hint={hint}
+        note={note}
         defaultValue={defaults[key]}
         error={error && msg(error)}
         onChange={(value) => set((prev) => ({ ...prev, [key]: value }), key)}
@@ -94,7 +95,7 @@ export function Controls({
           onChange={(shape) => patch({ shape })}
         />
         <FontField label={t("font")} value={p.font} defaultValue={defaults.font} onChange={(font) => patch({ font })} />
-        {field("size", t("size"), t("sizeHint"))}
+        {field("size", t("size"), t("sizeHint"), "mm", warnings.thin)}
         {!joined && field("spacing", t("spacing"), undefined, "%")}
         {textLines(p.text).length > 1 && (
           <>
@@ -167,10 +168,8 @@ export function Controls({
           hint={p.edge === "balloon" ? t("balloonHint") : undefined}
           onChange={(edge) => patch({ edge })}
         />
-        {p.edge === "chamfer" && field("chamfer", t("chamferWidth"))}
-        <Warning text={warnings.chamfer} />
+        {p.edge === "chamfer" && field("chamfer", t("chamferWidth"), undefined, "mm", warnings.chamfer ?? null)}
         {field("thicken", t("thicken"), t("thickenHint"))}
-        <Warning text={warnings.thin} />
       </ParameterGroup>
       {p.shape !== "stand" && (
         <ParameterGroup title={t("mount")} icon="mount">

@@ -134,12 +134,12 @@ function SofaExample() {
 
 const badgeClass = "h-8 gap-1.5 px-3 text-xs [&>svg]:size-4!"
 
-function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull" | "sign"; label: string }) {
+function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull" | "sign" | "keychain"; label: string }) {
   const piece = pieces.find((p) => p.id === id)!
   return (
     <Badge asChild variant="outline" className={badgeClass}>
       <Link prefetch={false} href={pathOf(piece)}>
-        <Icon icon={id === "tray" || id === "pull" || id === "sign" ? RulerIcon : TestTube01Icon} strokeWidth={1.8} aria-hidden="true" />
+        <Icon icon={id === "tray" || id === "pull" || id === "sign" || id === "keychain" ? RulerIcon : TestTube01Icon} strokeWidth={1.8} aria-hidden="true" />
         {label}
       </Link>
     </Badge>
@@ -149,7 +149,13 @@ function PieceLink({ id, label }: { id: "kit" | "test" | "tray" | "pull" | "sign
 function References({ tool }: { tool: ToolId }) {
   const t = useTranslations("app.intro.links")
   if (tool === "moveis") return <PieceLink id="pull" label={t("pull")} />
-  if (tool === "letras") return <PieceLink id="sign" label={t("sign")} />
+  if (tool === "letras") 
+    return (
+      <>
+        <PieceLink id="sign" label={t("sign")} />
+        <PieceLink id="keychain" label={t("keychain")} />
+      </>
+    )
   if (tool === "sofa") return <PieceLink id="tray" label={t("tray")} />
   if (tool === "skadis") return <PieceLink id="test" label={t("test")} />
   const links =

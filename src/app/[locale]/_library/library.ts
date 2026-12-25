@@ -34,7 +34,7 @@ export const pieces: Piece[] = systems.flatMap((tool): Piece[] => {
     tool,
     id,
     slug,
-    beta: id === "drawers" || id === "cables" || id === "sign",
+    beta: id === "drawers" || id === "cables" || id === "sign" || id === "keychain",
     group: id === "kit" || id === "test" ? "fitTests" : tool === "skadis" || id === "peg" || id === "snap" ? "accessories" : "essentials",
     image: pictures[id] ? `/tools/${pictures[id]}.webp` : `/generators/${id}.webp`,
   }))
@@ -84,7 +84,8 @@ export function search(list: Piece[], query: string, describe: (piece: Piece) =>
   return list.filter((p) => {
     const text = [describe(p), p.tool].join(" ")
     const tokens = normalize(text + " " + text.replaceAll("-", "")).split(" ")
-    return words.every((word) => tokens.some((t) => t.startsWith(word)))
+    // A plural, such as "chaveiros", also finds the singular that names the part.
+    return words.every((word) => tokens.some((t) => t.startsWith(word) || (/...s$/.test(word) && t.startsWith(word.slice(0, -1)))))
   })
 }
 

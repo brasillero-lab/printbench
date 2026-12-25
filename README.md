@@ -12,6 +12,7 @@ The library at `/` includes six tools:
 - [Móveis](src/tools/furniture/AGENTS.md) generates furniture parts at `/moveis/`. Its first part is a drawer pull fixed with screws or heat-set inserts, with the hole depth taken from the chosen screw.
   - [Porta-cabos](src/tools/cables/AGENTS.md) at `/moveis/porta-cabos/` arranges cables in hollow or solid fins and mounts with tape or screws. The fit is in beta pending test prints.
 - [Letras](src/tools/sign/AGENTS.md) generates parts made of text at `/letras/`. Its first part is a sign with loose or joined letters, on a plate or standing on a desk base. It is in beta pending test prints.
+  - [Chaveiro](src/tools/keychain/AGENTS.md) at `/letras/chaveiro/` raises a name on a backing that follows the letters, with a hole for the ring. It is in beta pending test prints.
 
 ## Export
 

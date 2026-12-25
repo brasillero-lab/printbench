@@ -9,6 +9,7 @@ for (const [path, label, first, second] of [
   ["/opengrid/placa/", "Colunas", 3, 5],
   ["/moveis/porta-cabos/", "Altura (mm)", 24, 28],
   ["/letras/letreiro/", "Altura das letras (mm)", 60, 80],
+  ["/letras/chaveiro/", "Altura das letras (mm)", 20, 30],
   ["/moveis/puxador-de-alca/", "Distância entre furos (mm)", 128, 192],
   ["/sofa/bandeja/", "Largura (mm)", 140, 160],
   ["/painel/gancho/", "Alcance (mm)", 40, 45],

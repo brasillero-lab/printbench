@@ -48,7 +48,10 @@ export const catalog = [
   },
   {
     id: "letras",
-    parts: [{ id: "sign", slug: "letreiro" }],
+    parts: [
+      { id: "sign", slug: "letreiro" },
+      { id: "keychain", slug: "chaveiro" },
+    ],
   },
 ] as const satisfies readonly CatalogEntry[]
 

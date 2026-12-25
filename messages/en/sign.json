@@ -62,8 +62,8 @@
   "editor": {
     "pieces": "{count, plural, =1 {1 piece} other {# pieces}}",
     "links": "{count, plural, =1 {One bridge ties a loose part.} other {# bridges tie the loose parts.}}",
-    "thin": "Some strokes are under 0,8 mm. Raise the letter height or thicken the strokes.",
-    "swap": "For two colors, change the filament at a height of {height}.",
+    "thin": "Some strokes are under 0,8 mm and may not print. Raise the letter height or use “Thicken strokes”, under Letters.",
+    "swap": "For two colors, set a filament change in the slicer on the first layer above {height}, once the backing is finished.",
     "standHint": "The part prints lying on its back and needs no supports.",
     "bedOverflow": "The sign measures {width} × {height}. Use letters up to {max} or choose a larger bed.",
     "bedTurned": "The part fits the bed when turned 90°.",

@@ -32,8 +32,9 @@ export interface LaidText {
 export function textLines(text: string): string[] {
   return text
     .normalize("NFC")
-    // Invisible marks that follow an emoji.
-    .replace(/[\uFE0E\uFE0F\u200D]/g, "")
+    // Invisible marks, such as the ones pasted from a page or after an emoji. Every other blank is a space.
+    .replace(/[\p{Cf}\uFE0E\uFE0F]/gu, "")
+    .replace(/[^\S\n]/g, " ")
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
@@ -45,6 +46,12 @@ export const letterCount = (text: string) =>
 /** Display fonts declare a capital height that can differ from their H by a tenth. */
 export function capitalUnits(font: Font): number {
   return font.charToGlyph("H").getBoundingBox().y2
+}
+
+/** Characters the font lacks or draws as nothing. */
+export function missingLetters(font: LetterFont, text: string): string[] {
+  const f = getFont(font)
+  return [...new Set(textLines(text).join(""))].filter((c) => c !== " " && !(f.hasChar(c) && f.charToGlyph(c).path.commands.length))
 }
 
 const kerning = new WeakMap<Font, KerningTable[] | null>()

@@ -75,7 +75,7 @@ check(await evaluate('sign.summary().includes("5 peças")'), "loose letters are 
 await capture("loose")
 await change('button("Com placa").click()', 'shape === "plate"')
 await capture("contour")
-check(await evaluate('document.querySelector("aside").innerText.includes("troque o filamento na altura de 4 mm")'), "the plate tells where to change the filament")
+check(await evaluate('document.querySelector("aside").innerText.includes("troca de filamento na primeira camada acima de 4 mm")'), "the plate tells where to change the filament")
 await change('button("Parafusos").click()', 'mount === "screws"')
 await change('button("Retangular").click()', 'plate === "rect"')
 await capture("plate-screws")

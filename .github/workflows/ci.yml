@@ -56,6 +56,7 @@ jobs:
   # - the furniture pull (smoke-furniture): preview, timing readout, the screw dialog, the assembly view, a refusal, 3MF export;
   # - the cable holder (smoke-cables) checks framing, validation, bed rotation and both export formats.
   # - the sign (smoke-sign) checks the first font load, every shape, validation and the exports.
+  # - the keychain (smoke-keychain) checks the ring, validation and one STL per color.
   # - the charger holder (smoke-nav --chargers) checks selection, plug layout, drafts and 3MF contents.
   # - the library navigation (smoke-nav): systems, part breadcrumbs, search and Ctrl+K, favorites, recents, saved old links, Gridfinity drafts and the Conjunto across parts.
   browser:
@@ -81,6 +82,7 @@ jobs:
       - run: node scripts/smoke-furniture.mjs --no-build
       - run: node scripts/smoke-cables.mjs --no-build --shots smoke-shots
       - run: node scripts/smoke-sign.mjs --no-build --shots smoke-shots
+      - run: node scripts/smoke-keychain.mjs --no-build --shots smoke-shots
       - run: node scripts/smoke-nav.mjs --no-build
       - run: node scripts/smoke-nav.mjs --no-build --chargers
       - run: node scripts/smoke-sliders.mjs --no-build

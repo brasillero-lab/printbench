@@ -1,8 +1,8 @@
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
-import { bounds, cornerRoom, layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
+import { bounds, cornerRoom, layText, letterCount, missingLetters, textLines, type TextSettings } from "@/shared/lettering/layout"
 import { message, type Message } from "@/shared/message"
-import { FONT_LABELS, getFont } from "@/shared/text/fonts"
+import { FONT_LABELS } from "@/shared/text/fonts"
 
 export const shapes = ["letters", "plate", "stand"] as const
 export const joins = ["loose", "joined"] as const
@@ -181,8 +181,7 @@ export function validate(p: Sign): Issues {
   const text = textIssue(p)
   if (text) issues.text = text
   else {
-    const font = getFont(p.font)
-    const missing = [...new Set(textLines(p.text).join(""))].filter((c) => c !== " " && !font.hasChar(c))
+    const missing = missingLetters(p.font, p.text)
     if (missing.length)
       issues.text = message("sign.errors.missing", {
         count: missing.length,
