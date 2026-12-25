@@ -42,6 +42,8 @@ const ALONE = "#429e99"
 export interface FormatOption {
   format: LetteringFormat
   label: string
+  /** Its name in the menu, when the button says something else. */
+  menu?: string
   hint?: string
   /** What to do with the saved file. */
   next?: string
@@ -70,6 +72,7 @@ export function LetteringEditor<P extends TextSettings>({
   children,
   notes,
   bedNote,
+  batchNotes = [],
   details,
   copy,
   formats: [recommended, ...others],
@@ -82,6 +85,8 @@ export function LetteringEditor<P extends TextSettings>({
   notes: readonly string[]
   /** Why the part does not fit the bed. */
   bedNote?: string
+  /** What a list makes, and what to check in it. */
+  batchNotes?: readonly string[]
   details?: string[]
   copy: { exportHint: string; lastValid: string }
   /** The first one is the main button's. */
@@ -129,7 +134,7 @@ export function LetteringEditor<P extends TextSettings>({
       undo={history.undo}
       redo={history.redo}
       reset={reset}
-      isDefault={tool.isDefault(p)}
+      isDefault={tool.isDefault(history.value)}
     >
       <Inspector>
         <FieldResetContext.Provider value={history.isolate}>
@@ -172,6 +177,11 @@ export function LetteringEditor<P extends TextSettings>({
               </div>
             )}
           </div>
+          {batchNotes.map((note) => (
+            <p key={note} className="text-xs">
+              {note}
+            </p>
+          ))}
           {bedNote && (
             <p role="note" className="text-xs text-warning">
               {bedNote}
@@ -179,7 +189,7 @@ export function LetteringEditor<P extends TextSettings>({
           )}
           {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
           {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
-          <div className="sticky bottom-0 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-mb-3 md:pb-3">
+          <div className="sticky -bottom-2 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-bottom-3 md:-mb-3 md:pb-3">
             {invalid ? (
               <ExportBlocker messages={messages} />
             ) : (
@@ -198,7 +208,7 @@ export function LetteringEditor<P extends TextSettings>({
                     </DropdownMenuTrigger>
                   </ActionTooltip>
                   <DropdownMenuContent side="top" align="end" className="w-auto max-w-[calc(100vw-1.5rem)] whitespace-nowrap">
-                    {[{ ...recommended, label: common("recommended") }, ...others].map(({ format, label, hint, next }) => (
+                    {[{ ...recommended, label: recommended.menu ?? common("recommended") }, ...others].map(({ format, label, hint, next }) => (
                       <DropdownMenuItem key={format} onSelect={() => editor.exportFile(format, next)}>
                         {hint ? (
                           <span className="flex flex-col">

@@ -60,6 +60,10 @@ export function TextGroup<P extends LetteringSettings>({
   field,
   spaced = true,
   thin,
+  hint,
+  multiline,
+  maxLength,
+  onLine,
   children,
 }: {
   label: string
@@ -72,6 +76,11 @@ export function TextGroup<P extends LetteringSettings>({
   /** The letters keep the spacing that the person asks for. */
   spaced?: boolean
   thin?: string
+  /** For a list: how to write it, whether a part has more than one line, the room for it and where the caret is. */
+  hint?: string
+  multiline?: boolean
+  maxLength?: number
+  onLine?: (line: number) => void
   children?: ReactNode
 }) {
   const t = useTranslations("lettering.controls")
@@ -82,7 +91,9 @@ export function TextGroup<P extends LetteringSettings>({
       <TextLinesField
         id="text"
         label={label}
-        hint={t("textHint")}
+        hint={hint ?? t("textHint")}
+        maxLength={maxLength}
+        onLine={onLine}
         value={p.text}
         error={issue && msg(issue)}
         onChange={(text) => set((prev) => ({ ...prev, text }), "text")}
@@ -91,7 +102,7 @@ export function TextGroup<P extends LetteringSettings>({
       <FontField label={t("font")} value={p.font} defaultValue={font} onChange={(font) => set((prev) => ({ ...prev, font }))} />
       {field("size", t("size"), t("sizeHint"), "mm", thin)}
       {spaced && field("spacing", t("spacing"), undefined, "%")}
-      {textLines(p.text).length > 1 && (
+      {(multiline ?? textLines(p.text).length > 1) && (
         <>
           {field("leading", t("leading"), undefined, "%")}
           <ChoiceField

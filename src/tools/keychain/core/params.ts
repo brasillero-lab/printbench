@@ -8,6 +8,9 @@ import { COARSE, FINE, largestRadius, largestThatFits, placeOnBed, rangeIssue, t
 import { message, type Message } from "@/shared/message"
 import type { Box } from "@/shared/text/layout"
 
+/** `each`: every line of the text is a keychain of its own. */
+export const batches = ["one", "each"] as const
+
 export const sides = ["left", "top", "right"] as const
 
 export const ranges = {
@@ -32,11 +35,13 @@ export type Keychain = LetteringSettings &
   Record<Measure, number> & {
     plate: (typeof plates)[number]
     side: (typeof sides)[number]
+    batch: (typeof batches)[number]
   }
 
 /** The hole takes two turns of a common 25 or 30 mm split ring with room to swing. */
 export const defaults: Keychain = {
   text: "Maria",
+  batch: "one",
   font: "fredoka",
   size: 14,
   spacing: 0,
@@ -59,6 +64,7 @@ export const defaults: Keychain = {
 
 export const MAX_LETTERS = 40
 export const MAX_LINES = 3
+export const MAX_KEYCHAINS = 60
 
 /** mm of straight side left under the plate's bevel. */
 const RIM = 0.6
@@ -221,7 +227,10 @@ export function frame(p: Keychain) {
   return { plate, centre, seat, travel, bar, bars }
 }
 
-/** Needs the font. */
+/** mm, in half millimetres: the roundest corners that every letter allows. Needs the font. */
+export const roundest = (p: Keychain) => largestRadius(p, frame(p).plate, p.bevel)
+
+/** For one keychain. Needs the font. */
 export function validate(p: Keychain): Issues {
   const issues: Issues = {}
   const text = textIssue(p, { letters: MAX_LETTERS, lines: MAX_LINES })
@@ -237,7 +246,7 @@ export function validate(p: Keychain): Issues {
   const bevel = Math.floor(10 * Math.min(p.margin, p.wall / 4, p.plateDepth - RIM) + 1e-9) / 10
   if (p.bevel > bevel) issues.bevel = message("keychain.errors.bevel", { max: formatMm(bevel) })
   if (p.plate === "rect") {
-    const max = largestRadius(p, frame(p).plate, p.bevel)
+    const max = roundest(p)
     if (p.radius > max) issues.radius = message("lettering.errors.radius", { max: formatMm(max) })
   }
   return issues

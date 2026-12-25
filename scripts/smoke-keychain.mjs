@@ -1,7 +1,7 @@
 // TMPDIR=/var/tmp node scripts/smoke-keychain.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
 import { unzipSync } from "fflate"
-import { check, completed, evaluate, finish, objectNames, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { check, completed, evaluate, finish, objectNames, open, press, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -73,7 +73,7 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "
     suffix === ".stl"
       ? data.readUInt32LE(80) * 50 + 84 === data.length
       : suffix.endsWith(".3mf")
-        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Chaveiro" : "Fundo,Letras,Chaveiro")
+        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Ana Lia" : "Fundo,Letras,Ana Lia")
         : Object.keys(unzipSync(data)).join() === `${base}-fundo.stl,${base}-letras.stl`
   check(file.suggestedFilename === base + suffix && valid, base + suffix, Math.round(file.completedAt - start) + " ms")
 }
@@ -105,4 +105,39 @@ await change('edit("text","Ana")', 'text === "Ana"')
 }
 await evaluate('keychain.button("Fechar instruções").click()')
 check(await evaluate('!document.querySelector("[data-slot=export-steps]") && document.activeElement.textContent === "Exportar 3MF"'), "closing the steps leaves the focus on the export button")
+// A list: one keychain per line, on beds.
+const settings = async (condition) => waitFor(`keychain.current().${condition}`)
+const aside = (text) => evaluate(`document.querySelector("aside").innerText.includes(${JSON.stringify(text)})`)
+await evaluate('keychain.button("Um chaveiro por linha").click()')
+await evaluate('keychain.edit("text","Miguel\\nHelena\\nJoão / Pedro\\nMaria Clara\\nZoé\\nEnzo Gabriel")')
+await waitFor('document.querySelector("aside").innerText.includes("6 chaveiros em 1 mesa de 260 × 260 mm.")')
+await evaluate('document.getElementById("text").focus(), document.getElementById("text").setSelectionRange(0, 0)')
+for (const type of ["keyDown", "keyUp"]) await press({ type, key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 })
+await settings('text === "Helena"')
+check(await aside("Prévia: 2 de 6 · Helena"), "the preview follows the line of the caret")
+await evaluate('keychain.button("Próximo chaveiro").click()')
+await settings('text.includes("Pedro")')
+check(await aside("Prévia: 3 de 6 · João Pedro"), "the arrows step through the list")
+await capture("list")
+check(
+  await evaluate('[...document.querySelectorAll("#exportar p")].find(p => p.innerText.includes("6 chaveiros")).getBoundingClientRect().bottom + 6 <= keychain.button("Exportar 3MF").getBoundingClientRect().top'),
+  "the count of beds stands clear of the export button"
+)
+await evaluate('keychain.edit("text","Miguel\\nBia ♪\\nAna")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+check(await evaluate('document.querySelector("[data-slot=issue-bar]").innerText.includes("Linha 2: tire ♪")'), "a wrong line is named before the export")
+await evaluate(`keychain.edit("text",${JSON.stringify(Array.from({ length: 30 }, (_, i) => `APTO ${101 + i}`).join("\n"))})`)
+await waitFor('!!keychain.button("Baixar 2 mesas (ZIP)")')
+{
+  const before = completed().length
+  await evaluate('keychain.button("Baixar 2 mesas (ZIP)").click()')
+  await waitFor('document.querySelector("aside").innerText.includes("de 30")')
+  await capture("list-export")
+  const file = await waitForDownload(before)
+  const names = Object.keys(unzipSync(readFileSync(file.filePath)))
+  check(file.suggestedFilename.endsWith("-2-mesas.zip") && names.length === 2 && names[1].endsWith("-mesa-2-de-2.3mf"), file.suggestedFilename)
+}
+await resize(390, 844)
+await capture("list-mobile")
+check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow with a list")
 finish()

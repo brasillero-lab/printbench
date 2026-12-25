@@ -47,7 +47,7 @@ These principles apply to every tool. The code and tests define each part's dime
 
 ## Export and integrity
 
-- 3MF is the default export format. It writes one named object per printable part. STL exports a single mesh. A part in two colors can also export its colors as solids that touch without a gap or overlap: a 3MF with one object made of named parts, or one STL per color. Slicers that don't read parts open that 3MF as aligned objects.
+- 3MF is the default export format. It writes one named object per printable part. STL exports a single mesh. A part in two colors can also export its colors as solids that touch without a gap or overlap: a 3MF with one object made of named parts for each printable part, or one STL per color. Slicers that don't read parts open that 3MF as aligned objects.
 - Export uses the valid parameters at click time. Waiting for a preview never disables the export or format controls.
 - The editor accepts one export at a time. Exporting does not freeze the interface or the preview.
 - The user can cancel an export. The interface confirms the cancellation without announcing success or failure.

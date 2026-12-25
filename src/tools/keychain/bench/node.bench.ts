@@ -3,6 +3,7 @@ import { it, expect } from "vitest"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { median, speedProbe } from "@/shared/test/speedProbe"
 import { loadFont } from "@/shared/text/fonts"
+import { keychains } from "../core/list"
 import { defaults, type Keychain } from "../core/params"
 import { buildExport, preview } from "../worker/build"
 
@@ -11,11 +12,13 @@ const margin = Number(process.env.BENCH_MARGIN ?? 1.15)
 const budgets = {
   "keychain-default": { preview: 42, export: 400 },
   "keychain-long": { preview: 350, export: 3800 },
+  "keychain-list": { preview: 48, export: 2200 },
 }
 const only = process.env.BENCH_ONLY?.split(",")
 const cases: Record<keyof typeof budgets, Keychain> = {
   "keychain-default": defaults,
   "keychain-long": { ...defaults, font: "pacifico", text: "Turma da Ana\nformatura\ndois mil e vinte e seis", margin: 2 },
+  "keychain-list": { ...defaults, batch: "each", text: "Miguel\nJoão / Pedro\nZoé\nMaria Clara" },
 }
 for (const id of Object.keys(cases) as (keyof typeof cases)[]) {
   const params = cases[id]
@@ -26,7 +29,7 @@ for (const id of Object.keys(cases) as (keyof typeof cases)[]) {
 
     function measure() {
       const start = performance.now()
-      const { letters, body } = preview(wasm, params)
+      const { letters, body } = preview(wasm, keychains(params)[0])
       const split = performance.now()
       const out = buildExport(
         wasm,

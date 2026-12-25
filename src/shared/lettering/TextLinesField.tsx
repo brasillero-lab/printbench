@@ -14,6 +14,9 @@ export function TextLinesField({
   hint,
   value,
   error,
+  // Far above the letter limit, whose error explains itself. It only stops a pasted document.
+  maxLength = 400,
+  onLine,
   onChange,
 }: {
   id: string
@@ -21,6 +24,9 @@ export function TextLinesField({
   hint: string
   value: string
   error?: string
+  maxLength?: number
+  /** The line that the caret is on, from 1. */
+  onLine?: (line: number) => void
   onChange: (text: string) => void
 }) {
   const t = useTranslations("lettering.drawings")
@@ -30,6 +36,8 @@ export function TextLinesField({
   const place = () => {
     placed.current = true
   }
+
+  const tellLine = ({ value, selectionStart }: HTMLTextAreaElement) => onLine?.(value.slice(0, selectionStart).split("\n").length)
 
   function insert(char: string) {
     const field = area.current
@@ -51,13 +59,14 @@ export function TextLinesField({
         value={value}
         rows={1}
         spellCheck={false}
-        // Far above the letter limit, whose error explains itself. It only stops a pasted document.
-        maxLength={400}
-        className="min-h-9 text-sm md:text-sm"
+        maxLength={maxLength}
+        className="max-h-48 min-h-9 text-sm md:text-sm"
+        onSelect={(e) => tellLine(e.currentTarget)}
         aria-invalid={!!error || undefined}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
         onChange={(e) => {
           place()
+          tellLine(e.currentTarget)
           onChange(e.currentTarget.value)
         }}
         onPointerDown={place}

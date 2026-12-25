@@ -1,0 +1,137 @@
+import { unzipSync } from "fflate"
+import type { ManifoldToplevel } from "manifold-3d"
+import { beforeAll, expect, it } from "vitest"
+
+import { messageText } from "@/i18n/testing"
+import type { ExportProgress } from "@/shared/export"
+import { loadKernel } from "@/shared/geometry/kernel"
+import { isClosedManifold } from "@/shared/geometry/mesh"
+import { placedBounds, readThreeMf } from "@/shared/test/threemf"
+import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
+import { buildExport } from "../worker/build"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeated } from "./list"
+import { defaults, dimensions, layout, type Keychain } from "./params"
+
+let wasm: ManifoldToplevel
+beforeAll(async () => {
+  wasm = await loadKernel()
+  await Promise.all(LETTER_FONTS.map(loadFont))
+})
+
+const list = (text: string, p: Partial<Keychain> = {}): Keychain => ({ ...defaults, edge: "straight", bevel: 0, batch: "each", text, ...p })
+const CLASS =
+  "Miguel\nHelena\nJoão Pedro\nMaria Clara\nZoé\nEnzo Gabriel\nArthur\nAlice\nTheo\nLaura\nDavi\nManuela\nGael\nSophia\nBernardo\nIsabella\nHeitor\nLuísa\nSamuel\nCecília\nLorenzo\nEloá\nNoah\nPedro Henrique"
+const issue = (p: Keychain, field: "text" | "radius") => {
+  const found = check(p)[field]
+  return found && messageText(found)
+}
+
+type Rect = { x0: number; y0: number; x1: number; y1: number }
+const gap = (a: Rect, b: Rect) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1)
+const rects = (data: Uint8Array) =>
+  readThreeMf(data).items.map(({ name, assembly, mesh, transform }) => {
+    const { min, max } = placedBounds(mesh, transform)
+    expect(isClosedManifold(mesh)).toBe(true)
+    return { name: assembly ?? name, part: name, z: [min[2], max[2]], x0: min[0], y0: min[1], x1: max[0], y1: max[1] }
+  })
+
+it("reads a keychain from each line, and breaks a name only at a slash between spaces", () => {
+  const p = list("Ana\r\n\n  João / Pedro \nAPTO 1/2\n   \n♥")
+  expect(items(p).map(({ line, part }) => [line, part.text.trim()])).toEqual([
+    [1, "Ana"],
+    [3, "João\nPedro"],
+    [4, "APTO 1/2"],
+    [6, "♥"],
+  ])
+  expect(keychains(p).map(nameOf)).toEqual(["Ana", "João Pedro", "APTO 1/2", "♥"])
+  const one = { ...p, batch: "one" as const }
+  expect(keychains(one)).toEqual([one])
+  expect(repeated(keychains(list("101\n102\n101\n103\n102\n101")))).toEqual(["101", "102"])
+})
+
+it("says which line of the list is wrong", () => {
+  expect(check(list(CLASS))).toEqual({})
+  expect(issue(list(" \n\n"), "text")).toBe("Digite pelo menos uma letra.")
+  expect(issue(list("Ana\n\nBia ♪"), "text")).toBe("Linha 3: tire ♪. A fonte Fredoka Bold não tem esse caractere.")
+  expect(issue(list("Ana\nBia 🔥"), "text")).toBe("Linha 2: tire 🔥. Os desenhos disponíveis estão abaixo do texto.")
+  expect(issue(list(`Ana\n${"a".repeat(41)}`), "text")).toBe("Linha 2: use até 40 letras.")
+  expect(issue(list("Ana\na / b / c / d"), "text")).toBe("Linha 2: use no máximo 3 linhas por chaveiro.")
+  expect(issue(list("Ana\n".repeat(61)), "text")).toBe("A lista tem 61 chaveiros. Use até 60 por vez.")
+  expect(check(list("Ana\n".repeat(60)))).toEqual({})
+  // The setting is wrong for the last name only.
+  expect(check(list("Ana / Bia\nBia", { leading: 10 }))).toHaveProperty("leading")
+  expect(check(list("Ana\nBia", { leading: 10 }))).toEqual({})
+})
+
+it("limits the corners by the keychain that allows the least", () => {
+  const p = list("OO\nHAH", { font: "anton", plate: "rect", radius: 14 })
+  const max = Number(issue(p, "radius")!.match(/até ([\d,]+) mm/)![1].replace(",", "."))
+  expect(check({ ...p, radius: max })).toEqual({})
+  expect(check({ ...p, radius: max + 0.5 })).toHaveProperty("radius")
+})
+
+it("packs a class on two beds, in the file as announced", () => {
+  const p = list(CLASS)
+  const bed = { bedWidth: 220, bedDepth: 220 }
+  expect(arrange(keychains(p), bed).beds).toBe(2)
+  const seen: ExportProgress[] = []
+  const { file } = buildExport(wasm, p, bed, "3mf", (e) => seen.push(e))
+  expect(file.filename).toBe("chaveiros-24-fredoka-14mm-2-mesas.zip")
+  expect(seen.at(-2)).toEqual({ phase: "build", done: 23, total: 24 })
+  const files = unzipSync(file.data)
+  expect(Object.keys(files)).toEqual(["chaveiros-24-fredoka-14mm-mesa-1-de-2.3mf", "chaveiros-24-fredoka-14mm-mesa-2-de-2.3mf"])
+  const sheets = Object.values(files).map(rects)
+  for (const sheet of sheets)
+    sheet.forEach((a, i) => {
+      expect(a.z).toEqual([0, 5])
+      expect(Math.min(a.x0, a.y0)).toBeGreaterThan(-0.01)
+      expect(Math.max(a.x1, a.y1)).toBeLessThan(220.01)
+      for (const b of sheet.slice(i + 1)) expect(gap(a, b), `${a.name} ${b.name}`).toBeGreaterThan(2.9)
+    })
+  expect(sheets.flat().map((r) => r.name).sort()).toEqual(CLASS.split("\n").sort())
+})
+
+it("keeps both colors of each keychain together, turned or not", () => {
+  // The second bed side makes the long name lie across.
+  const p = list("Ana\nMaria Clara\nAna")
+  const bed = { bedWidth: 60, bedDepth: 260 }
+  expect(layout(keychains(p)[1], bed).turned).toBe(true)
+  const { file } = buildExport(wasm, p, bed, "3mf-colors")
+  expect(file.filename).toBe("chaveiros-3-fredoka-14mm-cores.3mf")
+  const parts = rects(file.data)
+  expect(parts.map((r) => [r.name, r.part, ...r.z])).toEqual(
+    ["Ana", "Maria Clara", "Ana (2)"].flatMap((name) => [
+      [name, "Fundo", 0, 3],
+      [name, "Letras", 3, 5],
+    ])
+  )
+  for (let i = 0; i < parts.length; i += 2) {
+    const [body, letters] = [parts[i], parts[i + 1]]
+    expect(letters.x0 > body.x0 && letters.x1 < body.x1 && letters.y0 > body.y0 && letters.y1 < body.y1).toBe(true)
+    for (const other of parts.slice(i + 2)) expect(gap(body, other)).toBeGreaterThan(2.9)
+  }
+})
+
+it("writes a file for each keychain, named after its text", () => {
+  const p = list("APTO 101\nJoão / Pedro\nAPTO 101\n♥\n★")
+  const names = ["apto-101-", "joao-pedro-", "apto-101-", "", ""]
+  const bases = names.map((n, i) => `chaveiro-${n}fredoka-14mm${i === 2 || i === 4 ? "-2" : ""}`)
+  const each = buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "3mf-each").file
+  expect(each.filename).toBe("chaveiros-5-fredoka-14mm-3mf.zip")
+  const files = unzipSync(each.data)
+  expect(Object.keys(files)).toEqual(bases.map((b) => `${b}.3mf`))
+  expect(Object.values(files).map((data) => readThreeMf(data).items.map((o) => o.name).join())).toEqual(["APTO 101", "João Pedro", "APTO 101 (2)", "♥", "★"])
+  const stl = buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "stl").file
+  expect(stl.filename).toBe("chaveiros-5-fredoka-14mm-stl.zip")
+  expect(Object.keys(unzipSync(stl.data))).toEqual(bases.map((b) => `${b}.stl`))
+})
+
+it("finds the letters at which the whole list fits", () => {
+  const parts = keychains(list("Ana\nPedro Henrique\nMaria Clara", { size: 30 }))
+  const bed = { bedWidth: 150, bedDepth: 150 }
+  expect(arrange(parts, bed).places.map((p) => p.fits)).toEqual([true, false, false])
+  const max = largestForAll(parts, bed)!
+  const widest = (size: number) => Math.max(...parts.map((p) => dimensions({ ...p, size }).width))
+  expect(widest(max)).toBeLessThanOrEqual(150)
+  expect(widest(max + 0.5)).toBeGreaterThan(150)
+})

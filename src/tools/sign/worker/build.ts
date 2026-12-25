@@ -100,10 +100,10 @@ export function buildExport(
   progress?.({ phase: "encode" })
   const base = fileBase("letreiro", p.text, p.font, SHAPE_SLUG[p.shape], `${p.size}mm`)
   const file =
-    format === "3mf"
-      ? threeMfFile(base, name, parts)
-      : format === "stl"
-        ? stlFile(base, parts[0].mesh)
-        : colorsFile(format, base, name, p.shape === "plate" ? "Placa" : "Base", parts[0].mesh, parts[1].mesh)
+    format === "stl"
+      ? stlFile(base, parts[0].mesh)
+      : inColors(format)
+        ? colorsFile(format, base, name, p.shape === "plate" ? "Placa" : "Base", parts[0].mesh, parts[1].mesh)
+        : threeMfFile(base, name, parts)
   return { file, triangles: parts.reduce((n, { mesh }) => n + mesh.indices.length / 3, 0) }
 }

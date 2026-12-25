@@ -220,21 +220,24 @@ export function readThreeMf(bytes: Uint8Array): ReadPackage {
     byId.set(id, obj)
   }
 
-  const placed = children(build, CORE_NS, "item").flatMap((it): { it: Element; assembly?: string }[] => {
+  const placed = children(build, CORE_NS, "item").flatMap((it): { it: Element; at?: string | null; assembly?: string }[] => {
     const whole = assemblies.get(it.getAttribute("objectid") ?? "")
     if (!whole) return [{ it }]
-    if (it.getAttribute("transform") !== null)
-      fail("a transform on an assembly is not supported")
-    return whole.parts.map((part) => ({ it: part, assembly: whole.name }))
+    const at = it.getAttribute("transform")
+    return whole.parts.map((part) => {
+      if (at !== null && part.getAttribute("transform") !== null)
+        fail("a transform on an assembly and on its part is not supported")
+      return { it: part, at, assembly: whole.name }
+    })
   })
-  const items = placed.map(({ it, assembly }, i): ReadItem => {
+  const items = placed.map(({ it, at, assembly }, i): ReadItem => {
     const objectId = it.getAttribute("objectid") ?? ""
     const obj =
       byId.get(objectId) ??
       fail(
         `build item ${i} references object "${objectId}", which does not exist`
       )
-    const t = it.getAttribute("transform")
+    const t = it.getAttribute("transform") ?? at ?? null
     let transform = IDENTITY
     if (t !== null) {
       const parts = t.trim().split(/\s+/)
