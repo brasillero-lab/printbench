@@ -163,7 +163,8 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
     const section = letterSection(wasm, p, q, joined, s)
     const box = letterBox(p)
     // The export outline sets the limit at both qualities, so the note and the preview match the file.
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(letterSection(wasm, p, QUALITY.export, joined, s), s)) : 0
+    const limit = () => CHAMFER_SHARE * commonHalfStroke(quality === "export" ? section : letterSection(wasm, p, QUALITY.export, joined, s), s)
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, limit()) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const info = {
       // Where joined letters meet is a crossing, not a stroke.

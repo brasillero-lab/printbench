@@ -97,14 +97,21 @@ it("keeps the hole at the outside of the backing, one wall away from the open", 
     { text: "U", font: "righteous", size: 60, margin: 9.4, side: "top" },
     { text: "[ [\nMIA", font: "alfa-slab", size: 60, margin: 10, spacing: -1, side: "top" },
     { text: "C", font: "fredoka", size: 60, margin: 9, side: "right" },
+    // The hole is much closer to one side of the notch than to the other.
+    ...[42, 43, 58].map((position) => ({ text: "| |\nU", font: "alfa-slab", size: 59, spacing: 3, margin: 12, side: "top", position })),
+    // A wide bar joins the two words.
+    { text: "L u", font: "righteous", size: 60, margin: 12, side: "top" },
+    { text: "L T", font: "righteous", size: 41, spacing: 57, margin: 11.6, side: "top", position: 33 },
+    { text: "A A", font: "lilita", size: 50, spacing: 19, margin: 11.1, thicken: 1, side: "top", position: 48, hole: 3.6, wall: 2.5 },
   ] as Partial<Keychain>[]) {
     const p = tag({ bevel: 0, ...o })
-    scoped((s) => {
-      const { plate } = whole(p, s)
-      const wall = outward(p, plate, s)
-      expect(wall, JSON.stringify(o)).toBeGreaterThan(2.4)
-      expect(wall, JSON.stringify(o)).toBeLessThan(3.5)
-    })
+    for (const quality of ["preview", "export"] as const)
+      scoped((s) => {
+        const { plate } = whole(p, s, quality)
+        const wall = outward(p, plate, s)
+        expect(wall, JSON.stringify(o)).toBeGreaterThan(2.4)
+        expect(wall, JSON.stringify(o)).toBeLessThan(3.5)
+      })
   }
 })
 

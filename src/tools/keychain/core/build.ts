@@ -1,4 +1,4 @@
-import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
+import type { CrossSection, Manifold, ManifoldToplevel, SimplePolygon, Vec2 } from "manifold-3d"
 
 import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
@@ -38,6 +38,8 @@ const disc = ([cx, cy]: Vec2, r: number, segments: number): Vec2[] =>
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
   })
 
+const rect = (x0: number, y0: number, x1: number, y1: number): SimplePolygon[] => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]
+
 /** Grows and shrinks back, which rounds inner corners and closes narrow notches. */
 const close = (section: CrossSection, r: number, segments: number, s: Scope) =>
   s.own(s.own(section.offset(r, "Round", 2, segments)).offset(-r, "Round", 2, segments))
@@ -47,8 +49,9 @@ const filled = (wasm: ManifoldToplevel, section: CrossSection, s: Scope) =>
 
 function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection, { segments, tolerance }: LetterQuality, s: Scope) {
   const placed = frame(p)
-  const { plate, centre } = placed
+  const { plate, centre, roller } = placed
   const { x0, x1, y0, y1 } = plate
+  const outer = p.hole / 2 + p.wall
   let body: CrossSection
   let links = 0
   if (p.plate === "rect") {
@@ -65,18 +68,23 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
     const inside = (l: Segment) => l.map(([x, y]): Vec2 => [x, Math.min(Math.max(y, y0 + bar / 2), y1 - bar / 2)]) as Segment
     const bars = linkPieces(text, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
     links = bars.filter((l) => length(l) > 2 * p.margin).length
-    const tied = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
-    const area = s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
-    body = close(bars.length ? s.own(tied.intersect(area)) : tied, p.margin / 2, segments, s)
+    let tied = grown
+    if (bars.length) {
+      const drawn = s.own(drawLinks(wasm, grown, bars.map(inside), bar, segments, s).intersect(rect(x0, y0, x1, y1)))
+      // A wide bar would bury the ring, so it stays below the ring's outer end.
+      const [x, y] = centre
+      const beyond = p.side === "top" ? rect(x - roller, y + outer, x + roller, y1 + 1) : p.side === "left" ? rect(x0 - 1, y - roller, x - outer, y + roller) : rect(x + outer, y - roller, x1 + 1, y + roller)
+      tied = s.own(s.own(drawn.subtract(beyond)).add(grown))
+    }
+    body = close(tied, p.margin / 2, segments, s)
   }
-  const outer = p.hole / 2 + p.wall
   const tab = s.own(new wasm.CrossSection([disc(centre, outer, segments)]))
   const both = s.own(body.add(tab))
   // Over a gap between words the ring can miss the plate, so an arm as wide as the ring reaches it.
   const armed = drawLinks(wasm, both, linkPieces(both, outer), outer, segments, s)
   // The round ends of an arm would stick out of the announced size.
   const box = extent(placed, p)
-  const kept = s.own(armed.intersect([[[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]]]))
+  const kept = s.own(armed.intersect(rect(box.x0, box.y0, box.x1, box.y1)))
   const whole = filled(wasm, close(kept, BLEND, segments, s), s)
   const hole = s.own(new wasm.CrossSection([disc(centre, p.hole / 2, segments)]))
   return { section: s.own(s.own(whole.subtract(hole)).simplify(tolerance)), links }
@@ -94,7 +102,8 @@ export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality
     const section = letterSection(wasm, p, q, false, s)
     const thin = hasThinStrokes(section, q, s)
     // The export outline sets the limit at both qualities, so the note and the preview match the file.
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(letterSection(wasm, p, QUALITY.export, false, s), s)) : 0
+    const limit = () => CHAMFER_SHARE * commonHalfStroke(quality === "export" ? section : letterSection(wasm, p, QUALITY.export, false, s), s)
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, limit()) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const { section: outline, links } = plateSection(wasm, p, section, q, s)
     const raised = s.own(raise(wasm, section, p.relief, edge, q, sink))
