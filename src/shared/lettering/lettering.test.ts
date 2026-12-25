@@ -138,7 +138,7 @@ it("gives each line its own height, and a gap that follows both", () => {
 })
 
 it.each(LETTER_FONTS)("lets no line of %s run into the other when one of them shrinks", (font) => {
-  // The least distance along any upright between the ink of the two lines, at the spacing that the sign starts with.
+  // The least distance along any upright between the ink of the two lines.
   const gap = (text: string, sizes: Partial<TextSettings> = {}) => {
     const [above, below] = layText({ ...style(text, font), ...sizes }, RES).lines.map((line) => line.flat())
     const ys = (loops: Vec2[][], x: number, pick: typeof Math.max) =>
@@ -153,6 +153,9 @@ it.each(LETTER_FONTS)("lets no line of %s run into the other when one of them sh
     const equal = gap(text)
     if (equal > 0.4) for (const small of [30, 50, 70]) for (const line of ["line1", "line2"] as const) expect(gap(text, { [line]: small }), `${text} ${line} ${small}`).toBeGreaterThan(-0.05)
   }
+  // Lines set closer than their height, which the letters without tails or accents allow.
+  for (const text of ["ANNA\nana", "AAAA\nmmmm"])
+    for (const leading of [90, 95]) if (gap(text, { leading }) > 0) for (const line2 of [20, 30, 60]) expect(gap(text, { leading, line2 }), `${text} ${leading} ${line2}`).toBeGreaterThan(0)
 })
 
 it("measures the strokes of a letter again where it is smaller", () => {

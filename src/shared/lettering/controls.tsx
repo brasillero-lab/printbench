@@ -52,7 +52,10 @@ export function useSettings<M extends string, P extends LetteringSettings & Meas
 }
 
 /** Enough of a line to know it by. */
-const short = (row: string) => (row.length > 20 ? `${[...row].slice(0, 18).join("")}…` : row)
+const short = (row: string) => {
+  const chars = [...row]
+  return chars.length > 20 ? `${chars.slice(0, 18).join("")}…` : row
+}
 
 /** The text, its font and its size. `children` go between the text and the font. */
 export function TextGroup<P extends LetteringSettings>({

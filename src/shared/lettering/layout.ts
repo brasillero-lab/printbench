@@ -108,8 +108,10 @@ export function lineSizes(p: TextSettings): number[] {
 function baselines(p: TextSettings): number[] {
   const sizes = lineSizes(p)
   const ys = sizes.map(() => 0)
-  // The larger line sets the gap, because its tails or accents need the most room. With one size, this is the leading times the size.
-  for (let i = sizes.length - 2; i >= 0; i--) ys[i] = ys[i + 1] + sizes[i + 1] + (p.leading / 100 - 1) * Math.max(sizes[i], sizes[i + 1])
+  // The larger line sets a gap, because its tails or accents need the most room. Under 100%, the smaller one sets how far
+  // the lines move into each other, or the large one would cover it. With one size, this is the leading times the size.
+  const share = p.leading / 100 - 1
+  for (let i = sizes.length - 2; i >= 0; i--) ys[i] = ys[i + 1] + sizes[i + 1] + share * (share > 0 ? Math.max : Math.min)(sizes[i], sizes[i + 1])
   return ys
 }
 

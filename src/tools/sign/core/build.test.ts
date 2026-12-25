@@ -417,6 +417,18 @@ it("names touching letters and a spacing that really parts them", () => {
   })
 })
 
+it("names letters that touch only on a line smaller than the others", () => {
+  scoped((s) => {
+    // At the height of the first line, V and a stand apart.
+    const p = loose({ text: "MM\nVa", font: "fredoka", size: 40, line2: 25, thicken: 0.5 })
+    expect(looseAdvice(wasm, { ...p, line2: 100 }, BED)).toEqual({})
+    const { touching } = looseAdvice(wasm, p, BED)
+    expect(touching).toMatchObject({ a: "V", b: "a", count: 1 })
+    expect(whole(p, s).fused).toBe(true)
+    expect(whole({ ...p, spacing: touching!.spacing }, s).fused).toBe(false)
+  })
+})
+
 it("points to the line spacing when only letters of two lines touch", () => {
   scoped((s) => {
     const p = loose({ text: "Jorge\nÁgata", font: "fredoka", leading: 110 })
