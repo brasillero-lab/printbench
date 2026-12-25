@@ -70,6 +70,20 @@ export function Controls({
         field={field}
         thin={warnings.thin}
         hint={each ? t("listHint") : undefined}
+        notice={
+          each && (
+            <div className="flex items-center gap-2 py-1 text-xs leading-4 not-has-[button]:sr-only">
+              <span role="status" className="min-w-0 flex-1">
+                {markers && t(markers.kind === "numbers" ? "numbered" : "bulleted")}
+              </span>
+              {markers && (
+                <Button variant="outline" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={(e) => unmark(markers.clean, e.detail === 0)}>
+                  {t(markers.kind === "numbers" ? "removeNumbers" : "removeBullets")}
+                </Button>
+              )}
+            </div>
+          )
+        }
         multiline={list.some(({ part }) => textLines(part.text).length > 1)}
         line={each ? line : undefined}
         shownLine={each ? list[shown]?.line : undefined}
@@ -87,18 +101,6 @@ export function Controls({
           />
         }
       >
-        {each && (
-          <div className="flex items-center gap-2 text-xs leading-4 not-has-[button]:sr-only">
-            <span role="status" className="min-w-0 flex-1">
-              {markers && t(markers.kind === "numbers" ? "numbered" : "bulleted")}
-            </span>
-            {markers && (
-              <Button variant="outline" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={(e) => unmark(markers.clean, e.detail === 0)}>
-                {t(markers.kind === "numbers" ? "removeNumbers" : "removeBullets")}
-              </Button>
-            )}
-          </div>
-        )}
         {each && list.length > 1 && (
           <div role="group" aria-label={t("shownLabel")} className="flex items-center text-xs">
             <span aria-live={stepped ? "polite" : "off"} className="min-w-0 flex-1 truncate">

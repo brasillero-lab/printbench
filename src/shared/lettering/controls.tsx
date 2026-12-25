@@ -61,6 +61,7 @@ export function TextGroup<P extends LetteringSettings>({
   spaced = true,
   thin,
   hint,
+  notice,
   multiline,
   line,
   shownLine,
@@ -80,6 +81,7 @@ export function TextGroup<P extends LetteringSettings>({
   thin?: string
   /** For a list: how to write it, whether a part has more than one line, and the lines of the caret and of the part on screen. */
   hint?: string
+  notice?: ReactNode
   multiline?: boolean
   line?: number
   shownLine?: number
@@ -98,6 +100,7 @@ export function TextGroup<P extends LetteringSettings>({
         id="text"
         label={label}
         hint={hint ?? t("textHint")}
+        notice={notice}
         line={line}
         shownLine={shownLine}
         onLine={onLine}

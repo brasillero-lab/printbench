@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
@@ -38,6 +38,7 @@ export function TextLinesField({
   id,
   label,
   hint,
+  notice,
   value,
   error,
   line,
@@ -48,6 +49,8 @@ export function TextLinesField({
   id: string
   label: string
   hint: string
+  /** About the text as it is now. Next to it, or a small phone would hide it below the fold. */
+  notice?: ReactNode
   value: string
   error?: string
   /** When each line is a part of its own: the line that the person is on, from 1, which can be blank. The caret follows it. */
@@ -111,6 +114,7 @@ export function TextLinesField({
           if (e.key !== "Tab" && e.key !== "Shift") place()
         }}
       />
+      {notice}
       <p id={`${id}-hint`} className="text-xs leading-4 text-muted-foreground">
         {hint}
       </p>
