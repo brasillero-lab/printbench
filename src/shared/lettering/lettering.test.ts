@@ -8,9 +8,10 @@ import { LETTER_FONTS, loadFont, type LetterFont } from "@/shared/text/fonts"
 import { missingChars } from "@/shared/text/layout"
 import { fontSamples } from "../../../scripts/font-samples.mjs"
 import samples from "./fontSamples.json"
+import { acrossBand, splitEdges } from "./band"
 import { layText, type TextSettings } from "./layout"
 import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
-import { raise } from "./relief"
+import { commonHalfStroke, halfStroke, raise, type Edge } from "./relief"
 import { hasThinStrokes, letterSection } from "./section"
 
 let wasm: ManifoldToplevel
@@ -155,6 +156,138 @@ it("cuts a 45° chamfer and lowers the crown of a stroke that is narrower than i
   })
 })
 
+/** mm: the deepest dent and the highest ridge, square to the surface that the distance from the outline calls for. */
+function flaws(m: Manifold, outline: CrossSection, ideal: (inset: number) => number) {
+  const sides = outline.toPolygons().flatMap((l) => l.map((a, i) => [a, l[(i + 1) % l.length]]))
+  const away = (x: number, y: number) => {
+    let best = Infinity
+    for (const [[ax, ay], [bx, by]] of sides) {
+      const [dx, dy] = [bx - ax, by - ay]
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+      best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy))
+    }
+    return best
+  }
+  const { triVerts, vertProperties, numProp } = m.getMesh()
+  let [dent, ridge] = [0, 0]
+  for (let f = 0; f < triVerts.length; f += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => [...vertProperties.slice(triVerts[f + k] * numProp, triVerts[f + k] * numProp + 3)])
+    // Walls and the floor are not part of the crown.
+    if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0.01) continue
+    for (const w of [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [1, 9, 9], [9, 1, 9], [9, 9, 1]]) {
+      const n = w[0] + w[1] + w[2]
+      const [x, y, z] = [0, 1, 2].map((k) => (w[0] * a[k] + w[1] * b[k] + w[2] * c[k]) / n)
+      const d = away(x, y)
+      if (d < 0.05) continue
+      const off = (z - ideal(d)) / Math.hypot(1, (ideal(d + 0.001) - ideal(d - 0.001)) / 0.002)
+      dent = Math.max(dent, -off)
+      ridge = Math.max(ridge, off)
+    }
+  }
+  return { dent, ridge }
+}
+
+const EXPORT = { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 }
+
+it.each([
+  ["MAX", "lilita", 14, 4, 0.07],
+  ["MAX", "bungee", 14, 4, 0.06],
+  ["MAX", "alfa-slab", 14, 2, 0.05],
+  ["Lucas", "pacifico", 14, 2, 0.05],
+  // Long straight stems, where one triangle can span a whole stroke. Under one print layer.
+  ["Lucas", "alfa-slab", 40, 10, 0.15],
+  ["MAX", "anton", 40, 10, 0.15],
+  ["HEIL", "alfa-slab", 60, 8, 0.15],
+] as const)("leaves no groove or ridge on the balloon strokes of %s in %s at %d mm", (text, font, size, depth, limit) => {
+  scoped((s) => {
+    const word = letterSection(wasm, { ...style(text, font), size, thicken: 0 }, EXPORT, false, s)
+    const half = halfStroke(word) - 0.03
+    const rise = Math.min(half, 0.75 * depth)
+    const { dent, ridge } = flaws(s.own(raise(wasm, word, depth, { kind: "balloon" }, EXPORT)), word, (d) => depth - rise + rise * Math.sqrt(1 - (1 - Math.min(1, d / half)) ** 2))
+    expect(dent).toBeLessThan(limit)
+    expect(ridge).toBeLessThan(limit)
+  })
+})
+
+it("cuts a clean chamfer across strokes that are narrower than it", () => {
+  scoped((s) => {
+    const word = letterSection(wasm, { ...style("Íris", "damion"), size: 9, thicken: 0 }, EXPORT, false, s)
+    const { dent, ridge } = flaws(s.own(raise(wasm, word, 1.5, { kind: "chamfer", width: 0.6 }, EXPORT)), word, (d) => 0.9 + Math.min(0.6, d))
+    expect(dent).toBeLessThan(0.06)
+    expect(ridge).toBeLessThan(0.06)
+  })
+})
+
+it.each([
+  ["LUIZ", "atkinson"],
+  ["LUIZ", "alfa-slab"],
+  // The inner contour turns back on itself where the bar of the 5 meets its stem.
+  ["257", "alfa-slab"],
+  // Two long strokes that meet at a sharp angle take many cuts to settle.
+  ["V", "anton"],
+  ["Z7", "atkinson"],
+] as const)("cuts a clean chamfer almost as wide as the strokes of %s in %s", (text, font) => {
+  scoped((s) => {
+    const word = letterSection(wasm, { ...style(text, font), size: 40, thicken: 0 }, EXPORT, false, s)
+    const width = 0.8 * commonHalfStroke(word, s)
+    const { dent, ridge } = flaws(s.own(raise(wasm, word, 10, { kind: "chamfer", width }, EXPORT)), word, (d) => 10 - width + Math.min(width, d))
+    expect(dent).toBeLessThan(0.15)
+    expect(ridge).toBeLessThan(0.15)
+  })
+})
+
+it("raises the crest of a narrow stroke to its own height", () => {
+  scoped((s) => {
+    // A 10 mm stroke next to a 4 mm one. At 2 of the 5 mm, the ellipse stands at 1 + 3·√(1 − 0.6²).
+    const m = s.own(raise(wasm, s.own(new wasm.CrossSection([rect(0, 0, 10, 40), rect(20, 0, 24, 40)])), 4, { kind: "balloon" }, { ...FINE, rings: 3 }))
+    // Level all along, not only halfway.
+    for (const y of [3, 10, 20.1, 30, 37]) expect(top(m, 22, y)).toBeCloseTo(3.4, 1)
+    expect(top(m, 5, 20.1)).toBeCloseTo(4, 1)
+  })
+})
+
+it("measures the widest stroke of several pieces", () => {
+  scoped((s) => {
+    const shapes = s.own(new wasm.CrossSection([rect(0, 0, 3, 40), rect(10, 0, 18, 30), rect(30, 0, 60, 2)]))
+    expect(halfStroke(shapes)).toBeGreaterThan(3.9)
+    expect(halfStroke(shapes)).toBeLessThanOrEqual(4)
+    // The widest stroke is in the piece with the most outline for its area.
+    const comb = [[0, 0], [40, 0], [40, 1], [9, 1], [9, 9], [1, 9], [1, 1], [0, 1]] as Vec2[]
+    const block = s.own(new wasm.CrossSection([comb.map(([x, y]): Vec2 => [x, y]), rect(50, 0, 57, 90)]))
+    expect(halfStroke(block)).toBeGreaterThan(3.9)
+  })
+})
+
+it("never cuts a triangle so low that rounding could turn it over", () => {
+  const cut = (height: number) => {
+    const points: Vec2[] = [[0, 0], [10, 0], [5, height], [5, -3]]
+    const middle = () => points.push([2.5, 0]) - 1
+    return splitEdges(points, [[0, 1, 2], [1, 0, 3]], () => true, middle).length
+  }
+  // The smallest part of a face can be a sixteenth of it, and it has to stand 0.0001 mm tall.
+  expect(cut(0.0015)).toBe(2)
+  expect(cut(0.0017)).toBe(4)
+  // Three points in line: the swap would leave one of its triangles flat.
+  const line: Vec2[] = [[0, 0], [5, 0.00001], [10, 0], [5, 8]]
+  expect(acrossBand(line, [[0, 1, 3], [1, 2, 3]])).toHaveLength(2)
+  expect(acrossBand(line, [[0, 1, 3], [1, 2, 3]]).some((f) => !f.includes(3))).toBe(false)
+})
+
+it("swaps long triangles for ones that cross the band", () => {
+  // A flat strip with a bend: the first triangulation runs along the bottom.
+  const points: Vec2[] = [[0, 0], [5, -0.2], [10, 0], [10, 1], [5, 0.8], [0, 1]]
+  const area = (faces: readonly (readonly number[])[]) => faces.reduce((sum, [a, b, c]) => {
+    const twice = (points[b][0] - points[a][0]) * (points[c][1] - points[a][1]) - (points[b][1] - points[a][1]) * (points[c][0] - points[a][0])
+    expect(twice).toBeGreaterThan(0)
+    return sum + twice / 2
+  }, 0)
+  const before = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]]
+  const after = acrossBand(points, before)
+  expect(area(after)).toBeCloseTo(area(before), 9)
+  expect(after.some((f) => f.includes(0) && f.includes(2))).toBe(false)
+  expect(after.some((f) => f.includes(1) && f.includes(4))).toBe(true)
+})
+
 it("extends below the floor without changing the crown", () => {
   scoped((s) => {
     for (const kind of ["straight", "balloon"] as const) {
@@ -206,19 +339,22 @@ it.each([
 ] as const)("certifies the balloon crown of %s in %s, which vanishes along a thin strip", (text, font) => {
   scoped((s) => {
     const word = letterSection(wasm, { ...style(text, font), size: 14, thicken: 0 }, { arcStepDeg: 4, segments: 90, tolerance: 0.01 }, false, s)
-    const m = s.own(raise(wasm, word, 2, { kind: "balloon" }, { rings: 10, segments: 90, tolerance: 0.01 }))
+    const m = s.own(raise(wasm, word, 2, { kind: "balloon" }, EXPORT))
     expect(exportMesh(m, wasm, "mesh").warning).toBeUndefined()
     expect(m.boundingBox().max[2]).toBeCloseTo(2, 5)
   })
 })
 
 it.for(LETTER_FONTS)("certifies every character of %s with a shaped edge", { tags: ["deep"] }, (font) => {
-  const q = { arcStepDeg: 4, rings: 10, segments: 90, tolerance: 0.01 }
+  const q = EXPORT
   for (const size of [9, 14, 30])
     for (const text of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÃÇÉÍÓÕÚáãçéíóõú&!?.,")
-      for (const edge of [{ kind: "balloon" }, { kind: "chamfer", width: size / 30 }] as const)
+      for (const kind of ["balloon", "narrow", "wide"] as const)
         scoped((s) => {
           const letter = letterSection(wasm, { ...style(text, font), size, thicken: 0 }, q, false, s)
-          expect(() => exportMesh(s.own(raise(wasm, letter, size / 7, edge, q)), wasm, "mesh"), `${text} ${size} ${edge.kind}`).not.toThrow()
+          // As wide as the tools allow, for the relief below.
+          const width = kind === "narrow" ? size / 30 : Math.min(size / 7 - 0.2, 0.8 * commonHalfStroke(letter, s))
+          const edge: Edge = kind === "balloon" ? { kind } : { kind: "chamfer", width }
+          expect(() => exportMesh(s.own(raise(wasm, letter, size / 7, edge, q)), wasm, "mesh"), `${text} ${size} ${kind}`).not.toThrow()
         })
 })
