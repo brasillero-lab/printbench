@@ -7,6 +7,8 @@ export interface Resolution {
   arcStepDeg: number
   /** mm, like OpenSCAD's $fs; segments may come out a little shorter after rounding to whole steps. */
   minSegment?: number
+  /** mm that a straight piece may stand off the curve. Text reads it, because a long gentle curve turns too little for the angle. */
+  chord?: number
 }
 
 export function arcSteps(deg: number, r: number, res: Resolution): number {

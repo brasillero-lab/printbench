@@ -15,18 +15,23 @@ export const LETTER_FONTS = [
   "fredoka",
   "chewy",
   "lilita",
-  "righteous",
-  "bungee",
-  "alfa-slab",
-  "anton",
-  "silkscreen",
   "pacifico",
-  "damion",
+  "oleo-script",
+  "righteous",
+  "bangers",
+  "bungee",
+  "anton",
+  "lora",
+  "alfa-slab",
   "atkinson",
 ] as const
 /** Letters that connect at normal spacing. */
-export const SCRIPT_FONTS: readonly LetterFont[] = ["pacifico", "damion"]
+export const SCRIPT_FONTS: readonly LetterFont[] = ["pacifico"]
 export type LetterFont = (typeof LETTER_FONTS)[number]
+
+/** Fonts no longer offered, and the closest one for drafts that still name them. */
+const RETIRED: Readonly<Record<string, LetterFont>> = { silkscreen: "bungee", damion: "pacifico" }
+export const currentFont = (id: unknown): unknown => (typeof id === "string" && Object.hasOwn(RETIRED, id) ? RETIRED[id] : id)
 
 export const FONT_LABELS: Readonly<Record<FontId, string>> = {
   atkinson: "Atkinson Hyperlegible Bold",
@@ -38,9 +43,10 @@ export const FONT_LABELS: Readonly<Record<FontId, string>> = {
   bungee: "Bungee",
   "alfa-slab": "Alfa Slab One",
   anton: "Anton",
-  silkscreen: "Silkscreen Bold",
   pacifico: "Pacifico",
-  damion: "Damion",
+  "oleo-script": "Oleo Script Bold",
+  bangers: "Bangers",
+  lora: "Lora Bold",
 }
 
 const FILES: Readonly<Record<FontId, () => Promise<{ default: string }>>> = {
@@ -53,9 +59,10 @@ const FILES: Readonly<Record<FontId, () => Promise<{ default: string }>>> = {
   bungee: () => import("./fonts/Bungee-Regular.ttf?inline"),
   "alfa-slab": () => import("./fonts/AlfaSlabOne-Regular.ttf?inline"),
   anton: () => import("./fonts/Anton-Regular.ttf?inline"),
-  silkscreen: () => import("./fonts/Silkscreen-Bold.ttf?inline"),
   pacifico: () => import("./fonts/Pacifico-Regular.ttf?inline"),
-  damion: () => import("./fonts/Damion-Regular.ttf?inline"),
+  "oleo-script": () => import("./fonts/OleoScript-Bold.ttf?inline"),
+  bangers: () => import("./fonts/Bangers-Regular.ttf?inline"),
+  lora: () => import("./fonts/Lora-Bold.ttf?inline"),
 }
 
 // atob exists in browsers, workers and Node.

@@ -122,7 +122,7 @@ export function usedMeasures(p: Sign): Measure[] {
 
 /** Float noise in sums of tenths, not a tolerance. */
 const EPS = 1e-9
-const COARSE = { arcStepDeg: 15 }
+const COARSE = { arcStepDeg: 15, chord: 0.1 }
 
 /** Extents of the letters in the front view, mm, with y = 0 on the last baseline. Needs the font. */
 export function letterBox(p: Sign) {

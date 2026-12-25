@@ -7,6 +7,7 @@ import { getFont, type FontId } from "./fonts"
 
 // Holes are contours of opposite winding, filled non-zero, which also merges overlapping contours common in fonts.
 
+/** `res.chord` in the units of the path. */
 export function flattenPath(commands: readonly PathCommand[], res: Resolution): Vec2[][] {
   const step = (res.arcStepDeg * Math.PI) / 180
   const contours: Vec2[][] = []
@@ -32,10 +33,10 @@ export function flattenPath(commands: readonly PathCommand[], res: Resolution): 
         cur.push([c.x, c.y])
         break
       case "Q":
-        cur.push(...flattenCurve([[x, y], [c.x1, c.y1], [c.x, c.y]], step))
+        cur.push(...flattenCurve([[x, y], [c.x1, c.y1], [c.x, c.y]], step, res.chord))
         break
       case "C":
-        cur.push(...flattenCurve([[x, y], [c.x1, c.y1], [c.x2, c.y2], [c.x, c.y]], step))
+        cur.push(...flattenCurve([[x, y], [c.x1, c.y1], [c.x2, c.y2], [c.x, c.y]], step, res.chord))
         break
       case "Z":
         close()
@@ -56,11 +57,14 @@ export function flattenPath(commands: readonly PathCommand[], res: Resolution): 
 // Font units: any size is a scale of these. Plain arrays, no WASM objects.
 const glyphCache = new Map<string, Vec2[][]>()
 
-export function glyphContours(fontId: FontId, glyph: Glyph, res: Resolution): Vec2[][] {
-  const key = `${fontId}|${glyph.index}|${res.arcStepDeg}`
+/** In font units. `scale` is mm per unit, for the chord. */
+export function glyphContours(fontId: FontId, glyph: Glyph, res: Resolution, scale = 1): Vec2[][] {
+  // In powers of two, so that a drag of the size reuses the outlines.
+  const chord = res.chord && 2 ** Math.floor(Math.log2(res.chord / scale))
+  const key = `${fontId}|${glyph.index}|${res.arcStepDeg}|${chord}`
   let hit = glyphCache.get(key)
   if (!hit) {
-    hit = flattenPath(glyph.path.commands, res)
+    hit = flattenPath(glyph.path.commands, { arcStepDeg: res.arcStepDeg, chord })
     if (glyphCache.size > 4096) glyphCache.clear()
     glyphCache.set(key, hit)
   }

@@ -109,7 +109,7 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
     const y0 = -p.size / 2
     const step = (2 * p.size) / (ROWS - 1)
     glyphs.forEach((glyph, i) => {
-      const outline = glyphContours(p.font, glyph, res)
+      const outline = glyphContours(p.font, glyph, res, scale)
       if (outline.length) {
         let placed = outline.map((c) => c.map(([x, y]): Vec2 => [x * scale + pen, y * scale]))
         if (touching) {

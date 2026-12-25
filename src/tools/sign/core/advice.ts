@@ -17,7 +17,7 @@ export interface Advice {
   tooBig?: { width: number; height: number; max?: number }
 }
 
-const Q = { arcStepDeg: 6, segments: 48, tolerance: 0.01 }
+const Q = { arcStepDeg: 6, chord: 0.06, segments: 48, tolerance: 0.01 }
 /** mm between two parts, and to the bed's edge. It also covers the difference between preview and export outlines. */
 const MARGIN = 0.2
 /** Heights to try. Each one rebuilds the outlines of the text. */

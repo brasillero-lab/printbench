@@ -4,7 +4,7 @@ type Face = [number, number, number]
 
 /** mm⁴. A swap test below this is rounding. */
 const ROUNDING = 1e-9
-/** mm. Lower triangles can turn over when a file rounds their corners. Coordinates in a file are good to 0.00002 mm. */
+/** mm. Lower triangles can turn over when a file rounds their corners. Up to 256 mm from the origin, a file rounds by 0.00001 mm. */
 const LOWEST = 1e-4
 
 /** mm from the longest side of a triangle to the corner across it, given two sides from one corner. Negative if it turns right. */
@@ -14,7 +14,7 @@ const altitude = (ux: number, uy: number, vx: number, vy: number) => {
   return (ux * vy - uy * vx) / Math.sqrt(Math.max(ux * ux + uy * uy, vx * vx + vy * vy, wx * wx + wy * wy))
 }
 
-/** A face can be cut in `parts` or more of equal area, and every part still stands. */
+/** Every part of the face still stands after a cut that leaves none smaller than 1/`parts` of its area. */
 export const canCut = (points: readonly Vec2[], [a, b, c]: Face, parts: number): boolean => {
   const [[ax, ay], [bx, by], [cx, cy]] = [points[a], points[b], points[c]]
   return altitude(bx - ax, by - ay, cx - ax, cy - ay) > parts * LOWEST

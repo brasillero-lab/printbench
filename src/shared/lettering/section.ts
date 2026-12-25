@@ -7,6 +7,8 @@ import { pieceCount } from "./links"
 
 export interface LetterQuality {
   arcStepDeg: number
+  /** mm that a straight piece may stand off a letter's curve. */
+  chord: number
   /** Points per circle on offset corners. */
   segments: number
   /** mm that an outline may move to drop points. */

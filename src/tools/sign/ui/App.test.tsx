@@ -75,6 +75,10 @@ it("offers only the fields that change the chosen shape", async () => {
 it("reopens edits including invalid measures but refuses incomplete and unknown drafts", () => {
   const draft = { v: 1, ...defaults, size: 999, text: "" }
   expect(decode(JSON.stringify(draft))).toEqual({ ...defaults, size: 999, text: "" })
+  // A draft with a font that is gone keeps everything else.
+  expect(decode(JSON.stringify({ ...draft, font: "damion" }))).toEqual({ ...defaults, size: 999, text: "", font: "pacifico" })
+  expect(decode(JSON.stringify({ ...draft, font: "silkscreen" }))?.font).toBe("bungee")
+  expect(decode(JSON.stringify({ ...draft, font: "toString" }))).toBeUndefined()
   for (const broken of [{ v: 2 }, { size: undefined }, { font: "barlow-condensed" }, { text: 5 }, { extra: true }, { link: "4" }])
     expect(decode(JSON.stringify({ ...draft, ...broken }))).toBeUndefined()
 })

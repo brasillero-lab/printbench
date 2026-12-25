@@ -22,8 +22,8 @@ import {
 
 export type Quality = "preview" | "export"
 const QUALITY = {
-  preview: { arcStepDeg: 12, rings: 5, segments: 32, tolerance: 0.03 },
-  export: { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 },
+  preview: { arcStepDeg: 12, chord: 0.1, rings: 5, segments: 32, tolerance: 0.03 },
+  export: { arcStepDeg: 4, chord: 0.02, rings: 9, segments: 90, tolerance: 0.01 },
 } as const
 
 /** Share of the letters' depth taken by the strip behind the tails, so they stand out in front of it. */

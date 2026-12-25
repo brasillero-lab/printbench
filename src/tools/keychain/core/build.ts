@@ -12,8 +12,8 @@ import { BLEND, frame, SINK, validate, type Keychain } from "./params"
 
 export type Quality = "preview" | "export"
 const QUALITY = {
-  preview: { arcStepDeg: 12, rings: 5, segments: 32, tolerance: 0.03 },
-  export: { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 },
+  preview: { arcStepDeg: 12, chord: 0.1, rings: 5, segments: 32, tolerance: 0.03 },
+  export: { arcStepDeg: 4, chord: 0.02, rings: 9, segments: 90, tolerance: 0.01 },
 } as const
 
 /** Share of the widest stroke that a chamfer may take, so that every letter keeps a flat top. */
@@ -43,7 +43,8 @@ const close = (section: CrossSection, r: number, segments: number, s: Scope) =>
 const filled = (wasm: ManifoldToplevel, section: CrossSection, s: Scope) =>
   fromLoops(wasm, section.toPolygons().filter((l) => signedArea(l) > 0), s)
 
-function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection, { segments, tolerance }: LetterQuality, s: Scope) {
+function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection, q: LetterQuality, s: Scope) {
+  const { segments, tolerance } = q
   const { plate, centre, seat, bar, bars } = frame(p)
   const { x0, x1, y0, y1 } = plate
   const outer = p.hole / 2 + p.wall
@@ -54,7 +55,7 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
     const centred = s.own(new wasm.CrossSection([roundedRectPoints(x1 - x0, y1 - y0, p.radius, { arcStepDeg: 360 / segments })]))
     body = s.own(centred.translate([(x0 + x1) / 2, (y0 + y1) / 2]))
   } else {
-    const rows = layText(p, { arcStepDeg: 360 / segments }).lines.map((line) => fromLoops(wasm, line.flat(), s))
+    const rows = layText(p, q).lines.map((line) => fromLoops(wasm, line.flat(), s))
     const text = fillLines(wasm, letters, rows, s)
     const grown = s.own(s.own(text.offset(p.margin, "Round", 2, segments)).simplify(tolerance))
     // A bar between letters that already meet only widens the joint.
