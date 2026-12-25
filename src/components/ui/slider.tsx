@@ -1,72 +1,105 @@
 "use client"
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 import { cn } from "cn"
 import { Slider as SliderPrimitive } from "radix-ui"
 
-/** px that a finger moves before it is a drag and not a tap. */
-const TOUCH_SLOP = 6
+/** px sideways that turn a touch into a drag. */
+const DRAG = 6
+/** px up or down that turn it into a scroll. */
+const SCROLL = 6
+/** px that a finger can wobble in a tap. */
+const TAP = 10
+/** px that a finger on the thumb moves to nudge it. */
+const NUDGE = 3
+
+interface Gesture {
+  id: number
+  x: number
+  y: number
+  target: Element
+  phase: "waiting" | "sliding" | "scrolling"
+}
 
 /**
  * A finger that lands on the slider may only want to scroll the page. The slider waits: it takes a sideways drag or a
- * tap, and leaves an up or down swipe to the browser.
+ * tap, and leaves an up or down swipe to the browser. One finger at a time, and what it began as is what it stays.
  */
-function useTouchIntent({ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }: Pick<RootProps, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">) {
+function useTouchIntent(
+  vertical: boolean,
+  { onPointerDown, onPointerMove, onPointerUp, onPointerCancel }: Pick<RootProps, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">
+) {
   const root = React.useRef<HTMLSpanElement>(null)
-  const waiting = React.useRef<{ id: number; x: number; y: number; target: Element } | null>(null)
-  const sliding = React.useRef(false)
+  const gesture = React.useRef<Gesture | null>(null)
   const replaying = React.useRef(false)
+  const [held, setHeld] = React.useState(false)
 
   React.useEffect(() => {
     const element = root.current
     // Once a drag has begun, a curve in its path must not turn it into a scroll.
     const hold = (event: TouchEvent) => {
-      if (sliding.current && event.cancelable) event.preventDefault()
+      if (gesture.current?.phase === "sliding" && event.cancelable) event.preventDefault()
     }
     element?.addEventListener("touchmove", hold, { passive: false })
     return () => element?.removeEventListener("touchmove", hold)
   }, [])
 
   /** Hands the slider an event that it did not get to see. */
-  const replay = (type: string, target: Element, { pointerId, clientX, clientY }: React.PointerEvent) => {
+  const replay = (type: string, target: Element, { pointerId, pointerType, clientX, clientY }: React.PointerEvent) => {
     replaying.current = true
-    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType: "touch", isPrimary: true, clientX, clientY, buttons: type === "pointerup" ? 0 : 1 }))
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType, isPrimary: true, clientX, clientY, buttons: type === "pointerup" ? 0 : 1 }))
     replaying.current = false
   }
+  const direct = (event: React.PointerEvent) => vertical || replaying.current || event.pointerType === "mouse"
+  const own = (event: React.PointerEvent) => (gesture.current?.id === event.pointerId ? gesture.current : null)
 
   return {
-    ref: root,
-    onPointerDown: (event: React.PointerEvent<HTMLSpanElement>) => {
-      if (event.pointerType !== "touch" || replaying.current) return onPointerDown?.(event)
-      waiting.current = { id: event.pointerId, x: event.clientX, y: event.clientY, target: event.target as Element }
-      event.preventDefault()
-    },
-    onPointerMove: (event: React.PointerEvent<HTMLSpanElement>) => {
-      const from = waiting.current
-      if (from?.id !== event.pointerId) return onPointerMove?.(event)
-      event.preventDefault()
-      const across = Math.abs(event.clientX - from.x)
-      if (across < TOUCH_SLOP || across < Math.abs(event.clientY - from.y)) return
-      waiting.current = null
-      sliding.current = true
-      replay("pointerdown", from.target, event)
-    },
-    onPointerUp: (event: React.PointerEvent<HTMLSpanElement>) => {
-      const from = waiting.current
-      if (from?.id !== event.pointerId || replaying.current) {
-        sliding.current = false
-        return onPointerUp?.(event)
-      }
-      event.preventDefault()
-      waiting.current = null
-      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) >= TOUCH_SLOP) return
-      replay("pointerdown", from.target, event)
-      replay("pointerup", from.target, event)
-    },
-    onPointerCancel: (event: React.PointerEvent<HTMLSpanElement>) => {
-      sliding.current = false
-      if (waiting.current?.id === event.pointerId) waiting.current = null
-      else onPointerCancel?.(event)
+    root,
+    held,
+    handlers: {
+      onPointerDown: (event: React.PointerEvent<HTMLSpanElement>) => {
+        if (direct(event)) return onPointerDown?.(event)
+        event.preventDefault()
+        gesture.current ??= { id: event.pointerId, x: event.clientX, y: event.clientY, target: event.target as Element, phase: "waiting" }
+      },
+      onPointerMove: (event: React.PointerEvent<HTMLSpanElement>) => {
+        const g = own(event)
+        if (direct(event) || g?.phase === "sliding") return onPointerMove?.(event)
+        event.preventDefault()
+        if (g?.phase !== "waiting") return
+        const across = Math.abs(event.clientX - g.x)
+        const along = Math.abs(event.clientY - g.y)
+        if (across >= DRAG && across >= along) {
+          g.phase = "sliding"
+          setHeld(true)
+          replay("pointerdown", g.target, event)
+          replay("pointermove", g.target, event)
+        } else if (along >= SCROLL) g.phase = "scrolling"
+      },
+      onPointerUp: (event: React.PointerEvent<HTMLSpanElement>) => {
+        if (direct(event)) return onPointerUp?.(event)
+        const g = own(event)
+        if (g) gesture.current = null
+        setHeld(false)
+        if (g?.phase === "sliding") return onPointerUp?.(event)
+        event.preventDefault()
+        const across = event.clientX - (g?.x ?? 0)
+        const along = event.clientY - (g?.y ?? 0)
+        if (g?.phase !== "waiting" || Math.hypot(across, along) > TAP) return
+        // The slider compares the value before and after, so the first change has to be in place.
+        flushSync(() => replay("pointerdown", g.target, event))
+        if (Math.abs(across) >= NUDGE && Math.abs(across) > Math.abs(along)) flushSync(() => replay("pointermove", g.target, event))
+        replay("pointerup", g.target, event)
+      },
+      onPointerCancel: (event: React.PointerEvent<HTMLSpanElement>) => {
+        const g = own(event)
+        if (g) {
+          gesture.current = null
+          setHeld(false)
+        }
+        if (direct(event) || g?.phase === "sliding") onPointerCancel?.(event)
+      },
     },
   }
 }
@@ -74,7 +107,9 @@ function useTouchIntent({ onPointerDown, onPointerMove, onPointerUp, onPointerCa
 type RootProps = React.ComponentProps<typeof SliderPrimitive.Root>
 
 function Slider({
+  ref,
   className,
+  orientation,
   defaultValue,
   value,
   min = 0,
@@ -100,21 +135,25 @@ function Slider({
     [value, defaultValue, min, max]
   )
 
-  const touch = useTouchIntent({ onPointerDown, onPointerMove, onPointerUp, onPointerCancel })
+  const { root, held, handlers } = useTouchIntent(orientation === "vertical", { onPointerDown, onPointerMove, onPointerUp, onPointerCancel })
+  React.useImperativeHandle(ref, () => root.current!)
 
   return (
     <SliderPrimitive.Root
+      ref={root}
       data-slot="slider"
+      data-held={held || undefined}
+      orientation={orientation}
       defaultValue={defaultValue}
       value={value}
       min={min}
       max={max}
       className={cn(
-        "relative flex w-full touch-none items-center data-horizontal:touch-pan-y data-horizontal:h-4 select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col",
+        "group/slider relative flex w-full touch-none items-center data-horizontal:[touch-action:pan-y_pinch-zoom] data-horizontal:h-4 select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col",
         className
       )}
       {...props}
-      {...touch}
+      {...handlers}
     >
       <SliderPrimitive.Track
         data-slot="slider-track"
@@ -131,7 +170,7 @@ function Slider({
           aria-label={thumbLabel}
           aria-describedby={thumbDescribedBy}
           key={index}
-          className="relative block size-4 shrink-0 rounded-full border-2 border-primary bg-background shadow-xs ring-ring/35 transition-[color,box-shadow] select-none after:absolute after:-inset-1 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+          className="relative block size-4 shrink-0 rounded-full border-2 border-primary bg-background shadow-xs ring-ring/35 transition-[color,box-shadow] select-none after:absolute after:-inset-1 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 group-data-held/slider:ring-3 disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>

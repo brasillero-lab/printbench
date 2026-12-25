@@ -67,6 +67,10 @@ for (const typed of ["0.75", "1,25"]) {
   const after = await evaluate(`${width}.value`)
   check(during === typed && after === typed.replace(".", ","), `a bin width of ${typed} survives rounding to feet`, `${during} → ${after}`)
 }
+// The panel writes this through the slider's ref. Without it, a screen reader says a bare number.
+await evaluate(`[...document.querySelectorAll("button")].find((b) => [b.textContent, b.ariaLabel, b.title].includes("Plano de corte")).click()`)
+await waitFor('!!document.querySelector("[role=slider][aria-valuetext]")')
+check(/^[\d,]+ mm$/.test(await evaluate('document.querySelector("[role=slider][aria-valuetext]").getAttribute("aria-valuetext")')), "the section plane says its position with the unit")
 // On a phone the sliders are as wide as the screen, so a finger that scrolls the options lands on them.
 await touchScreen(true)
 await resize(390, 844)
@@ -80,29 +84,46 @@ const place = () => evaluate(`(() => {
   return { y: t.y + t.height / 2, thumb: t.x + t.width / 2, left: b.x, width: b.width, value: +${margin}.ariaValueNow }
 })()`)
 const now = () => evaluate(`[+${margin}.ariaValueNow, ${margin}.getBoundingClientRect().y]`)
-for (const [where, spot] of [["track", (s) => s.left + 0.8 * s.width], ["thumb", (s) => s.thumb]]) {
+const set = async (value) => {
+  await evaluate(`(() => { const f = ${margin}.closest("[data-slot=field]").querySelector("input[type=text]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(f, "${value}"); f.dispatchEvent(new Event("input", { bubbles: true })) })()`)
+  await waitFor(`+${margin}.ariaValueNow === ${value}`)
+}
+/** Runs a gesture from the same start and tells the value before and after, and how far the options scrolled. */
+async function gesture(path, options) {
+  await set(5)
   const s = await place()
-  const x = spot(s)
-  await swipe({ x, y: s.y }, { x: x + 4, y: s.y - 200 })
-  await sleep(400)
+  await swipe(path(s), options)
+  await sleep(350)
   const [value, y] = await now()
-  check(value === s.value && s.y - y > 100, `a swipe up from the ${where} scrolls and keeps the value`, `${s.value} → ${value}, ${Math.round(s.y - y)} px`)
+  return { value, scrolled: Math.round(s.y - y) }
+}
+const said = ({ value, scrolled }) => `5 → ${value}, ${scrolled} px`
+const from = (x, s, ...moves) => [[0, 0], ...moves].map(([dx, dy]) => ({ x: x + dx, y: s.y + dy }))
+for (const [what, path, options] of [
+  ["a swipe up from the track", (s) => from(s.left + 0.8 * s.width, s, [4, -200])],
+  ["a swipe up from the thumb", (s) => from(s.thumb, s, [4, -200])],
+  ["a swipe up that wobbles", (s) => from(s.left + 0.79 * s.width, s, [0, -9], [6, -9], [10, -9], [10, -32], [11, -150]), { steps: 1 }],
+]) {
+  const r = await gesture(path, options)
+  check(r.value === 5 && r.scrolled > 60, `${what} scrolls and keeps the value`, said(r))
 }
 {
+  const two = await gesture((s) => from(s.left + 0.6 * s.width, s, [0, -96]), { fingers: [0, 60] })
+  check(two.value === 5, "two fingers moving up keep the value", said(two))
+  // The browser would take an exact diagonal for a scroll.
+  const curve = await gesture((s) => from(s.thumb, s, [10, -10], [20, -20], [30, -40], [30, -160]))
+  check(curve.value !== 5 && Math.abs(curve.scrolled) < 12, "a drag that curves up goes on", said(curve))
+  const quick = await gesture((s) => from(s.thumb, s, [40, 0]), { steps: 1 })
+  check(quick.value > 5.5, "a drag in a single move counts", said(quick))
+  const tap = await gesture((s) => from(s.left + 0.15 * s.width, s))
+  check(tap.value < 4, "a tap moves the value there", said(tap))
+  let before
+  let live = false
+  await set(5)
   const s = await place()
-  await swipe({ x: s.thumb, y: s.y }, { x: s.left + 0.6 * s.width, y: s.y + 2 }, { x: s.left + 0.7 * s.width, y: s.y - 60 })
-  await sleep(300)
-  const [value, y] = await now()
-  check(value > s.value + 3 && Math.abs(s.y - y) < 12, "a sideways drag changes the value, even if it curves", `${s.value} → ${value}, ${Math.round(s.y - y)} px`)
-  const t = await place()
-  await swipe({ x: t.left + 0.2 * t.width, y: t.y })
-  await sleep(300)
-  const [tapped] = await now()
-  check(tapped < t.value - 3, "a tap moves the value there", `${t.value} → ${tapped}`)
+  before = await evaluate(stats)
+  await swipe(from(s.thumb, s, [60, 0]), { after: async () => { live = !!(await waitFor(`Number(${stats}) > ${before}`)) } })
+  check(live, "the preview follows a finger before it lifts")
   check(await evaluate('[...document.querySelectorAll("#exportar button")].some((b) => b.textContent.trim() === "Exportar 3MF" && !b.disabled)'), "export stays enabled after the touches")
-  const before = await evaluate(stats)
-  await swipe({ x: t.left + 0.2 * t.width, y: t.y }, { x: t.left + 0.5 * t.width, y: t.y })
-  await waitFor(`Number(${stats}) > ${before}`)
-  check(true, "the preview follows a finger")
 }
 finish()

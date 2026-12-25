@@ -166,18 +166,20 @@ export const resize = (width, height) => send("Emulation.setDeviceMetricsOverrid
 await resize(1920, 1080)
 
 export const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }, page)
-/** A finger down, along the points and up again. */
-export async function swipe(...points) {
-  const touch = (kind, touchPoints) => send("Input.dispatchTouchEvent", { type: kind, touchPoints }, page)
-  await touch("touchStart", [points[0]])
+export const touch = (kind, points = []) => send("Input.dispatchTouchEvent", { type: kind, touchPoints: points }, page)
+/** One or two fingers down, along the points and up again. `after` runs before they lift. */
+export async function swipe(points, { steps = 8, fingers = [0], after } = {}) {
+  const at = (p) => fingers.map((dx, id) => ({ x: p.x + dx, y: p.y, id }))
+  await touch("touchStart", at(points[0]))
   for (const [i, to] of points.slice(1).entries())
-    for (let k = 1; k <= 8; k++) {
-      await touch("touchMove", [{ x: points[i].x + ((to.x - points[i].x) * k) / 8, y: points[i].y + ((to.y - points[i].y) * k) / 8 }])
+    for (let k = 1; k <= steps; k++) {
+      await touch("touchMove", at({ x: points[i].x + ((to.x - points[i].x) * k) / steps, y: points[i].y + ((to.y - points[i].y) * k) / steps }))
       await sleep(16)
     }
-  await touch("touchEnd", [])
+  await after?.()
+  await touch("touchEnd")
 }
-export const touchScreen = (enabled) => send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 1 }, page)
+export const touchScreen = (enabled) => send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 2 }, page)
 /** Types into the focused field, one character at a time; "\b" deletes the character before the caret. */
 export async function type(text) {
   for (const c of text) {
