@@ -8,10 +8,10 @@ import { LETTER_FONTS, loadFont, type LetterFont } from "@/shared/text/fonts"
 import { missingChars } from "@/shared/text/layout"
 import { fontSamples } from "../../../scripts/font-samples.mjs"
 import samples from "./fontSamples.json"
-import { acrossBand } from "./band"
+import { acrossBand, splitEdges } from "./band"
 import { layText, type TextSettings } from "./layout"
 import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
-import { commonHalfStroke, halfStroke, raise } from "./relief"
+import { commonHalfStroke, halfStroke, raise, type Edge } from "./relief"
 import { hasThinStrokes, letterSection } from "./section"
 
 let wasm: ManifoldToplevel
@@ -223,6 +223,9 @@ it.each([
   ["LUIZ", "alfa-slab"],
   // The inner contour turns back on itself where the bar of the 5 meets its stem.
   ["257", "alfa-slab"],
+  // Two long strokes that meet at a sharp angle take many cuts to settle.
+  ["V", "anton"],
+  ["Z7", "atkinson"],
 ] as const)("cuts a clean chamfer almost as wide as the strokes of %s in %s", (text, font) => {
   scoped((s) => {
     const word = letterSection(wasm, { ...style(text, font), size: 40, thicken: 0 }, EXPORT, false, s)
@@ -253,6 +256,21 @@ it("measures the widest stroke of several pieces", () => {
     const block = s.own(new wasm.CrossSection([comb.map(([x, y]): Vec2 => [x, y]), rect(50, 0, 57, 90)]))
     expect(halfStroke(block)).toBeGreaterThan(3.9)
   })
+})
+
+it("never cuts a triangle so low that rounding could turn it over", () => {
+  const cut = (height: number) => {
+    const points: Vec2[] = [[0, 0], [10, 0], [5, height], [5, -3]]
+    const middle = () => points.push([2.5, 0]) - 1
+    return splitEdges(points, [[0, 1, 2], [1, 0, 3]], () => true, middle).length
+  }
+  // The smallest part of a face can be a sixteenth of it, and it has to stand 0.0001 mm tall.
+  expect(cut(0.0015)).toBe(2)
+  expect(cut(0.0017)).toBe(4)
+  // Three points in line: the swap would leave one of its triangles flat.
+  const line: Vec2[] = [[0, 0], [5, 0.00001], [10, 0], [5, 8]]
+  expect(acrossBand(line, [[0, 1, 3], [1, 2, 3]])).toHaveLength(2)
+  expect(acrossBand(line, [[0, 1, 3], [1, 2, 3]]).some((f) => !f.includes(3))).toBe(false)
 })
 
 it("swaps long triangles for ones that cross the band", () => {
@@ -331,9 +349,12 @@ it.for(LETTER_FONTS)("certifies every character of %s with a shaped edge", { tag
   const q = EXPORT
   for (const size of [9, 14, 30])
     for (const text of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÃÇÉÍÓÕÚáãçéíóõú&!?.,")
-      for (const edge of [{ kind: "balloon" }, { kind: "chamfer", width: size / 30 }] as const)
+      for (const kind of ["balloon", "narrow", "wide"] as const)
         scoped((s) => {
           const letter = letterSection(wasm, { ...style(text, font), size, thicken: 0 }, q, false, s)
-          expect(() => exportMesh(s.own(raise(wasm, letter, size / 7, edge, q)), wasm, "mesh"), `${text} ${size} ${edge.kind}`).not.toThrow()
+          // As wide as the tools allow, for the relief below.
+          const width = kind === "narrow" ? size / 30 : Math.min(size / 7 - 0.2, 0.8 * commonHalfStroke(letter, s))
+          const edge: Edge = kind === "balloon" ? { kind } : { kind: "chamfer", width }
+          expect(() => exportMesh(s.own(raise(wasm, letter, size / 7, edge, q)), wasm, "mesh"), `${text} ${size} ${kind}`).not.toThrow()
         })
 })

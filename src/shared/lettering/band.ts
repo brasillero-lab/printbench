@@ -2,8 +2,23 @@ import type { SimplePolygon, Vec2 } from "manifold-3d"
 
 type Face = [number, number, number]
 
-/** Products of lengths in mm below this are rounding, in a turn (mm²) as well as in the swap test (mm⁴). */
+/** mm⁴. A swap test below this is rounding. */
 const ROUNDING = 1e-9
+/** mm. Lower triangles can turn over when a file rounds their corners. Coordinates in a file are good to 0.00002 mm. */
+const LOWEST = 1e-4
+
+/** mm from the longest side of a triangle to the corner across it, given two sides from one corner. Negative if it turns right. */
+const altitude = (ux: number, uy: number, vx: number, vy: number) => {
+  const wx = ux - vx
+  const wy = uy - vy
+  return (ux * vy - uy * vx) / Math.sqrt(Math.max(ux * ux + uy * uy, vx * vx + vy * vy, wx * wx + wy * wy))
+}
+
+/** A face can be cut in `parts` or more of equal area, and every part still stands. */
+export const canCut = (points: readonly Vec2[], [a, b, c]: Face, parts: number): boolean => {
+  const [[ax, ay], [bx, by], [cx, cy]] = [points[a], points[b], points[c]]
+  return altitude(bx - ax, by - ay, cx - ax, cy - ay) > parts * LOWEST
+}
 
 /**
  * The same region with its triangles as compact as the outline allows. Long triangles along one side of a band lie flat
@@ -61,10 +76,10 @@ export function acrossBand(points: readonly Vec2[], triangles: readonly (readonl
     const dby = b[1] - d[1]
     // The corners that face the edge add up to more than half a turn.
     if ((cax * cby - cay * cbx) * (dax * dbx + day * dby) + (dbx * day - dby * dax) * (cax * cbx + cay * cby) >= -ROUNDING) continue
-    // The other diagonal has to stay inside.
+    // The other diagonal has to stay inside, and leave two sound triangles.
     const dcx = c[0] - d[0]
     const dcy = c[1] - d[1]
-    if (dbx * dcy - dby * dcx <= ROUNDING || dcx * day - dcy * dax <= ROUNDING) continue
+    if (altitude(dbx, dby, dcx, dcy) <= LOWEST || altitude(dcx, dcy, dax, day) <= LOWEST) continue
     // The faces a-b-c and b-a-d become d-b-c and c-a-d.
     const [bc, ca, ad, db] = [twin[e1], twin[e2], twin[o1], twin[o2]]
     corners[e] = corners[o2]
@@ -81,27 +96,31 @@ export function acrossBand(points: readonly Vec2[], triangles: readonly (readonl
 }
 
 /**
- * Cuts the edges between two faces where `middle` returns a new point, among those that `may` need one. There are
- * `count` points before the cuts.
+ * Cuts the edges between two faces where `middle` returns a new point, at a quarter, half or three quarters. Only the
+ * edges that `may` need one and whose faces stand high enough are asked.
  */
-export function splitEdges(faces: readonly Face[], may: (a: number, b: number) => boolean, middle: (a: number, b: number) => number | undefined, count: number): Face[] {
+export function splitEdges(points: readonly Vec2[], faces: readonly Face[], may: (a: number, b: number) => boolean, middle: (a: number, b: number) => number | undefined): Face[] {
+  const count = points.length
   const cuts = new Map<number, number>()
-  const seen = new Set<number>()
+  /** The face that each edge was first seen on. */
+  const seen = new Map<number, Face>()
   const key = (a: number, b: number) => Math.min(a, b) * count + Math.max(a, b)
-  const visit = (a: number, b: number) => {
+  // With its sides cut no closer than a quarter from a corner, the smallest part of a face is a sixteenth of it.
+  const sound = (face: Face) => canCut(points, face, 16)
+  const visit = (a: number, b: number, face: Face) => {
     if (!may(a, b)) return
     const k = key(a, b)
-    if (!seen.has(k)) seen.add(k)
-    else {
-      // The second time around, the edge has a face on each side.
+    const other = seen.get(k)
+    if (!other) seen.set(k, face)
+    else if (sound(face) && sound(other)) {
       const m = middle(a, b)
       if (m !== undefined) cuts.set(k, m)
     }
   }
-  for (const [a, b, c] of faces) {
-    visit(a, b)
-    visit(b, c)
-    visit(c, a)
+  for (const face of faces) {
+    visit(face[0], face[1], face)
+    visit(face[1], face[2], face)
+    visit(face[2], face[0], face)
   }
   if (!cuts.size) return [...faces]
   return faces.flatMap((face): Face[] => {

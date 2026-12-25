@@ -2,7 +2,7 @@ import type { CrossSection, Manifold, ManifoldToplevel, SimplePolygon, Vec2 } fr
 
 import { rawManifold } from "@/shared/geometry/raw"
 import { scoped, type Scope } from "@/shared/geometry/scope"
-import { acrossBand, distanceTo, splitEdges } from "./band"
+import { acrossBand, canCut, distanceTo, splitEdges } from "./band"
 
 export type Edge = { kind: "straight" } | { kind: "chamfer"; width: number } | { kind: "balloon" }
 
@@ -18,8 +18,10 @@ export interface ReliefQuality {
 /** Share of the depth that a balloon may round. The rest stays a straight side. */
 const BALLOON_RISE = 0.75
 
-/** Each pass at least halves the edges that are still off. The cap only guards against a corner that never settles. */
-const PASSES = 8
+/** mm. Edges shorter than this stay whole, or their triangles would be too thin to survive rounding. */
+const SHORTEST = 0.2
+/** Passes end when every edge is right or short. The cap only guards against rounding. */
+const PASSES = 40
 
 /** The deepest inset that leaves material, which is half the widest stroke. */
 export function halfStroke(section: CrossSection): number {
@@ -160,9 +162,9 @@ export function raise(
           return Math.sqrt(dx * dx + dy * dy)
         }
         /** mm: an edge that runs along the stroke instead of straight across the band. */
-        const long = Math.max(1.5 * ((next?.inset ?? 0) - inset), insets[insets.length - 1] / 2)
+        const long = Math.max(1.2 * ((next?.inset ?? 0) - inset), insets[insets.length - 1] / 2)
         /** mm: a face that is worth a look at its middle. In smaller ones the error stays too small to matter. */
-        const wide = Math.max(long / 4, 1)
+        const wide = Math.max(long / 4, 0.6)
         const add = (p: Vec2, at: number) => {
           points.push(p)
           depths.push(at)
@@ -173,8 +175,9 @@ export function raise(
         const checked = new Set<number>()
         const key = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b)
         const may = (a: number, b: number) => {
+          const length = span(a, b)
+          if (length < SHORTEST) return false
           if (Math.max(a, b) < first) {
-            const length = span(a, b)
             // Straight across, the band is as fine as the rings.
             if (a < outer !== b < outer) {
               if (length <= long) return false
@@ -204,18 +207,18 @@ export function raise(
             const off = Math.abs(height(place(t)[1]) - flat)
             if (off > worst) [worst, found] = [off, t]
           }
-          // Cut well away from the ends: a point close to another one leaves triangles too thin to survive rounding.
+          // `splitEdges` counts on cuts this far from the ends.
           return found ? add(...place(Math.min(3, Math.max(1, Math.round(4 * found))) / 4)) : undefined
         }
         const first = points.length
         let faces = acrossBand(points, triangles)
         for (let pass = 0; pass < PASSES; pass++) {
           const count = points.length
-          let cut = splitEdges(faces, may, crest, count)
+          let cut = splitEdges(points, faces, may, crest)
           // The sides of a face can be right and its middle wrong, where the nearest side of the outline changes.
           cut = cut.flatMap((face) => {
             const [a, b, c] = face
-            if (Math.max(a, b, c) >= count || Math.max(span(a, b), span(b, c), span(c, a)) <= wide) return [face]
+            if (Math.max(a, b, c) >= count || Math.max(span(a, b), span(b, c), span(c, a)) <= wide || !canCut(points, face, 3)) return [face]
             const p: Vec2 = [(points[a][0] + points[b][0] + points[c][0]) / 3, (points[a][1] + points[b][1] + points[c][1]) / 3]
             const at = inset + away(p, depths[a] - inset + Math.hypot(points[a][0] - p[0], points[a][1] - p[1]))
             const flat = height((depths[a] + depths[b] + depths[c]) / 3)
