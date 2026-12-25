@@ -167,11 +167,12 @@ check(
   const clean = "Alice ♥\n3x Miguel\nZoé"
   const holds = (text) => waitFor(`${field}.value === ${JSON.stringify(text)}`)
   const paste = async () => {
-    await evaluate(`${field}.focus(), ${field}.select(), document.execCommand("insertText", false, ${JSON.stringify(pasted)}), ${field}.setSelectionRange(12, 12)`)
+    await evaluate(`${field}.focus(), ${field}.select(), document.execCommand("insertText", false, ${JSON.stringify(pasted)})`)
     await waitFor('!!keychain.button("Tirar os números")')
   }
   await paste()
-  await settings('text === "3x Miguel" || keychain.current().text === "2. 3x Miguel"')
+  await evaluate('keychain.button("Chaveiro anterior").click()')
+  await settings('text === "2. 3x Miguel"')
   await capture("list-numbered")
   // From the keyboard: the focus lands on the text, and its own undo brings the numbers back.
   await evaluate('keychain.button("Tirar os números").focus()')
