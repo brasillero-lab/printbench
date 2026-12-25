@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 
+import { formatMm } from "@/shared/format"
 import type { Message } from "@/shared/message"
 import { TEXT_ALIGNS } from "@/shared/text/layout"
 import { ChoiceField } from "@/shared/ui/ChoiceField"
@@ -9,13 +10,13 @@ import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
 import { useMessage } from "@/shared/ui/useMessage"
 import { FontField } from "./FontField"
-import { textLines } from "./layout"
+import { LINE_KEYS, textLines } from "./layout"
 import { edges, type LetteringSettings } from "./params"
 import { TextLinesField } from "./TextLinesField"
 
 type Measures<M extends string> = Record<M, number>
 /** Measures that every part made of text has. */
-type Common = "size" | "spacing" | "leading" | "chamfer" | "thicken"
+type Common = "size" | "spacing" | "leading" | "chamfer" | "thicken" | "line1" | "line2" | "line3"
 export type Field<M extends string> = (key: M, label: string, hint?: string, unit?: string, note?: string | null) => ReactNode
 
 /** The settings of a part, a way to change some of them, and a number field for each measure. */
@@ -50,6 +51,12 @@ export function useSettings<M extends string, P extends LetteringSettings & Meas
   return { p, patch, field }
 }
 
+/** Enough of a line to know it by. */
+const short = (row: string) => {
+  const chars = [...row]
+  return chars.length > 20 ? `${chars.slice(0, 18).join("")}…` : row
+}
+
 /** The text, its font and its size. `children` go between the text and the font. */
 export function TextGroup<P extends LetteringSettings>({
   label,
@@ -62,7 +69,7 @@ export function TextGroup<P extends LetteringSettings>({
   thin,
   hint,
   notice,
-  multiline,
+  rows = textLines(history.value.text),
   line,
   shownLine,
   onLine,
@@ -79,10 +86,10 @@ export function TextGroup<P extends LetteringSettings>({
   /** The letters keep the spacing that the person asks for. */
   spaced?: boolean
   thin?: string
-  /** For a list: how to write it, whether a part has more than one line, and the lines of the caret and of the part on screen. */
+  /** For a list: how to write it, the lines that a part can have, without their text, and the lines of the caret and of the part on screen. */
   hint?: string
   notice?: ReactNode
-  multiline?: boolean
+  rows?: readonly string[]
   line?: number
   shownLine?: number
   onLine?: (line: number) => void
@@ -111,8 +118,15 @@ export function TextGroup<P extends LetteringSettings>({
       {children}
       <FontField label={t("font")} value={p.font} defaultValue={font} onChange={(font) => set((prev) => ({ ...prev, font }))} />
       {field("size", t("size"), t("sizeHint"), "mm", thin)}
+      {rows.length > 1 &&
+        rows.map((row, i) => {
+          const key = LINE_KEYS[i]
+          const height = (p.size * (p[key] ?? 100)) / 100
+          // A tool with fewer lines refuses the text before it gets here.
+          return key && key in p && <Fragment key={key}>{field(key as Common, row ? t("line", { n: String(i + 1), text: short(row) }) : t("lineOfEach", { n: String(i + 1) }), Number.isFinite(height) ? t("lineHint", { height: formatMm(height) }) : undefined, "%")}</Fragment>
+        })}
       {spaced && field("spacing", t("spacing"), undefined, "%")}
-      {(multiline ?? textLines(p.text).length > 1) && (
+      {rows.length > 1 && (
         <>
           {field("leading", t("leading"), undefined, "%")}
           <ChoiceField

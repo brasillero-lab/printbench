@@ -63,7 +63,14 @@ it("offers only the fields that change the keychain", async () => {
   const always = ["position", "hole", "wall", "margin", "plateDepth", "bevel", "relief", "thicken"]
   expect(ids(controls({}))).toEqual(["size", "spacing", ...always])
   const all = ids(controls({ text: "a\nb", plate: "rect", edge: "chamfer" }))
-  expect(all).toEqual(["size", "spacing", "leading", "position", "hole", "wall", "margin", "radius", "plateDepth", "bevel", "relief", "chamfer", "thicken"])
+  expect(all).toEqual(["size", "line1", "line2", "spacing", "leading", "position", "hole", "wall", "margin", "radius", "plateDepth", "bevel", "relief", "chamfer", "thicken"])
+  // A list offers the lines of its longest name.
+  expect(ids(controls({ batch: "each", text: "a\nb" }))).not.toContain("line1")
+  expect(ids(controls({ batch: "each", text: "a / b\nc" }))).toEqual(expect.arrayContaining(["line1", "line2", "leading"]))
+  expect(controls({ batch: "each", text: "a / b" })).toContain("Altura da linha 2 de cada nome")
+  expect(controls({ text: "Quarto da\nHelena", size: 14, line1: 50 })).toMatch(/Altura da linha 1: Quarto da.*Letras de 7 mm\./)
+  // An emoji counts as one letter, so eleven of them are not cut.
+  expect(controls({ text: `${"🌸".repeat(11)}\nAna` })).toMatch(new RegExp(`Altura da linha 1: ${"🌸".repeat(11)}[^🌸…]`, "u"))
   expect(controls({ side: "top" })).toContain("Da esquerda para a direita.")
 })
 
@@ -83,6 +90,8 @@ it("counts the copies of a list and offers to clean a pasted one", async () => {
   const plain = controls({ batch: "each", text: "3x Miguel\nAna" })
   expect(plain).toContain("Chaveiros 1 a 3 de 4 · Miguel")
   expect(plain).not.toContain("numerada")
+  expect(plain).toContain("comece com 1x: 1x 3x Campeão.")
+  expect(controls({ batch: "each", text: "Ana" })).not.toContain("1x 3x")
   expect(controls({ batch: "each", text: "1. Ana\n2. Bia" })).toContain("Tirar os números")
   expect(controls({ batch: "each", text: "- Ana\n- Bia" })).toContain("Tirar os marcadores")
   expect(controls({ text: "1. Ana\n2. Bia" })).not.toContain("Tirar os números")

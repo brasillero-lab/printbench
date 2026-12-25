@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
@@ -50,11 +50,12 @@ export function Controls({
     setStepped(true)
     onLine?.(list[(shown + by + list.length) % list.length].line)
   }
-  /** The button goes away with the marks, so whoever is on the keyboard moves to the text. A tap doesn't open a phone's keyboard. */
-  function unmark(clean: string, keyboard: boolean) {
+  const touched = useRef(false)
+  /** As if typed, so that the undo of the field takes it back. A tap outside the field doesn't, because the focus would open a phone's keyboard. */
+  function unmark(clean: string, tapped: boolean) {
     const text = document.getElementById("text")
     history.isolate(() => {
-      const typed = text instanceof HTMLTextAreaElement && (keyboard || document.activeElement === text) && retype(text, clean)
+      const typed = text instanceof HTMLTextAreaElement && (!tapped || document.activeElement === text) && retype(text, clean)
       if (!typed) patch({ text: clean })
     })
     if (line !== undefined) onLine?.(line)
@@ -69,22 +70,29 @@ export function Controls({
         align={defaults.align}
         field={field}
         thin={warnings.thin}
-        hint={each ? t("listHint") : undefined}
+        hint={each ? [t("listHint"), ...(list.some(({ copies }) => copies > 1) ? [t("listLiteral")] : [])].join(" ") : undefined}
         notice={
-          each && (
-            <div className="flex items-center gap-2 py-1 text-xs leading-4 not-has-[button]:sr-only">
-              <span role="status" className="min-w-0 flex-1">
-                {markers && t(markers.kind === "numbers" ? "numbered" : "bulleted")}
-              </span>
-              {markers && (
-                <Button variant="outline" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={(e) => unmark(markers.clean, e.detail === 0)}>
-                  {t(markers.kind === "numbers" ? "removeNumbers" : "removeBullets")}
-                </Button>
-              )}
-            </div>
-          )
+          // Always there, so that a screen reader hears the notice when it comes.
+          <div className="flex items-center gap-2 py-1 text-xs leading-4 not-has-[button]:sr-only">
+            <span role="status" className="min-w-0 flex-1">
+              {markers && t(markers.kind === "numbers" ? "numbered" : "bulleted")}
+            </span>
+            {markers && (
+              <Button
+                variant="outline"
+                size="sm"
+                onPointerDown={(e) => {
+                  touched.current = e.pointerType !== "mouse"
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => unmark(markers.clean, touched.current && e.detail > 0)}
+              >
+                {t(markers.kind === "numbers" ? "removeNumbers" : "removeBullets")}
+              </Button>
+            )}
+          </div>
         }
-        multiline={list.some(({ part }) => textLines(part.text).length > 1)}
+        rows={each ? Array.from({ length: Math.max(0, ...list.map(({ part }) => textLines(part.text).length)) }, () => "") : undefined}
         line={each ? line : undefined}
         shownLine={each ? list[shown]?.line : undefined}
         onLine={(next) => {

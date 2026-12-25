@@ -1,7 +1,7 @@
 // TMPDIR=/var/tmp node scripts/smoke-keychain.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
 import { unzipSync } from "fflate"
-import { check, completed, evaluate, finish, objectNames, open, press, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { check, completed, evaluate, finish, mouse, objectNames, open, press, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -186,14 +186,38 @@ check(
   await evaluate('document.execCommand("undo")')
   await holds(pasted)
   check(true, "the undo of the text brings the numbers back")
-  // From a tap elsewhere: no focus on the text, which would open a phone's keyboard, and the editor's undo works.
+  // With the mouse, from outside the text: the same undo, which leaves the caret on its line.
+  await evaluate('keychain.button("Próximo chaveiro").click()')
+  await settings('text === "3. Zoé"')
   await evaluate('document.activeElement.blur()')
-  await evaluate('keychain.button("Tirar os números").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))')
+  const [x, y] = JSON.parse(await evaluate('(() => { const b = keychain.button("Tirar os números"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]) })()'))
+  await mouse("mousePressed", x, y)
+  await mouse("mouseReleased", x, y)
+  await holds(clean)
+  await evaluate('document.execCommand("undo")')
+  await holds(pasted)
+  await settings('text === "3. Zoé"')
+  check(await evaluate(`${field}.selectionStart === ${field}.selectionEnd`), "undoing in the field leaves nothing selected and stays on the line")
+  // A tap: no focus on the text, which would open a phone's keyboard, and the editor's undo works.
+  await evaluate('document.activeElement.blur()')
+  await evaluate('["pointerdown", "click"].forEach((type) => keychain.button("Tirar os números").dispatchEvent(new PointerEvent(type, { bubbles: true, detail: 1, pointerType: "touch" })))')
   await holds(clean)
   check(await evaluate('document.activeElement.id !== "text"'), "a tap removes the numbers without opening the keyboard")
   await evaluate('keychain.button("Desfazer").click()')
   await holds(pasted)
   check(true, "the editor's undo brings only the numbers back")
+  // A whole class, pasted before the choice, on phones.
+  for (const [width, height] of [[390, 844], [320, 700]]) {
+    await resize(width, height)
+    await evaluate('keychain.button("No mesmo chaveiro").click()')
+    await evaluate(`${field}.focus(), ${field}.select(), document.execCommand("insertText", false, ${JSON.stringify(Array.from({ length: 24 }, (_, i) => `${i + 1}. Aluno ${i + 1}`).join("\n"))}), ${field}.blur()`)
+    await evaluate('document.querySelector("[data-slot=inspector-body]").scrollTop = 0')
+    await evaluate('keychain.button("Um chaveiro por linha").click()')
+    await waitFor('!!keychain.button("Tirar os números")')
+    check(await evaluate('keychain.button("Tirar os números").getBoundingClientRect().bottom <= document.getElementById("exportar").getBoundingClientRect().top'), `the notice of a long list stands clear of the export panel at ${width} px`)
+    await capture(`list-numbered-${width}`)
+  }
+  await resize(1920, 1080)
 }
 await evaluate('keychain.edit("text","Miguel\\nBia ♪\\nAna")')
 await waitFor('!!document.querySelector("[data-slot=issue-bar]")')

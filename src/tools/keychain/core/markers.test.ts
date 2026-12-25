@@ -12,10 +12,16 @@ it("finds the numbers of a pasted list and leaves the other lines alone", () => 
   // Two lists in one, and one that starts in the middle.
   expect(markersOf("1. Ana\n2. Bia\n1. Caio\n2. Davi")?.clean).toBe("Ana\nBia\nCaio\nDavi")
   expect(markersOf("12. Ana\n13. Bia")?.clean).toBe("Ana\nBia")
+  expect(markersOf("1. Ana\n1. Bia\n1. Caio")?.clean).toBe("Ana\nBia\nCaio")
+  // Half of the lines and many blank ones.
+  expect(markersOf("1. Ana\n\n2. Bia\n\n\n1. Caio\n\n")?.clean).toBe("Ana\n\nBia\n\n\nCaio\n\n")
+  expect(markersOf("1-Alice\n2-Arthur\n3 -Bia")?.clean).toBe("Alice\nArthur\nBia")
+  expect(markersOf("1\tAna\n2\tBia\n3\tCaio")?.clean).toBe("Ana\nBia\nCaio")
 })
 
 it("finds bullets", () => {
   expect(markersOf("- Alice\n- Arthur\nBia")).toEqual({ kind: "bullets", clean: "Alice\nArthur\nBia" })
+  expect(markersOf("-Alice\n-Arthur")?.clean).toBe("Alice\nArthur")
   expect(markersOf("•Ana\n▪️ Bia\n* Caio")?.clean).toBe("Ana\nBia\nCaio")
 })
 
@@ -26,6 +32,11 @@ it.each([
   "1. Portão",
   "101\n102\n103",
   "101. Ana\n205. Bia\n309. Caio",
+  "101. Ana\n1. Portão\n205. Bia",
+  // The quantities of an order, in a column of a sheet.
+  "2\tAna\n1\tBia\n3\tCaio",
+  "1\tAna\n1\tBia\n1\tCaio",
+  "1\tAna\n2\tBia\n1\tCaio",
   "1-A\n2-A\n3-A",
   "1.5 mm\n2.5 mm\n3.5 mm",
   "1/2\n2/2",

@@ -49,7 +49,7 @@ export function TextLinesField({
   id: string
   label: string
   hint: string
-  /** About the text as it is now. Next to it, or a small phone would hide it below the fold. */
+  /** About the text as it is now. Above it, because a long list pushes what comes after under the export panel of a phone. */
   notice?: ReactNode
   value: string
   error?: string
@@ -93,6 +93,7 @@ export function TextLinesField({
   return (
     <Field className="gap-1" data-invalid={!!error || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {notice}
       <Textarea
         ref={area}
         id={id}
@@ -106,7 +107,11 @@ export function TextLinesField({
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
         onChange={(e) => {
           place()
-          tellLine(e.currentTarget)
+          const field = e.currentTarget
+          // The undo of `retype` selects the whole text, and the next key would replace it.
+          const whole = field.selectionStart === 0 && field.selectionEnd === field.value.length
+          if (line !== undefined && whole && (e.nativeEvent as InputEvent).inputType === "historyUndo") goToLine(field, line)
+          tellLine(field)
           onChange(e.currentTarget.value)
         }}
         onPointerDown={place}
@@ -114,7 +119,6 @@ export function TextLinesField({
           if (e.key !== "Tab" && e.key !== "Shift") place()
         }}
       />
-      {notice}
       <p id={`${id}-hint`} className="text-xs leading-4 text-muted-foreground">
         {hint}
       </p>

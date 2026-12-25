@@ -12,7 +12,7 @@ import { colorParts, colorsFile, fileBase, inColors, stlFile, threeMfFile, zipFi
 import type { LetteringPreview } from "@/shared/lettering/protocol"
 import { message, type Message } from "@/shared/message"
 import { buildParts } from "../core/build"
-import { arrange, check, keychains, nameOf } from "../core/list"
+import { arrange, check, keychains, nameOf, textKey } from "../core/list"
 import { layout, type Keychain } from "../core/params"
 
 export type KeychainPreview = LetteringPreview
@@ -65,11 +65,11 @@ function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: Let
   const built = new Map<string, ReturnType<typeof certified>>()
   list.forEach((one, i) => {
     progress?.({ phase: "build", done: i, total: list.length })
-    if (!built.has(one.text)) built.set(one.text, certified(wasm, one, colors, alone && layout(one, bed).turned))
+    if (!built.has(textKey(one))) built.set(textKey(one), certified(wasm, one, colors, alone && layout(one, bed).turned))
   })
   progress?.({ phase: "encode" })
   const names = unique(list.map(nameOf), (name, n) => `${name} (${n})`)
-  const all = list.map((one, i) => ({ name: names[i], ...built.get(one.text)! }))
+  const all = list.map((one, i) => ({ name: names[i], ...built.get(textKey(one))! }))
   const base = fileBase("chaveiros", "", String(list.length), p.font, `${p.size}mm`)
   const triangles = all.reduce((n, { meshes }) => n + triangleCount(meshes), 0)
   // The editor shows these for one keychain at a time.
@@ -87,7 +87,8 @@ function listFile(wasm: ManifoldToplevel, p: Keychain, bed: BedArea, format: Let
     })
     return { file: zipFile(`${base}-${format === "stl" ? "stl" : "3mf"}`, Object.fromEntries(files)), triangles, notes }
   }
-  const { places, beds } = arrange(list, bed)
+  const { places, beds: counts } = arrange(list, bed)
+  const beds = counts.length
   const suffix = colors ? "-cores" : ""
   const sheets = Array.from({ length: beds }, (_, k) => {
     const here = all.flatMap((one, i) => (places[i].bed === k ? [{ ...one, transform: places[i].transform }] : []))

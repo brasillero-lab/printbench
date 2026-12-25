@@ -6,10 +6,11 @@ import { messageText } from "@/i18n/testing"
 import type { ExportProgress } from "@/shared/export"
 import { loadKernel } from "@/shared/geometry/kernel"
 import { isClosedManifold } from "@/shared/geometry/mesh"
+import { message } from "@/shared/message"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport } from "../worker/build"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated } from "./list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "./list"
 import { defaults, dimensions, layout, type Keychain } from "./params"
 
 let wasm: ManifoldToplevel
@@ -51,14 +52,16 @@ it("reads a keychain from each line, and breaks a name only at a slash between s
 
 it("reads a quantity only before a name", () => {
   const read = (text: string) => items(list(text)).map(({ line, part, copies }) => [line, copies, nameOf(part)])
-  expect(read("3x Miguel\n\n 2 X João / Pedro\n12× 101\n03x Ana\n\u20601x Bia")).toEqual([
+  expect(read("3x Miguel\n\n 2 X João / Pedro\n12× 101\n03x Ana\n\u20601x Bia\n3xMiguel\n2XÁgata")).toEqual([
     [1, 3, "Miguel"],
     [3, 2, "João Pedro"],
     [4, 12, "101"],
     [5, 3, "Ana"],
     [6, 1, "Bia"],
+    [7, 3, "Miguel"],
+    [8, 2, "Ágata"],
   ])
-  const plain = ["BMW x3", "Bia (2)", "4x4", "2xl", "0x Ana", "3x", "x3 Ana"]
+  const plain = ["BMW x3", "Bia (2)", "4x4", "2xl", "2XL", "2xGG", "3xmiguel", "0x Ana", "3x", "x3 Ana"]
   expect(read(plain.join("\n"))).toEqual(plain.map((name, i) => [i + 1, 1, name]))
   // How to write a quantity as text.
   expect(read("1x 2x Campeão")).toEqual([[1, 1, "2x Campeão"]])
@@ -70,7 +73,7 @@ it("reads a quantity only before a name", () => {
   expect(repeated(items(list("3x Miguel\nMiguel")))).toEqual(["Miguel"])
   expect(check(list("30x Ana\n30x Bia"))).toEqual({})
   expect(issue(list("30x Ana\n31x Bia"), "text")).toBe("A lista tem 61 chaveiros. Use até 60 por vez.")
-  expect(issue(list(`${"9".repeat(12)}x Ana`), "text")).toMatch(/Use até 60 por vez\.$/)
+  expect(issue(list(`${"9".repeat(12)}x Ana`), "text")).toBe("A lista tem 999.999.999.999 chaveiros. Use até 60 por vez.")
   expect(issue(list("2x Ana\n3x Bia ♪"), "text")).toBe("Linha 2 (Bia ♪): tire ♪. A fonte Fredoka Bold não tem esse caractere.")
 })
 
@@ -102,6 +105,15 @@ it("says which line of the list is wrong", () => {
   expect(check(list("Ana\nBia", { leading: 10 }))).toEqual({})
 })
 
+it("shrinks the second line of a name without touching names of one line", () => {
+  const both = (p: Partial<Keychain>) => keychains(list("O'BRIEN / +44 20 7946\nAna", { plate: "rect", ...p })).map((k) => dimensions(k))
+  const [[tag, ana], [small, same]] = [both({}), both({ line2: 55 })]
+  expect(small.width).toBeLessThan(tag.width - 15)
+  expect(same).toEqual(ana)
+  expect(check(list("Ana", { line1: 5 }))).toEqual({})
+  expect(check(list("Ana / Bia", { line1: 5 }))).toHaveProperty("line1")
+})
+
 it("limits the corners by the keychain that allows the least", () => {
   const p = list("OO\nHAH", { font: "anton", plate: "rect", radius: 14 })
   const max = Number(issue(p, "radius")!.match(/até ([\d,]+) mm/)![1].replace(",", "."))
@@ -114,7 +126,8 @@ it("limits the corners by the keychain that allows the least", () => {
 it("packs a class on two beds, in the file as announced", () => {
   const p = list(CLASS)
   const bed = { bedWidth: 220, bedDepth: 220 }
-  expect(arrange(keychains(p), bed).beds).toBe(2)
+  const { beds } = arrange(keychains(p), bed)
+  expect(beds).toHaveLength(2)
   const seen: ExportProgress[] = []
   const { file } = buildExport(wasm, p, bed, "3mf", (e) => seen.push(e))
   expect(file.filename).toBe("chaveiros-24-fredoka-14mm-2-mesas.zip")
@@ -125,10 +138,16 @@ it("packs a class on two beds, in the file as announced", () => {
   for (const sheet of sheets)
     sheet.forEach((a, i) => {
       expect(a.z).toEqual([0, 5])
-      expect(Math.min(a.x0, a.y0)).toBeGreaterThan(-0.01)
-      expect(Math.max(a.x1, a.y1)).toBeLessThan(220.01)
+      // Room for a brim.
+      expect(Math.min(a.x0, a.y0)).toBeGreaterThan(4.99)
+      expect(Math.max(a.x1, a.y1)).toBeLessThan(215.01)
       for (const b of sheet.slice(i + 1)) expect(gap(a, b), `${a.name} ${b.name}`).toBeGreaterThan(2.9)
     })
+  expect(sheets.map((sheet) => sheet.length)).toEqual(beds.map((b) => b.count))
+  for (const sheet of sheets) {
+    expect(Math.min(...sheet.map((r) => r.x0)) + Math.max(...sheet.map((r) => r.x1))).toBeCloseTo(220, 1)
+    expect(Math.min(...sheet.map((r) => r.y0)) + Math.max(...sheet.map((r) => r.y1))).toBeCloseTo(220, 1)
+  }
   expect(sheets.flat().map((r) => r.name).sort()).toEqual(CLASS.split("\n").sort())
 })
 
@@ -168,6 +187,33 @@ it("writes a file for each keychain, named after its text", () => {
   expect(Object.keys(unzipSync(stl.data))).toEqual(bases.map((b) => `${b}.stl`))
 })
 
+it("gives up the border only where a long name needs it, and still shares its bed", () => {
+  const p = list("Ana\nMaria Clara\nMaria Clara")
+  const { width, height } = dimensions(keychains(p)[1])
+  for (const bed of [{ bedWidth: width + 4, bedDepth: 100 }, { bedWidth: 100, bedDepth: width + 4 }]) {
+    const { places, beds } = arrange(keychains(p), bed)
+    expect(beds).toEqual([{ count: 3, tight: 1 }])
+    expect(places.every((at) => at.fits)).toBe(true)
+    const all = rects(buildExport(wasm, p, bed, "3mf").file.data)
+    const across = bed.bedWidth > 100
+    for (const r of all) {
+      expect(Math.min(across ? r.x0 : r.y0, across ? width + 4 - r.x1 : width + 4 - r.y1)).toBeGreaterThan(1.9)
+      expect(Math.min(across ? r.y0 : r.x0, 100 - (across ? r.y1 : r.x1))).toBeGreaterThan(4.99)
+    }
+  }
+  // Without room for a border on any side.
+  expect(arrange(keychains(p), { bedWidth: width + 4, bedDepth: height + 4 }).beds.map((b) => b.count)).toEqual([1, 1, 1])
+  const small = arrange(keychains(p), { bedWidth: width - 1, bedDepth: 100 })
+  expect(small.places.map((at) => at.fits)).toEqual([true, false, false])
+})
+
+it("does not spread long names over more beds than they need", () => {
+  const long = "Pedro Henrique\nMaria Eduarda\nAna Carolina\nJoão Guilherme\nMaria Fernanda\nLuiz Gustavo\nAna Beatriz\nCarlos Eduardo"
+  const bed = { bedWidth: 220, bedDepth: 220 }
+  expect(arrange(keychains(list(long, { size: 20 })), bed).beds).toHaveLength(2)
+  expect(arrange(keychains(list(Array(60).fill("João Guilherme").join("\n"), { size: 20 })), bed).beds).toHaveLength(9)
+})
+
 it("turns the files of one keychain that only fit the bed that way", () => {
   const p = list("BLOCO A 101\nB")
   for (const format of ["3mf-each", "3mf"] as const) {
@@ -183,16 +229,28 @@ it("tells which names of the file had to give something up", () => {
   const notes = (p: Keychain) => buildExport(wasm, p, { bedWidth: 260, bedDepth: 260 }, "3mf").notes!.map((note) => messageText(note))
   expect(notes(list("Ana\nBia"))).toEqual([])
   expect(notes(list("Ana\nlua\nlia", { font: "pacifico", size: 7 }))[0]).toMatch(/^“Ana” e outros nomes têm traços com menos de 0,8 mm/)
-  expect(notes(list("3x lua", { font: "pacifico", size: 7 }))[0]).toMatch(/^“lua” tem traços/)
-  expect(notes(list("H\n♥", { font: "anton", edge: "chamfer", chamfer: 1.5 }))).toEqual(["“H” tem traços estreitos para esse chanfro. A peça usa um menor."])
+  expect(notes(list("3x lua / lia\nlua / lia ", { font: "pacifico", size: 7 }))[0]).toMatch(/^“lua lia” tem traços/)
+  expect(notes(list("3x H\n♥", { font: "anton", edge: "chamfer", chamfer: 1.5 }))).toEqual(["“H” tem traços estreitos para esse chanfro. A peça usa um menor."])
 })
 
-it("finds the letters at which the whole list fits", () => {
+it("finds the letters at which the whole list fits with its border", () => {
   const parts = keychains(list("Ana\nPedro Henrique\nMaria Clara", { size: 30 }))
   const bed = { bedWidth: 150, bedDepth: 150 }
   expect(arrange(parts, bed).places.map((p) => p.fits)).toEqual([true, false, false])
   const max = largestForAll(parts, bed)!
   const widest = (size: number) => Math.max(...parts.map((p) => dimensions({ ...p, size }).width))
-  expect(widest(max)).toBeLessThanOrEqual(150)
-  expect(widest(max + 0.5)).toBeGreaterThan(150)
+  expect(widest(max)).toBeLessThanOrEqual(140)
+  expect(widest(max + 0.5)).toBeGreaterThan(140)
+})
+
+it("tells how the list is split only when that is short and says something", () => {
+  const of = (...counts: number[]) => splitOf(counts.map((count) => ({ count })))
+  expect(of(18, 6)).toBe("18 + 6")
+  expect(of(2, 2, 2, 2, 2, 2, 2, 1)).toBe("2 + 2 + 2 + 2 + 2 + 2 + 2 + 1")
+  expect(of(24)).toBeUndefined()
+  expect(of(1, 1, 1)).toBeUndefined()
+  expect(of(...Array<number>(9).fill(2))).toBeUndefined()
+  const plan = (split?: string) => messageText(message("keychain.editor.plan", { count: 60, beds: 30, width: "180", depth: "180", split: split ?? "none" }))
+  expect(plan()).toBe("60 chaveiros em 30 mesas de 180 × 180 mm.")
+  expect(plan("40 + 20")).toBe("60 chaveiros em 30 mesas de 180 × 180 mm: 40 + 20.")
 })
