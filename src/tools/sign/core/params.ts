@@ -122,11 +122,13 @@ export function usedMeasures(p: Sign): Measure[] {
 
 /** Float noise in sums of tenths, not a tolerance. */
 const EPS = 1e-9
-const COARSE = { arcStepDeg: 15 }
+const COARSE = { arcStepDeg: 15, chord: 0.1 }
+/** The arcs of the export: the announced size decides whether the part fits the bed. */
+const FINE = { arcStepDeg: 4, chord: 0.02 }
 
 /** Extents of the letters in the front view, mm, with y = 0 on the last baseline. Needs the font. */
 export function letterBox(p: Sign) {
-  const { box } = layText(p, COARSE, p.shape === "letters" && p.join === "joined")
+  const { box } = layText(p, FINE, p.shape === "letters" && p.join === "joined")
   const t = p.thicken
   return { x0: box.x0 - t, y0: box.y0 - t, x1: box.x1 + t, y1: box.y1 + t }
 }

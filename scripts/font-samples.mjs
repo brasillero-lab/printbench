@@ -9,13 +9,14 @@ const FONTS = {
   fredoka: ["Fredoka-Bold", "Fredoka"],
   chewy: ["Chewy-Regular", "Chewy"],
   lilita: ["LilitaOne-Regular", "Lilita"],
-  righteous: ["Righteous-Regular", "Righteous"],
-  bungee: ["Bungee-Regular", "Bungee"],
-  "alfa-slab": ["AlfaSlabOne-Regular", "Alfa Slab"],
-  anton: ["Anton-Regular", "Anton"],
-  silkscreen: ["Silkscreen-Bold", "Silk"],
   pacifico: ["Pacifico-Regular", "Pacifico"],
-  damion: ["Damion-Regular", "Damion"],
+  "oleo-script": ["OleoScript-Bold", "Oleo"],
+  righteous: ["Righteous-Regular", "Righteous"],
+  bangers: ["Bangers-Regular", "Bangers"],
+  bungee: ["Bungee-Regular", "Bungee"],
+  anton: ["Anton-Regular", "Anton"],
+  lora: ["Lora-Bold", "Lora"],
+  "alfa-slab": ["AlfaSlabOne-Regular", "Alfa Slab"],
   atkinson: ["AtkinsonHyperlegible-Bold", "Atkinson"],
 }
 
@@ -32,7 +33,17 @@ export function fontSamples() {
       const data = readFileSync(resolve(root, `src/shared/text/fonts/${file}.ttf`))
       const font = opentype.parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength))
       const size = (100 * font.unitsPerEm) / font.charToGlyph("H").getBoundingBox().y2
-      const path = font.getPath(name, 0, 0, size)
+      // Letter by letter, as the parts are built: the parser cannot shape whole words in every font.
+      const tables = font.position.getKerningTables("latn")
+      const path = new opentype.Path()
+      let pen = 0
+      const glyphs = [...name].map((c) => font.charToGlyph(c))
+      glyphs.forEach((glyph, i) => {
+        path.extend(glyph.getPath(pen, 0, size))
+        const next = glyphs[i + 1]
+        const kern = !next ? 0 : tables?.length ? font.position.getKerningValue(tables, glyph.index, next.index) : font.getKerningValue(glyph, next)
+        pen += ((glyph.advanceWidth + kern) * size) / font.unitsPerEm
+      })
       const box = path.getBoundingBox()
       return [id, { x: Math.floor(box.x1), width: Math.ceil(box.x2 - box.x1), d: draw(path.commands) }]
     })

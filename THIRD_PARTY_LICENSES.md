@@ -41,18 +41,22 @@ Regenerate after dependency changes with `pnpm licenses:sync` and verify with `p
   - Copyright 2020 The Anton Project Authors
   - Source: https://github.com/googlefonts/AntonFont
   - Full license text: [`src/shared/text/fonts/OFL-Anton.txt`](./src/shared/text/fonts/OFL-Anton.txt)
-- **Silkscreen Bold 1.001** — `OFL-1.1`
-  - Copyright 2001 The Silkscreen Project Authors
-  - Source: https://github.com/googlefonts/silkscreen
-  - Full license text: [`src/shared/text/fonts/OFL-Silkscreen.txt`](./src/shared/text/fonts/OFL-Silkscreen.txt)
 - **Pacifico 3.001** — `OFL-1.1`
   - Copyright 2018 The Pacifico Project Authors
   - Source: https://github.com/googlefonts/Pacifico
   - Full license text: [`src/shared/text/fonts/OFL-Pacifico.txt`](./src/shared/text/fonts/OFL-Pacifico.txt)
-- **Damion 1.100** — `OFL-1.1`
-  - Copyright 2014 The Damion Project Authors
-  - Source: https://github.com/googlefonts/damionFont
-  - Full license text: [`src/shared/text/fonts/OFL-Damion.txt`](./src/shared/text/fonts/OFL-Damion.txt)
+- **Oleo Script Bold 1.002** — `OFL-1.1`
+  - Copyright (c) 2012, Soytutype
+  - Source: https://github.com/googlefonts/oleoscript
+  - Full license text: [`src/shared/text/fonts/OFL-OleoScript.txt`](./src/shared/text/fonts/OFL-OleoScript.txt)
+- **Bangers 2.100** — `OFL-1.1`
+  - Copyright 2010 The Bangers Project Authors
+  - Source: https://github.com/googlefonts/bangers
+  - Full license text: [`src/shared/text/fonts/OFL-Bangers.txt`](./src/shared/text/fonts/OFL-Bangers.txt)
+- **Lora Bold 3.021** — `OFL-1.1`
+  - Copyright 2011 The Lora Project Authors
+  - Source: https://github.com/cyrealtype/Lora-Cyrillic
+  - Full license text: [`src/shared/text/fonts/OFL-Lora.txt`](./src/shared/text/fonts/OFL-Lora.txt)
 
 ## Runtime packages
 

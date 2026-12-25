@@ -6,7 +6,7 @@ import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { layText } from "@/shared/lettering/layout"
 import { drawLinks, fillLines, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
-import { fromLoops, hasFusedLetters, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
+import { fromLoops, hasFusedLetters, hasThinLetters, hasWeakJoints, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import {
   footing,
@@ -22,8 +22,8 @@ import {
 
 export type Quality = "preview" | "export"
 const QUALITY = {
-  preview: { arcStepDeg: 12, rings: 5, segments: 32, tolerance: 0.03 },
-  export: { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 },
+  preview: { arcStepDeg: 12, chord: 0.1, rings: 5, segments: 32, tolerance: 0.03 },
+  export: { arcStepDeg: 4, chord: 0.02, rings: 9, segments: 90, tolerance: 0.01 },
 } as const
 
 /** Share of the letters' depth taken by the strip behind the tails, so they stand out in front of it. */
@@ -160,44 +160,51 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
   const q = QUALITY[quality]
   return scoped((s) => {
     const joined = p.shape === "letters" && p.join === "joined"
-    const section = letterSection(wasm, p, q, joined, s)
+    // Letters that barely touch in one resolution can be apart in another. So both qualities tie and trim the outline
+    // of the file, and only the result loses points for the preview.
+    const exact = letterSection(wasm, p, QUALITY.export, joined, s)
+    const light = (c: CrossSection) => s.own(c.simplify(Math.max(0.03, Math.min(0.05, p.size / 400), p.size / 1000)))
+    const drawn = (c: CrossSection) => (quality === "export" ? c : light(c))
     const box = letterBox(p)
-    // The export outline sets the limit at both qualities, so the note and the preview match the file.
-    const limit = () => CHAMFER_SHARE * commonHalfStroke(quality === "export" ? section : letterSection(wasm, p, QUALITY.export, joined, s), s)
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, limit()) : 0
+    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(exact, s)) : 0
     const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
     const info = {
-      // Where joined letters meet is a crossing, not a stroke.
-      thin: hasThinStrokes(joined ? letterSection(wasm, p, q, false, s) : section, q, s),
-      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, section, p, q, s),
+      thin: hasThinLetters(wasm, p, QUALITY.preview, s),
+      fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, exact, p, QUALITY.export, s),
       chamfer: width < p.chamfer - 0.005 && p.edge === "chamfer" ? width : undefined,
     }
     if (p.shape === "plate") {
+      const section = drawn(exact)
       const { body, links } = buildPlate(wasm, p, section, q, s)
       const letters = s.own(raise(wasm, section, p.relief, edge, q, SINK))
       return { letters: letters.translate([0, 0, p.plateDepth]), body: s.keep(body), links, pieces: 1, ...info }
     }
+    const draw = (letters: CrossSection, bridges: readonly Segment[]) => drawLinks(wasm, letters, bridges, p.link, QUALITY.export.segments, s)
     /** Ties the text to itself, and to the front of the base if there is one. */
     const tie = (letters: CrossSection, front?: CrossSection) => {
-      const rows = layText(p, q, joined).lines.map((line) => fromLoops(wasm, line.flat(), s))
+      const rows = layText(p, QUALITY.preview, joined).lines.map((line) => fromLoops(wasm, line.flat(), s))
       const across = linkLines(rows, p.link, s)
-      const hung = drawLinks(wasm, letters, across, p.link, q.segments, s)
-      const links = linkPieces(front ? s.own(hung.add(front)) : hung, p.link)
-      return { tied: drawLinks(wasm, hung, links, p.link, q.segments, s), links: across.length + links.length }
+      const hung = draw(letters, across)
+      const whole = front ? s.own(hung.add(front)) : hung
+      // Fewer points make the search quick, as long as no gap closes.
+      const quick = light(whole)
+      const links = linkPieces(pieceCount(quick) === pieceCount(whole) ? quick : whole, p.link)
+      return { tied: draw(hung, links), links: across.length + links.length }
     }
     if (p.shape === "stand") {
       const { front, body, line } = buildBase(wasm, p, q.segments, s)
       // The trim ends hidden tails inside the base and keeps wide bridges from coming out under it.
       const above = block(wasm, box.x0, line, box.x1, box.y1, s)
-      const standing = s.own(section.intersect(above))
-      const { tied, links } = tie(standing, front)
-      const letters = s.own(tied.intersect(above))
-      return { letters: raise(wasm, letters, p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info }
+      const { tied, links } = tie(s.own(exact.intersect(above)), front)
+      const word = s.own(tied.intersect(above))
+      // On the exact outline: with fewer points, a sliver can look solid.
+      const thin = info.thin || hasWeakJoints(s.own(word.add(front)), QUALITY.preview, s)
+      return { letters: raise(wasm, drawn(word), p.depth, edge, q), body: s.keep(body), links, pieces: 1, ...info, thin }
     }
-    if (!joined) return { letters: raise(wasm, section, p.depth, edge, q), links: 0, pieces: pieceCount(section), ...info }
-    const { tied, links } = tie(section)
+    if (!joined) return { letters: raise(wasm, drawn(exact), p.depth, edge, q), links: 0, pieces: pieceCount(exact), ...info }
+    const { tied, links } = tie(exact)
     // A bridge wider than the stroke it lands on would stick out of the text.
     const word = links ? s.own(tied.intersect(block(wasm, box.x0, box.y0, box.x1, box.y1, s))) : tied
-    return { letters: raise(wasm, word, p.depth, edge, q), links, pieces: pieceCount(word), ...info }
+    return { letters: raise(wasm, drawn(word), p.depth, edge, q), links, pieces: pieceCount(word), ...info, thin: info.thin || hasWeakJoints(word, QUALITY.preview, s) }
   })
 }

@@ -67,9 +67,17 @@ export function endTangents(ctrl: Ctrl): [Vec2, Vec2] {
   return e.length ? [e[0], e[e.length - 1]] : [[0, 0], [0, 0]]
 }
 
-/** `step` in radians. */
-export function flattenParams(ctrl: Ctrl, step: number): number[] {
+const offLine = (p: Vec2, a: Vec2, chord: Vec2): number => {
+  const length = Math.hypot(chord[0], chord[1])
+  return length < 1e-12 ? 0 : Math.abs(chord[0] * (p[1] - a[1]) - chord[1] * (p[0] - a[0])) / length
+}
+
+/** `step` in radians. No piece stands more than `chord` off the curve, in the curve's own units. */
+export function flattenParams(ctrl: Ctrl, step: number, chord = Infinity): number[] {
   const n = Math.max(1, Math.ceil(controlTurn(ctrl) / step - 1e-9))
+  // A quadratic is farthest from its chord halfway, so the limit holds. A cubic can cross it there, and with these looks
+  // the limit is only close.
+  const looks = ctrl.length > 3 ? [0.25, 0.5, 0.75] : [0.5]
   let ts = Array.from({ length: n + 1 }, (_, i) => i / n)
   const [t0, t1] = endTangents(ctrl)
   for (let pass = 0; pass < 64; pass++) {
@@ -77,7 +85,7 @@ export function flattenParams(ctrl: Ctrl, step: number): number[] {
     const chords = pts.slice(1).map((p, i) => sub(p, pts[i]))
     const split = new Set<number>()
     for (let i = 0; i < chords.length; i++) {
-      if (controlTurn(subCurve(ctrl, ts[i], ts[i + 1])) > step + ANGLE_EPS) split.add(i)
+      if (controlTurn(subCurve(ctrl, ts[i], ts[i + 1])) > step + ANGLE_EPS || looks.some((k) => offLine(bezierAt(ctrl, ts[i] + k * (ts[i + 1] - ts[i])), pts[i], chords[i]) > chord)) split.add(i)
       if (i + 1 < chords.length && angleBetween(chords[i], chords[i + 1]) > step + ANGLE_EPS) {
         split.add(i)
         split.add(i + 1)
@@ -96,8 +104,8 @@ export function flattenParams(ctrl: Ctrl, step: number): number[] {
   return ts
 }
 
-export function flattenCurve(ctrl: Ctrl, step: number): Vec2[] {
-  return flattenParams(ctrl, step)
+export function flattenCurve(ctrl: Ctrl, step: number, chord?: number): Vec2[] {
+  return flattenParams(ctrl, step, chord)
     .slice(1)
     .map((t) => bezierAt(ctrl, t))
 }

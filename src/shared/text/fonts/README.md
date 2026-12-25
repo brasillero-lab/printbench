@@ -13,9 +13,10 @@ Bundled with the app for engraved labels and for parts made of text: each file b
 | `Bungee-Regular.ttf` | Bungee 2.000, 2023 The Bungee Project Authors | [OFL-Bungee.txt](OFL-Bungee.txt) | google/fonts `ofl/bungee/` (upstream djrrb/Bungee v2.000), fetched 2026-12-24 | `c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f` |
 | `AlfaSlabOne-Regular.ttf` | Alfa Slab One 2.000, 2016 The Alfa Slab One Project Authors | [OFL-AlfaSlabOne.txt](OFL-AlfaSlabOne.txt) | google/fonts `ofl/alfaslabone/` (upstream googlefonts/alfaslabone @ b49726a), fetched 2026-12-24 | `28664afa698a3393bd5a29eec750230a0645c5301d62200e5f2d3a027fb2299d` |
 | `Anton-Regular.ttf` | Anton 2.116, 2020 The Anton Project Authors | [OFL-Anton.txt](OFL-Anton.txt) | google/fonts `ofl/anton/` (upstream googlefonts/AntonFont @ beb92fc), fetched 2026-12-24 | `a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab` |
-| `Silkscreen-Bold.ttf` | Silkscreen Bold 1.001, 2001 The Silkscreen Project Authors | [OFL-Silkscreen.txt](OFL-Silkscreen.txt) | google/fonts `ofl/silkscreen/` (upstream googlefonts/silkscreen @ 206ccf3), fetched 2026-12-24 | `768476aa712d4f5c3e18d3bce80f980a8bd3f72b7094d22ec5e768df3acfed61` |
 | `Pacifico-Regular.ttf` | Pacifico 3.001, 2018 The Pacifico Project Authors | [OFL-Pacifico.txt](OFL-Pacifico.txt) | google/fonts `ofl/pacifico/` (upstream googlefonts/Pacifico @ aff5d08), fetched 2026-12-24 | `5b6c0d5334a7bf77dea52b975c5a0c408878c0f7115ed5b6fb151f634b7bf701` |
-| `Damion-Regular.ttf` | Damion 1.100, 2014 The Damion Project Authors | [OFL-Damion.txt](OFL-Damion.txt) | google/fonts `ofl/damion/` (upstream googlefonts/damionFont @ 6408c98), fetched 2026-12-24 | `a51fd6c3c517feb9924b98139c2e902a7317caee52c22a2ec9682973969562bf` |
+| `OleoScript-Bold.ttf` | Oleo Script Bold 1.002, © 2012 Soytutype | [OFL-OleoScript.txt](OFL-OleoScript.txt) | google/fonts `ofl/oleoscript/` (upstream googlefonts/oleoscript @ 0fbf768), fetched 2026-12-25 | `7e4843c9d74233f00a2815954177e33758c1c42a08d218b11c131cf7d818f1d5` |
+| `Bangers-Regular.ttf` | Bangers 2.100, 2010 The Bangers Project Authors | [OFL-Bangers.txt](OFL-Bangers.txt) | google/fonts `ofl/bangers/` (upstream googlefonts/bangers @ ca6d2f1), fetched 2026-12-25 | `4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824` |
+| `Lora-Bold.ttf` | Lora Bold 3.021, 2011 The Lora Project Authors | [OFL-Lora.txt](OFL-Lora.txt) | cyrealtype/Lora-Cyrillic `fonts/ttf/` @ 990d096, fetched 2026-12-25 | `32baf740eac1bf3f257904a6cf89e4e067ca1566b375bf22f743a26fc88b3791` |
 
 ## Labels
 
@@ -23,4 +24,4 @@ Atkinson and Barlow are bold sans faces with even strokes, which engrave and pri
 
 ## Letters
 
-`LETTER_FONTS` in `../fonts.ts` lists the display fonts. Each covers Portuguese, has a static file and works with the parser: some Google Fonts use substitutions that make it throw, and a variable font always comes out at its default weight. Only Pacifico and Damion join their letters, and not every pair. Dots and accents stay separate in all of them. Run `node scripts/font-samples.mjs` after changing a file, because the font picker draws from the samples it writes.
+`LETTER_FONTS` in `../fonts.ts` lists the display fonts. Each covers Portuguese, has a static file and works with the parser: some Google Fonts use substitutions that make it throw on whole words, so letters are always laid one by one, and a variable font always comes out at its default weight. Only Pacifico is drawn to join its letters, and not every pair does. In Oleo Script a few pairs overlap. Dots and accents stay separate in all of them. Run `node scripts/font-samples.mjs` after changing a file, because the font picker draws from the samples it writes.

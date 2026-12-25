@@ -13,6 +13,7 @@ const budgets = {
   "sign-balloon-plate": { preview: 40, export: 400 },
   "sign-loose-too-big": { preview: 75, export: 100 },
   "sign-long-balloon": { preview: 460, export: 4000 },
+  "sign-large-balloon": { preview: 330, export: 3600 },
 }
 const BED = { bedWidth: 360, bedDepth: 360 }
 const only = process.env.BENCH_ONLY?.split(",")
@@ -20,7 +21,8 @@ const plate = { ...defaults, shape: "plate", edge: "balloon" } as const
 const cases: Record<keyof typeof budgets, Sign> = {
   "sign-default": defaults,
   "sign-balloon-plate": { ...plate, text: "Maria", font: "fredoka", size: 25, relief: 4 },
-  "sign-loose-too-big": { ...defaults, shape: "letters", join: "loose", text: "Alessandra", font: "damion", size: 150, thicken: 1 },
+  "sign-loose-too-big": { ...defaults, shape: "letters", join: "loose", text: "Alessandra", font: "pacifico", size: 150, thicken: 1 },
+  "sign-large-balloon": { ...defaults, edge: "balloon", text: "Alessandra", size: 150 },
   "sign-long-balloon": {
     ...plate,
     text: "Bem-vindos ao\nnosso cantinho\nda leitura infantil",

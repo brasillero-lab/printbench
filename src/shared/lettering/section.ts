@@ -7,6 +7,8 @@ import { pieceCount } from "./links"
 
 export interface LetterQuality {
   arcStepDeg: number
+  /** mm that a straight piece may stand off a letter's curve. */
+  chord: number
   /** Points per circle on offset corners. */
   segments: number
   /** mm that an outline may move to drop points. */
@@ -29,8 +31,12 @@ export function letterSection(
   touching: boolean,
   s: Scope
 ): CrossSection {
-  const filled = fromLoops(wasm, layText(p, q, touching).contours, s)
-  const grown = p.thicken ? s.own(filled.offset(p.thicken, "Round", 2, q.segments)) : filled
+  return outline(wasm, layText(p, q, touching).contours, p.thicken, q, s)
+}
+
+function outline(wasm: ManifoldToplevel, contours: Vec2[][], thicken: number, q: LetterQuality, s: Scope): CrossSection {
+  const filled = fromLoops(wasm, contours, s)
+  const grown = thicken ? s.own(filled.offset(thicken, "Round", 2, q.segments)) : filled
   const loops = s.own(grown.simplify(q.tolerance)).toPolygons()
   return fromLoops(wasm, loops.filter((l) => signedArea(l) > 0 || signedArea(l) < -PINHOLE), s)
 }
@@ -59,4 +65,25 @@ export function hasThinStrokes(section: CrossSection, q: LetterQuality, s: Scope
   }
   const pieces = section.decompose().map((c) => s.own(c))
   return pieces.some((piece) => shape(s.own(piece.offset(-THIN / 2, "Round", 2, q.segments))) !== shape(piece))
+}
+
+/** Pieces hang together only by a neck narrower than two passes of a common nozzle. Counters that close don't matter. */
+export function hasWeakJoints(section: CrossSection, q: LetterQuality, s: Scope): boolean {
+  return section.decompose().some((c) => {
+    const inset = s.own(s.own(c).offset(-THIN / 2, "Round", 2, q.segments))
+    return pieceCount(inset) > 1
+  })
+}
+
+/** Letter by letter, because on a backing the neck where two neighbours graze does no harm. */
+export function hasThinLetters(wasm: ManifoldToplevel, p: TextSettings & { thicken: number }, q: LetterQuality, s: Scope): boolean {
+  const { lines, chars } = layText(p, q)
+  const seen = new Set<string>()
+  return lines.some((letters, l) =>
+    letters.some((letter, i) => {
+      const repeated = seen.has(chars[l][i])
+      seen.add(chars[l][i])
+      return !repeated && hasThinStrokes(outline(wasm, letter, p.thicken, q, s), q, s)
+    })
+  )
 }

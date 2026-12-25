@@ -80,7 +80,7 @@ export function usedMeasures(p: Keychain): Measure[] {
   })
 }
 
-const COARSE = { arcStepDeg: 15 }
+const COARSE = { arcStepDeg: 15, chord: 0.1 }
 
 const grow = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d })
 
@@ -198,7 +198,7 @@ function plateBars(p: Keychain, plate: Box) {
  */
 export function frame(p: Keychain) {
   // The same arcs as the export, or a large round letter would come closer to the hole than the margin.
-  const { contours, lines, box } = layText(p, { arcStepDeg: 4 })
+  const { contours, lines, box } = layText(p, { arcStepDeg: 4, chord: 0.02 })
   const keep = p.margin + p.thicken
   const plate = grow(box, keep)
   const along = p.side === "top" ? 0 : 1

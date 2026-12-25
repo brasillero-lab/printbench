@@ -2,7 +2,7 @@ import type { CrossSection, ManifoldToplevel } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
 import { scoped, type Scope } from "@/shared/geometry/scope"
-import { touchingLetters } from "@/shared/lettering/layout"
+import { textLines, touchingLetters } from "@/shared/lettering/layout"
 import { hasFusedLetters, letterSection } from "@/shared/lettering/section"
 import { SCRIPT_FONTS } from "@/shared/text/fonts"
 import { ranges, type Sign } from "./params"
@@ -17,11 +17,14 @@ export interface Advice {
   tooBig?: { width: number; height: number; max?: number }
 }
 
-const Q = { arcStepDeg: 6, segments: 48, tolerance: 0.01 }
+const Q = { arcStepDeg: 6, chord: 0.06, segments: 48, tolerance: 0.01 }
 /** mm between two parts, and to the bed's edge. It also covers the difference between preview and export outlines. */
 const MARGIN = 0.2
 /** Heights to try. Each one rebuilds the outlines of the text. */
 const TRIES = 12
+
+const neighbours = (text: string) =>
+  textLines(text).flatMap((line) => [...line].slice(1).map((b, i): [string, string] => [[...line][i], b])).filter((pair) => !pair.includes(" "))
 
 const outline = (wasm: ManifoldToplevel, p: Sign, s: Scope) => letterSection(wasm, p, Q, false, s)
 
@@ -66,9 +69,11 @@ export function looseAdvice(wasm: ManifoldToplevel, p: Sign, bed: BedArea): Advi
   const apart = (q: Sign) => !fused({ ...q, thicken: q.thicken + MARGIN / 2 })
   const advice: Advice = {}
   if (!SCRIPT_FONTS.includes(p.font) && fused(p)) {
-    const { pairs, spacing } = touchingLetters(p)
+    const near = touchingLetters(p)
+    // Corners can meet between the rows that it compares, so the solids have the last word.
+    const pairs = near.pairs.length ? near.pairs : neighbours(p.text).filter(([a, b]) => fused({ ...p, text: a + b }))
     if (pairs.length) {
-      const enough = smallest(spacing - 1, 1, ranges.spacing[1], (v) => apart({ ...p, spacing: v }))
+      const enough = smallest(near.pairs.length ? near.spacing - 1 : p.spacing, 1, ranges.spacing[1], (v) => apart({ ...p, spacing: v }))
       if (enough !== undefined) advice.touching = { a: pairs[0][0], b: pairs[0][1], count: pairs.length, spacing: enough }
     } else {
       const [, high, step] = ranges.leading

@@ -155,11 +155,11 @@ it("holds two lines with at least two bars", () => {
 
 it("shows an underscore that barely leaves the line", () => {
   scoped((s) => {
-    const p = sign({ text: "ana_maria", font: "damion" })
+    const p = sign({ text: "ana_maria", font: "pacifico" })
     const { letters } = whole(p, s)
     const plain = whole({ ...p, text: "ana maria" }, s)
     const below = (m: Manifold) => s.own(s.own(m.slice(6)).intersect([[[-500, -50], [500, -50], [500, -0.7], [-500, -0.7]]])).area()
-    expect(below(letters) - below(plain.letters)).toBeGreaterThan(80)
+    expect(below(letters) - below(plain.letters)).toBeGreaterThan(60)
   })
 })
 
@@ -183,9 +183,80 @@ it("stands an underscore up, and refuses to sink a text whole", () => {
 
 it("keeps a neck of 4 mm between letters on a plate with a slim margin", () => {
   scoped((s) => {
-    const { body } = whole(plate({ text: "Sant'Ana", font: "damion", margin: 1 }), s)
+    const { body } = whole(plate({ text: "Sant'Ana", font: "pacifico", margin: 1 }), s)
     const inset = s.own(s.own(body!.slice(1)).offset(-1.4, "Round", 2, 90))
     expect(inset.toPolygons().length).toBeLessThanOrEqual(2)
+  })
+})
+
+it("warns when joined letters hang on by a sliver", () => {
+  scoped((s) => {
+    const thin = (o: Partial<Sign>, quality?: Quality) => whole(sign({ shape: "letters", font: "bangers", ...o }), s, quality).thin
+    // The accent only grazes the letter below it.
+    expect(thin({ text: "Vinícius", size: 14 })).toBe(true)
+    expect(thin({ text: "Vinícius", size: 14 }, "preview")).toBe(true)
+    expect(thin({ text: "Luís", size: 9, thicken: 0.1 })).toBe(true)
+    expect(thin({ text: "Vinícius", size: 40 })).toBe(false)
+    for (const quality of ["preview", "export"] as const) {
+      for (const shape of ["letters", "stand"] as const) expect(thin({ text: "Põe", font: "bungee", size: 59, thicken: 0.9, shape }, quality)).toBe(true)
+      for (const thicken of [0.8, 1]) expect(thin({ text: "Põe", font: "bungee", size: 59, thicken }, quality)).toBe(false)
+      expect(thin({ text: "Luís", font: "oleo-script", size: 21, thicken: 1.1 }, quality)).toBe(true)
+    }
+    // On a plate the same contact holds nothing.
+    expect(whole(plate({ text: "Vinícius", font: "bangers", size: 14 }), s).thin).toBe(false)
+  })
+})
+
+it("decides what meets on the outline of the file, in the preview too", () => {
+  scoped((s) => {
+    for (const [o, thin] of [
+      [{ text: "Bia", font: "fredoka", size: 38 }, undefined],
+      // The dot only grazes the i in the file.
+      [{ text: "Bia", font: "fredoka", size: 40 }, true],
+      [{ text: "Cláudia", font: "pacifico", size: 14, thicken: 0.2 }, true],
+      [{ text: "Cláudia", font: "pacifico", size: 14, thicken: 0.2, shape: "stand" }, true],
+    ] as const) {
+      const p = sign({ shape: "letters", thicken: 0.5, ...o })
+      const [a, b] = (["preview", "export"] as const).map((quality) => whole(p, s, quality))
+      expect([a.links, a.pieces, a.thin], o.text).toEqual([b.links, b.pieces, b.thin])
+      const parts = s.own(s.own(b.solid.slice(p.depth / 2)).offset(-0.4, "Round", 2, 90)).decompose().map((c) => s.own(c)).filter((c) => c.area() > 0.05)
+      expect(b.thin).toBe(p.shape === "stand" ? thin : parts.length > 1)
+      if (thin !== undefined) expect(b.thin).toBe(thin)
+    }
+  })
+})
+
+it("bridges gaps too small for the preview to show", () => {
+  scoped((s) => {
+    for (const o of [
+      { text: "50%", font: "bangers", size: 18, thicken: 0.1, shape: "stand" },
+      { text: "Luís\nSilva", font: "lora", size: 46, thicken: 2.6, shape: "letters" },
+      { text: "%", font: "fredoka", size: 135, thicken: 2.5, shape: "stand" },
+    ] as const) {
+      const { solid, links } = whole(sign(o), s)
+      expect(bodies(solid, s), o.text).toBe(1)
+      expect(whole(sign(o), s, "preview").links).toBe(links)
+    }
+  })
+})
+
+it("names touching letters that the rows miss", () => {
+  const at = (text: string, font: Sign["font"], thicken = 0) => looseAdvice(wasm, loose({ text, font, size: 40, thicken }), BED).touching
+  expect(at("IVY", "lilita")).toMatchObject({ a: "V", b: "Y", count: 1 })
+  expect(at("Luís", "bangers", 0.5)?.spacing).toBeGreaterThan(0)
+})
+
+it("announces the length that joined letters have in the file", () => {
+  scoped((s) => {
+    // Each join moves the next letter, so small differences would add up.
+    for (const [text, font, size, width] of [["2026", "chewy", 109, 260.04], ["Miguel", "lora", 70, 259.93]] as const) {
+      const p = sign({ text, font, size, shape: "letters" })
+      for (const quality of ["preview", "export"] as const) {
+        const { min, max } = whole(p, s, quality).solid.boundingBox()
+        expect(max[0] - min[0], `${text} ${quality}`).toBeCloseTo(width, 1)
+      }
+      expect(dimensions(p).width).toBeCloseTo(width, 1)
+    }
   })
 })
 
@@ -231,7 +302,7 @@ it("rests a bridge of the chosen width on the baseline", () => {
 it.each([
   ["Ana Lia", "righteous", 2.5],
   ["OI!\ntudo bem", "atkinson", 1],
-  ["João é 27", "silkscreen", 1.5],
+  ["João é 27", "bangers", 1.5],
 ] as const)("follows %j in %s with one plate and no holes", (text, font, margin) => {
   scoped((s) => {
     const { solid, body } = whole(plate({ text, font, margin }), s)
@@ -296,7 +367,7 @@ it("suggests a height at which every piece really fits, or none", () => {
   scoped((s) => {
     const cases = [
       loose({ text: "Marina", size: 120, thicken: 3 }),
-      loose({ text: "Ana Lu", font: "damion", size: 150, thicken: 1 }),
+      loose({ text: "Ana Lu", font: "pacifico", size: 150, thicken: 1 }),
       loose({ text: "WWW", font: "fredoka", size: 150, spacing: -20 }),
     ]
     for (const p of cases) {
@@ -365,7 +436,7 @@ it("searches whole steps from any typed fraction and always ends", () => {
 })
 
 it("finds a height for a script word that joins as it shrinks", () => {
-  const p = loose({ text: "Alessandra", font: "damion", size: 150, thicken: 1 })
+  const p = loose({ text: "Alessandra", font: "pacifico", size: 150, thicken: 1 })
   expect(looseAdvice(wasm, p, BED).tooBig!.max).toBeGreaterThan(38)
 })
 
@@ -446,7 +517,7 @@ it("refuses corners so round that a letter would hang over the plate", () => {
 
 it("thickens strokes on both sides and warns about thin ones", () => {
   scoped((s) => {
-    const thin = sign({ text: "lua", font: "damion", size: 10, shape: "letters", depth: 3 })
+    const thin = sign({ text: "lua", font: "pacifico", size: 10, shape: "letters", depth: 3 })
     expect(whole(thin, s).thin).toBe(true)
     expect(whole({ ...thin, thicken: 0.5 }, s).thin).toBe(false)
     expect(whole({ ...thin, size: 60 }, s).thin).toBe(false)

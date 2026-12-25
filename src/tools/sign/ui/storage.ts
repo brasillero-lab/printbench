@@ -1,5 +1,5 @@
 import { TEXT_ALIGNS } from "@/shared/text/layout"
-import { LETTER_FONTS } from "@/shared/text/fonts"
+import { currentFont, LETTER_FONTS } from "@/shared/text/fonts"
 import { historySlot } from "@/shared/ui/useHistory"
 import { defaults, edges, joins, measures, mounts, plates, screwSizes, shapes, tails, type Sign } from "../core/params"
 
@@ -18,6 +18,7 @@ const choices = {
 export function decode(raw: string): Sign | undefined {
   try {
     const { v, ...p } = JSON.parse(raw)
+    p.font = currentFont(p.font)
     if (
       v !== 1 ||
       typeof p.text !== "string" ||

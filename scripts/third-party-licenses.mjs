@@ -76,14 +76,6 @@ const BUNDLED_FONTS = [
     licensePath: "src/shared/text/fonts/OFL-Anton.txt",
   },
   {
-    name: "Silkscreen Bold",
-    version: "1.001",
-    license: "OFL-1.1",
-    copyright: "Copyright 2001 The Silkscreen Project Authors",
-    source: "https://github.com/googlefonts/silkscreen",
-    licensePath: "src/shared/text/fonts/OFL-Silkscreen.txt",
-  },
-  {
     name: "Pacifico",
     version: "3.001",
     license: "OFL-1.1",
@@ -92,12 +84,28 @@ const BUNDLED_FONTS = [
     licensePath: "src/shared/text/fonts/OFL-Pacifico.txt",
   },
   {
-    name: "Damion",
-    version: "1.100",
+    name: "Oleo Script Bold",
+    version: "1.002",
     license: "OFL-1.1",
-    copyright: "Copyright 2014 The Damion Project Authors",
-    source: "https://github.com/googlefonts/damionFont",
-    licensePath: "src/shared/text/fonts/OFL-Damion.txt",
+    copyright: "Copyright (c) 2012, Soytutype",
+    source: "https://github.com/googlefonts/oleoscript",
+    licensePath: "src/shared/text/fonts/OFL-OleoScript.txt",
+  },
+  {
+    name: "Bangers",
+    version: "2.100",
+    license: "OFL-1.1",
+    copyright: "Copyright 2010 The Bangers Project Authors",
+    source: "https://github.com/googlefonts/bangers",
+    licensePath: "src/shared/text/fonts/OFL-Bangers.txt",
+  },
+  {
+    name: "Lora Bold",
+    version: "3.021",
+    license: "OFL-1.1",
+    copyright: "Copyright 2011 The Lora Project Authors",
+    source: "https://github.com/cyrealtype/Lora-Cyrillic",
+    licensePath: "src/shared/text/fonts/OFL-Lora.txt",
   },
 ]
 

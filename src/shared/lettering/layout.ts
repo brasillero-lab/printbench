@@ -70,17 +70,19 @@ function kern(font: Font, left: Glyph, right: Glyph): number {
 }
 
 const ROWS = 48
+/** The outlines that decide how letters meet. The same for every resolution, or the preview and the file would differ in length. */
+const JOINING: Resolution = { arcStepDeg: 4, chord: 0.02 }
 
 /** The outline's reach on each row of the line, towards +x or −x. */
-function reach(contours: readonly Vec2[][], y0: number, step: number, right: boolean): number[] {
-  const rows: number[] = new Array(ROWS).fill(right ? -Infinity : Infinity)
+function reach(contours: readonly Vec2[][], y0: number, step: number, right: boolean, count = ROWS): number[] {
+  const rows: number[] = new Array(count).fill(right ? -Infinity : Infinity)
   const pick = right ? Math.max : Math.min
   for (const c of contours) {
     for (let i = 0, j = c.length - 1; i < c.length; j = i++) {
       const [ax, ay] = c[j]
       const [bx, by] = c[i]
       const from = Math.max(0, Math.ceil((Math.min(ay, by) - y0) / step))
-      const to = Math.min(ROWS - 1, Math.floor((Math.max(ay, by) - y0) / step))
+      const to = Math.min(count - 1, Math.floor((Math.max(ay, by) - y0) / step))
       for (let r = from; r <= to; r++) {
         const t = ay === by ? 0 : (y0 + r * step - ay) / (by - ay)
         rows[r] = pick(rows[r], ax + t * (bx - ax))
@@ -109,21 +111,24 @@ export function layText(p: TextSettings, res: Resolution, touching = false): Lai
     const y0 = -p.size / 2
     const step = (2 * p.size) / (ROWS - 1)
     glyphs.forEach((glyph, i) => {
-      const outline = glyphContours(p.font, glyph, res)
+      const outline = glyphContours(p.font, glyph, res, scale)
       if (outline.length) {
         let placed = outline.map((c) => c.map(([x, y]): Vec2 => [x * scale + pen, y * scale]))
         if (touching) {
-          const edge = reach(placed, y0, step, false)
+          const guide = glyphContours(p.font, glyph, JOINING, scale).map((c) => c.map(([x, y]): Vec2 => [x * scale + pen, y * scale]))
+          const edge = reach(guide, y0, step, false)
+          let slide = 0
           if (last) {
             const gap = Math.min(...edge.map((x, r) => x - last![r]))
             const shift = Number.isFinite(gap) ? Math.max(0, gap + TOUCH * p.size) : 0
             if (shift) {
               placed = placed.map((c) => c.map(([x, y]): Vec2 => [x - shift, y]))
               pen -= shift
+              slide = shift
             }
           }
           // The word so far, not only its last letter: a small apostrophe does not hide the letter before it.
-          const edgeNow = reach(placed, y0, step, true)
+          const edgeNow = reach(guide, y0, step, true).map((x) => x - slide)
           last = last ? last.map((x, r) => Math.max(x, edgeNow[r])) : edgeNow
         }
         letters.push(placed)
@@ -178,16 +183,18 @@ export function cornerRoom(contours: readonly (readonly Vec2[])[], frame: Box, i
 
 /** Neighbours that touch once each side of a stroke grows by `thicken` mm, and the spacing that parts them all, in %. */
 export function touchingLetters(p: TextSettings & { thicken: number }): { pairs: [string, string][]; spacing: number } {
-  const { lines, chars } = layText(p, { arcStepDeg: 15 })
-  const step = (2 * p.size) / (ROWS - 1)
+  const { lines, chars } = layText(p, JOINING)
+  // Close enough to notice corners that barely graze.
+  const count = 8 * ROWS
+  const step = (2 * p.size) / (count - 1)
   const pairs: [string, string][] = []
   let overlap = 0
   lines.forEach((letters, l) => {
     // Rows cover the line from below its tails to above its accents.
     const y0 = ((lines.length - 1 - l) * p.leading * p.size) / 100 - p.size / 2
     letters.slice(1).forEach((letter, i) => {
-      const right = reach(letters[i], y0, step, true)
-      const gap = Math.min(...reach(letter, y0, step, false).map((x, r) => x - right[r])) - 2 * p.thicken
+      const right = reach(letters[i], y0, step, true, count)
+      const gap = Math.min(...reach(letter, y0, step, false, count).map((x, r) => x - right[r])) - 2 * p.thicken
       if (gap > 0) return
       pairs.push([chars[l][i], chars[l][i + 1]])
       overlap = Math.max(overlap, -gap)

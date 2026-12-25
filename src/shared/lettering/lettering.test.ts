@@ -3,16 +3,17 @@ import { beforeAll, expect, it } from "vitest"
 
 import { loadKernel } from "@/shared/geometry/kernel"
 import { exportMesh } from "@/shared/geometry/mesh"
+import type { Resolution } from "@/shared/geometry/shapes"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { LETTER_FONTS, loadFont, type LetterFont } from "@/shared/text/fonts"
 import { missingChars } from "@/shared/text/layout"
 import { fontSamples } from "../../../scripts/font-samples.mjs"
 import samples from "./fontSamples.json"
 import { acrossBand, splitEdges } from "./band"
-import { layText, type TextSettings } from "./layout"
+import { layText, touchingLetters, type TextSettings } from "./layout"
 import { drawLinks, linkLines, linkPieces, pieceCount } from "./links"
 import { commonHalfStroke, halfStroke, raise, type Edge } from "./relief"
-import { hasThinStrokes, letterSection } from "./section"
+import { hasThinLetters, hasThinStrokes, letterSection } from "./section"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -128,6 +129,25 @@ it("ties loose pieces with the shortest links, resting on the baseline between s
   })
 })
 
+it.each([
+  ["Z", "pacifico"],
+  ["T", "bangers"],
+  ["7", "oleo-script"],
+] as const)("keeps a 150 mm %s in %s within the chord of its true curve", (text, font) => {
+  const at = (res: Resolution) => layText({ ...style(text, font), size: 150 }, res).contours
+  const off = (drawn: Vec2[][], [x, y]: Vec2) => Math.min(...drawn.flatMap((l) => l.map(([bx, by], i) => {
+    const [ax, ay] = l.at(i - 1)!
+    const [dx, dy] = [bx - ax, by - ay]
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy)
+  })))
+  const curve = at({ arcStepDeg: 1 }).flat()
+  const worst = (res: Resolution) => Math.max(...curve.map((p) => off(at(res), p)))
+  expect(worst({ arcStepDeg: 4 })).toBeGreaterThan(0.1)
+  expect(worst({ arcStepDeg: 4, chord: 0.02 })).toBeLessThan(0.025)
+  expect(worst({ arcStepDeg: 12, chord: 0.1 })).toBeLessThan(0.11)
+})
+
 const circle = (r: number, s: Scope): CrossSection => s.own(wasm.CrossSection.circle(r, 120))
 
 it("rounds a disc into half an ellipsoid on a straight side", () => {
@@ -187,7 +207,7 @@ function flaws(m: Manifold, outline: CrossSection, ideal: (inset: number) => num
   return { dent, ridge }
 }
 
-const EXPORT = { arcStepDeg: 4, rings: 9, segments: 90, tolerance: 0.01 }
+const EXPORT = { arcStepDeg: 4, chord: 0.02, rings: 9, segments: 90, tolerance: 0.01 }
 
 it.each([
   ["MAX", "lilita", 14, 4, 0.07],
@@ -211,7 +231,7 @@ it.each([
 
 it("cuts a clean chamfer across strokes that are narrower than it", () => {
   scoped((s) => {
-    const word = letterSection(wasm, { ...style("Íris", "damion"), size: 9, thicken: 0 }, EXPORT, false, s)
+    const word = letterSection(wasm, { ...style("Íris", "pacifico"), size: 9, thicken: 0 }, EXPORT, false, s)
     const { dent, ridge } = flaws(s.own(raise(wasm, word, 1.5, { kind: "chamfer", width: 0.6 }, EXPORT)), word, (d) => 0.9 + Math.min(0.6, d))
     expect(dent).toBeLessThan(0.06)
     expect(ridge).toBeLessThan(0.06)
@@ -309,14 +329,27 @@ it.each(["balloon", "chamfer"] as const)("exports a certified %s word with its c
 
 it("fills the pinholes of a glyph and keeps its counters", () => {
   scoped((s) => {
-    const eight = letterSection(wasm, { ...style("8", "fredoka"), thicken: 0 }, { ...RES, segments: 60, tolerance: 0.01 }, false, s)
+    const eight = letterSection(wasm, { ...style("8", "fredoka"), thicken: 0 }, { ...RES, chord: 0.02, segments: 60, tolerance: 0.01 }, false, s)
     expect([pieceCount(eight), eight.numContour()]).toEqual([1, 3])
   })
 })
 
+it("looks for thin strokes in each letter, not where two of them graze", () => {
+  scoped((s) => {
+    const thin = (text: string, font: LetterFont) => hasThinLetters(wasm, { ...style(text, font), size: 14, thicken: 0 }, EXPORT, s)
+    expect(thin("MARIA", "bangers")).toBe(false)
+    expect(thin("MARIA", "oleo-script")).toBe(false)
+    expect(thin("Ana", "anton")).toBe(true)
+  })
+})
+
+it("names letters that barely graze", () => {
+  expect(touchingLetters({ ...style("MARIA", "oleo-script"), size: 40, thicken: 0 })).toEqual({ pairs: [["M", "A"]], spacing: 2 })
+})
+
 it("frees every letter it checks for thin strokes", () => {
   scoped((s) => {
-    const word = section({ ...style("lua lua", "damion"), size: 8 }, s)
+    const word = section({ ...style("lua lua", "pacifico"), size: 8 }, s)
     const seen: CrossSection[] = []
     const spied = Object.create(word, {
       decompose: {
@@ -327,7 +360,7 @@ it("frees every letter it checks for thin strokes", () => {
         },
       },
     }) as CrossSection
-    scoped((inner) => expect(hasThinStrokes(spied, { ...RES, segments: 60, tolerance: 0.01 }, inner)).toBe(true))
+    scoped((inner) => expect(hasThinStrokes(spied, { ...RES, chord: 0.02, segments: 60, tolerance: 0.01 }, inner)).toBe(true))
     expect(seen.length).toBeGreaterThan(1)
     expect(seen.every((c) => (c as unknown as { isDeleted: () => boolean }).isDeleted())).toBe(true)
   })
@@ -338,7 +371,7 @@ it.each([
   ["F", "anton"],
 ] as const)("certifies the balloon crown of %s in %s, which vanishes along a thin strip", (text, font) => {
   scoped((s) => {
-    const word = letterSection(wasm, { ...style(text, font), size: 14, thicken: 0 }, { arcStepDeg: 4, segments: 90, tolerance: 0.01 }, false, s)
+    const word = letterSection(wasm, { ...style(text, font), size: 14, thicken: 0 }, { arcStepDeg: 4, chord: 0.02, segments: 90, tolerance: 0.01 }, false, s)
     const m = s.own(raise(wasm, word, 2, { kind: "balloon" }, EXPORT))
     expect(exportMesh(m, wasm, "mesh").warning).toBeUndefined()
     expect(m.boundingBox().max[2]).toBeCloseTo(2, 5)
