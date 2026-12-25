@@ -4,7 +4,7 @@ import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { closeNotches, letterEdge, plateText, QUALITY, type Quality } from "@/shared/lettering/build"
-import { layText } from "@/shared/lettering/layout"
+import { bounds, layText } from "@/shared/lettering/layout"
 import { disc, drawLinks, linkLines, linkPieces, needsBar, pieceCount, plateBar, type Segment } from "@/shared/lettering/links"
 import { SINK } from "@/shared/lettering/params"
 import { raise } from "@/shared/lettering/relief"
@@ -43,6 +43,21 @@ export interface SignParts {
 const block = (wasm: ManifoldToplevel, x0: number, y0: number, x1: number, y1: number, s: Scope) =>
   s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
 
+/**
+ * What holds the screws of a sign with more than one line. On each side of their height, the plate is as wide as the
+ * widest line there, from the middle of that line. A short line half way up would leave the ears on long, thin arms.
+ */
+function webs(wasm: ManifoldToplevel, p: Sign, middle: number, q: LetterQuality, s: Scope): CrossSection[] {
+  const lines = layText(p, q).lines.map((line) => bounds(line.flat())).map((l) => ({ ...l, y: (l.y0 + l.y1) / 2 }))
+  if (lines.length < 2) return []
+  return [lines.filter((l) => l.y > middle), lines.filter((l) => l.y <= middle)].flatMap((half) => {
+    if (!half.length) return []
+    const { x0, x1, y } = half.reduce((a, b) => (b.x1 - b.x0 > a.x1 - a.x0 ? b : a))
+    const t = p.thicken
+    return [s.own(block(wasm, x0 - t, Math.min(y, middle), x1 + t, Math.max(y, middle), s).offset(p.margin, "Round", 2, q.segments))]
+  })
+}
+
 /** The outline that follows the letters, always in one piece and without holes. */
 function contourPlate(
   wasm: ManifoldToplevel,
@@ -64,19 +79,15 @@ function contourPlate(
   const joined = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
+  const held = screws.length ? webs(wasm, p, screws[0][1], q, s) : []
   const ears = screws.map((at, i) => {
-    const inwards = i ? -1 : 1
     // An arm runs to the text, or a round letter would hold the screw by a thin neck.
-    const near = at[0] + inwards * (reach + p.margin)
-    // Half way up there can be a shorter line or the gap between two, and then the arm runs on to the plate that is there.
-    const strip = s.own(word.intersect(block(wasm, x0, at[1] - reach / 2, x1, at[1] + reach / 2, s)))
-    const { min, max } = strip.bounds()
-    const edge = (i ? max[0] : min[0]) + inwards * reach
-    const far = !strip.isEmpty() && inwards * (edge - near) > 0
-    const arm = disc([far ? edge : near, at[1]], far ? reach : Math.min(reach, p.margin), segments)
+    const near = i ? Math.max(at[0] - reach - p.margin, 0) : Math.min(at[0] + reach + p.margin, 0)
+    // One line can be lower than an ear, so there the arm narrows to the margin. Webs leave room for all of it.
+    const arm = disc([near, at[1]], held.length ? reach : Math.min(reach, p.margin), segments)
     return s.own(wasm.CrossSection.hull([[...disc(at, reach, segments), ...arm]]))
   })
-  const outline = ears.length ? s.own(wasm.CrossSection.union([word, ...ears])) : word
+  const outline = ears.length ? s.own(wasm.CrossSection.union([word, ...held, ...ears])) : word
   const tied = drawLinks(wasm, outline, linkPieces(outline, reach), reach, segments, s)
   // Growing and shrinking back rounds the notches between letters.
   const loops = s.own(closeNotches(tied, p.margin / 2, segments, s).simplify(tolerance)).toPolygons()

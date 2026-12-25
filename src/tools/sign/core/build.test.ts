@@ -14,7 +14,7 @@ import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { looseAdvice, smallest } from "./advice"
 import { buildParts } from "./build"
-import { defaults, dimensions, footing, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, footing, hasTails, largestSize, layout, letterBox, plateFrame, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -368,37 +368,48 @@ function drilled(p: Sign, s: Scope) {
 }
 
 it.each([
-  ["Ateliê 🌸\nBotânico", "lora", 130, 8],
-  ["Ateliê Botânico\n🌸 Flores", "alfa-slab", 130, 8],
-  ["Ateliê Botânico\n🌸 Flores", "alfa-slab", 150, 5],
-  ["Ateliê 🌸\nBotânico", "pacifico", 250, 5],
-  ["Quarto da\nMaria Júlia", "fredoka", 150, 5],
-  ["j\nMMMMM\nj", "lora", 130, 3],
-] as const)("holds %j in %s, with lines at %i percent and a margin of %i, by two screws half way up", (text, font, leading, margin) => {
+  ["Ateliê 🌸\nBotânico", "lora", 32, 130, 8],
+  ["Ateliê Botânico\n🌸 Flores", "alfa-slab", 28, 130, 8],
+  ["Ateliê 🌸\nBotânico", "pacifico", 40, 250, 5],
+  // The wide line ends in a low letter, far below the ear.
+  ["Lar\ndoce lar", "lora", 40, 150, 5],
+  ["Café\nda Maria", "pacifico", 40, 150, 5],
+  // Short lines half way up.
+  ["Maria Clara\ne\nJoão Pedro", "lora", 32, 130, 5],
+  ["Dra. Conceição\nDentista\nCRO 1\nAtende aqui", "atkinson", 32, 130, 5],
+  // A margin thinner than an ear.
+  ["Quarto da\nMaria Júlia", "lora", 32, 150, 1],
+] as const)("holds %j in %s, %i mm tall with lines at %i percent and a margin of %i, by two firm screws half way up", (text, font, size, leading, margin) => {
   scoped((s) => {
-    const { holes, box, outline } = drilled(plate({ text, font, leading, margin, size: 32, mount: "screws" }), s)
+    const { holes, box, outline } = drilled(plate({ text, font, leading, margin, size, mount: "screws" }), s)
     for (const [x, y] of holes) {
       expect(y).toBeCloseTo((box.min[1] + box.max[1]) / 2, 0)
       // 6.2 mm from the axis to the edge of the ear.
       expect(Math.min(x - box.min[0], box.max[0] - x)).toBeCloseTo(Math.max(6.2, margin - 6.2), 0)
     }
-    // Every neck is wider than 4 mm: what is left of the plate still goes from one ear to the other.
-    const core = s.own(outline.offset(-2, "Round", 2, 48)).decompose().map((c) => s.own(c).bounds())
-    expect(core.some((c) => c.min[0] < holes[0][0] && c.max[0] > holes[1][0])).toBe(true)
+    // An ear is 12.4 mm wide. Without 5.5 mm all around, what is left still goes from one screw to the other.
+    const core = s.own(outline.offset(-5.5, "Round", 2, 48)).decompose().map((c) => s.own(c).bounds())
+    expect(core.some((c) => c.min[0] < holes[0][0] + 1 && c.max[0] > holes[1][0] - 1)).toBe(true)
+    // No long arm either: 14 mm in from each ear, the plate is at least twice as tall as one.
+    for (const x of [holes[0][0] + 20, holes[1][0] - 20]) {
+      const column = s.own(outline.intersect([[[x, -500], [x + 0.1, -500], [x + 0.1, 500], [x, 500]]]))
+      expect(column.area() / 0.1).toBeGreaterThan(24)
+    }
   })
 })
 
-it.each([
-  // Capitals from 64 · 1.3 = 83.2 mm up, and from 0.
-  ["Maria Clara\ne\nJoão Pedro", 80, 120],
-  ["I\ne\nBOMBAS E MOTORES", -1, 33],
-])("puts the screws of %j beside the widest line, because the middle goes in too far", (text, from, to) => {
-  scoped((s) => {
-    const { holes } = drilled(plate({ text, font: "lora", leading: 130, size: 32, mount: "screws" }), s)
-    expect(holes[0][1]).toBeCloseTo(holes[1][1], 3)
-    expect(holes[0][1]).toBeGreaterThan(from)
-    expect(holes[0][1]).toBeLessThan(to)
-  })
+it("moves the screws only as much as the plate grows with its letters", () => {
+  const share = (size: number) => {
+    const p = plate({ text: "Café\nda Maria", font: "pacifico", size, mount: "screws" })
+    const { screws, y0, y1 } = plateFrame(p, letterBox(p))
+    expect(screws[0][1]).toBe(screws[1][1])
+    return (screws[0][1] - y0) / (y1 - y0)
+  }
+  for (let size = 8; size <= 150; size++) expect(share(size)).toBeCloseTo(0.5, 6)
+})
+
+it("keeps the announced width when the margin is wider than the text", () => {
+  scoped((s) => drilled(plate({ text: "j", font: "lora", size: 8, margin: 15, mount: "screws" }), s))
 })
 
 const loose = (p: Partial<Sign>) => sign({ shape: "letters", join: "loose", ...p })
