@@ -33,7 +33,7 @@ export function App() {
   return (
     <LetteringEditor
       editor={editor}
-      notes={built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap] : []}
+      notes={built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap, shared("multicolor")] : []}
       bedNote={overflow && (largest ? t("bedOverflow", { ...overflow, max: formatMm(largest) }) : t("bedSplit", overflow))}
       copy={{ exportHint: t("exportHint"), lastValid: t("lastValid") }}
       formats={formats}

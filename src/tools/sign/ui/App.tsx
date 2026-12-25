@@ -43,7 +43,7 @@ export function App() {
   }
   const swap = p.shape === "plate" ? shared("swap", { height: formatMm(p.plateDepth) }) : undefined
   const bodyFormats = useBodyFormats(p.shape === "plate" ? "placa" : "base", swap)
-  const notes = built ? [built.links > 0 && t("links", { count: built.links }), swap, p.shape === "stand" && t("standColors"), p.shape === "stand" && t("standHint")].filter((n) => typeof n === "string") : []
+  const notes = built ? [built.links > 0 && t("links", { count: built.links }), swap, p.shape !== "letters" && shared("multicolor"), p.shape === "stand" && t("standHint")].filter((n) => typeof n === "string") : []
 
   function overflowNote(taken: { width: string; height: string }) {
     if (isLoose(p) && advice) {

@@ -29,6 +29,7 @@
   },
   "editor": {
     "swap": "For two colors: in the slicer, add a filament change on the first layer above {height}. The printer pauses there and you swap the color.",
+    "multicolor": "For two colors on a multi-color printer, download “Two-color 3MF”, under the arrow next to Export 3MF.",
     "bedTurned": "The part fits the bed when turned 90°.",
     "turnedNote": "The part will be turned 90° to fit the bed.",
     "exportBusy": "Generating the file…",
@@ -43,7 +44,7 @@
     "stlWhole": "STL · one piece",
     "colors3mf": "Two-color 3MF",
     "colors3mfHint": "{body, select, placa {Letters and plate} base {Letters and base} other {Letters and backing}} as separate parts, already aligned.",
-    "colors3mfOpen": "In the slicer, choose the filament for each part. If it asks, open the file as one object with multiple parts.",
+    "colors3mfOpen": "In the slicer, choose the filament for each part. If it asks, open the file as one object with multiple parts. The part named “Letras” has the letters.",
     "colorsStl": "STL per color (ZIP)",
     "colorsStlHint": "{body, select, placa {Letters and plate} base {Letters and base} other {Letters and backing}} in separate files.",
     "colorsStlOpen": "Extract the ZIP and open both STL files together in the slicer, as one object with multiple parts. The one that ends in “letras” has the letters.",
