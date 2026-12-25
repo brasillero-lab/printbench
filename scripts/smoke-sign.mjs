@@ -1,7 +1,7 @@
 // TMPDIR=/var/tmp node scripts/smoke-sign.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
 import { unzipSync } from "fflate"
-import { check, completed, evaluate, finish, mouse, objectNames, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { check, completed, evaluate, finish, mouse, objectNames, press, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -35,6 +35,46 @@ async function capture(name) {
 
 await checkPreviewControls(evaluate, check)
 await capture("stand")
+{
+  const key = async (key, code) => {
+    for (const type of ["keyDown", "keyUp"]) await press({ type, key, code: key, windowsVirtualKeyCode: code, ...(key === "Enter" && type === "keyDown" && { text: "\r" }) })
+  }
+  const click = async (target) => {
+    const { x, y } = JSON.parse(await evaluate(`JSON.stringify((() => { const r = ${target}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })())`))
+    for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, x, y)
+  }
+  const type = (text) => evaluate(`document.execCommand("insertText", false, ${JSON.stringify(text)})`)
+  const text = (value) => waitFor(`sign.current().text === ${JSON.stringify(value)}`)
+  const field = 'document.getElementById("text")'
+
+  await evaluate(`${field}.focus()`)
+  await key("Tab", 9)
+  await key("Enter", 13)
+  await text("Marina♥")
+  check(await evaluate('document.activeElement.ariaLabel === "Coração"'), "by keyboard, the first drawing goes after the name")
+
+  await click(field)
+  await evaluate(`${field}.setSelectionRange(3, 3)`)
+  await click('sign.button("Estrela")')
+  await text("Mar★ina♥")
+  await type(" x")
+  await text("Mar★ xina♥")
+  check(await evaluate(`document.activeElement === ${field}`), "a click on a drawing does not interrupt the typing")
+  await evaluate(`${field}.setSelectionRange(3, 4)`)
+  await click('sign.button("Estrela")')
+  check(await evaluate(`${field}.selectionStart === 4 && ${field}.selectionEnd === 4 && ${field}.value === "Mar★ xina♥"`), "a drawing over itself only moves the caret")
+  await click('sign.button("Flor")')
+  await text("Mar★🌸 xina♥")
+  await evaluate('document.execCommand("undo")')
+  await text("Mar★ xina♥")
+  check(true, "the field's own undo takes a drawing back")
+}
+await change('edit("text","Helena ❤\uFE0F")', 'text.startsWith("Helena")')
+await capture("heart")
+await evaluate('sign.edit("text","Helena 🔥")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+check(await evaluate('document.querySelector("[data-slot=issue-bar]").innerText.includes("Os desenhos disponíveis estão abaixo do texto")'), "another emoji points to the drawings")
+await change('edit("text","Marina")', 'text === "Marina"')
 // Thicker strokes swallow the bridge of the i and its note, and the slider stays under the pointer.
 {
   const place = 'JSON.stringify((() => { const thumb = document.querySelector("#thicken").closest("[data-slot=field]").querySelector("[role=slider]").getBoundingClientRect(); return { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 } })())'
@@ -97,7 +137,7 @@ check(await evaluate('document.querySelector("aside").innerText.includes("troca 
 await change('button("Parafusos").click()', 'mount === "screws"')
 await change('button("Retangular").click()', 'plate === "rect"')
 await capture("plate-screws")
-await evaluate('sign.edit("text","Oi ♥")')
+await evaluate('sign.edit("text","Oi ♪")')
 await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
 check(await evaluate('sign.current().text === "João" && !sign.button("Exportar 3MF")'), "a missing character keeps the last sign and blocks export")
 await evaluate('sign.button("Corrigir").click()')

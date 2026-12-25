@@ -504,6 +504,19 @@ it("leaves no sliver of a hidden tail in the color of the letters", () => {
   })
 })
 
+it("stands a drawing beside a name like a letter, in one piece, and loose as a piece of its own", () => {
+  scoped((s) => {
+    for (const edge of ["straight", "balloon"] as const) {
+      const { solid } = whole(sign({ text: "Helena ❤\uFE0F", edge, size: 25 }), s)
+      expect(bodies(solid, s)).toBe(1)
+      expect(bodies(whole(sign({ text: "Bento ♥★✨🌸🌙☁👑", shape: "letters", font: "fredoka", edge, size: 25 }), s).solid, s)).toBe(1)
+    }
+    const p = loose({ text: "Bento ♥", font: "fredoka", edge: "balloon", spacing: 20 })
+    expect(whole(p, s)).toMatchObject({ fused: false, pieces: 6 })
+    expect(readThreeMf(buildExport(wasm, p, { bedWidth: 400, bedDepth: 400 }, "3mf").file.data).items.map((o) => o.name)).toEqual(["1 B", "2 e", "3 n", "4 t", "5 o", "6 ♥"])
+  })
+})
+
 it("sinks raised letters into the plate and stops them at its face", () => {
   scoped((s) => {
     const { solid, body, letters } = whole(plate({ text: "Bia", font: "lilita" }), s)
@@ -581,8 +594,14 @@ it("thickens strokes on both sides and warns about thin ones", () => {
 
 it("explains every refusal instead of changing the value", () => {
   expect(issue(sign({ text: " \n " }), "text")).toBe("Digite pelo menos uma letra.")
-  expect(issue(sign({ text: "Oi ♥" }), "text")).toBe("Tire ♥ do texto. A fonte Pacifico não tem esse caractere.")
-  expect(issue(sign({ text: "Ana ❤\uFE0F" }), "text")).toBe("Tire ❤ do texto. A fonte Pacifico não tem esse caractere.")
+  expect(issue(sign({ text: "Oi ♪" }), "text")).toBe("Tire ♪ do texto. A fonte Pacifico não tem esse caractere.")
+  expect(issue(sign({ text: "Oi 🔥♥⚽♪" }), "text")).toBe("Tire 🔥 ⚽ do texto. Os desenhos disponíveis estão abaixo do texto.")
+  // Another font has this one.
+  expect(issue(sign({ text: "Play ▶", font: "fredoka" }), "text")).toBe("Tire ▶ do texto. A fonte Fredoka Bold não tem esse caractere.")
+  expect(issue(sign({ text: "Play ▶", font: "bungee" }), "text")).toBeUndefined()
+  // Emoji made of several characters, as the person sees them.
+  for (const emoji of ["1\uFE0F\u20E3", "❤\uFE0F\u200D🔥", "🇧🇷", "👍🏽", "👩\u200D👧"])
+    expect(issue(sign({ text: `Bia ${emoji}${emoji}` }), "text")).toBe(`Tire ${emoji} do texto. Os desenhos disponíveis estão abaixo do texto.`)
   expect(issue(sign({ text: "a".repeat(61) }), "text")).toBe("Use até 60 letras.")
   expect(issue(sign({ text: "a\nb\nc\nd\ne" }), "text")).toBe("Use até 4 linhas.")
   expect(issue(sign({ size: 200 }), "size")).toBe("Use de 8 a 150 mm.")

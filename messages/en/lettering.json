@@ -55,8 +55,19 @@
     "long": "Use up to {max} letters.",
     "lines": "Use up to {max} lines.",
     "missing": "{count, plural, =1 {Remove {chars} from the text. The font {font} doesn’t have it.} other {Remove {chars} from the text. The font {font} doesn’t have them.}}",
+    "drawing": "Remove {chars} from the text. The available shapes are below the text.",
     "range": "Use {min} to {max} mm.",
     "percent": "Use {min} to {max}% of the letter height.",
     "radius": "Reduce the corner radius to {max} or less."
+  },
+  "drawings": {
+    "add": "Add a shape",
+    "heart": "Heart",
+    "star": "Star",
+    "sparkles": "Sparkles",
+    "flower": "Flower",
+    "moon": "Moon",
+    "cloud": "Cloud",
+    "crown": "Crown"
   }
 }

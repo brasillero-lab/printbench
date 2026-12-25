@@ -9,7 +9,7 @@ The editor at `/letras/letreiro/` turns typed text into loose letters, a joined 
 ## Sources of truth
 
 - `core/params.ts` owns ranges, defaults, screw recesses and derived extents in mm. Letter and line spacing are percentages of the letter height, so they scale with it.
-- `src/shared/lettering/` turns text into contours (`layout.ts`), cleans them (`section.ts`), ties loose pieces (`links.ts`) and gives them height (`relief.ts`). It also holds what this editor and Chaveiro have in common: the limits of the text and the bed (`params.ts`), file names and formats (`files.ts`), the worker's two ends (`client.ts`, `serve.ts`), the editor's state (`useLetteringEditor.ts`) and its screen (`LetteringEditor.tsx`, `controls.tsx`). A change there reaches both tools. Fonts are listed in `src/shared/text/fonts.ts`.
+- `src/shared/lettering/` turns text into contours (`layout.ts`), cleans them (`section.ts`), ties loose pieces (`links.ts`) and gives them height (`relief.ts`). It also holds what this editor and Chaveiro have in common: the limits of the text and the bed (`params.ts`), file names and formats (`files.ts`), the worker's two ends (`client.ts`, `serve.ts`), the editor's state (`useLetteringEditor.ts`) and its screen (`LetteringEditor.tsx`, `controls.tsx`). A change there reaches both tools. Fonts are listed in `src/shared/text/fonts.ts`. Hearts, stars and the other shapes are characters too: `drawings.ts` holds their outlines, one capital high, and the emoji that stand for each. They replace the font's own, so they look the same in every font.
 - X runs along the text and y = 0 is the last baseline. Every shape is built in print position, lying on its back at z = 0. The preview stands the desk sign up.
 
 ## Construction

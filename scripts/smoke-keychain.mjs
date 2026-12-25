@@ -34,6 +34,8 @@ async function capture(name) {
 
 await checkPreviewControls(evaluate, check)
 await capture("default")
+await change('edit("text","bia ✨♥")', 'text === "bia ✨♥"')
+await capture("drawings")
 await change('edit("text","Ana Lia")', 'text === "Ana Lia"')
 await change('button("Pacifico").click()', 'font === "pacifico"')
 await change('button("Reto").click()', 'edge === "straight"')

@@ -36,6 +36,9 @@ export function textIssue({ text, font }: TextSettings, most: { letters: number;
   if (count > most.letters) return message("lettering.errors.long", { max: most.letters })
   if (textLines(text).length > most.lines) return message("lettering.errors.lines", { max: most.lines })
   const missing = missingLetters(font, text)
+  // No font would help with these.
+  const pictures = missing.filter((c) => /[\p{Emoji_Presentation}\uFE0F\u20E3]/u.test(c))
+  if (pictures.length) return message("lettering.errors.drawing", { chars: pictures.join(" ") })
   if (missing.length) return message("lettering.errors.missing", { count: missing.length, chars: missing.join(" "), font: FONT_LABELS[font] })
 }
 

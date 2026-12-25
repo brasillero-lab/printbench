@@ -321,7 +321,8 @@ it("keeps the full relief when strokes are too narrow for the chamfer, and says 
 
 it("explains every refusal instead of changing the value", () => {
   expect(issue(tag({ text: "" }), "text")).toBe("Digite pelo menos uma letra.")
-  expect(issue(tag({ text: "Oi ♥♪" }), "text")).toBe("Tire ♥ ♪ do texto. A fonte Fredoka Bold não tem esses caracteres.")
+  expect(issue(tag({ text: "Oi ♫♪" }), "text")).toBe("Tire ♫ ♪ do texto. A fonte Fredoka Bold não tem esses caracteres.")
+  expect(issue(tag({ text: "bia ✨" }), "text")).toBeUndefined()
   expect(issue(tag({ text: "a".repeat(41) }), "text")).toBe("Use até 40 letras.")
   expect(issue(tag({ hole: 2 }), "hole")).toBe("Use de 2,5 a 12 mm.")
   expect(issue(tag({ position: 101 }), "position")).toBe("Use de 0 a 100%.")
