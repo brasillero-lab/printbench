@@ -76,7 +76,7 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
   const abort = useRef<AbortController | null>(null)
 
   const run = useCallback(
-    async (start: ExportStart, note?: string): Promise<ExportOutcome<TFailure>> => {
+    async (start: ExportStart): Promise<ExportOutcome<TFailure>> => {
       if (abort.current) return { ok: false, error: t("busy") }
       const controller = new AbortController()
       abort.current = controller
@@ -97,16 +97,7 @@ export function useExportRunner<TFailure = never>(options?: ExportRunnerOptions<
           },
           (file) => {
             download(file.data as BlobPart, file.filename, file.mime)
-            toast.success(t("done"), {
-              description: note ? (
-                <>
-                  <span className="block">{file.filename}</span>
-                  <span className="block">{note}</span>
-                </>
-              ) : (
-                file.filename
-              ),
-            })
+            toast.success(t("done"), { description: file.filename })
           },
           mapFailure
         )

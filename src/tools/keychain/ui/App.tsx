@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 
 import { formatMm } from "@/shared/format"
-import { LetteringEditor } from "@/shared/lettering/LetteringEditor"
+import { LetteringEditor, useBodyFormats } from "@/shared/lettering/LetteringEditor"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { withFonts } from "@/shared/text/fonts"
 import { defaults, dimensions, frame, largestSize, layout, validate } from "../core/params"
@@ -15,7 +15,6 @@ const tool = { defaults, session, isDefault, createClient: createKeychainClient,
 export function App() {
   const t = useTranslations("keychain.editor")
   const shared = useTranslations("lettering.editor")
-  const common = useTranslations("shared.editor")
   const editor = useLetteringEditor(tool)
   const { p, fonts, valid, invalid, dragging, overflow, bed } = editor
   // Notes describe the keychain on screen until the next one replaces it, so they don't blink during an edit.
@@ -28,19 +27,16 @@ export function App() {
     position: stuck ? t(p.plate === "rect" ? "fixedRing" : "fixedRingContour") : undefined,
   }
   const swap = shared("swap", { height: formatMm(p.plateDepth) })
+  const formats = useBodyFormats("fundo", swap)
   const area = bed.area
   const largest = useMemo(() => overflow && withFonts(fonts, () => largestSize(p, area)), [overflow, fonts, p, area])
   return (
     <LetteringEditor
       editor={editor}
-      notes={built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap] : []}
+      notes={built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap, shared("multicolor")] : []}
       bedNote={overflow && (largest ? t("bedOverflow", { ...overflow, max: formatMm(largest) }) : t("bedSplit", overflow))}
-      copy={{ exportHint: t("exportHint"), chooseFormat: t("chooseFormat"), lastValid: t("lastValid") }}
-      formats={[
-        { format: "3mf", label: common("export3mf"), next: swap },
-        { format: "stl", label: t("stl"), next: swap },
-        { format: "colors", label: t("colors"), hint: t("colorsHint"), next: t("colorsOpen") },
-      ]}
+      copy={{ exportHint: t("exportHint"), lastValid: t("lastValid") }}
+      formats={formats}
       fitKey="keychain"
     >
       <Controls history={editor.history} issues={editor.issues} warnings={warnings} />

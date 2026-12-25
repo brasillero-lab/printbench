@@ -8,6 +8,7 @@ import { loadKernel } from "@/shared/geometry/kernel"
 import { message, type MessageKey } from "@/shared/message"
 import { loadFont } from "@/shared/text/fonts"
 import { workerClock } from "@/shared/timing/trace"
+import type { LetteringFormat } from "./files"
 import type { TextSettings } from "./layout"
 import type { LetteringPreview, Reply, Request } from "./protocol"
 
@@ -15,13 +16,13 @@ declare const self: DedicatedWorkerGlobalScope
 const url = new URL("manifold-3d/manifold.wasm", import.meta.url).href
 
 /** Answers a tool's `LetteringClient` from its worker. */
-export function serve<P extends TextSettings, V extends LetteringPreview, F>(tool: {
+export function serve<P extends TextSettings, V extends LetteringPreview>(tool: {
   preview: (wasm: ManifoldToplevel, params: P, bed: BedArea) => V
-  buildExport: (wasm: ManifoldToplevel, params: P, bed: BedArea, format: F, progress: (p: ExportProgress) => void) => { file: EncodedFile }
+  buildExport: (wasm: ManifoldToplevel, params: P, bed: BedArea, format: LetteringFormat, progress: (p: ExportProgress) => void) => { file: EncodedFile }
   /** Shown when the build fails without a message of its own. */
   failure: MessageKey
 }) {
-  self.onmessage = async ({ data }: MessageEvent<Request<P, F>>) => {
+  self.onmessage = async ({ data }: MessageEvent<Request<P>>) => {
     const clock = workerClock()
     const { id } = data
     const post = (reply: Reply<V>, transfers: Transferable[] = []) => self.postMessage(reply, transfers)

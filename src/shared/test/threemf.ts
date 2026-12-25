@@ -34,6 +34,8 @@ export interface ReadItem {
   name: string
   mesh: MeshData
   transform: Affine
+  /** Name of the object that holds this mesh as a part. */
+  assembly?: string
   /** Callers that need an explicit placement check it. */
   hasTransform: boolean
 }
@@ -191,15 +193,24 @@ export function readThreeMf(bytes: Uint8Array): ReadPackage {
 
   const objects: ReadObject[] = []
   const byId = new Map<string, ReadObject>()
+  const assemblies = new Map<string, { name: string; parts: Element[] }>()
   const resources = only(root!, CORE_NS, "resources", "model")
   const build = only(root!, CORE_NS, "build", "model")
   for (const o of children(resources, CORE_NS, "object")) {
     const id = o.getAttribute("id") ?? ""
     if (!INTEGER.test(id) || Number(id) < 1)
       fail(`object id "${id}" is not a positive integer`)
-    if (byId.has(id)) fail(`object id ${id} repeated`)
+    if (byId.has(id) || assemblies.has(id)) fail(`object id ${id} repeated`)
     const type = o.getAttribute("type")
     if (type && type !== "model") fail(`object ${id} has type "${type}"`)
+    const components = children(o, CORE_NS, "components")
+    if (components.length) {
+      assemblies.set(id, {
+        name: o.getAttribute("name") ?? "",
+        parts: children(components[0], CORE_NS, "component"),
+      })
+      continue
+    }
     const obj = {
       id,
       name: o.getAttribute("name") ?? "",
@@ -209,7 +220,14 @@ export function readThreeMf(bytes: Uint8Array): ReadPackage {
     byId.set(id, obj)
   }
 
-  const items = children(build, CORE_NS, "item").map((it, i): ReadItem => {
+  const placed = children(build, CORE_NS, "item").flatMap((it): { it: Element; assembly?: string }[] => {
+    const whole = assemblies.get(it.getAttribute("objectid") ?? "")
+    if (!whole) return [{ it }]
+    if (it.getAttribute("transform") !== null)
+      fail("a transform on an assembly is not supported")
+    return whole.parts.map((part) => ({ it: part, assembly: whole.name }))
+  })
+  const items = placed.map(({ it, assembly }, i): ReadItem => {
     const objectId = it.getAttribute("objectid") ?? ""
     const obj =
       byId.get(objectId) ??
@@ -232,6 +250,7 @@ export function readThreeMf(bytes: Uint8Array): ReadPackage {
       name: obj.name,
       mesh: obj.mesh,
       transform,
+      ...(assembly !== undefined && { assembly }),
       hasTransform: t !== null,
     }
   })

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { formatMm, formatMmUp, formatNumber } from "@/shared/format"
-import { LetteringEditor } from "@/shared/lettering/LetteringEditor"
+import { LetteringEditor, useBodyFormats } from "@/shared/lettering/LetteringEditor"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { SCRIPT_FONTS, withFonts } from "@/shared/text/fonts"
 import { defaults, dimensions, hasTails, largestSize, layout, validate, type Sign } from "../core/params"
@@ -41,8 +41,9 @@ export function App() {
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? shared("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
     thin: thin ? t("thin") : undefined,
   }
-  const twoColors = p.shape === "plate" ? shared("swap", { height: formatMm(p.plateDepth) }) : p.shape === "stand" ? t("oneColor") : undefined
-  const notes = built ? [built.links > 0 && t("links", { count: built.links }), twoColors, p.shape === "stand" && t("standHint")].filter((n) => typeof n === "string") : []
+  const swap = p.shape === "plate" ? shared("swap", { height: formatMm(p.plateDepth) }) : undefined
+  const bodyFormats = useBodyFormats(p.shape === "plate" ? "placa" : "base", swap)
+  const notes = built ? [built.links > 0 && t("links", { count: built.links }), swap, p.shape !== "letters" && shared("multicolor"), p.shape === "stand" && t("standHint")].filter((n) => typeof n === "string") : []
 
   function overflowNote(taken: { width: string; height: string }) {
     if (isLoose(p) && advice) {
@@ -61,11 +62,15 @@ export function App() {
       notes={notes}
       bedNote={overflow && overflowNote(overflow)}
       details={shown ? [t("pieces", { count: shown.preview.pieces })] : undefined}
-      copy={{ exportHint: t("exportHint"), chooseFormat: t("chooseFormat"), lastValid: t("lastValid") }}
-      formats={[
-        { format: "3mf", label: common("export3mf"), next: twoColors },
-        { format: "stl", label: t("stl"), next: twoColors },
-      ]}
+      copy={{ exportHint: t("exportHint"), lastValid: t("lastValid") }}
+      formats={
+        p.shape === "letters"
+          ? [
+              { format: "3mf", label: common("export3mf") },
+              { format: "stl", label: shared("stl") },
+            ]
+          : bodyFormats
+      }
       fitKey={displayed?.shape}
     >
       <Controls history={editor.history} issues={editor.issues} tailed={tailed} warnings={warnings} />

@@ -79,6 +79,7 @@
 @media (max-height: 740px) and (max-width: 767px) {
   [data-slot="workbench"] [data-slot="preview-stage"] { height: 20dvh; }
   .studio-inspector > #exportar { max-height: 6rem; }
+  .studio-inspector > #exportar:has([data-slot="export-steps"]) { max-height: 45%; }
   .studio-inspector { overflow-y: auto; }
   .studio-search { padding-block: .25rem; }
 }

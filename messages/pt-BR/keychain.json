@@ -20,16 +20,11 @@
   },
   "editor": {
     "thin": "Há traços com menos de 0,8 mm, que podem falhar na impressão. Aumente a altura das letras ou use “Engrossar o traço”, em Letras.",
-    "stl": "STL · peça única",
     "links": "{count, plural, =1 {Uma ponte no fundo une as partes do texto.} other {# pontes no fundo unem as partes do texto.}}",
     "bedOverflow": "O chaveiro ocupa {width} × {height}. Use letras de até {max} ou escolha uma mesa maior.",
     "exportHint": "Uma peça na posição de impressão.",
-    "chooseFormat": "Escolha entre 3MF, STL e um STL por cor.",
-    "colors": "STL por cor (ZIP)",
     "lastValid": "Mostrando o último chaveiro válido.",
     "bedSplit": "O chaveiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior.",
-    "colorsHint": "Fundo e letras em arquivos separados, para impressora multicor.",
-    "colorsOpen": "Abra os dois STL, fundo e letras, juntos no fatiador, como um só objeto com várias partes.",
     "fixedRing": "Este lado é curto para mover o furo. Reduza o raio dos cantos ou escolha outro lado.",
     "fixedRingContour": "Este lado é curto para mover o furo. Escolha outro lado."
   },

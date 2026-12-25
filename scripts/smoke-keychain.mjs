@@ -13,7 +13,7 @@ check(await evaluate('document.querySelector("[data-slot=part-summary]").innerTe
 await evaluate(`window.keychain = {
   stats: () => document.querySelector("[data-preview-stats]").dataset,
   current: () => JSON.parse(document.querySelector("main").dataset.previewSettings),
-  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text || (b.role === "menuitem" && b.textContent.startsWith(text + " ("))),
+  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text || (b.role === "menuitem" && b.firstElementChild?.firstChild?.textContent.startsWith(text))),
   edit(id, value) {
     const input = document.getElementById(id)
     const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
@@ -55,7 +55,7 @@ await capture("mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow")
 await resize(1920, 1080)
 const base = "chaveiro-ana-lia-pacifico-14mm"
-for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
+for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "-cores.3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
   const before = completed().length
   if (suffix !== ".3mf") {
     // The last menu fades out with its items still in place.
@@ -70,9 +70,37 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única",
   const valid =
     suffix === ".stl"
       ? data.readUInt32LE(80) * 50 + 84 === data.length
-      : suffix === ".3mf"
-        ? objectNames(file.filePath).join() === "Chaveiro"
+      : suffix.endsWith(".3mf")
+        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Chaveiro" : "Fundo,Letras,Chaveiro")
         : Object.keys(unzipSync(data)).join() === `${base}-fundo.stl,${base}-letras.stl`
   check(file.suggestedFilename === base + suffix && valid, base + suffix, Math.round(file.completedAt - start) + " ms")
 }
+// The steps for the slicer stay on screen, and only those of the last file.
+await sleep(6000)
+check(await evaluate('document.querySelector("[data-slot=export-steps]").innerText.includes("Extraia o ZIP") && !document.querySelector("[data-sonner-toast]")'), "the steps of the last file wait to be closed")
+await capture("steps")
+await resize(390, 730)
+check(
+  await evaluate(`(() => {
+    const dock = document.querySelector("#exportar").getBoundingClientRect(), button = keychain.button("Exportar 3MF").getBoundingClientRect()
+    const steps = document.querySelector("[data-slot=export-steps]").getBoundingClientRect()
+    return button.top >= dock.top && button.bottom <= Math.min(dock.bottom, innerHeight) && steps.top < button.top - 16
+  })()`),
+  "on a short phone the steps leave the export button in sight"
+)
+await capture("steps-short")
+await resize(1920, 1080)
+await evaluate('keychain.edit("text","")')
+await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+await evaluate('keychain.button("Fechar instruções").click()')
+check(await evaluate('document.activeElement.id === "exportar"'), "closing the steps of a wrong part keeps the focus in the panel")
+await change('edit("text","Ana")', 'text === "Ana"')
+{
+  const before = completed().length
+  await evaluate('keychain.button("Exportar 3MF").click()')
+  await waitForDownload(before)
+  await waitFor('!!document.querySelector("[data-slot=export-steps]")')
+}
+await evaluate('keychain.button("Fechar instruções").click()')
+check(await evaluate('!document.querySelector("[data-slot=export-steps]") && document.activeElement.textContent === "Exportar 3MF"'), "closing the steps leaves the focus on the export button")
 finish()

@@ -15,6 +15,7 @@ import { useHistory, type HistorySlot } from "@/shared/ui/useHistory"
 import { useMessage } from "@/shared/ui/useMessage"
 import { usePreviewTimer } from "@/shared/ui/usePreviewTimer"
 import type { LetteringClient } from "./client"
+import type { LetteringFormat } from "./files"
 import type { TextSettings } from "./layout"
 import type { placeOnBed } from "./params"
 import type { LetteringPreview } from "./protocol"
@@ -22,11 +23,11 @@ import type { LetteringPreview } from "./protocol"
 export type Issues = Partial<Record<string, Message>>
 
 /** What a part made of text brings to its editor. A module constant: the editor builds its worker once. */
-export interface LetteringTool<P extends TextSettings, V extends LetteringPreview, F, I extends Issues> {
+export interface LetteringTool<P extends TextSettings, V extends LetteringPreview, I extends Issues> {
   defaults: P
   session: HistorySlot<P>
   isDefault: (p: P) => boolean
-  createClient: () => LetteringClient<P, V, F>
+  createClient: () => LetteringClient<P, V>
   validate: (p: P) => I
   dimensions: (p: P) => { width: number; height: number; depth: number }
   layout: (p: P, bed: BedArea) => ReturnType<typeof placeOnBed>
@@ -39,7 +40,7 @@ const NO_ISSUES = {}
 const exportFailure = (e: unknown) => (e instanceof MessageError ? e.detail : undefined)
 
 /** Everything that the editor of a part made of text does between its controls and the screen. */
-export function useLetteringEditor<P extends TextSettings, V extends LetteringPreview, F, I extends Issues>(tool: LetteringTool<P, V, F, I>) {
+export function useLetteringEditor<P extends TextSettings, V extends LetteringPreview, I extends Issues>(tool: LetteringTool<P, V, I>) {
   const t = useTranslations("lettering.editor")
   const msg = useMessage()
   const show = (m: Message | string) => (typeof m === "string" ? m : msg(m))
@@ -49,6 +50,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
   const [shown, setShown] = useState<{ params: P; preview: V; trace: Trace } | null>(null)
   const [failure, setFailure] = useState<{ params: P; message: Message | string } | null>(null)
   const [exportError, setExportError] = useState<Message | string | null>(null)
+  const [steps, setSteps] = useState<{ filename: string; text: string } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const timer = usePreviewTimer()
   const sequence = usePreviewSequence()
@@ -64,7 +66,7 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     },
   }
   const runner = useExportRunner({ mapFailure: exportFailure })
-  const client = useRef<LetteringClient<P, V, F> | null>(null)
+  const client = useRef<LetteringClient<P, V> | null>(null)
   const { fonts, ready, failed: fontFailed } = useFont(p.font, attempt)
   const issues = useMemo(() => (ready ? withFonts(fonts, () => tool.validate(p)) : (NO_ISSUES as I)), [fonts, ready, p, tool])
   // A part whose font is still loading is pending, neither valid nor wrong.
@@ -144,18 +146,27 @@ export function useLetteringEditor<P extends TextSettings, V extends LetteringPr
     displayed,
     size: displayed && withFonts(fonts, () => tool.dimensions(displayed)),
     previewError: fontFailed ? t("fontFailed") : failure?.params === p ? show(failure.message) : null,
+    /** What to do in the slicer with the last saved file. */
+    steps,
+    closeSteps: () => setSteps(null),
     exportError: exportError && show(exportError),
     timer,
     drag,
     dragging,
     runner,
     disabled,
-    /** `next` tells what to do with the file, once it is saved. */
-    async exportFile(format: F, next?: string) {
+    /** `next` becomes the steps, once the file is saved. */
+    async exportFile(format: LetteringFormat, next?: string) {
       const worker = client.current
       if (disabled || !worker) return
       setExportError(null)
-      const result = await runner.run(({ signal, onProgress }) => worker.exportFile(p, bedArea, format, signal, onProgress), next)
+      let filename = ""
+      const result = await runner.run(async ({ signal, onProgress }) => {
+        const saved = await worker.exportFile(p, bedArea, format, signal, onProgress)
+        filename = saved.file.filename
+        return saved
+      })
+      if (result.ok) setSteps(next ? { filename, text: next } : null)
       if (!result.ok && "error" in result) setExportError(result.failure ?? result.error)
     },
     retry() {
