@@ -3,7 +3,7 @@ import type { Vec2 } from "manifold-3d"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
 import { bounds, cornerRoom, layText, letterCount, missingLetters, textLines, type TextSettings } from "@/shared/lettering/layout"
-import { lineBands } from "@/shared/lettering/links"
+import { lineBands, linkLoops, loopsMeet, type Segment } from "@/shared/lettering/links"
 import { message, type Message } from "@/shared/message"
 import type { Box } from "@/shared/text/layout"
 import { FONT_LABELS } from "@/shared/text/fonts"
@@ -97,17 +97,26 @@ const span = (r: number) => {
 }
 
 /** How far out the centre of a disc of radius `r` stops at `x` when it comes in from outside and meets the points. */
-const rest = (points: readonly (Vec2 | undefined)[], x: number, r: number) =>
-  points.reduce((max, q) => (q && Math.abs(q[0] - x) < r ? Math.max(max, q[1] + Math.sqrt(r * r - (q[0] - x) ** 2)) : max), -Infinity)
+const rest = (points: readonly Vec2[], x: number, r: number) => {
+  let max = -Infinity
+  for (const [a, out] of points) if (Math.abs(a - x) < r) max = Math.max(max, out + Math.sqrt(r * r - (a - x) ** 2))
+  return max
+}
+
+/** mm of plate under the ring where it sits across a gap. */
+const SEAT = 4
 
 /**
- * How far out the ring's centre goes at `at` along its side. The backing keeps `keep` around the text and closes over
- * notches, so a disc of radius `roller` rolls over it from outside and the hole rests on the surface that it leaves.
+ * How far out the ring's centre goes at `at` along its side, and the piece of plate that it rests on. The backing keeps
+ * `keep` around the text and closes over notches, so a disc of radius `roller` rolls over it from outside. The hole
+ * rests on the surface that the disc leaves, and the seat fills the plate up to that same surface.
  */
-function standoff(contours: readonly Vec2[][], at: number, hole: number, keep: number, roller: number, along: 0 | 1, outward: 1 | -1): number | null {
+function standoff(contours: readonly Vec2[][], at: number, hole: number, keep: number, roller: number, along: 0 | 1, outward: 1 | -1): { out: number; seat: Vec2[] } {
   const across = along === 0 ? 1 : 0
   const clear = hole + keep
-  const cells = Math.ceil((hole + 2 * roller + keep) / STEP)
+  // Reaches the walls of the widest gap that the disc rests across.
+  const wide = Math.max(hole, roller) + 2 * STEP
+  const cells = Math.ceil((wide + 2 * roller + keep) / STEP)
   /** The outermost point of the text in each cell. */
   const top: (Vec2 | undefined)[] = Array.from({ length: 2 * cells + 1 })
   let far = -Infinity
@@ -128,40 +137,87 @@ function standoff(contours: readonly Vec2[][], at: number, hole: number, keep: n
         reach(p[along] + t * (q[along] - p[along]) - at, outward * (p[across] + t * (q[across] - p[across])))
       }
     }
-  const rolled = span(hole + roller).map((x) => ({ x, out: rest(top, x, keep + roller) }))
-  const surface = span(hole).map((x): Vec2 => {
-    const under = rolled.filter((c) => Math.abs(c.x - x) <= roller).map((c) => c.out - Math.sqrt(roller * roller - (c.x - x) ** 2))
-    return [x, Math.min(...under)]
-  })
-  const out = Math.max(far, rest(surface, 0, hole))
-  return out === -Infinity ? null : out
+  const tops = top.filter((q) => q !== undefined)
+  const rolled = span(wide + roller).map((x) => ({ x, out: rest(tops, x, keep + roller) }))
+  const surface = span(wide)
+    .map((x): Vec2 => {
+      const low = rolled.map((c) => (Math.abs(c.x - x) <= roller ? c.out - Math.sqrt(roller * roller - (c.x - x) ** 2) : Infinity))
+      return [x, Math.min(...low)]
+    })
+    .filter(([, out]) => Number.isFinite(out))
+  const height = ([x, out]: Vec2) => (Math.abs(x) < hole ? out + Math.sqrt(hole * hole - x * x) : -Infinity)
+  const contact = surface.reduce((best, q, i) => (height(q) > height(surface[best]) ? i : best), 0)
+  // Past a drop deeper than the seat, nothing holds the ring and a loose end would stick out.
+  const holds = (q?: Vec2) => !!q && q[1] >= surface[contact][1] - SEAT
+  let [first, last] = [contact, contact]
+  while (holds(surface[first - 1])) first--
+  while (holds(surface[last + 1])) last++
+  const under = surface.slice(first, last + 1)
+  const ring = [...under, ...under.map(([x, out]): Vec2 => [x, out - SEAT]).reverse()]
+  return {
+    out: Math.max(far, height(surface[contact])),
+    seat: ring.map(([x, out]) => (along === 0 ? [at + x, out] : [outward * out, at + x])),
+  }
 }
 
-/** The plate without the ring, and the ring's centre. In mm, with y = 0 on the last baseline. Needs the font. */
+const loopOf = ({ x0, y0, x1, y1 }: Box): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+/** mm. A thinner bar between two words would snap in a pocket. */
+const MIN_BAR = 4
+
+/** The bars that keep a plate that follows the letters in one piece, `bar` mm wide. */
+function plateBars(p: Keychain, plate: Box) {
+  const { contours, lines } = layText(p, COARSE)
+  const bar = Math.max(MIN_BAR, 2 * p.margin)
+  const loops = [...contours, ...lineBands(lines.map((line) => bounds(line.flat()))).map(loopOf)]
+  // Near the top or the bottom of the text, a bar moves in to keep its full width.
+  const inside = (y: number) => Math.min(Math.max(y, plate.y0 + bar / 2), plate.y1 - bar / 2)
+  const bars = linkLoops(loops, bar, loopsMeet).flatMap(([a, b]) => {
+    const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - 2 * p.thicken
+    // Closer letters already meet over that width.
+    if (gap <= 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2))) return []
+    return [{ gap, link: [[a[0], inside(a[1])], [b[0], inside(b[1])]] as Segment }]
+  })
+  return { bar, bars }
+}
+
+/**
+ * The plate without the ring, the bars inside it, the ring's centre and its seat. In mm, with y = 0 on the last
+ * baseline. Needs the font.
+ */
 export function frame(p: Keychain) {
   // The same arcs as the export, or a large round letter would come closer to the hole than the margin.
   const { contours, lines, box } = layText(p, { arcStepDeg: 4 })
-  const letters = grow(box, p.thicken)
-  const plate = grow(letters, p.margin)
+  const keep = p.margin + p.thicken
+  const plate = grow(box, keep)
   const along = p.side === "top" ? 0 : 1
   const outward = p.side === "left" ? -1 : 1
   const [low, high] = along === 0 ? [plate.x0, plate.x1] : [plate.y0, plate.y1]
-  const edge = p.side === "left" ? -plate.x0 : p.side === "right" ? plate.x1 : plate.y1
   // The hole starts where the plate ends, so the ring never thins the material around a letter.
   const inset = p.plate === "rect" ? Math.min(Math.max(p.radius, p.margin), (high - low) / 2) : p.margin
   /** mm that the ring can move along its side. */
   const travel = high - low - 2 * inset
   const at = low + inset + (travel * p.position) / 100
-  // The filled space between lines is backing too: through a gap between words the hole would end up deep inside it.
-  const bands = lineBands(lines.map((line) => bounds(line.flat()))).map(({ x0, y0, x1, y1 }): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
   // At least as wide as the ring's tab, so that a split ring reaches the hole through what stays open.
-  // The slack covers the sampling, or a gap at the limit would still close.
-  const roller = Math.max(p.hole / 2 + p.wall, p.margin / 2, BLEND) + STEP
-  const free = p.plate === "rect" ? null : standoff([...contours, ...bands], at, p.hole / 2, p.margin + p.thicken, roller, along, outward)
-  // Over a gap between words, the ring rests against the edge of the text's box.
-  const out = free ?? edge + p.hole / 2
+  const roller = Math.max(p.hole / 2 + p.wall, p.margin / 2, BLEND)
+  const { bar, bars } = p.plate === "rect" ? { bar: 0, bars: [] } : plateBars(p, plate)
+  let out: number
+  let seat: Vec2[] = []
+  if (p.plate === "rect") out = (p.side === "left" ? -plate.x0 : p.side === "right" ? plate.x1 : plate.y1) + p.hole / 2
+  else {
+    // The space between lines and the bars are backing too, and the hole would end up deep inside them.
+    const bands = lineBands(lines.map((line) => bounds(line.flat()))).map(loopOf)
+    const extra = Math.max(0, bar / 2 - keep)
+    const beams = bars.map(({ link: [a, b] }): Vec2[] => {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      const [nx, ny] = [((a[1] - b[1]) * extra) / length, ((b[0] - a[0]) * extra) / length]
+      return [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]
+    })
+    // The slack covers the sampling, or a gap at the limit would still close over the hole.
+    ;({ out, seat } = standoff([...contours, ...bands, ...beams], at, p.hole / 2, keep, roller + STEP, along, outward))
+  }
   const centre: Vec2 = along === 0 ? [at, out] : [outward * out, at]
-  return { letters, plate, centre, roller, travel }
+  return { plate, centre, seat, travel, bar, bars }
 }
 
 function textIssue(p: Keychain): Message | undefined {

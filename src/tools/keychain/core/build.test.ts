@@ -115,6 +115,35 @@ it("keeps the hole at the outside of the backing, one wall away from the open", 
   }
 })
 
+it("rests the hole on a wide bar without weakening it", () => {
+  for (const o of [
+    { text: "L T", font: "righteous", spacing: 6, margin: 11, position: 47, hole: 2.5, wall: 1.6 },
+    { text: "L T", font: "righteous", spacing: 9, margin: 12, position: 48 },
+    { text: "A H", font: "lilita", spacing: 12, margin: 12, position: 54, hole: 2.5, wall: 1.6 },
+    { text: "A H", font: "lilita", spacing: 12, margin: 12, position: 55 },
+    // The backing falls away right beside the tail of the L.
+    { text: "J L", font: "pacifico", size: 46.5, spacing: 44, margin: 1, side: "right", position: 31, hole: 4.8, wall: 5 },
+    // Gaps at the limit of what the backing closes over.
+    { text: "I I", font: "alfa-slab", spacing: 7.49, margin: 11.65, position: 49.77, hole: 2.5, wall: 1.6 },
+    { text: "H H\nHHH", font: "bungee", spacing: 3.5, margin: 11.54, position: 49.62, hole: 2.5, wall: 1.6 },
+    { text: "L u", font: "lilita", spacing: -20, margin: 1, position: 35, hole: 6.3, wall: 1.7 },
+  ] as Partial<Keychain>[]) {
+    const p = tag({ bevel: 0, size: 60, side: "top", ...o })
+    for (const quality of ["preview", "export"] as const)
+      scoped((s) => {
+        const { plate } = whole(p, s, quality)
+        const wall = outward(p, plate, s)
+        expect(wall, JSON.stringify(o)).toBeGreaterThan(p.wall - 0.1)
+        expect(wall, JSON.stringify(o)).toBeLessThan(p.wall + 0.6)
+        // Every neck is wider than 1.8 mm, or 3.6 mm where the margin allows it: thinner ones would part here.
+        const [x, y] = frame(p).centre
+        const bore = s.own(s.own(wasm.CrossSection.circle(p.hole / 2 + 0.05, 90)).translate([x, y]))
+        const inset = s.own(s.own(s.own(plate.slice(0.2)).add(bore)).offset(p.margin < 2 ? -0.9 : -1.8, "Round", 2, 90))
+        expect(inset.decompose().map((c) => s.own(c)).filter((c) => c.area() > 1), JSON.stringify(o)).toHaveLength(1)
+      })
+  }
+})
+
 it("moves the hole along a short rectangle, whatever its size", () => {
   const p = tag({ text: "Maria", plate: "rect", radius: 3, hole: 10, wall: 5, bevel: 0 })
   const at = (position: number) => frame({ ...p, position }).centre[1]
@@ -154,7 +183,7 @@ it("keeps the margin between the hole and large round letters", () => {
   })
 })
 
-it("stays inside the announced size when an arm holds the ring", () => {
+it("stays inside the announced size when the ring sits between two words", () => {
   const p = tag({ text: "I  I", size: 9, spacing: 60, margin: 1, side: "top", hole: 12, wall: 6, bevel: 0 })
   for (const quality of ["preview", "export"] as const)
     scoped((s) => {

@@ -57,12 +57,34 @@ function nearest(a: SimplePolygon, b: SimplePolygon, limit: number, level: numbe
   return best as { d: number; link: Segment } | null
 }
 
+const within = ([x, y]: Vec2, loop: SimplePolygon) => {
+  let odd = false
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [loop[j], loop[i]]
+    if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) odd = !odd
+  }
+  return odd
+}
+
+const side = (a: Vec2, b: Vec2, p: Vec2) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0
+
+/** One loop crosses the other or lies inside it. */
+export const loopsMeet = (a: SimplePolygon, b: SimplePolygon): boolean =>
+  within(a[0], b) ||
+  within(b[0], a) ||
+  a.some((p, i) => {
+    const q = a.at(i - 1)!
+    return b.some((u, k) => {
+      const v = b.at(k - 1)!
+      return side(p, q, u) !== side(p, q, v) && side(u, v, p) !== side(u, v, q)
+    })
+  })
+
 /**
- * The shortest set of straight links that ties every separate piece of the section into one. Where straight sides
- * leave a choice, a bar of that `width` rests on the baseline.
+ * The shortest set of straight links that ties every loop into one. Where straight sides leave a choice, a bar of that
+ * `width` rests on the baseline. Loops that already `meet` need no link.
  */
-export function linkPieces(section: CrossSection, width: number): Segment[] {
-  const loops = outers(section)
+export function linkLoops(loops: readonly SimplePolygon[], width: number, meet?: (a: SimplePolygon, b: SimplePolygon) => boolean): Segment[] {
   if (loops.length < 2) return []
   const boxes = loops.map((l) => bounds([l]))
   const apart = (i: number, j: number) => {
@@ -70,23 +92,48 @@ export function linkPieces(section: CrossSection, width: number): Segment[] {
     return Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1))
   }
   const links: Segment[] = []
-  const best = loops.map(() => ({ d: Infinity, link: null as Segment | null }))
-  const open = new Set(loops.map((_, i) => i))
+  // Each open loop keeps its best link so far and the joined loops that may still be closer, by the gap between boxes.
+  const open = new Map(loops.map((_, i) => [i, { d: Infinity, link: null as Segment | null, maybe: [] as { from: number; gap: number }[] }]))
   let at = 0
   open.delete(at)
   while (open.size) {
-    for (const j of open) {
-      if (apart(at, j) >= best[j].d) continue
-      const level = Math.max(boxes[at].y0, boxes[j].y0) + width / 2
-      const found = nearest(loops[at], loops[j], best[j].d, level, width / 2)
-      if (found) best[j] = found
+    for (const [j, best] of open) {
+      const gap = apart(at, j)
+      if (gap < best.d) best.maybe.push({ from: at, gap })
     }
-    at = [...open].reduce((a, b) => (best[b].d < best[a].d ? b : a))
-    open.delete(at)
-    links.push(best[at].link!)
+    // Measuring a pair is slow, so only the closest boxes are measured until a link beats every box.
+    for (;;) {
+      let next = -1
+      let least = Infinity
+      let pair = -1
+      for (const [j, { d, maybe }] of open) {
+        if (d < least) [next, least, pair] = [j, d, -1]
+        maybe.forEach(({ gap }, k) => {
+          if (gap < d && gap <= least) [next, least, pair] = [j, gap, k]
+        })
+      }
+      const best = open.get(next)!
+      if (pair < 0) {
+        at = next
+        open.delete(at)
+        if (best.link) links.push(best.link)
+        break
+      }
+      const [{ from, gap }] = best.maybe.splice(pair, 1)
+      if (!gap && meet?.(loops[from], loops[next])) {
+        Object.assign(best, { d: 0, link: null })
+        continue
+      }
+      const level = Math.max(boxes[from].y0, boxes[next].y0) + width / 2
+      const found = nearest(loops[from], loops[next], best.d, level, width / 2)
+      if (found) Object.assign(best, found)
+    }
   }
   return links
 }
+
+/** Ties every separate piece of the section, as `linkLoops` does. */
+export const linkPieces = (section: CrossSection, width: number): Segment[] => linkLoops(outers(section), width)
 
 /** Lines hang on their neighbour near both ends, or a long line would swing on a single bar. */
 export function linkLines(
