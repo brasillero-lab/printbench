@@ -219,6 +219,24 @@ check(
   }
   await resize(1920, 1080)
 }
+{
+  const field = 'document.getElementById("text")'
+  const pasted = "APTO 101\nPortaria\nApto 101\nGaragem\nPORTARIA"
+  await evaluate(`${field}.focus(), ${field}.select(), document.execCommand("insertText", false, ${JSON.stringify(pasted)})`)
+  await waitFor('!!keychain.button("Tirar repetidos")')
+  check(await aside("Nomes repetidos: APTO 101 (linhas 1, 3); Portaria (linhas 2, 5)"), "repeated names come with their lines, whatever their capitals")
+  await capture("list-repeats")
+  await resize(320, 700)
+  await sleep(300)
+  check(await evaluate('keychain.button("Tirar repetidos").getBoundingClientRect().bottom <= keychain.button("Exportar 3MF").getBoundingClientRect().top'), "the repeated names stand clear of the export button on a small phone")
+  await capture("list-repeats-320")
+  await resize(1920, 1080)
+  await evaluate('keychain.button("Tirar repetidos").click()')
+  await waitFor(`${field}.value === "APTO 101\\nPortaria\\nGaragem" && !keychain.button("Tirar repetidos")`)
+  await evaluate('document.execCommand("undo")')
+  await waitFor(`${field}.value === ${JSON.stringify(pasted)}`)
+  check(true, "one press removes the repeats and one undo brings them back")
+}
 await evaluate('keychain.edit("text","Miguel\\nBia ♪\\nAna")')
 await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
 check(await evaluate('document.querySelector("[data-slot=issue-bar]").innerText.includes("Linha 2 (Bia ♪): tire ♪")'), "a wrong line is named before the export")

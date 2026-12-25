@@ -87,7 +87,7 @@ export function LetteringEditor<P extends TextSettings>({
   /** Why the part does not fit the bed. */
   bedNote?: string
   /** What a list makes, and what to check in it. */
-  batchNotes?: readonly string[]
+  batchNotes?: readonly (string | { text: string; action: ReactNode })[]
   /** After the wrong field takes the focus, out of any filter that hid it. */
   onFix?: () => void
   details?: string[]
@@ -181,9 +181,16 @@ export function LetteringEditor<P extends TextSettings>({
             )}
           </div>
           <div role="status" className="flex flex-col gap-1 text-xs wrap-anywhere empty:absolute">
-            {batchNotes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
+            {batchNotes.map((note) =>
+              typeof note === "string" ? (
+                <p key={note}>{note}</p>
+              ) : (
+                <div key={note.text} data-slot="export-choice" className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1">{note.text}</p>
+                  {note.action}
+                </div>
+              )
+            )}
           </div>
           {bedNote && (
             <p role="note" className="text-xs wrap-anywhere text-warning">

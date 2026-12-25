@@ -45,10 +45,29 @@ export const textKey = (p: Keychain) => textLines(p.text).join("\n")
 /** The text in one line, as people call the keychain. */
 export const nameOf = (p: Keychain) => textLines(p.text).join(" ")
 
-/** Names on more than one line, in the order of the list. */
-export function repeated(list: readonly Item[]): string[] {
-  const names = list.map(({ part }) => nameOf(part))
-  return [...new Set(names.filter((name, i) => names.indexOf(name) !== i))]
+export interface Repeat {
+  name: string
+  /** Every line that has it. */
+  lines: number[]
+}
+
+/** Names on more than one line, in the order of the list. Sheets mix capitals, so APTO 101 and Apto 101 are the same. */
+export function repeats(list: readonly Item[]): Repeat[] {
+  const byName = new Map<string, Repeat>()
+  for (const { line, part } of list) {
+    const name = nameOf(part)
+    const key = name.toLocaleLowerCase("pt-BR")
+    const found = byName.get(key)
+    if (found) found.lines.push(line)
+    else byName.set(key, { name, lines: [line] })
+  }
+  return [...byName.values()].filter(({ lines }) => lines.length > 1)
+}
+
+/** The text with only the first line of each repeated name. */
+export function withoutRepeats(text: string, found: readonly Repeat[]): string {
+  const extra = new Set(found.flatMap(({ lines }) => lines.slice(1)))
+  return text.split(/\r?\n/).filter((_, i) => !extra.has(i + 1)).join("\n")
 }
 
 export interface Place {

@@ -10,7 +10,7 @@ import { message } from "@/shared/message"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport } from "../worker/build"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "./list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeats, splitOf, withoutRepeats } from "./list"
 import { defaults, dimensions, layout, type Keychain } from "./params"
 
 let wasm: ManifoldToplevel
@@ -47,7 +47,6 @@ it("reads a keychain from each line, and breaks a name only at a slash between s
   expect(keychains(p).map(nameOf)).toEqual(["Ana", "João Pedro", "APTO 1/2", "♥"])
   const one = { ...p, batch: "one" as const }
   expect(keychains(one)).toEqual([one])
-  expect(repeated(items(list("101\n102\n101\n103\n102\n101")))).toEqual(["101", "102"])
 })
 
 it("reads a quantity only before a name", () => {
@@ -69,12 +68,24 @@ it("reads a quantity only before a name", () => {
 
   const p = list("3x Miguel\nAna\n2x Bia")
   expect(keychains(p).map(nameOf)).toEqual(["Miguel", "Miguel", "Miguel", "Ana", "Bia", "Bia"])
-  expect(repeated(items(p))).toEqual([])
-  expect(repeated(items(list("3x Miguel\nMiguel")))).toEqual(["Miguel"])
+  expect(repeats(items(p))).toEqual([])
   expect(check(list("30x Ana\n30x Bia"))).toEqual({})
   expect(issue(list("30x Ana\n31x Bia"), "text")).toBe("A lista tem 61 chaveiros. Use até 60 por vez.")
   expect(issue(list(`${"9".repeat(12)}x Ana`), "text")).toBe("A lista tem 999.999.999.999 chaveiros. Use até 60 por vez.")
   expect(issue(list("2x Ana\n3x Bia ♪"), "text")).toBe("Linha 2 (Bia ♪): tire ♪. A fonte Fredoka Bold não tem esse caractere.")
+})
+
+it("finds repeated names with their lines and keeps the first of each", () => {
+  const text = "APTO\t101\n\n★ PORTARIA\nJosé\r\nApto 101 \n3x Miguel\n★ Portaria\nJOSÉ\nMiguel\naptO 101\nJose"
+  const found = repeats(items(list(text)))
+  expect(found).toEqual([
+    { name: "APTO 101", lines: [1, 5, 10] },
+    { name: "★ PORTARIA", lines: [3, 7] },
+    { name: "José", lines: [4, 8] },
+    { name: "Miguel", lines: [6, 9] },
+  ])
+  expect(withoutRepeats(text, found)).toBe("APTO\t101\n\n★ PORTARIA\nJosé\n3x Miguel\nJose")
+  expect(repeats(items(list(withoutRepeats(text, found))))).toEqual([])
 })
 
 it("puts every copy in the files", () => {

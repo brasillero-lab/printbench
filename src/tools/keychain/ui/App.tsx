@@ -3,16 +3,20 @@ import { useTranslations } from "next-intl"
 
 import { formatCount, formatMm, formatMmUp, formatNumber } from "@/shared/format"
 import { LetteringEditor, useBodyFormats, type FormatOption } from "@/shared/lettering/LetteringEditor"
+import { RewriteButton } from "@/shared/lettering/RewriteButton"
 import { goToLine } from "@/shared/lettering/TextLinesField"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { withFonts } from "@/shared/text/fonts"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf, textKey, total } from "../core/list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeats, splitOf, textKey, total, withoutRepeats } from "../core/list"
 import { defaults, dimensions, frame, largestSize, layout, type Keychain } from "../core/params"
 import { createKeychainClient } from "../worker/client"
 import { Controls } from "./Controls"
 import { isDefault, session } from "./storage"
 
 const tool = { defaults, session, isDefault, createClient: createKeychainClient, validate: check, dimensions, layout, items }
+
+/** Repeated names in the note. More would fill the panel of a phone. */
+const SHOWN = 3
 
 export function App() {
   const t = useTranslations("keychain.editor")
@@ -45,7 +49,7 @@ export function App() {
         const keys = parts.map(textKey)
         const big = parts.filter((_, i) => !places[i].fits && keys.indexOf(keys[i]) === i).map((p) => ({ name: nameOf(p), ...dimensions(p) }))
         big.sort((a, b) => b.width - a.width)
-        return { count: parts.length, beds, tight: beds.flatMap((b) => (b.tight === undefined ? [] : [nameOf(parts[b.tight])])), twice: repeated(items(list)), big, max: big.length ? largestForAll(parts, area) : undefined }
+        return { count: parts.length, beds, tight: beds.flatMap((b) => (b.tight === undefined ? [] : [nameOf(parts[b.tight])])), twice: repeats(items(list)), big, max: big.length ? largestForAll(parts, area) : undefined }
       }),
     [list, fonts, area]
   )
@@ -66,7 +70,22 @@ export function App() {
     ? [
         t("plan", { count: plan.count, beds: plan.beds.length, split: splitOf(plan.beds) ?? "none", width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
         ...(plan.tight.length ? [t("tight", { count: plan.tight.length, name: plan.tight[0] })] : []),
-        ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
+        ...(plan.twice.length
+          ? [
+              {
+                text: [t("repeats"), [...plan.twice.slice(0, SHOWN).map(({ name, lines }) => t("repeat", { name, lines: lines.map(formatCount).join(", ") })), ...(plan.twice.length > SHOWN ? [t("moreRepeats", { count: formatCount(plan.twice.length - SHOWN) })] : [])].join("; ")].join(" "),
+                action: (
+                  <RewriteButton
+                    history={editor.history}
+                    text={withoutRepeats(value.text, plan.twice)}
+                    onDone={() => editor.setLine(editor.line - plan.twice.flatMap(({ lines }) => lines.slice(1)).filter((line) => line <= editor.line).length)}
+                  >
+                    {t("removeRepeats")}
+                  </RewriteButton>
+                ),
+              },
+            ]
+          : []),
       ]
     : []
   return (
