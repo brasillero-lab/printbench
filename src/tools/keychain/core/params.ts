@@ -112,7 +112,8 @@ function standoff(contours: readonly Vec2[][], at: number, clear: number, along:
 
 /** The plate without the ring, and the ring's centre. In mm, with y = 0 on the last baseline. Needs the font. */
 export function frame(p: Keychain) {
-  const { contours, lines, box } = layText(p, COARSE)
+  // The same arcs as the export, or a large round letter would come closer to the hole than the margin.
+  const { contours, lines, box } = layText(p, { arcStepDeg: 4 })
   const letters = grow(box, p.thicken)
   const plate = grow(letters, p.margin)
   const along = p.side === "top" ? 0 : 1
@@ -120,15 +121,17 @@ export function frame(p: Keychain) {
   const [low, high] = along === 0 ? [plate.x0, plate.x1] : [plate.y0, plate.y1]
   const edge = p.side === "left" ? -plate.x0 : p.side === "right" ? plate.x1 : plate.y1
   // The hole starts where the plate ends, so the ring never thins the material around a letter.
-  const inset = p.plate === "rect" ? Math.min(Math.max(p.radius, p.hole / 2 + p.wall), (high - low) / 2) : p.margin
-  const at = low + inset + ((high - low - 2 * inset) * p.position) / 100
+  const inset = p.plate === "rect" ? Math.min(Math.max(p.radius, p.margin), (high - low) / 2) : p.margin
+  /** mm that the ring can move along its side. */
+  const travel = high - low - 2 * inset
+  const at = low + inset + (travel * p.position) / 100
   // The filled space between lines is backing too: through a gap between words the hole would end up deep inside it.
   const bands = lineBands(lines.map((line) => bounds(line.flat()))).map(({ x0, y0, x1, y1 }): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
   const free = p.plate === "rect" ? null : standoff([...contours, ...bands], at, p.hole / 2 + p.margin + p.thicken, along, outward)
   // Over a gap between words, the ring rests against the edge of the text's box.
   const out = free ?? edge + p.hole / 2
   const centre: Vec2 = along === 0 ? [at, out] : [outward * out, at]
-  return { letters, plate, centre }
+  return { letters, plate, centre, travel }
 }
 
 function textIssue(p: Keychain): Message | undefined {

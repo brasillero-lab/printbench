@@ -74,8 +74,10 @@ function contourPlate(
   const bar = Math.max(MIN_BAR, 2 * p.margin)
   // Close letters already meet. The others get a bar, cut at the margin so it never sticks out.
   const length = ([a, b]: Segment) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  // Near the top or the bottom of the text, a bar moves in to keep its full width.
+  const inside = (l: Segment) => l.map(([x, y]): Vec2 => [x, Math.min(Math.max(y, frame.y0 + bar / 2), frame.y1 - bar / 2)]) as Segment
   const bars = linkPieces(text, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
-  const joined = drawLinks(wasm, grown, bars, bar, segments, s)
+  const joined = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
   const ears = screws.map((at, i) => {

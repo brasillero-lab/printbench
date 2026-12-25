@@ -63,9 +63,11 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
     const bar = Math.max(MIN_BAR, 2 * p.margin)
     // Close letters already meet. The others get a bar, cut at the margin so it never sticks out.
     const length = ([a, b]: Segment) => Math.hypot(a[0] - b[0], a[1] - b[1])
+    // Near the top or the bottom of the text, a bar moves in to keep its full width.
+    const inside = (l: Segment) => l.map(([x, y]): Vec2 => [x, Math.min(Math.max(y, y0 + bar / 2), y1 - bar / 2)]) as Segment
     const bars = linkPieces(text, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
     links = bars.filter((l) => length(l) > 2 * p.margin).length
-    const tied = drawLinks(wasm, grown, bars, bar, segments, s)
+    const tied = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
     const area = s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
     body = close(bars.length ? s.own(tied.intersect(area)) : tied, p.margin / 2, segments, s)
   }

@@ -4,7 +4,7 @@ import { beforeAll, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
 import { loadKernel } from "@/shared/geometry/kernel"
-import { isClosedManifold, signedVolume } from "@/shared/geometry/mesh"
+import { isClosedManifold, signedVolume, weld } from "@/shared/geometry/mesh"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
@@ -103,6 +103,45 @@ it("keeps the hole at the outside of the backing, one wall away from the open", 
       expect(wall, JSON.stringify(o)).toBeLessThan(3.5)
     })
   }
+})
+
+it("moves the hole along a short rectangle, whatever its size", () => {
+  const p = tag({ text: "Maria", plate: "rect", radius: 3, hole: 10, wall: 5, bevel: 0 })
+  const at = (position: number) => frame({ ...p, position }).centre[1]
+  expect(at(100) - at(0)).toBeGreaterThan(8)
+  scoped((s) => {
+    for (const position of [0, 100]) {
+      const q = { ...p, position }
+      const { plate, solid } = whole(q, s)
+      expect(bodies(solid, s)).toBe(1)
+      expect(plate.genus()).toBe(1)
+      expect(s.own(cylinder(q, 4.96, s).intersect(plate)).volume()).toBeLessThan(1e-6)
+      // The neck, just inside the plate's edge.
+      const x = frame(q).centre[0] + 5
+      expect(s.own(s.own(plate.slice(1)).intersect([[[x, -99], [x + 0.1, -99], [x + 0.1, 99], [x, 99]]])).area() / 0.1).toBeGreaterThan(8)
+    }
+  })
+  expect(frame(tag({ text: "Maria", plate: "rect", radius: 9.9 })).travel).toBeLessThan(1)
+})
+
+it("keeps bars at 4 mm with a slim margin", () => {
+  scoped((s) => {
+    const { plate } = whole(tag({ text: "V V", font: "righteous", margin: 1, bevel: 0, side: "right" }), s)
+    const { min, max } = plate.boundingBox()
+    // Between the two letters only the bar crosses.
+    const cuts = Array.from({ length: 60 }, (_, i) => min[0] + ((max[0] - min[0]) * (i + 0.5)) / 60).map((x) => s.own(s.own(plate.slice(1)).intersect([[[x, -99], [x + 0.02, -99], [x + 0.02, 99], [x, 99]]])).area() / 0.02)
+    expect(Math.min(...cuts.slice(8, 44))).toBeGreaterThan(3.9)
+  })
+})
+
+it("keeps the margin between the hole and large round letters", () => {
+  scoped((s) => {
+    for (const o of [{ text: "João", font: "pacifico", size: 60, margin: 1, wall: 6 }, { text: "T\nT", font: "fredoka", size: 40, side: "top", position: 33 }, { text: "O", size: 60, side: "right" }] as Partial<Keychain>[]) {
+      const p = tag({ bevel: 0, ...o })
+      const { letters } = whole(p, s)
+      expect(s.own(cylinder(p, 2.5 + p.margin - 0.05, s).intersect(letters)).volume(), o.text).toBeLessThan(1e-6)
+    }
+  })
 })
 
 it("stays inside the announced size when an arm holds the ring", () => {
@@ -265,6 +304,21 @@ it("splits the colors at the face of the plate", () => {
     return [Math.min(...z) + 0, Math.max(...z)]
   })
   expect(heights).toEqual([[0, 3], [3, 5]])
+  // Closed, and in the same place as the single solid.
+  const volumes = Object.values(files).map((data) => {
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+    const count = view.getUint32(80, true)
+    const positions = Float32Array.from({ length: 9 * count }, (_, i) => view.getFloat32(84 + 50 * Math.floor(i / 9) + 12 + 4 * (i % 9), true))
+    const mesh = weld({ positions, indices: Uint32Array.from({ length: 3 * count }, (_, i) => i) })
+    expect(isClosedManifold(mesh)).toBe(true)
+    return { volume: signedVolume(mesh), x: Math.min(...positions.filter((_, i) => i % 3 === 0)) }
+  })
+  scoped((s) => {
+    const { solid, letters } = whole(tag({ text: "Bia" }), s)
+    expect((volumes[0].volume + volumes[1].volume) / solid.volume()).toBeCloseTo(1, 4)
+    expect(volumes[0].x).toBeCloseTo(solid.boundingBox().min[0], 3)
+    expect(volumes[1].x).toBeCloseTo(letters.boundingBox().min[0], 3)
+  })
 })
 
 it.for(LETTER_FONTS)("builds every side and finish of %s as one certified solid", { tags: ["deep"] }, (font) => {

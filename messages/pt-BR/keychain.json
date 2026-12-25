@@ -55,7 +55,7 @@
     "loadingFont": "Carregando a fonte…",
     "fontFailed": "Não foi possível carregar a fonte.",
     "previewFailed": "Falha ao gerar a prévia.",
-    "links": "{count, plural, =1 {Uma ponte no fundo une as palavras.} other {# pontes no fundo unem as palavras.}}",
+    "links": "{count, plural, =1 {Uma ponte no fundo une as partes do texto.} other {# pontes no fundo unem as partes do texto.}}",
     "bedOverflow": "O chaveiro ocupa {width} × {height}. Use letras de até {max} ou escolha uma mesa maior.",
     "exportHint": "Uma peça na posição de impressão.",
     "chooseFormat": "Escolha entre 3MF, STL e um STL por cor.",
@@ -64,7 +64,8 @@
     "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}.",
     "bedSplit": "O chaveiro ocupa {width} × {height}. Divida o texto em linhas ou escolha uma mesa maior.",
     "colorsHint": "Fundo e letras em arquivos separados, para impressora multicor.",
-    "colorsOpen": "Abra os dois STL, fundo e letras, juntos no fatiador, como um só objeto com várias partes."
+    "colorsOpen": "Abra os dois STL, fundo e letras, juntos no fatiador, como um só objeto com várias partes.",
+    "fixedRing": "Este lado é curto para mover o furo. Reduza o raio dos cantos ou escolha outro lado."
   },
   "errors": {
     "empty": "Digite pelo menos uma letra.",

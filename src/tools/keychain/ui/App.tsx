@@ -52,6 +52,7 @@ import {
 import {
   defaults,
   dimensions,
+  frame,
   largestSize,
   layout,
   validate,
@@ -217,6 +218,7 @@ export function App() {
   const warnings = {
     chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
     thin: thin ? t("thin") : undefined,
+    position: valid && withFonts(fonts, () => frame(p).travel) < 1 ? t("fixedRing") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined
   const turned = placement?.turned

@@ -55,7 +55,7 @@
     "loadingFont": "Loading the font…",
     "fontFailed": "The font could not be loaded.",
     "previewFailed": "The preview failed.",
-    "links": "{count, plural, =1 {One bridge in the backing joins the words.} other {# bridges in the backing join the words.}}",
+    "links": "{count, plural, =1 {One bridge in the backing joins the parts of the text.} other {# bridges in the backing join the parts of the text.}}",
     "bedOverflow": "The keychain takes {width} × {height}. Use letters up to {max} or choose a larger bed.",
     "exportHint": "One part in print position.",
     "chooseFormat": "Choose between 3MF, STL and one STL per color.",
@@ -64,7 +64,8 @@
     "chamferUsed": "The strokes are too narrow for this chamfer. The part uses {used}.",
     "bedSplit": "The keychain takes {width} × {height}. Split the text into lines or choose a larger bed.",
     "colorsHint": "Backing and letters in separate files, for a multi-color printer.",
-    "colorsOpen": "Open both STL files, “fundo” (backing) and “letras” (letters), together in the slicer, as one object with multiple parts."
+    "colorsOpen": "Open both STL files, “fundo” (backing) and “letras” (letters), together in the slicer, as one object with multiple parts.",
+    "fixedRing": "This side is too short to move the hole. Reduce the corner radius or choose another side."
   },
   "errors": {
     "empty": "Type at least one letter.",

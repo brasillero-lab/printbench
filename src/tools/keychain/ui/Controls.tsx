@@ -19,7 +19,7 @@ export function Controls({
   history: History<Keychain>
   issues: Issues
   /** What the built keychain had to give up, shown beside the field behind it. */
-  warnings?: { chamfer?: string; thin?: string }
+  warnings?: { chamfer?: string; thin?: string; position?: string }
 }) {
   const t = useTranslations("keychain.controls")
   const msg = useMessage()
@@ -84,7 +84,7 @@ export function Controls({
           // The same share of another side can be the opposite corner.
           onChange={(side) => patch({ side, position: defaults.position })}
         />
-        {field("position", t("position"), t(p.side === "top" ? "positionTop" : "positionLeft"), "%")}
+        {field("position", t("position"), t(p.side === "top" ? "positionTop" : "positionLeft"), "%", warnings.position)}
         {field("hole", t("hole"), t("holeHint"))}
         {field("wall", t("wall"))}
       </ParameterGroup>
