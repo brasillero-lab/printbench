@@ -1,6 +1,7 @@
 // TMPDIR=/var/tmp node scripts/smoke-sign.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
-import { check, completed, evaluate, finish, objectNames, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { unzipSync } from "fflate"
+import { check, completed, evaluate, finish, mouse, objectNames, open, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -13,7 +14,7 @@ await evaluate(`window.sign = {
   stats: () => document.querySelector("[data-preview-stats]").dataset,
   current: () => JSON.parse(document.querySelector("main").dataset.previewSettings),
   summary: () => document.querySelector("[data-slot=part-summary]").innerText,
-  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text),
+  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text || (b.role === "menuitem" && b.firstElementChild?.firstChild?.textContent.startsWith(text))),
   edit(id, value) {
     const input = document.getElementById(id)
     const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
@@ -34,6 +35,23 @@ async function capture(name) {
 
 await checkPreviewControls(evaluate, check)
 await capture("stand")
+// Thicker strokes swallow the bridge of the i and its note, and the slider stays under the pointer.
+{
+  const place = 'JSON.stringify((() => { const thumb = document.querySelector("#thicken").closest("[data-slot=field]").querySelector("[role=slider]").getBoundingClientRect(); return { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 } })())'
+  // At the end of the panel, a shorter one scrolls back.
+  await evaluate('[...document.querySelectorAll("aside p")].filter(p => p.innerText.includes("suportes")).pop().scrollIntoView({ block: "end" })')
+  const from = JSON.parse(await evaluate(place))
+  const note = 'document.querySelector("aside").innerText.includes("ponte liga")'
+  check(await evaluate(note), "the dot of the i hangs from a bridge")
+  await mouse("mousePressed", from.x, from.y)
+  for (let i = 1; i <= 10; i++) await mouse("mouseMoved", from.x + 20 * i, from.y)
+  await waitFor("sign.current().thicken > 1.5")
+  await sleep(200)
+  check(Math.abs(JSON.parse(await evaluate(place)).y - from.y) < 1, "the slider stays under the pointer when a note goes")
+  await mouse("mouseReleased", from.x + 200, from.y)
+  await waitFor(`!(${note})`)
+  await change('button("Desfazer").click()', "thicken === 0")
+}
 await change('button("Só letras").click()', 'shape === "letters"')
 await change('button("Soltas").click()', 'join === "loose"')
 check(await evaluate('document.querySelector("aside").innerText.includes("Escolha uma fonte como Fredoka")'), "loose script letters suggest another font")
@@ -96,20 +114,26 @@ await resize(390, 844)
 await capture("mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow")
 await resize(1920, 1080)
-for (const format of ["3mf", "stl"]) {
+const base = "letreiro-ana-lia-bar-cafe-fredoka-placa-40mm"
+for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "-cores.3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
   const before = completed().length
-  if (format === "stl") {
+  if (suffix !== ".3mf") {
     // The last menu fades out with its items still in place.
     await waitFor('!document.querySelector("[role=menu]")')
     await evaluate('sign.button("Outros formatos").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}))')
-    await waitFor('!!sign.button("STL")')
+    await waitFor(`!!sign.button("${label}")`)
+    if (suffix === "-cores.3mf") await capture("formats")
   }
   const start = performance.now()
-  await evaluate(`sign.button("${format === "stl" ? "STL" : "Exportar 3MF"}").click()`)
+  await evaluate(`sign.button("${label}").click()`)
   const file = await waitForDownload(before)
-  const expected = "letreiro-ana-lia-bar-cafe-fredoka-placa-40mm." + format
   const data = readFileSync(file.filePath)
-  const valid = format === "stl" ? data.readUInt32LE(80) * 50 + 84 === data.length : objectNames(file.filePath).join() === "Letreiro"
-  check(file.suggestedFilename === expected && valid, expected, Math.round(file.completedAt - start) + " ms")
+  const valid =
+    suffix === ".stl"
+      ? data.readUInt32LE(80) * 50 + 84 === data.length
+      : suffix.endsWith(".3mf")
+        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Letreiro" : "Placa,Letras,Letreiro")
+        : Object.keys(unzipSync(data)).join() === `${base}-placa.stl,${base}-letras.stl`
+  check(file.suggestedFilename === base + suffix && valid, base + suffix, Math.round(file.completedAt - start) + " ms")
 }
 finish()

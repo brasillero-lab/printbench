@@ -13,7 +13,7 @@ check(await evaluate('document.querySelector("[data-slot=part-summary]").innerTe
 await evaluate(`window.keychain = {
   stats: () => document.querySelector("[data-preview-stats]").dataset,
   current: () => JSON.parse(document.querySelector("main").dataset.previewSettings),
-  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text || (b.role === "menuitem" && b.textContent.startsWith(text + " ("))),
+  button: text => [...document.querySelectorAll("button,[role=menuitem]")].find(b => b.textContent.trim() === text || b.ariaLabel === text || (b.role === "menuitem" && b.firstElementChild?.firstChild?.textContent.startsWith(text))),
   edit(id, value) {
     const input = document.getElementById(id)
     const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
@@ -55,7 +55,7 @@ await capture("mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow")
 await resize(1920, 1080)
 const base = "chaveiro-ana-lia-pacifico-14mm"
-for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
+for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["3MF em duas cores", "-cores.3mf"], ["STL · peça única", ".stl"], ["STL por cor", "-cores.zip"]]) {
   const before = completed().length
   if (suffix !== ".3mf") {
     // The last menu fades out with its items still in place.
@@ -70,9 +70,15 @@ for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única",
   const valid =
     suffix === ".stl"
       ? data.readUInt32LE(80) * 50 + 84 === data.length
-      : suffix === ".3mf"
-        ? objectNames(file.filePath).join() === "Chaveiro"
+      : suffix.endsWith(".3mf")
+        ? objectNames(file.filePath).join() === (suffix === ".3mf" ? "Chaveiro" : "Fundo,Letras,Chaveiro")
         : Object.keys(unzipSync(data)).join() === `${base}-fundo.stl,${base}-letras.stl`
   check(file.suggestedFilename === base + suffix && valid, base + suffix, Math.round(file.completedAt - start) + " ms")
 }
+// The steps for the slicer stay on screen, and only those of the last file.
+await sleep(6000)
+check(await evaluate('[...document.querySelectorAll("[data-sonner-toast]")].filter(t => t.innerText.includes("no fatiador")).map(t => t.innerText.includes("Extraia o ZIP")).join()') === "true", "the steps of the last file wait to be closed")
+await capture("steps")
+await evaluate('document.querySelector("[data-sonner-toast] [data-close-button]").click()')
+await waitFor('!document.querySelector("[data-sonner-toast]")')
 finish()
