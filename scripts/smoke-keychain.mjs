@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs"
 import { unzipSync } from "fflate"
 import { check, completed, evaluate, finish, objectNames, open, press, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { holdRequests } from "./hold-requests.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -152,6 +153,7 @@ check(await aside("Chaveiro 3 de 6 · João Pedro"), "the arrows step through th
 await evaluate('keychain.button("Estrela").click()')
 await settings('text === "João\\nPedro★"')
 check(true, "a shape goes on the keychain that the arrows show")
+check(await evaluate('[...document.querySelectorAll("[role=status]")].some((e) => e.textContent === "Desenho adicionado na linha 3: estrela. A linha agora é: João / Pedro, estrela.")'), "a shape added to a list is said aloud with its line")
 await evaluate('document.getElementById("text").focus(), document.execCommand("undo")')
 await evaluate('keychain.edit("text", document.getElementById("text").value.replace("★", ""))')
 await settings('text === "João\\nPedro"')
@@ -182,6 +184,36 @@ await waitFor('!!keychain.button("Baixar 2 mesas (ZIP)")')
   const names = Object.keys(unzipSync(readFileSync(file.filePath)))
   check(file.suggestedFilename.endsWith("-2-mesas.zip") && names.length === 2 && names[1].endsWith("-mesa-2-de-2.3mf"), file.suggestedFilename)
 }
+// The keyboard keeps its place while a file is made.
+await evaluate('keychain.edit("text","Miguel\\nAna")')
+await waitFor('document.querySelector("aside").innerText.includes("2 chaveiros em 1 mesa")')
+const enter = async () => {
+  for (const type of ["keyDown", "keyUp"]) await press({ type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: type === "keyDown" ? "\r" : undefined })
+}
+for (const [label, open] of [["Exportar 3MF", false], ["Outros formatos", true]]) {
+  await holdRequests(evaluate, "export")
+  const before = completed().length
+  await evaluate(`keychain.button(${JSON.stringify(label)}).focus()`)
+  await enter()
+  if (open) {
+    await waitFor('document.activeElement.role === "menuitem"')
+    await enter()
+  }
+  await waitFor("backlog.held.length === 1 && !document.querySelector('[role=menu]')")
+  await enter()
+  await sleep(200)
+  check(
+    await evaluate(`document.activeElement.ariaDisabled === "true" && backlog.held.length === 1 && !document.querySelector("[role=menu]") && document.activeElement.matches("#exportar button")`),
+    `${label} keeps the focus and ignores a second press during the export`
+  )
+  await evaluate("backlog.resume()")
+  await waitForDownload(before)
+  await waitFor(`document.activeElement === keychain.button(${JSON.stringify(label)}) && document.activeElement.ariaDisabled !== "true"`)
+  check(true, `${label} has the focus after the export`)
+}
+await evaluate('keychain.edit("text", "W".repeat(30))')
+await waitFor('document.getElementById("bed-note").textContent.includes("não cabe na mesa")')
+check(await evaluate('document.getElementById(keychain.button("Exportar 3MF").getAttribute("aria-describedby")).closest("[role=status]") !== null'), "the note about the bed is announced and describes the export button")
 await resize(390, 844)
 await capture("list-mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow with a list")

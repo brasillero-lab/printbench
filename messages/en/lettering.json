@@ -65,6 +65,8 @@
   },
   "drawings": {
     "add": "Add a shape",
+    "added": "Shape added: {name}. The text is now: {text}.",
+    "addedOnLine": "Shape added on line {line}: {name}. The line is now: {text}.",
     "heart": "Heart",
     "star": "Star",
     "sparkles": "Sparkles",

@@ -65,6 +65,8 @@
   },
   "drawings": {
     "add": "Adicionar desenho",
+    "added": "Desenho adicionado: {name}. O texto agora é: {text}.",
+    "addedOnLine": "Desenho adicionado na linha {line}: {name}. A linha agora é: {text}.",
     "heart": "Coração",
     "star": "Estrela",
     "sparkles": "Brilho",

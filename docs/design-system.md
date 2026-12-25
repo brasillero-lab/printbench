@@ -73,7 +73,7 @@ Make the default format the most prominent option. Identify the other options by
 
 After 1 s, show the current step and offer to cancel. Show progress only when you can measure it.
 
-When export finishes, show the name of the file handed to the browser. Do not claim that the browser saved the file to disk.
+When export finishes, show the name of the file handed to the browser. Do not claim that the browser saved the file to disk. While the file is made, its button ignores presses with `busy` instead of `disabled`, so the keyboard keeps its place.
 
 ## Validating a tool
 

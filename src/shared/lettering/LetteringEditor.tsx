@@ -185,11 +185,9 @@ export function LetteringEditor<P extends TextSettings>({
               <p key={note}>{note}</p>
             ))}
           </div>
-          {bedNote && (
-            <p role="note" className="text-xs wrap-anywhere text-warning">
-              {bedNote}
-            </p>
-          )}
+          <div role="status" id="bed-note" className="text-xs wrap-anywhere text-warning empty:absolute">
+            {bedNote}
+          </div>
           {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
           {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
           <div className="sticky -bottom-2 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-bottom-3 md:-mb-3 md:pb-3">
@@ -198,7 +196,7 @@ export function LetteringEditor<P extends TextSettings>({
             ) : (
               <ButtonGroup className="w-full">
                 <ActionTooltip label={recommended.label} description={hint} disabled={invalid} side="top" className="flex-1">
-                  <ExportButton ref={exportButton} disabled={invalid} busy={runner.exporting} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
+                  <ExportButton ref={exportButton} aria-describedby={bedNote ? "bed-note" : undefined} disabled={invalid} busy={runner.exporting} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
                     {runner.exporting ? common("exporting") : recommended.label}
                   </ExportButton>
                 </ActionTooltip>
