@@ -307,7 +307,7 @@ export function App() {
                     </Button>
                   </DropdownMenuTrigger>
                 </ActionTooltip>
-                <DropdownMenuContent side="top" align="end">
+                <DropdownMenuContent side="top" align="end" className="w-auto max-w-[calc(100vw-1.5rem)] whitespace-nowrap">
                   <DropdownMenuItem onSelect={() => exportFile("3mf")}>
                     {common("recommended")}
                   </DropdownMenuItem>

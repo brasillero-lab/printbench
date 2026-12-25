@@ -50,7 +50,7 @@
     "bedTurned": "The part fits the bed when turned 90°.",
     "turnedNote": "The part will be turned 90° to fit the bed.",
     "exportBusy": "Generating the file…",
-    "stl": "STL",
+    "stl": "STL · one piece",
     "fixToPreview": "Fix the fields to see the preview.",
     "loadingFont": "Loading the font…",
     "fontFailed": "The font could not be loaded.",

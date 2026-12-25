@@ -15,6 +15,11 @@ export interface MeasureFieldProps {
   unit?: string
   hint?: string
   description?: string
+  /**
+   * What the built part did with this value, below the slider. Null keeps the space free, for a note that can come and
+   * go while a slider further down is held.
+   */
+  note?: string | null
   disabled?: boolean
   error?: string
   id?: string
@@ -36,6 +41,7 @@ export const MeasureField = memo(function MeasureField({
   unit,
   hint,
   description,
+  note,
   disabled,
   error,
   id,
@@ -53,8 +59,9 @@ export const MeasureField = memo(function MeasureField({
   const errorId = error ? `${inputId}-error` : undefined
   const hintId = hint ? `${inputId}-hint` : undefined
   const descriptionId = description ? `${inputId}-desc` : undefined
+  const noteId = note ? `${inputId}-note` : undefined
   const details =
-    [describedBy, errorId, hintId, descriptionId].filter(Boolean).join(" ") ||
+    [describedBy, errorId, hintId, descriptionId, noteId].filter(Boolean).join(" ") ||
     undefined
   const flagged = invalid || !!error || undefined
   return (
@@ -116,6 +123,7 @@ export const MeasureField = memo(function MeasureField({
         max={max}
         step={step}
         thumbLabel={unit ? `${label} (${unit})` : label}
+        thumbDescribedBy={details}
         onValueChange={([next]) => onChange(+next.toFixed(places))}
         onPointerDown={drag.start}
         onValueCommit={drag.end}
@@ -123,6 +131,11 @@ export const MeasureField = memo(function MeasureField({
         onPointerCancel={drag.end}
         onLostPointerCapture={drag.end}
       />
+      {note !== undefined && (
+        <p id={noteId} role={note ? "note" : undefined} className="min-h-8 text-xs text-warning">
+          {note}
+        </p>
+      )}
       {error && (
         <p id={errorId} role="alert" className="sr-only">
           {error}

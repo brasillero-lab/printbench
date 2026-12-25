@@ -55,7 +55,7 @@ await capture("mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow")
 await resize(1920, 1080)
 const base = "chaveiro-ana-lia-pacifico-14mm"
-for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL", ".stl"], ["STL por cor (ZIP)", "-cores.zip"]]) {
+for (const [label, suffix] of [["Exportar 3MF", ".3mf"], ["STL · peça única", ".stl"], ["STL por cor (ZIP)", "-cores.zip"]]) {
   const before = completed().length
   if (suffix !== ".3mf") {
     await evaluate('keychain.button("Outros formatos").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}))')
