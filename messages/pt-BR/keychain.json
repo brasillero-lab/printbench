@@ -51,7 +51,9 @@
     "listExportHint": "Todos os chaveiros da lista, na posição de impressão.",
     "thinList": "{count, plural, =1 {“{name}” tem} other {“{name}” e outros nomes têm}} traços com menos de 0,8 mm, que podem falhar na impressão.",
     "narrowList": "{count, plural, =1 {“{name}” tem traços estreitos para esse chanfro. A peça usa um menor.} other {“{name}” e outros nomes têm traços estreitos para esse chanfro. As peças usam um menor.}}",
-    "listMulticolor": "Para duas cores em uma impressora multicor, baixe “3MF por mesa em duas cores”, na seta ao lado do botão de exportar."
+    "listMulticolor": "Para duas cores em uma impressora multicor, baixe “3MF por mesa em duas cores”, na seta ao lado do botão de exportar.",
+    "exportList": "Exportar lista",
+    "planPending": "{count, plural, =1 {1 chaveiro} other {# chaveiros}}. Contando as mesas…"
   },
   "errors": {
     "chamfer": "Reduza o chanfro das letras para até {max} ou aumente o relevo.",

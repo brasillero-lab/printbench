@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl"
 
 import { formatCount, formatMm, formatMmUp, formatNumber } from "@/shared/format"
 import { LetteringEditor, useBodyFormats, type FormatOption } from "@/shared/lettering/LetteringEditor"
+import { goToLine } from "@/shared/lettering/TextLinesField"
 import { useLetteringEditor, useOnRelease } from "@/shared/lettering/useLetteringEditor"
 import { withFonts } from "@/shared/text/fonts"
 import { arrange, check, items, keychains, largestForAll, nameOf, repeated } from "../core/list"
@@ -32,7 +33,7 @@ export function App() {
   const swap = shared("swap", { height: formatMm(p.plateDepth) })
   const single = useBodyFormats("fundo", swap)
   const { value } = editor.history
-  const list = useOnRelease<Keychain | undefined>(valid && value.batch === "each" ? value : undefined, dragging || !ready)
+  const list = useOnRelease<Keychain | undefined>(valid && value.batch === "each" ? value : undefined, dragging)
   const area = bed.area
   const largest = useMemo(() => overflow && withFonts(fonts, () => largestSize(p, area)), [overflow, fonts, p, area])
   const plan = useMemo(
@@ -47,18 +48,20 @@ export function App() {
       }),
     [list, fonts, area]
   )
+  // The beds are unknown while a font loads. The line for them stays, so that the button does not move.
+  const pending = each && !ready && !editor.fontFailed
   const beds = plan?.beds ?? 1
   // The file is of the settings at the click, which the count on screen can still be behind.
   const zipped = (text: string) => (filename: string) => (filename.endsWith(".zip") ? `${t("bedsOpen")} ${text}` : text)
   const batch: [FormatOption, ...FormatOption[]] = [
-    { format: "3mf", label: beds > 1 ? t("beds", { count: formatCount(beds) }) : common("export3mf"), menu: t("bedsMenu"), next: zipped(swap) },
+    { format: "3mf", label: pending ? t("exportList") : beds > 1 ? t("beds", { count: formatCount(beds) }) : common("export3mf"), menu: t("bedsMenu"), next: zipped(swap) },
     { format: "3mf-colors", label: t("bedsColors"), hint: t("bedsColorsHint"), next: zipped(t("bedsColorsOpen")) },
     { format: "3mf-each", label: t("each3mf"), next: swap },
     { format: "stl", label: t("eachStl"), next: swap },
   ]
   const [worst] = plan?.big ?? []
   const tooBig = each && plan && worst && { count: plan.big.length, name: worst.name, width: formatMmUp(worst.width), height: formatMmUp(worst.height) }
-  const batchNotes = each && plan
+  const batchNotes = pending ? [t("planPending", { count: editor.items.length })] : each && plan
     ? [
         t("plan", { count: plan.count, beds: plan.beds, width: formatNumber(area.bedWidth), depth: formatNumber(area.bedDepth) }),
         ...(plan.twice.length ? [t("twice", { count: plan.twice.length, name: plan.twice[0] })] : []),
@@ -78,7 +81,9 @@ export function App() {
       batchNotes={batchNotes}
       onFix={() => {
         const wrong = editor.issues.text?.values?.line
-        if (typeof wrong === "number") editor.setLine(wrong)
+        if (typeof wrong !== "number") return
+        goToLine(document.getElementById("text") as HTMLTextAreaElement, wrong)
+        editor.setLine(wrong)
       }}
       copy={{ exportHint: t(each ? "listExportHint" : "exportHint"), lastValid: t("lastValid") }}
       formats={each ? batch : single}

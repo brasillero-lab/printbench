@@ -115,7 +115,26 @@ const aside = (text) => evaluate(`document.querySelector("aside").innerText.incl
   await waitFor('document.querySelector("[data-slot=issue-bar]")?.innerText.includes("mude “Linhas do texto”")')
   await evaluate('keychain.button("Um chaveiro por linha").click()')
   await waitFor('document.querySelector("aside").innerText.includes("40 chaveiros em")')
-  check(await aside("BLOCO A 140"), "a list pasted before the choice arrives whole")
+  check(await evaluate('document.getElementById("text").value.endsWith("BLOCO A 140")'), "a list pasted before the choice arrives whole")
+  // Padded far past any round limit, with names that wrap and the wrong one last.
+  const rows = [...Array.from({ length: 25 }, (_, i) => "W".repeat(38) + (i % 10)), ...Array.from({ length: 33 }, (_, i) => `APTO ${101 + i}`.padEnd(150)), "APTO ♪", "FIM"]
+  await evaluate('document.getElementById("text").focus(), document.getElementById("text").select()')
+  await evaluate(`document.execCommand("insertText", false, ${JSON.stringify(rows.join("\n"))})`)
+  await waitFor('document.querySelector("[data-slot=issue-bar]")?.innerText.includes("Linha 59 (APTO ♪)")')
+  for (const top of [0, 99999]) {
+    await evaluate(`document.getElementById("text").scrollTop = ${top}, keychain.button("Corrigir").click()`)
+    await sleep(200)
+    const { from, to, caret } = JSON.parse(await evaluate(`JSON.stringify((() => {
+      const field = document.getElementById("text"), rest = field.cloneNode()
+      rest.value = field.value.slice(0, field.selectionStart)
+      rest.style.cssText = "position:absolute;visibility:hidden;overflow:hidden;min-height:0;max-height:none;height:0;width:" + (field.clientWidth + 2) + "px"
+      field.after(rest)
+      const caret = rest.scrollHeight - 8
+      rest.remove()
+      return { from: field.scrollTop, to: field.scrollTop + field.clientHeight, caret }
+    })())`))
+    check(caret - 20 >= from - 1 && caret <= to + 1 && (await evaluate('document.getElementById("text").value.slice(0, document.getElementById("text").selectionStart).endsWith("APTO ♪")')), "fix brings the wrong line into sight", JSON.stringify({ from, to, caret }))
+  }
 }
 await evaluate('keychain.edit("text","Miguel\\nHelena\\nJoão / Pedro\\nMaria Clara\\nZoé\\nEnzo Gabriel")')
 await waitFor('document.querySelector("aside").innerText.includes("6 chaveiros em 1 mesa de 260 × 260 mm.")')
@@ -162,4 +181,11 @@ await waitFor('!!keychain.button("Baixar 2 mesas (ZIP)")')
 await resize(390, 844)
 await capture("list-mobile")
 check(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow with a list")
+await evaluate('keychain.edit("text","Ana\\nBia\\nCaio")')
+await waitFor('sessionStorage.getItem("printbench:rascunho:letras:chaveiro").includes("Caio")')
+await open("/letras/chaveiro/")
+await waitFor('!!document.querySelector("[data-preview-stats]")?.dataset.traceId')
+await evaluate('[...document.querySelectorAll("button")].find(b => b.ariaLabel === "Coração").click()')
+await waitFor('document.getElementById("text").value === "Ana♥\\nBia\\nCaio"')
+check(true, "after a reload, a shape goes on the keychain on screen")
 finish()

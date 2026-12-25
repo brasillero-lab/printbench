@@ -159,8 +159,8 @@ export function LetteringEditor<P extends TextSettings>({
           <div role="status" className="empty:absolute">
             {editor.steps && (
               <div data-slot="export-steps" className="flex items-start gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5 text-xs">
-                <p className="min-w-0 flex-1 py-1">
-                  <span className="block font-medium wrap-anywhere">{editor.steps.filename}</span>
+                <p className="min-w-0 flex-1 py-1 wrap-anywhere">
+                  <span className="block font-medium">{editor.steps.filename}</span>
                   {editor.steps.text}
                 </p>
                 <Button

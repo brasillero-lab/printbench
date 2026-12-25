@@ -9,6 +9,23 @@ import { DRAWING_CHARS, DRAWING_IDS, DRAWINGS, svgPath } from "./drawings"
 const ICONS = DRAWING_IDS.map((id) => ({ id, width: DRAWINGS[id].advance, d: svgPath(DRAWINGS[id].path) }))
 
 const lineOf = ({ value, selectionStart }: HTMLTextAreaElement) => value.slice(0, selectionStart).split("\n").length
+const endOf = (value: string, line: number) => value.split("\n").slice(0, line).join("\n").length
+
+/** Puts the caret at the end of a line and scrolls to it, which the browser does only when a key moves the caret. */
+export function goToLine(field: HTMLTextAreaElement, line: number) {
+  const end = endOf(field.value, line)
+  field.setSelectionRange(end, end)
+  // Long names wrap, so only the same field with the text up to there tells how far down the line is.
+  const probe = field.cloneNode() as HTMLTextAreaElement
+  probe.removeAttribute("id")
+  probe.value = field.value.slice(0, end)
+  probe.style.cssText = `position: absolute; visibility: hidden; overflow: hidden; min-height: 0; max-height: none; height: 0; width: ${field.clientWidth + 2 * field.clientLeft}px`
+  field.after(probe)
+  const bottom = probe.scrollHeight
+  probe.remove()
+  const row = parseFloat(getComputedStyle(field).lineHeight)
+  if (bottom > field.scrollTop + field.clientHeight || bottom - 2 * row < field.scrollTop) field.scrollTop = bottom - field.clientHeight / 2
+}
 
 export function TextLinesField({
   id,
@@ -33,7 +50,7 @@ export function TextLinesField({
 }) {
   const t = useTranslations("lettering.drawings")
   const area = useRef<HTMLTextAreaElement>(null)
-  // Until the person places the caret, drawings go after the text. Going through with Tab leaves it at the start.
+  // Until the person places the caret, drawings go after the text, or after the line of a list. Going through with Tab leaves it at the start.
   const placed = useRef(false)
   const place = () => {
     placed.current = true
@@ -43,18 +60,16 @@ export function TextLinesField({
   useLayoutEffect(() => {
     const field = area.current
     if (!field || line === undefined || lineOf(field) === line) return
-    const end = value.split("\n").slice(0, line).join("\n").length
-    field.setSelectionRange(end, end)
-    // The browser scrolls to a caret only when a key moves it.
-    const row = field.scrollHeight / value.split("\n").length
-    if (row * line > field.scrollTop + field.clientHeight || row * (line - 1) < field.scrollTop) field.scrollTop = row * line - field.clientHeight / 2
-    placed.current = true
+    goToLine(field, line)
   }, [line, value])
 
   function insert(char: string) {
     const field = area.current
     if (!field) return
-    if (!placed.current) field.setSelectionRange(value.length, value.length)
+    if (!placed.current) {
+      const end = line === undefined ? value.length : endOf(value, line)
+      field.setSelectionRange(end, end)
+    }
     // As if typed, so the field's own undo takes it back.
     if (document.activeElement === field && document.execCommand("insertText", false, char)) return
     // Without the focus, which would open a phone's keyboard.
@@ -71,8 +86,7 @@ export function TextLinesField({
         value={value}
         rows={1}
         spellCheck={false}
-        // Room for a long list. A shorter limit would cut a paste without a word, while the letter limits explain themselves.
-        maxLength={4000}
+        // No maxLength: it would cut a pasted list without a word, while the limits of the text explain themselves.
         className="max-h-48 min-h-9 text-sm md:text-sm"
         onSelect={(e) => tellLine(e.currentTarget)}
         aria-invalid={!!error || undefined}
