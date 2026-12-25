@@ -79,6 +79,56 @@ it("rests the hole against the outline of the letters", () => {
   })
 })
 
+/** mm of material from the centre of the hole outwards, past the free bore. */
+function outward(p: Keychain, plate: Manifold, s: Scope) {
+  const [x, y] = frame(p).centre
+  const w = 0.05
+  const strip = p.side === "top" ? [[x - w, y], [x + w, y], [x + w, y + 500], [x - w, y + 500]] : p.side === "left" ? [[x - 500, y - w], [x, y - w], [x, y + w], [x - 500, y + w]] : [[x, y - w], [x + 500, y - w], [x + 500, y + w], [x, y + w]]
+  return s.own(s.own(plate.slice(0.2)).intersect([strip as [number, number][]])).area() / (2 * w)
+}
+
+it("keeps the hole at the outside of the backing, one wall away from the open", () => {
+  for (const o of [
+    { text: "BIA LIA\nAMIGA", size: 36, leading: 200, side: "top" },
+    { text: "BIA LIA\nAMIGA", size: 36, leading: 200, side: "left", position: 50 },
+    { text: "Ana\nMaria Eduarda\nLu", side: "top", position: 40 },
+    { text: "Ana\nMaria Eduarda\nLu", side: "right", position: 90 },
+    { text: "O I\nI O", font: "anton", side: "top", leading: 250 },
+  ] as Partial<Keychain>[]) {
+    const p = tag({ bevel: 0, ...o })
+    scoped((s) => {
+      const { plate } = whole(p, s)
+      const wall = outward(p, plate, s)
+      expect(wall, JSON.stringify(o)).toBeGreaterThan(2.4)
+      expect(wall, JSON.stringify(o)).toBeLessThan(3.5)
+    })
+  }
+})
+
+it("stays inside the announced size when an arm holds the ring", () => {
+  const p = tag({ text: "I  I", size: 9, spacing: 60, margin: 1, side: "top", hole: 12, wall: 6, bevel: 0 })
+  for (const quality of ["preview", "export"] as const)
+    scoped((s) => {
+      const { plate, solid } = whole(p, s, quality)
+      const { min, max } = plate.boundingBox()
+      const size = dimensions(p)
+      expect(max[0] - min[0]).toBeLessThan(size.width + 0.05)
+      expect(max[1] - min[1]).toBeLessThan(size.height + 0.05)
+      expect(bodies(solid, s)).toBe(1)
+      expect(plate.genus()).toBe(1)
+    })
+})
+
+it("reads invisible characters and odd blanks as nothing or a space", () => {
+  scoped((s) => {
+    const plain = whole(tag({ text: "Ana", font: "anton" }), s)
+    const pasted = whole(tag({ text: "\u200B\nAna\u200B\uFEFF", font: "anton" }), s)
+    expect(pasted.solid.volume()).toBeCloseTo(plain.solid.volume(), 6)
+    expect(issue(tag({ text: "\u200B\n\u00A0" }), "text")).toBe("Digite pelo menos uma letra.")
+    expect(dimensions(tag({ text: "Ana\u00A0Lia" }))).toEqual(dimensions(tag({ text: "Ana Lia" })))
+  })
+})
+
 it("joins the ring to the plate with a neck wider than the hole", () => {
   scoped((s) => {
     for (const text of ["Maria", "Vivi", "João"]) {
@@ -130,6 +180,18 @@ it("sinks the letters 0.4 mm into the plate", () => {
   })
 })
 
+it("keeps half of the ring's wall flat on top", () => {
+  scoped((s) => {
+    const p = tag({ text: "M", wall: 2, bevel: 0.5 })
+    expect(validate(p)).toEqual({})
+    const { plate } = whole(p, s)
+    const top = s.own(plate.slice(2.99))
+    const [x, y] = frame(p).centre
+    const strip = s.own(top.intersect([[[x - 50, y - 0.05], [x, y - 0.05], [x, y + 0.05], [x - 50, y + 0.05]]]))
+    expect(strip.area() / 0.1).toBeCloseTo(1, 1)
+  })
+})
+
 it("bevels the plate and the hole without reaching the letters", () => {
   scoped((s) => {
     const { plate, solid } = whole(tag({ bevel: 0.6 }), s)
@@ -149,6 +211,8 @@ it("keeps the full relief when strokes are too narrow for the chamfer, and says 
     expect(solid.boundingBox().max[2]).toBeCloseTo(6, 5)
     expect(chamfer).toBeLessThan(1)
     expect(whole({ ...p, font: "fredoka", chamfer: 0.4 }, s).chamfer).toBeUndefined()
+    // A small cut is still a cut.
+    expect(whole(tag({ text: "I", edge: "chamfer", chamfer: 1.5 }), s).chamfer).toBeCloseTo(1.47, 1)
   })
 })
 
@@ -161,7 +225,7 @@ it("explains every refusal instead of changing the value", () => {
   expect(issue(tag({ edge: "chamfer", relief: 1, chamfer: 1 }), "chamfer")).toBe("Reduza o chanfro das letras para até 0,8 mm ou aumente o relevo.")
   const bevel = (o: Partial<Keychain>) => issue(tag({ bevel: 2, ...o }), "bevel")
   expect(bevel({ margin: 1.5, wall: 6 })).toMatch(/até 1,5 mm\./)
-  expect(bevel({ margin: 6, wall: 2 })).toMatch(/até 1 mm\./)
+  expect(bevel({ margin: 6, wall: 2 })).toMatch(/até 0,5 mm\./)
   expect(bevel({ margin: 6, wall: 6, plateDepth: 1.2 })).toMatch(/até 0,6 mm\./)
   expect(issue(tag({ text: "HAH", font: "anton", plate: "rect", radius: 10 }), "radius")).toMatch(/^Reduza o raio dos cantos para até/)
   expect(() => buildParts(wasm, tag({ text: "" }), "export")).toThrow()

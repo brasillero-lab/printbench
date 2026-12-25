@@ -1,6 +1,7 @@
 import type { CrossSection, ManifoldToplevel, SimplePolygon, Vec2 } from "manifold-3d"
 
 import type { Scope } from "@/shared/geometry/scope"
+import type { Box } from "@/shared/text/layout"
 import { signedArea } from "@/shared/text/outline"
 import { bounds } from "./layout"
 
@@ -109,19 +110,28 @@ export function linkLines(
   })
 }
 
-/** Fills the space between neighbouring lines, from the middle of one to the middle of the other, where both have text. */
+/** Rectangles between neighbouring lines, from the middle of one to the middle of the other, where both have text. */
+export const lineBands = (lines: readonly Box[]): Box[] =>
+  lines.slice(1).flatMap((b, i) => {
+    const a = lines[i]
+    const band = { x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: (b.y0 + b.y1) / 2, y1: (a.y0 + a.y1) / 2 }
+    return band.x1 > band.x0 && band.y1 > band.y0 ? [band] : []
+  })
+
+/** Fills the bands between lines. */
 export function fillLines(
   wasm: ManifoldToplevel,
   section: CrossSection,
   lines: readonly CrossSection[],
   s: Scope
 ): CrossSection {
-  const bands = lines.slice(1).flatMap((lower, i) => {
-    const [a, b] = [lines[i].bounds(), lower.bounds()]
-    const [x0, x1] = [Math.max(a.min[0], b.min[0]), Math.min(a.max[0], b.max[0])]
-    const [y0, y1] = [(b.min[1] + b.max[1]) / 2, (a.min[1] + a.max[1]) / 2]
-    return x1 > x0 && y1 > y0 ? [s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))] : []
+  const boxes = lines.map((line) => {
+    const { min, max } = line.bounds()
+    return { x0: min[0], y0: min[1], x1: max[0], y1: max[1] }
   })
+  const bands = lineBands(boxes).map(({ x0, y0, x1, y1 }) =>
+    s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
+  )
   return bands.length ? s.own(wasm.CrossSection.union([section, ...bands])) : section
 }
 

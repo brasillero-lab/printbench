@@ -8,7 +8,7 @@ import { drawLinks, fillLines, linkPieces, type Segment } from "@/shared/letteri
 import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
 import { fromLoops, hasThinStrokes, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
-import { frame, SINK, validate, type Keychain } from "./params"
+import { extent, frame, SINK, validate, type Keychain } from "./params"
 
 export type Quality = "preview" | "export"
 const QUALITY = {
@@ -48,7 +48,8 @@ const filled = (wasm: ManifoldToplevel, section: CrossSection, s: Scope) =>
   fromLoops(wasm, section.toPolygons().filter((l) => signedArea(l) > 0), s)
 
 function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection, { segments, tolerance }: LetterQuality, s: Scope) {
-  const { plate, centre } = frame(p)
+  const placed = frame(p)
+  const { plate, centre } = placed
   const { x0, x1, y0, y1 } = plate
   let body: CrossSection
   let links = 0
@@ -72,8 +73,11 @@ function plateSection(wasm: ManifoldToplevel, p: Keychain, letters: CrossSection
   const tab = s.own(new wasm.CrossSection([disc(centre, outer, segments)]))
   const both = s.own(body.add(tab))
   // Over a gap between words the ring can miss the plate, so an arm as wide as the ring reaches it.
-  const arm = linkPieces(both, outer)
-  const whole = filled(wasm, close(drawLinks(wasm, both, arm, outer, segments, s), BLEND, segments, s), s)
+  const armed = drawLinks(wasm, both, linkPieces(both, outer), outer, segments, s)
+  // The round ends of an arm would stick out of the announced size.
+  const box = extent(placed, p)
+  const kept = s.own(armed.intersect([[[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]]]))
+  const whole = filled(wasm, close(kept, BLEND, segments, s), s)
   const hole = s.own(new wasm.CrossSection([disc(centre, p.hole / 2, segments)]))
   return { section: s.own(s.own(whole.subtract(hole)).simplify(tolerance)), links }
 }
@@ -98,7 +102,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Keychain, quality: Quality
       plate: raise(wasm, outline, p.plateDepth, p.bevel ? { kind: "chamfer", width: p.bevel } : { kind: "straight" }, q),
       links,
       thin,
-      chamfer: p.edge === "chamfer" && width < p.chamfer - 0.05 ? width : undefined,
+      chamfer: p.edge === "chamfer" && width < p.chamfer - 0.005 ? width : undefined,
     }
   })
 }

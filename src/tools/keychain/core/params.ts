@@ -3,7 +3,9 @@ import type { Vec2 } from "manifold-3d"
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm, formatNumber } from "@/shared/format"
 import { bounds, cornerRoom, layText, letterCount, textLines, type TextSettings } from "@/shared/lettering/layout"
+import { lineBands } from "@/shared/lettering/links"
 import { message, type Message } from "@/shared/message"
+import type { Box } from "@/shared/text/layout"
 import { FONT_LABELS, getFont } from "@/shared/text/fonts"
 
 export const plates = ["contour", "rect"] as const
@@ -80,13 +82,6 @@ export function usedMeasures(p: Keychain): Measure[] {
 
 const COARSE = { arcStepDeg: 15 }
 
-interface Box {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
-
 const grow = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d })
 
 /**
@@ -117,7 +112,7 @@ function standoff(contours: readonly Vec2[][], at: number, clear: number, along:
 
 /** The plate without the ring, and the ring's centre. In mm, with y = 0 on the last baseline. Needs the font. */
 export function frame(p: Keychain) {
-  const { contours, box } = layText(p, COARSE)
+  const { contours, lines, box } = layText(p, COARSE)
   const letters = grow(box, p.thicken)
   const plate = grow(letters, p.margin)
   const along = p.side === "top" ? 0 : 1
@@ -127,9 +122,11 @@ export function frame(p: Keychain) {
   // The hole starts where the plate ends, so the ring never thins the material around a letter.
   const inset = p.plate === "rect" ? Math.min(Math.max(p.radius, p.hole / 2 + p.wall), (high - low) / 2) : p.margin
   const at = low + inset + ((high - low - 2 * inset) * p.position) / 100
-  const free = p.plate === "rect" ? edge : standoff(contours, at, p.hole / 2 + p.margin + p.thicken, along, outward)
+  // The filled space between lines is backing too: through a gap between words the hole would end up deep inside it.
+  const bands = lineBands(lines.map((line) => bounds(line.flat()))).map(({ x0, y0, x1, y1 }): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+  const free = p.plate === "rect" ? null : standoff([...contours, ...bands], at, p.hole / 2 + p.margin + p.thicken, along, outward)
   // Over a gap between words, the ring rests against the edge of the text's box.
-  const out = free === null ? edge + p.hole / 2 : p.plate === "rect" ? edge + p.hole / 2 : free
+  const out = free ?? edge + p.hole / 2
   const centre: Vec2 = along === 0 ? [at, out] : [outward * out, at]
   return { letters, plate, centre }
 }
@@ -167,8 +164,8 @@ export function validate(p: Keychain): Issues {
   if (Object.keys(issues).length) return issues
   if (p.edge === "chamfer" && p.chamfer > p.relief - 0.2 + 1e-9)
     issues.chamfer = message("keychain.errors.chamfer", { max: formatMm(Math.max(0, p.relief - 0.2)) })
-  // A wider bevel would reach under the letters or eat the wall around the hole.
-  const bevel = Math.floor(10 * Math.min(p.margin, p.wall / 2, p.plateDepth - RIM) + 1e-9) / 10
+  // A wider bevel would reach under the letters. The ring's wall is bevelled on both sides and keeps half of it flat.
+  const bevel = Math.floor(10 * Math.min(p.margin, p.wall / 4, p.plateDepth - RIM) + 1e-9) / 10
   if (p.bevel > bevel) issues.bevel = message("keychain.errors.bevel", { max: formatMm(bevel) })
   if (p.plate === "rect") {
     const { plate } = frame(p)
@@ -180,11 +177,10 @@ export function validate(p: Keychain): Issues {
   return issues
 }
 
-/** Needs the font. */
-export function dimensions(p: Keychain) {
-  const { plate, centre } = frame(p)
+/** The box around the plate and the ring. Nothing of the keychain leaves it. */
+export function extent({ plate, centre }: ReturnType<typeof frame>, p: Keychain): Box {
   const ring = grow({ x0: centre[0], x1: centre[0], y0: centre[1], y1: centre[1] }, p.hole / 2 + p.wall)
-  const all = bounds([
+  return bounds([
     [
       [plate.x0, plate.y0],
       [plate.x1, plate.y1],
@@ -192,6 +188,11 @@ export function dimensions(p: Keychain) {
       [ring.x1, ring.y1],
     ],
   ])
+}
+
+/** Needs the font. */
+export function dimensions(p: Keychain) {
+  const all = extent(frame(p), p)
   return { width: all.x1 - all.x0, height: all.y1 - all.y0, depth: p.plateDepth + p.relief }
 }
 

@@ -32,8 +32,9 @@ export interface LaidText {
 export function textLines(text: string): string[] {
   return text
     .normalize("NFC")
-    // Invisible marks that follow an emoji.
-    .replace(/[\uFE0E\uFE0F\u200D]/g, "")
+    // Invisible marks, such as the ones pasted from a page or after an emoji. Every other blank is a space.
+    .replace(/[\p{Cf}\uFE0E\uFE0F]/gu, "")
+    .replace(/[^\S\n]/g, " ")
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)

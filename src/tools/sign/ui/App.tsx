@@ -238,7 +238,7 @@ export function App() {
         : t("fused")
   const warnings = {
     fused: built?.fused ? fusedNote : undefined,
-    chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer, 1) }) : undefined,
+    chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
     thin: built?.thin ? t("thin") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined

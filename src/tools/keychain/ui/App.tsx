@@ -211,7 +211,7 @@ export function App() {
   const swap = t("swap", { height: formatMm(p.plateDepth) })
   const notes = built ? [...(built.links > 0 ? [t("links", { count: built.links })] : []), swap] : []
   const warnings = {
-    chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer, 1) }) : undefined,
+    chamfer: built?.chamfer !== undefined && p.edge === "chamfer" ? t("chamferUsed", { used: formatMm(built.chamfer) }) : undefined,
     thin: built?.thin ? t("thin") : undefined,
   }
   const placement = valid ? withFonts(fonts, () => layout(p, bedArea)) : undefined

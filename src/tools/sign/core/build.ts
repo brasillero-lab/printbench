@@ -166,7 +166,7 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
       // Where joined letters meet is a crossing, not a stroke.
       thin: hasThinStrokes(joined ? letterSection(wasm, p, q, false, s) : section, q, s),
       fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, section, p, q, s),
-      chamfer: width < p.chamfer - 0.05 && p.edge === "chamfer" ? width : undefined,
+      chamfer: width < p.chamfer - 0.005 && p.edge === "chamfer" ? width : undefined,
     }
     if (p.shape === "plate") {
       const { body, links } = buildPlate(wasm, p, section, q, s)
