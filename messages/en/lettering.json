@@ -1,0 +1,50 @@
+{
+  "controls": {
+    "text": "Text",
+    "textHint": "Press Enter to start a new line.",
+    "font": "Font",
+    "size": "Letter height",
+    "sizeHint": "Measured on a capital letter.",
+    "align": "Alignment",
+    "left": "Left",
+    "center": "Center",
+    "right": "Right",
+    "spacing": "Letter spacing",
+    "leading": "Line spacing",
+    "letters": "Letters",
+    "relief": "Letter relief",
+    "thicken": "Thicken strokes",
+    "thickenHint": "Added to each side of the stroke.",
+    "edge": "Finish",
+    "straight": "Straight",
+    "chamfer": "Chamfered",
+    "balloon": "Balloon",
+    "chamferWidth": "Chamfer size",
+    "balloonHint": "The top of each letter is rounded, like a balloon.",
+    "contour": "Follows the letters",
+    "rect": "Rectangular",
+    "margin": "Margin around the text",
+    "radius": "Corner radius",
+    "radiusHint": "Use 0 for square corners."
+  },
+  "editor": {
+    "swap": "For two colors, set a filament change in the slicer on the first layer above {height}, once the backing is finished.",
+    "bedTurned": "The part fits the bed when turned 90°.",
+    "turnedNote": "The part will be turned 90° to fit the bed.",
+    "exportBusy": "Generating the file…",
+    "fixToPreview": "Fix the fields to see the preview.",
+    "loadingFont": "Loading the font…",
+    "fontFailed": "The font could not be loaded.",
+    "previewFailed": "The preview failed.",
+    "chamferUsed": "The strokes are too narrow for this chamfer. The part uses {used}."
+  },
+  "errors": {
+    "empty": "Type at least one letter.",
+    "long": "Use up to {max} letters.",
+    "lines": "Use up to {max} lines.",
+    "missing": "{count, plural, =1 {Remove {chars} from the text. The font {font} doesn’t have it.} other {Remove {chars} from the text. The font {font} doesn’t have them.}}",
+    "range": "Use {min} to {max} mm.",
+    "percent": "Use {min} to {max}% of the letter height.",
+    "radius": "Reduce the corner radius to {max} or less."
+  }
+}

@@ -135,10 +135,13 @@ function collectSourceFiles(rootDir: string, dir: string, out: string[] = []): s
 describe("module boundaries", () => {
   it("cores and workers build Messages and never translate them", () => {
     const root = resolve(import.meta.dirname, "../..")
-    const files = collectSourceFiles(root, join(root, "src/tools")).filter(
-      (f) => /\/(core|worker)\//.test(f) && !/\.test\.|\/(testText|textTesting)\.ts$/.test(f)
-    )
+    const files = [
+      ...collectSourceFiles(root, join(root, "src/tools")).filter((f) => /\/(core|worker)\//.test(f)),
+      // The core and the worker that the parts made of text share. The rest of the folder is their editor.
+      ...collectSourceFiles(root, join(root, "src/shared/lettering")).filter((f) => /\.ts$/.test(f) && !/\/use[A-Z]/.test(f)),
+    ].filter((f) => !/\.test\.|\/(testText|textTesting)\.ts$/.test(f))
     expect(files.length).toBeGreaterThan(50)
+    expect(files).toContain("src/shared/lettering/params.ts")
     const translating = files.flatMap((file) =>
       extractSpecifiers(file, readFileSync(join(root, file), "utf8"))
         .filter(({ specifier }) => /^(next-intl|use-intl)(\/|$)|(^|\/)messages\/|^@\/i18n\//.test(specifier))

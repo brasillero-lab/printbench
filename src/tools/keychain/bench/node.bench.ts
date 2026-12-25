@@ -26,7 +26,7 @@ for (const id of Object.keys(cases) as (keyof typeof cases)[]) {
 
     function measure() {
       const start = performance.now()
-      const { letters, plate } = preview(wasm, params)
+      const { letters, body } = preview(wasm, params)
       const split = performance.now()
       const out = buildExport(
         wasm,
@@ -37,7 +37,7 @@ for (const id of Object.keys(cases) as (keyof typeof cases)[]) {
       return {
         preview: split - start,
         export: performance.now() - split,
-        triangles: [(letters.indices.length + plate.indices.length) / 3, out.triangles],
+        triangles: [(letters.indices.length + body!.indices.length) / 3, out.triangles],
       }
     }
     measure()

@@ -9,7 +9,7 @@ The editor at `/letras/chaveiro/` raises typed text on a backing with a hole for
 ## Sources of truth
 
 - `core/params.ts` owns ranges, defaults, the ring's place and derived extents in mm. The default hole and wall are cross-checked against split ring sizes and common keychains, not against a print.
-- `src/shared/lettering/` turns text into contours, ties loose pieces and gives them height. Fonts are listed in `src/shared/text/fonts.ts`.
+- `src/shared/lettering/` turns text into contours, ties loose pieces and gives them height. It also holds the editor, the worker plumbing, the file formats and the text limits that this tool shares with Letreiro, so a change there reaches both. Fonts are listed in `src/shared/text/fonts.ts`.
 - X runs along the text, y = 0 is the last baseline and the back lies at z = 0. The part prints as shown.
 
 ## Construction

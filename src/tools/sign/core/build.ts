@@ -3,9 +3,11 @@ import type { CrossSection, Manifold, ManifoldToplevel, Vec2 } from "manifold-3d
 import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
+import { closeNotches, letterEdge, plateText, QUALITY, type Quality } from "@/shared/lettering/build"
 import { layText } from "@/shared/lettering/layout"
-import { drawLinks, fillLines, linkLines, linkPieces, pieceCount, type Segment } from "@/shared/lettering/links"
-import { commonHalfStroke, raise, type Edge } from "@/shared/lettering/relief"
+import { disc, drawLinks, linkLines, linkPieces, needsBar, pieceCount, plateBar, type Segment } from "@/shared/lettering/links"
+import { SINK } from "@/shared/lettering/params"
+import { raise } from "@/shared/lettering/relief"
 import { fromLoops, hasFusedLetters, hasThinLetters, hasWeakJoints, letterSection, type LetterQuality } from "@/shared/lettering/section"
 import { signedArea } from "@/shared/text/outline"
 import {
@@ -15,23 +17,13 @@ import {
   RECESS_RIM,
   restLine,
   SCREWS,
-  SINK,
   validate,
   type Sign,
 } from "./params"
 
-export type Quality = "preview" | "export"
-const QUALITY = {
-  preview: { arcStepDeg: 12, chord: 0.1, rings: 5, segments: 32, tolerance: 0.03 },
-  export: { arcStepDeg: 4, chord: 0.02, rings: 9, segments: 90, tolerance: 0.01 },
-} as const
-
 /** Share of the letters' depth taken by the strip behind the tails, so they stand out in front of it. */
 const STRIP = 0.4
-/** Share of the widest stroke that a chamfer may take, so that every sign keeps a flat top. */
-const CHAMFER_SHARE = 0.8
-/** mm. A thinner bar between two words would snap. */
-const MIN_BAR = 4
+
 export interface SignParts {
   letters: Manifold
   /** The plate or the desk base. */
@@ -48,12 +40,6 @@ export interface SignParts {
   chamfer?: number
 }
 
-const disc = ([cx, cy]: readonly [number, number], r: number, segments: number): Vec2[] =>
-  Array.from({ length: segments }, (_, i) => {
-    const a = (2 * Math.PI * i) / segments
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
-  })
-
 const block = (wasm: ManifoldToplevel, x0: number, y0: number, x1: number, y1: number, s: Scope) =>
   s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
 
@@ -68,15 +54,13 @@ function contourPlate(
 ) {
   const { segments, tolerance } = q
   const { screws, reach } = frame
-  const rows = layText(p, q).lines.map((line) => fromLoops(wasm, line.flat(), s))
-  const text = fillLines(wasm, letters, rows, s)
-  const grown = s.own(s.own(text.offset(p.margin, "Round", 2, segments)).simplify(tolerance))
-  const bar = Math.max(MIN_BAR, 2 * p.margin)
+  const { text, grown } = plateText(wasm, p, letters, q, s)
+  const bar = plateBar(p.margin)
   // Close letters already meet. The others get a bar, cut at the margin so it never sticks out.
   const length = ([a, b]: Segment) => Math.hypot(a[0] - b[0], a[1] - b[1])
   // Near the top or the bottom of the text, a bar moves in to keep its full width.
   const inside = (l: Segment) => l.map(([x, y]): Vec2 => [x, Math.min(Math.max(y, frame.y0 + bar / 2), frame.y1 - bar / 2)]) as Segment
-  const bars = linkPieces(text, bar).filter((l) => length(l) > 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2)))
+  const bars = linkPieces(text, bar).filter((l) => needsBar(length(l), p.margin))
   const joined = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
@@ -89,9 +73,7 @@ function contourPlate(
   const outline = ears.length ? s.own(wasm.CrossSection.union([word, ...ears])) : word
   const tied = drawLinks(wasm, outline, linkPieces(outline, reach), reach, segments, s)
   // Growing and shrinking back rounds the notches between letters.
-  const soft = p.margin / 2
-  const closed = s.own(s.own(tied.offset(soft, "Round", 2, segments)).offset(-soft, "Round", 2, segments))
-  const loops = s.own(closed.simplify(tolerance)).toPolygons()
+  const loops = s.own(closeNotches(tied, p.margin / 2, segments, s).simplify(tolerance)).toPolygons()
   return { section: fromLoops(wasm, loops.filter((l) => signedArea(l) > 0), s), links: bars.filter((l) => length(l) > 2 * p.margin).length }
 }
 
@@ -166,12 +148,11 @@ export function buildParts(wasm: ManifoldToplevel, p: Sign, quality: Quality): S
     const light = (c: CrossSection) => s.own(c.simplify(Math.max(0.03, Math.min(0.05, p.size / 400), p.size / 1000)))
     const drawn = (c: CrossSection) => (quality === "export" ? c : light(c))
     const box = letterBox(p)
-    const width = p.edge === "chamfer" ? Math.min(p.chamfer, CHAMFER_SHARE * commonHalfStroke(exact, s)) : 0
-    const edge: Edge = p.edge === "chamfer" ? { kind: "chamfer", width } : { kind: p.edge }
+    const { edge, chamfer } = letterEdge(p, () => exact, s)
     const info = {
       thin: hasThinLetters(wasm, p, QUALITY.preview, s),
       fused: p.shape === "letters" && p.join === "loose" && hasFusedLetters(wasm, exact, p, QUALITY.export, s),
-      chamfer: width < p.chamfer - 0.005 && p.edge === "chamfer" ? width : undefined,
+      chamfer,
     }
     if (p.shape === "plate") {
       const section = drawn(exact)

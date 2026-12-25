@@ -1,15 +1,13 @@
 import type { Vec2 } from "manifold-3d"
 
 import type { BedArea } from "@/shared/bed/bedArea"
-import { formatMm, formatNumber } from "@/shared/format"
-import { bounds, cornerRoom, layText, letterCount, missingLetters, textLines, type TextSettings } from "@/shared/lettering/layout"
-import { lineBands, linkLoops, loopsMeet, type Segment } from "@/shared/lettering/links"
+import { formatMm } from "@/shared/format"
+import { bounds, layText, textLines } from "@/shared/lettering/layout"
+import { lineBands, linkLoops, loopsMeet, needsBar, plateBar, type Segment } from "@/shared/lettering/links"
+import { COARSE, FINE, largestRadius, largestThatFits, placeOnBed, rangeIssue, textIssue, type LetteringSettings, type plates } from "@/shared/lettering/params"
 import { message, type Message } from "@/shared/message"
 import type { Box } from "@/shared/text/layout"
-import { FONT_LABELS } from "@/shared/text/fonts"
 
-export const plates = ["contour", "rect"] as const
-export const edges = ["straight", "chamfer", "balloon"] as const
 export const sides = ["left", "top", "right"] as const
 
 export const ranges = {
@@ -30,10 +28,9 @@ export const ranges = {
 export type Measure = keyof typeof ranges
 export const measures = Object.keys(ranges) as Measure[]
 
-export type Keychain = TextSettings &
+export type Keychain = LetteringSettings &
   Record<Measure, number> & {
     plate: (typeof plates)[number]
-    edge: (typeof edges)[number]
     side: (typeof sides)[number]
   }
 
@@ -63,8 +60,6 @@ export const defaults: Keychain = {
 export const MAX_LETTERS = 40
 export const MAX_LINES = 3
 
-/** mm that raised letters sink into the plate. */
-export const SINK = 0.4
 /** mm of straight side left under the plate's bevel. */
 const RIM = 0.6
 
@@ -79,8 +74,6 @@ export function usedMeasures(p: Keychain): Measure[] {
     return true
   })
 }
-
-const COARSE = { arcStepDeg: 15, chord: 0.1 }
 
 const grow = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d })
 
@@ -173,20 +166,17 @@ function standoff(contours: readonly Vec2[][], at: number, hole: number, ringWal
 
 const loopOf = ({ x0, y0, x1, y1 }: Box): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
-/** mm. A thinner bar between two words would snap in a pocket. */
-const MIN_BAR = 4
-
 /** The bars that keep a plate that follows the letters in one piece, `bar` mm wide. */
 function plateBars(p: Keychain, plate: Box) {
   const { contours, lines } = layText(p, COARSE)
-  const bar = Math.max(MIN_BAR, 2 * p.margin)
+  const bar = plateBar(p.margin)
   const loops = [...contours, ...lineBands(lines.map((line) => bounds(line.flat()))).map(loopOf)]
   // Near the top or the bottom of the text, a bar moves in to keep its full width.
   const inside = (y: number) => Math.min(Math.max(y, plate.y0 + bar / 2), plate.y1 - bar / 2)
   const bars = linkLoops(loops, bar, loopsMeet).flatMap(([a, b]) => {
     const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - 2 * p.thicken
     // Closer letters already meet over that width.
-    if (gap <= 2 * Math.sqrt(Math.max(0, p.margin ** 2 - (MIN_BAR / 2) ** 2))) return []
+    if (!needsBar(gap, p.margin)) return []
     return [[[a[0], inside(a[1])], [b[0], inside(b[1])]] as Segment]
   })
   return { bar, bars }
@@ -198,7 +188,7 @@ function plateBars(p: Keychain, plate: Box) {
  */
 export function frame(p: Keychain) {
   // The same arcs as the export, or a large round letter would come closer to the hole than the margin.
-  const { contours, lines, box } = layText(p, { arcStepDeg: 4, chord: 0.02 })
+  const { contours, lines, box } = layText(p, FINE)
   const keep = p.margin + p.thicken
   const plate = grow(box, keep)
   const along = p.side === "top" ? 0 : 1
@@ -231,34 +221,14 @@ export function frame(p: Keychain) {
   return { plate, centre, seat, travel, bar, bars }
 }
 
-function textIssue(p: Keychain): Message | undefined {
-  const count = letterCount(p.text)
-  if (!count) return message("keychain.errors.empty")
-  if (count > MAX_LETTERS) return message("keychain.errors.long", { max: MAX_LETTERS })
-  if (textLines(p.text).length > MAX_LINES) return message("keychain.errors.lines", { max: MAX_LINES })
-}
-
 /** Needs the font. */
 export function validate(p: Keychain): Issues {
   const issues: Issues = {}
-  const text = textIssue(p)
+  const text = textIssue(p, { letters: MAX_LETTERS, lines: MAX_LINES })
   if (text) issues.text = text
-  else {
-    const missing = missingLetters(p.font, p.text)
-    if (missing.length)
-      issues.text = message("keychain.errors.missing", {
-        count: missing.length,
-        chars: missing.join(" "),
-        font: FONT_LABELS[p.font],
-      })
-  }
   for (const key of usedMeasures(p)) {
-    const [min, max] = ranges[key]
-    if (!(p[key] >= min && p[key] <= max))
-      issues[key] = message(
-        key === "position" ? "keychain.errors.position" : key === "spacing" || key === "leading" ? "keychain.errors.percent" : "keychain.errors.range",
-        { min: formatNumber(min), max: formatNumber(max) }
-      )
+    const issue = rangeIssue(key, p[key], ranges[key])
+    if (issue) issues[key] = key === "position" ? { ...issue, key: "keychain.errors.position" } : issue
   }
   if (Object.keys(issues).length) return issues
   if (p.edge === "chamfer" && p.chamfer > p.relief - 0.2 + 1e-9)
@@ -267,11 +237,8 @@ export function validate(p: Keychain): Issues {
   const bevel = Math.floor(10 * Math.min(p.margin, p.wall / 4, p.plateDepth - RIM) + 1e-9) / 10
   if (p.bevel > bevel) issues.bevel = message("keychain.errors.bevel", { max: formatMm(bevel) })
   if (p.plate === "rect") {
-    const { plate } = frame(p)
-    // Rounder corners would leave the first and last letters hanging over the bevel.
-    const room = cornerRoom(layText(p, COARSE).contours, plate, p.thicken + p.bevel)
-    const max = Math.min(Math.floor(Math.min(plate.x1 - plate.x0, plate.y1 - plate.y0)), Math.floor(2 * room)) / 2
-    if (p.radius > max) issues.radius = message("keychain.errors.radius", { max: formatMm(max) })
+    const max = largestRadius(p, frame(p).plate, p.bevel)
+    if (p.radius > max) issues.radius = message("lettering.errors.radius", { max: formatMm(max) })
   }
   return issues
 }
@@ -295,25 +262,11 @@ export function dimensions(p: Keychain) {
   return { width: all.x1 - all.x0, height: all.y1 - all.y0, depth: p.plateDepth + p.relief }
 }
 
-export function layout(p: Keychain, bed: BedArea) {
-  const { width, height } = dimensions(p)
-  const fits = (w: number, d: number) => width <= w + 1e-6 && height <= d + 1e-6
-  const flat = fits(bed.bedWidth, bed.bedDepth)
-  const turned = !flat && fits(bed.bedDepth, bed.bedWidth)
-  return { width, height, turned, overflows: !flat && !turned }
-}
+export const layout = (p: Keychain, bed: BedArea) => placeOnBed(dimensions(p), bed)
 
 /** The tallest letters, in half millimetres, whose keychain fits the bed without breaking another rule. Undefined when none does. */
 export function largestSize(p: Keychain, bed: BedArea): number | undefined {
-  const fits = (halves: number) => !layout({ ...p, size: halves / 2 }, bed).overflows
-  let [low, high] = [2 * ranges.size[0], Math.ceil(2 * p.size)] as [number, number]
-  if (!fits(low)) return undefined
-  while (high - low > 1) {
-    const mid = Math.floor((low + high) / 2)
-    if (fits(mid)) low = mid
-    else high = mid
-  }
-  const issues = validate({ ...p, size: low / 2 })
+  const size = largestThatFits(ranges.size[0], p.size, 0.5, (size) => !layout({ ...p, size }, bed).overflows)
   // A shorter text can be too low for the corners, and then no number helps.
-  return Object.keys(issues).length ? undefined : low / 2
+  return size === undefined || Object.keys(validate({ ...p, size })).length ? undefined : size
 }

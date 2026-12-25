@@ -5,6 +5,7 @@ import chargers from "./chargers.json"
 import furniture from "./furniture.json"
 import gridfinity from "./gridfinity.json"
 import keychain from "./keychain.json"
+import lettering from "./lettering.json"
 import opengrid from "./opengrid.json"
 import shared from "./shared.json"
 import sign from "./sign.json"
@@ -14,4 +15,4 @@ import sofa from "./sofa.json"
 import ui from "./ui.json"
 
 // One file per namespace; the file name is the top-level key.
-export default { app, cables, catalog, chargers, furniture, gridfinity, keychain, opengrid, shared, sign, site, skadis, sofa, ui }
+export default { app, cables, catalog, chargers, furniture, gridfinity, keychain, lettering, opengrid, shared, sign, site, skadis, sofa, ui }

@@ -165,6 +165,13 @@ export const lineBands = (lines: readonly Box[]): Box[] =>
     return band.x1 > band.x0 && band.y1 > band.y0 ? [band] : []
   })
 
+/** mm. A thinner bar between two words would snap. */
+const MIN_BAR = 4
+/** mm: width of the bars that tie a plate that follows the letters. */
+export const plateBar = (margin: number) => Math.max(MIN_BAR, 2 * margin)
+/** Over a smaller gap the margins of the two sides already meet, as wide as the thinnest bar. */
+export const needsBar = (gap: number, margin: number) => gap > 2 * Math.sqrt(Math.max(0, margin ** 2 - (MIN_BAR / 2) ** 2))
+
 /** Fills the bands between lines. */
 export function fillLines(
   wasm: ManifoldToplevel,
@@ -182,6 +189,12 @@ export function fillLines(
   return bands.length ? s.own(wasm.CrossSection.union([section, ...bands])) : section
 }
 
+export const disc = ([cx, cy]: readonly [number, number], r: number, segments: number): Vec2[] =>
+  Array.from({ length: segments }, (_, i) => {
+    const a = (2 * Math.PI * i) / segments
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
+  })
+
 /** Each link as a bar with round ends that reach half its width into both pieces. */
 export function drawLinks(
   wasm: ManifoldToplevel,
@@ -193,12 +206,7 @@ export function drawLinks(
 ): CrossSection {
   if (!links.length) return section
   const bars = links.map(([a, b]) => {
-    const points: Vec2[] = []
-    for (const [x, y] of [a, b])
-      for (let i = 0; i < segments; i++) {
-        const t = (2 * Math.PI * i) / segments
-        points.push([x + (width / 2) * Math.cos(t), y + (width / 2) * Math.sin(t)])
-      }
+    const points = [a, b].flatMap((end) => disc(end, width / 2, segments))
     return s.own(wasm.CrossSection.hull([[points]]))
   })
   return s.own(wasm.CrossSection.union([section, ...bars]))

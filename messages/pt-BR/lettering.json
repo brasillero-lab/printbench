@@ -1,0 +1,50 @@
+{
+  "controls": {
+    "text": "Texto",
+    "textHint": "Use Enter para quebrar a linha.",
+    "font": "Fonte",
+    "size": "Altura das letras",
+    "sizeHint": "Medida de uma letra maiúscula.",
+    "align": "Alinhamento",
+    "left": "Esquerda",
+    "center": "Centro",
+    "right": "Direita",
+    "spacing": "Espaço entre letras",
+    "leading": "Distância entre linhas",
+    "letters": "Letras",
+    "relief": "Relevo das letras",
+    "thicken": "Engrossar o traço",
+    "thickenHint": "Medida somada em cada lado do traço.",
+    "edge": "Acabamento",
+    "straight": "Reto",
+    "chamfer": "Chanfrado",
+    "balloon": "Balão",
+    "chamferWidth": "Tamanho do chanfro",
+    "balloonHint": "O topo de cada letra fica arredondado, como um balão.",
+    "contour": "Segue as letras",
+    "rect": "Retangular",
+    "margin": "Margem em volta do texto",
+    "radius": "Raio dos cantos",
+    "radiusHint": "Use 0 para cantos retos."
+  },
+  "editor": {
+    "swap": "Para duas cores, programe no fatiador uma troca de filamento na primeira camada acima de {height}, quando o fundo já terminou.",
+    "bedTurned": "A peça cabe girada 90° na mesa.",
+    "turnedNote": "A peça será girada 90° para caber na mesa.",
+    "exportBusy": "Gerando o arquivo…",
+    "fixToPreview": "Corrija os campos para ver a prévia.",
+    "loadingFont": "Carregando a fonte…",
+    "fontFailed": "Não foi possível carregar a fonte.",
+    "previewFailed": "Falha ao gerar a prévia.",
+    "chamferUsed": "Os traços são estreitos para esse chanfro. A peça usa {used}."
+  },
+  "errors": {
+    "empty": "Digite pelo menos uma letra.",
+    "long": "Use até {max} letras.",
+    "lines": "Use até {max} linhas.",
+    "missing": "{count, plural, =1 {Tire {chars} do texto. A fonte {font} não tem esse caractere.} other {Tire {chars} do texto. A fonte {font} não tem esses caracteres.}}",
+    "range": "Use de {min} a {max} mm.",
+    "percent": "Use de {min} a {max}% da altura das letras.",
+    "radius": "Reduza o raio dos cantos para até {max}."
+  }
+}

@@ -1,13 +1,11 @@
 import type { BedArea } from "@/shared/bed/bedArea"
-import { formatMm, formatNumber } from "@/shared/format"
-import { bounds, cornerRoom, layText, letterCount, missingLetters, textLines, type TextSettings } from "@/shared/lettering/layout"
+import { formatMm } from "@/shared/format"
+import { bounds, layText, textLines } from "@/shared/lettering/layout"
+import { COARSE, FINE, largestRadius, largestThatFits, placeOnBed, rangeIssue, textIssue, type LetteringSettings, type plates } from "@/shared/lettering/params"
 import { message, type Message } from "@/shared/message"
-import { FONT_LABELS } from "@/shared/text/fonts"
 
 export const shapes = ["letters", "plate", "stand"] as const
 export const joins = ["loose", "joined"] as const
-export const plates = ["contour", "rect"] as const
-export const edges = ["straight", "chamfer", "balloon"] as const
 export const tails = ["show", "hide"] as const
 export const mounts = ["none", "screws"] as const
 export const screwSizes = ["3", "3.5", "4"] as const
@@ -31,12 +29,11 @@ export const ranges = {
 export type Measure = keyof typeof ranges
 export const measures = Object.keys(ranges) as Measure[]
 
-export type Sign = TextSettings &
+export type Sign = LetteringSettings &
   Record<Measure, number> & {
     shape: (typeof shapes)[number]
     join: (typeof joins)[number]
     plate: (typeof plates)[number]
-    edge: (typeof edges)[number]
     tails: (typeof tails)[number]
     mount: (typeof mounts)[number]
     screw: (typeof screwSizes)[number]
@@ -86,8 +83,6 @@ export const RECESS_RIM = 0.5
 /** mm from the recess to the plate's edge and to the letters. */
 export const SCREW_CLEARANCE = 2
 
-/** mm that raised letters sink into the plate. */
-export const SINK = 0.4
 /** mm that standing letters sink into their base, so round bottoms get a wide foot. */
 export const footing = (p: Sign) => Math.max(0.6, 0.04 * p.size)
 export const hasScrews = (p: Sign) => p.shape === "plate" && p.mount === "screws"
@@ -122,9 +117,6 @@ export function usedMeasures(p: Sign): Measure[] {
 
 /** Float noise in sums of tenths, not a tolerance. */
 const EPS = 1e-9
-const COARSE = { arcStepDeg: 15, chord: 0.1 }
-/** The arcs of the export: the announced size decides whether the part fits the bed. */
-const FINE = { arcStepDeg: 4, chord: 0.02 }
 
 /** Extents of the letters in the front view, mm, with y = 0 on the last baseline. Needs the font. */
 export function letterBox(p: Sign) {
@@ -169,36 +161,14 @@ export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {
   return { x0, x1, y0: box.y0 - p.margin, y1: box.y1 + p.margin, screws, reach }
 }
 
-/** The text alone, before any layout: it runs without the font. */
-function textIssue(p: Sign): Message | undefined {
-  const count = letterCount(p.text)
-  if (!count) return message("sign.errors.empty")
-  if (count > MAX_LETTERS) return message("sign.errors.long", { max: MAX_LETTERS })
-  if (textLines(p.text).length > MAX_LINES) return message("sign.errors.lines", { max: MAX_LINES })
-}
-
 /** Needs the font. */
 export function validate(p: Sign): Issues {
   const issues: Issues = {}
-  const text = textIssue(p)
+  const text = textIssue(p, { letters: MAX_LETTERS, lines: MAX_LINES })
   if (text) issues.text = text
-  else {
-    const missing = missingLetters(p.font, p.text)
-    if (missing.length)
-      issues.text = message("sign.errors.missing", {
-        count: missing.length,
-        chars: missing.join(" "),
-        font: FONT_LABELS[p.font],
-      })
-  }
-  const used = usedMeasures(p)
-  for (const key of used) {
-    const [min, max] = ranges[key]
-    if (!(p[key] >= min && p[key] <= max))
-      issues[key] = message(key === "spacing" || key === "leading" ? "sign.errors.percent" : "sign.errors.range", {
-        min: formatNumber(min),
-        max: formatNumber(max),
-      })
+  for (const key of usedMeasures(p)) {
+    const issue = rangeIssue(key, p[key], ranges[key])
+    if (issue) issues[key] = issue
   }
   // The rest reads the laid text, which a wrong size or character would make meaningless.
   if (Object.keys(issues).length) return issues
@@ -209,7 +179,7 @@ export function validate(p: Sign): Issues {
     if (restLine(p, box) === 0 && box.y1 < 2 * footing(p)) issues.text = message("sign.errors.sunk")
     if (p.baseDepth < p.depth) issues.baseDepth = message("sign.errors.baseDepth", { min: formatMm(p.depth) })
     const round = Math.min(p.baseDepth, (box.x1 - box.x0) / 2 + p.baseMargin)
-    if (p.radius > round) issues.radius = message("sign.errors.radius", { max: formatMm(Math.floor(round * 2) / 2) })
+    if (p.radius > round) issues.radius = message("lettering.errors.radius", { max: formatMm(Math.floor(round * 2) / 2) })
   }
   if (p.shape === "plate") {
     const screw = SCREWS[p.screw]
@@ -222,10 +192,8 @@ export function validate(p: Sign): Issues {
         issues.margin = message("sign.errors.screwMargin", {
           min: formatMm(Math.ceil(2 * frame.reach - (box.y1 - box.y0)) / 2),
         })
-      // Rounder corners would leave the first and last letters hanging over the edge.
-      const room = cornerRoom(layText(p, COARSE).contours, frame, p.thicken + 0.5)
-      const max = Math.min(Math.floor(Math.min(tall, frame.x1 - frame.x0)), Math.floor(2 * room)) / 2
-      if (p.radius > max) issues.radius = message("sign.errors.radius", { max: formatMm(max) })
+      const max = largestRadius(p, frame, 0.5)
+      if (p.radius > max) issues.radius = message("lettering.errors.radius", { max: formatMm(max) })
     }
   }
   return issues
@@ -246,25 +214,11 @@ export function dimensions(p: Sign) {
 }
 
 /** Every shape prints on its back. */
-export function layout(p: Sign, bed: BedArea) {
-  const { width, height } = dimensions(p)
-  const fits = (w: number, d: number) => w <= bed.bedWidth + 1e-6 && d <= bed.bedDepth + 1e-6
-  const flat = fits(width, height)
-  const turned = !flat && fits(height, width)
-  return { width, height, turned, overflows: !flat && !turned }
-}
+export const layout = (p: Sign, bed: BedArea) => placeOnBed(dimensions(p), bed)
 
 /** The tallest letters, in whole mm, whose sign fits the bed without breaking another rule. Undefined when none does. */
 export function largestSize(p: Sign, bed: BedArea): number | undefined {
-  const fits = (size: number) => !layout({ ...p, size }, bed).overflows
-  const allowed = (size: number) => fits(size) && !Object.keys(validate({ ...p, size })).length
-  let [low, high] = [ranges.size[0], Math.ceil(p.size)] as [number, number]
-  if (!fits(low)) return undefined
-  while (high - low > 1) {
-    const mid = Math.floor((low + high) / 2)
-    if (fits(mid)) low = mid
-    else high = mid
-  }
+  const size = largestThatFits(ranges.size[0], p.size, 1, (size) => !layout({ ...p, size }, bed).overflows)
   // A shorter text can be too low for the corners or the screws, and then no number helps.
-  return allowed(low) ? low : undefined
+  return size === undefined || Object.keys(validate({ ...p, size })).length ? undefined : size
 }

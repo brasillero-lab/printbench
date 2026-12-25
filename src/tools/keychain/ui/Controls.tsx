@@ -1,15 +1,11 @@
 import { useTranslations } from "next-intl"
 
-import { FontField } from "@/shared/lettering/FontField"
-import { textLines } from "@/shared/lettering/layout"
-import { TextLinesField } from "@/shared/lettering/TextLinesField"
-import { TEXT_ALIGNS } from "@/shared/text/layout"
+import { LettersGroup, TextGroup, useSettings } from "@/shared/lettering/controls"
+import { plates } from "@/shared/lettering/params"
 import { ChoiceField } from "@/shared/ui/ChoiceField"
-import { MeasureField } from "@/shared/ui/MeasureField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
-import { useMessage } from "@/shared/ui/useMessage"
-import { defaults, edges, plates, ranges, sides, type Issues, type Keychain, type Measure } from "../core/params"
+import { defaults, ranges, sides, type Issues, type Keychain, type Measure } from "../core/params"
 
 export function Controls({
   history,
@@ -22,56 +18,11 @@ export function Controls({
   warnings?: { chamfer?: string; thin?: string; position?: string }
 }) {
   const t = useTranslations("keychain.controls")
-  const msg = useMessage()
-  const { value: p, set } = history
-  const patch = (next: Partial<Keychain>) => set((prev) => ({ ...prev, ...next }))
-  function field(key: Measure, label: string, hint?: string, unit = "mm", note?: string | null) {
-    const [min, max, step] = ranges[key]
-    const error = issues[key]
-    return (
-      <MeasureField
-        id={key}
-        label={label}
-        value={p[key]}
-        min={min}
-        max={max}
-        step={step}
-        unit={unit}
-        hint={hint}
-        note={note}
-        defaultValue={defaults[key]}
-        error={error && msg(error)}
-        onChange={(value) => set((prev) => ({ ...prev, [key]: value }), key)}
-      />
-    )
-  }
+  const common = useTranslations("lettering.controls")
+  const { p, patch, field } = useSettings<Measure, Keychain>(history, issues, { defaults, ranges })
   return (
     <>
-      <ParameterGroup title={t("text")} icon="text">
-        <TextLinesField
-          id="text"
-          label={t("textField")}
-          hint={t("textHint")}
-          value={p.text}
-          error={issues.text && msg(issues.text)}
-          onChange={(text) => set((prev) => ({ ...prev, text }), "text")}
-        />
-        <FontField label={t("font")} value={p.font} defaultValue={defaults.font} onChange={(font) => patch({ font })} />
-        {field("size", t("size"), t("sizeHint"), "mm", warnings.thin)}
-        {field("spacing", t("spacing"), undefined, "%")}
-        {textLines(p.text).length > 1 && (
-          <>
-            {field("leading", t("leading"), undefined, "%")}
-            <ChoiceField
-              label={t("align")}
-              value={p.align}
-              options={TEXT_ALIGNS.map((value) => ({ value, label: t(value) }))}
-              defaultValue={defaults.align}
-              onChange={(align) => patch({ align })}
-            />
-          </>
-        )}
-      </ParameterGroup>
+      <TextGroup label={t("textField")} history={history} issue={issues.text} font={defaults.font} align={defaults.align} field={field} thin={warnings.thin} />
       <ParameterGroup title={t("ring")} icon="connect">
         <ChoiceField
           label={t("side")}
@@ -92,28 +43,18 @@ export function Controls({
         <ChoiceField
           label={t("plate")}
           value={p.plate}
-          options={plates.map((value) => ({ value, label: t(value) }))}
+          options={plates.map((value) => ({ value, label: common(value) }))}
           defaultValue={defaults.plate}
           onChange={(plate) => patch({ plate })}
         />
-        {field("margin", t("margin"))}
-        {p.plate === "rect" && field("radius", t("radius"), t("radiusHint"))}
+        {field("margin", common("margin"))}
+        {p.plate === "rect" && field("radius", common("radius"), common("radiusHint"))}
         {field("plateDepth", t("plateDepth"))}
         {field("bevel", t("bevel"), t("bevelHint"))}
       </ParameterGroup>
-      <ParameterGroup title={t("letters")} icon="layers">
-        {field("relief", t("relief"))}
-        <ChoiceField
-          label={t("edge")}
-          value={p.edge}
-          options={edges.map((value) => ({ value, label: t(value) }))}
-          defaultValue={defaults.edge}
-          hint={p.edge === "balloon" ? t("balloonHint") : undefined}
-          onChange={(edge) => patch({ edge })}
-        />
-        {p.edge === "chamfer" && field("chamfer", t("chamferWidth"), undefined, "mm", warnings.chamfer ?? null)}
-        {field("thicken", t("thicken"), t("thickenHint"))}
-      </ParameterGroup>
+      <LettersGroup history={history} edge={defaults.edge} field={field} chamfer={warnings.chamfer}>
+        {field("relief", common("relief"))}
+      </LettersGroup>
     </>
   )
 }
