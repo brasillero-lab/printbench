@@ -46,6 +46,8 @@
     "repeats": "Repeated names:",
     "repeat": "{name} (lines {lines}{more, select, none {} other { and {more} more}})",
     "moreRepeats": "and {count} more",
+    "showRepeats": "Show all",
+    "repeatList": "Repeated names",
     "removeRepeats": "Remove repeats",
     "listOverflow": "{count, plural, =1 {“{name}” doesn’t fit the bed} other {“{name}” and others don’t fit the bed}}: it takes {width} × {height}. Use letters up to {max} or choose a larger bed.",
     "listSplit": "{count, plural, =1 {“{name}” doesn’t fit the bed} other {“{name}” and others don’t fit the bed}}: it takes {width} × {height}. Split the name into two lines or choose a larger bed.",

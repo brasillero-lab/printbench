@@ -21,16 +21,18 @@ export interface Item {
   line: number
   part: Keychain
   copies: number
+  explicit: boolean
 }
 
 /** Each different keychain that the settings ask for. */
 export function items(p: Keychain): Item[] {
-  if (p.batch === "one") return [{ line: 1, part: p, copies: 1 }]
+  if (p.batch === "one") return [{ line: 1, part: p, copies: 1, explicit: false }]
   return p.text.split(/\r?\n/).flatMap((row, i) => {
-    const copies = Number(COPIES.exec(row)?.[1] ?? 1)
+    const prefix = COPIES.exec(row)
+    const copies = Number(prefix?.[1] ?? 1)
     // Only a slash between spaces breaks a name, so that 1/2 and c/ stay whole.
-    const text = row.replace(COPIES, "").split(/\s+\/\s+/).join("\n")
-    return textLines(text).length ? [{ line: i + 1, part: { ...p, batch: "one" as const, text }, copies }] : []
+    const text = row.slice(prefix?.[0].length ?? 0).split(/\s+\/\s+/).join("\n")
+    return textLines(text).length ? [{ line: i + 1, part: { ...p, batch: "one" as const, text }, copies, explicit: !!prefix }] : []
   })
 }
 
@@ -59,16 +61,16 @@ export interface Repeat {
 export function repeats(list: readonly Item[]): Repeat[] {
   const byName = new Map<string, Item[]>()
   for (const item of list) {
-    const key = nameOf(item.part).replace(/ +/g, " ").toLocaleLowerCase("pt-BR")
+    const key = textKey(item.part).replace(/ +/g, " ").toLocaleLowerCase("pt-BR")
     const same = byName.get(key)
     if (same) same.push(item)
     else byName.set(key, [item])
   }
   return [...byName].flatMap(([key, same]) => {
     if (same.length < 2) return []
-    const plain = same.filter(({ copies }) => copies === 1)
+    const plain = same.filter(({ explicit }) => !explicit)
     const extra = plain.length < same.length ? plain : plain.slice(1)
-    return [{ key, name: nameOf(same[0].part), lines: same.map(({ line }) => line), extra: extra.map(({ line }) => line) }]
+    return [{ key, name: textLines(same[0].part.text).join(" / "), lines: same.map(({ line }) => line), extra: extra.map(({ line }) => line) }]
   })
 }
 

@@ -44,6 +44,7 @@ export function TextLinesField({
   line,
   shownLine,
   onLine,
+  onFieldHistory,
   onChange,
 }: {
   id: string
@@ -59,6 +60,7 @@ export function TextLinesField({
   shownLine?: number
   /** The line that the caret moved to, from 1. */
   onLine?: (line: number) => void
+  onFieldHistory?: (text: string, undo: boolean) => void
   onChange: (text: string) => void
 }) {
   const t = useTranslations("lettering.drawings")
@@ -110,9 +112,11 @@ export function TextLinesField({
           const field = e.currentTarget
           // The undo of `retype` selects the whole text, and the next key would replace it.
           const whole = field.selectionStart === 0 && field.selectionEnd === field.value.length
-          if (line !== undefined && whole && (e.nativeEvent as InputEvent).inputType === "historyUndo") goToLine(field, line)
+          const { inputType } = e.nativeEvent as InputEvent
+          if (line !== undefined && whole && inputType === "historyUndo") goToLine(field, line)
           tellLine(field)
-          onChange(e.currentTarget.value)
+          if (inputType === "historyUndo" || inputType === "historyRedo") onFieldHistory?.(field.value, inputType === "historyUndo")
+          onChange(field.value)
         }}
         onPointerDown={place}
         onKeyDown={(e) => {

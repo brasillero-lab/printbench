@@ -24,6 +24,7 @@ export function Controls({
   shown = 0,
   line,
   onLine,
+  onFieldHistory,
 }: {
   history: History<Keychain>
   issues: Issues
@@ -35,6 +36,7 @@ export function Controls({
   line?: number
   /** Moves to another line. */
   onLine?: (line: number) => void
+  onFieldHistory?: (text: string, undo: boolean) => void
 }) {
   const t = useTranslations("keychain.controls")
   const common = useTranslations("lettering.controls")
@@ -77,6 +79,7 @@ export function Controls({
         rows={each ? Array.from({ length: Math.max(0, ...list.map(({ part }) => textLines(part.text).length)) }, () => "") : undefined}
         line={each ? line : undefined}
         shownLine={each ? list[shown]?.line : undefined}
+        onFieldHistory={onFieldHistory}
         onLine={(next) => {
           setStepped(false)
           onLine?.(next)

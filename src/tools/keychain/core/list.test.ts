@@ -95,7 +95,17 @@ it("never removes a repeated name with a quantity", () => {
   const clean = (text: string, line = 1) => withoutRepeats(text, repeats(items(list(text))), line)
   expect(clean("Ana\n5x Ana\nBia\nana", 4)).toEqual({ text: "5x Ana\nBia", line: 1 })
   expect(clean("3x Ana\n5x Ana", 2)).toEqual({ text: "3x Ana\n5x Ana", line: 2 })
+  expect(clean("1x Ana\n5x Ana").text).toBe("1x Ana\n5x Ana")
+  expect(clean("Ana\n1× Ana").text).toBe("1× Ana")
+  expect(clean("1x Ana\nAna\n1× Ana").text).toBe("1x Ana\n1× Ana")
   expect(repeats(items(list("3x Ana\n5x Ana")))).toHaveLength(1)
+})
+
+it("keeps line breaks in each design, even when another design has too many lines", () => {
+  const text = "João Pedro\nJoão / Pedro\nA / B / C / D\nA B C D\nJOÃO / PEDRO"
+  const found = repeats(items(list(text)))
+  expect(found.map(({ name, lines }) => [name, lines])).toEqual([["João / Pedro", [2, 5]]])
+  expect(withoutRepeats(text, found, 5)).toEqual({ text: "João Pedro\nJoão / Pedro\nA / B / C / D\nA B C D", line: 2 })
 })
 
 it("puts every copy in the files", () => {

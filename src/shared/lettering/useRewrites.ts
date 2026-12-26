@@ -2,18 +2,38 @@ import { useState } from "react"
 
 interface Version {
   text: string
-  line: number
 }
 
-/** Keeps the person on the same line of a list when a change of the whole text is undone or redone, by the field or by the editor. */
-export function useRewrites(text: string, setLine: (line: number) => void) {
-  const [last, setLast] = useState<{ before: Version; after: Version }>()
-  const [seen, setSeen] = useState(text)
-  if (seen !== text) {
-    setSeen(text)
-    // Only an undo or a redo goes from one to the other in one step.
-    if (last && seen === last.after.text && text === last.before.text) setLine(last.before.line)
-    if (last && seen === last.before.text && text === last.after.text) setLine(last.after.line)
+interface Rewrite {
+  before: Version
+  after: Version
+  from: number
+  to: number
+}
+
+/** The editor restores the same settings objects. The field supplies fresh ones and an explicit history event. */
+export function useRewrites(value: Version, setLine: (line: number) => void) {
+  const [seen, setSeen] = useState(value)
+  const [steps, setSteps] = useState<Rewrite[]>([])
+  const [pending, setPending] = useState<Omit<Rewrite, "after">>()
+  if (pending && pending.before !== value) {
+    setPending(undefined)
+    setSteps([...steps.slice(-199), { ...pending, after: value }])
   }
-  return (before: Version, after: Version) => setLast({ before, after })
+  if (seen !== value) {
+    setSeen(value)
+    const step = steps.findLast((s) => s.after === seen && s.before === value || s.before === seen && s.after === value)
+    if (step) setLine(step.before === value ? step.from : step.to)
+  }
+  function fieldHistory(text: string, undo: boolean) {
+    const step = steps.findLast((s) => undo
+      ? s.after.text === value.text && s.before.text === text
+      : s.before.text === value.text && s.after.text === text)
+    if (step) setLine(undo ? step.from : step.to)
+  }
+  function rewritten(from: number, to: number) {
+    setPending({ before: value, from, to })
+    setLine(to)
+  }
+  return { rewritten, fieldHistory }
 }

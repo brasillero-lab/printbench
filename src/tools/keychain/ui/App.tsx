@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { formatCount, formatMm, formatMmUp, formatNumber } from "@/shared/format"
 import { LetteringEditor, useBodyFormats, type FormatOption } from "@/shared/lettering/LetteringEditor"
 import { RewriteButton } from "@/shared/lettering/RewriteButton"
@@ -57,15 +59,21 @@ export function App() {
     [list, fonts, area]
   )
   const found = useMemo(() => (value.batch === "each" ? repeats(items(value)) : []), [value])
-  // A new repeat waits for a pause. The ones already said stay, with their lines up to date.
-  const [said, setSaid] = useState(() => found.map(({ key }) => key))
+  // Delay each new occurrence, including another line of an already announced name.
+  const [said, setSaid] = useState(found)
   useEffect(() => {
-    const timer = setTimeout(() => setSaid(found.map(({ key }) => key)), PAUSE)
+    const timer = setTimeout(() => setSaid(found), PAUSE)
     return () => clearTimeout(timer)
   }, [found])
-  const twice = found.filter(({ key }) => said.includes(key))
-  const rewritten = useRewrites(value.text, editor.setLine)
-  const clean = withoutRepeats(value.text, twice, editor.line)
+  const twice = found.flatMap((group) => {
+    const old = said.find(({ key }) => key === group.key)
+    if (!old) return []
+    const lines = group.lines.filter((line) => old.lines.includes(line))
+    return lines.length < 2 ? [] : [{ ...group, lines }]
+  }).sort((a, b) => Number(!!b.extra.length) - Number(!!a.extra.length))
+  const { rewritten, fieldHistory } = useRewrites(value, editor.setLine)
+  const clean = withoutRepeats(value.text, found, editor.line)
+  const shortened = twice.length > SHOWN || twice.some(({ lines }) => lines.length > SHOWN)
   const some = (lines: readonly number[]) => ({ lines: lines.slice(0, SHOWN).map(formatCount).join(", "), more: lines.length > SHOWN ? formatCount(lines.length - SHOWN) : "none" })
   const names = [
     ...twice.slice(0, SHOWN).map(({ name, lines }) => t("repeat", { name, ...some(lines) })),
@@ -104,17 +112,29 @@ export function App() {
       batchNotes={batchNotes}
       batchChoice={{
         text: names.length ? `${t("repeats")} ${names.join("; ")}` : undefined,
-        action: clean.text !== value.text && (
-          <RewriteButton
-            history={editor.history}
-            text={clean.text}
-            onDone={() => {
-              rewritten({ text: value.text, line: editor.line }, clean)
-              editor.setLine(clean.line)
-            }}
-          >
-            {t("removeRepeats")}
-          </RewriteButton>
+        action: names.length > 0 && (
+          <div className="flex flex-col gap-1">
+            {shortened && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline">{t("showRepeats")}</Button>
+                </DialogTrigger>
+                <DialogContent aria-describedby={undefined}>
+                  <DialogTitle>{t("repeatList")}</DialogTitle>
+                  <ul className="max-h-[60dvh] space-y-1 overflow-auto wrap-anywhere" tabIndex={0}>
+                    {found.map(({ key, name, lines }) => (
+                      <li key={key}>{t("repeat", { name, lines: lines.map(formatCount).join(", "), more: "none" })}</li>
+                    ))}
+                  </ul>
+                </DialogContent>
+              </Dialog>
+            )}
+            {clean.text !== value.text && (
+              <RewriteButton history={editor.history} text={clean.text} onDone={() => rewritten(editor.line, clean.line)}>
+                {t("removeRepeats")}
+              </RewriteButton>
+            )}
+          </div>
         ),
       }}
       onFix={() => {
@@ -128,7 +148,7 @@ export function App() {
       formats={each ? batch : single}
       fitKey="keychain"
     >
-      <Controls history={editor.history} issues={editor.issues} warnings={warnings} shown={editor.index} line={editor.line} onLine={editor.setLine} />
+      <Controls history={editor.history} issues={editor.issues} warnings={warnings} shown={editor.index} line={editor.line} onLine={editor.setLine} onFieldHistory={fieldHistory} />
     </LetteringEditor>
   )
 }
