@@ -768,6 +768,8 @@ check((await request("/")).cache === "private, no-store" && (await request("/gen
 const prefixed = await request("/en/gridfinity/caixa/")
 check(prefixed.status === 307 && prefixed.to?.endsWith("/gridfinity/caixa/") && !prefixed.to.includes("/en/") && prefixed.cookie.includes("NEXT_LOCALE=en"), "an address with a language sets it and drops the prefix", JSON.stringify(prefixed))
 check((await request("/gridfinity/caixa/extra/")).status === 404, "an address past a part is a 404")
+check((await request("/gridfinity/porta-pilhas/extra/")).status === 404, "an address past a retired part is a 404")
+check((await request("/unknown/porta-pilhas/")).status === 404, "a retired slug under another prefix is a 404")
 const pastMcp = await request("/mcp/extra/")
 check(pastMcp.status === 404 && pastMcp.cache === "private, no-store", "an address past the MCP server is a 404 that no cache keeps", JSON.stringify(pastMcp))
 
@@ -854,6 +856,12 @@ check(true, "a page visited before the switch opens in the new language")
 await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
 await waitFor(heading("en", "Page not found"))
 check(true, "the choice survives a reload, on the 404 too")
+await send("Page.navigate", { url: `${base}/unknown/porta-pilhas/` }, page)
+await waitFor(heading("en", "Page not found"))
+check((await evaluate("document.title")) === "Page not found · printbench", "a retired slug under another prefix keeps the 404 title", await evaluate("document.title"))
+await send("Page.navigate", { url: `${base}/gridfinity/porta-pilhas/extra/` }, page)
+await waitFor(heading("en", "Page not found"))
+check((await evaluate("document.title")) === "Page not found · printbench", "an address past a retired slug shows the 404 page and title", await evaluate("document.title"))
 
 // Every page in English shows no Portuguese: a literal left in the code would.
 const portuguese = String.raw`/[ãõçáéíóúâêôà]|\b(de|da|do|para|com|sem|uma|peça|largura|altura|profundidade|parede|mesa|caixa|tampa|gaveta|placa|encaixe|folga|furo|parafuso|bandeja|gancho|exportar|restaurar|configurações|mostrar|ocultar)\b/i`
