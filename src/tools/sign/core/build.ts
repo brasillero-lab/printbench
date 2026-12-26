@@ -4,7 +4,7 @@ import { MessageError } from "@/shared/errors"
 import { scoped, type Scope } from "@/shared/geometry/scope"
 import { roundedRectPoints } from "@/shared/geometry/shapes"
 import { closeNotches, letterEdge, plateText, QUALITY, type Quality } from "@/shared/lettering/build"
-import { layText } from "@/shared/lettering/layout"
+import { bounds, layText } from "@/shared/lettering/layout"
 import { disc, drawLinks, linkLines, linkPieces, needsBar, pieceCount, plateBar, type Segment } from "@/shared/lettering/links"
 import { SINK } from "@/shared/lettering/params"
 import { raise } from "@/shared/lettering/relief"
@@ -43,6 +43,22 @@ export interface SignParts {
 const block = (wasm: ManifoldToplevel, x0: number, y0: number, x1: number, y1: number, s: Scope) =>
   s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
 
+// Every line reaches the screw axis, so nearly equal widths never compete to set the length of the support.
+function webs(wasm: ManifoldToplevel, p: Sign, middle: number, segments: number, s: Scope): CrossSection[] {
+  const { lines } = layText(p, QUALITY.export)
+  if (lines.length < 2) return []
+  return lines.map((line) => {
+    const { x0, x1, y0, y1 } = bounds(line.flat())
+    const y = (y0 + y1) / 2
+    // Include the margin directly so a line on the axis still leaves a full strip.
+    const width = x1 - x0 + 2 * (p.thicken + p.margin)
+    const height = Math.abs(y - middle) + 2 * p.margin
+    const points = roundedRectPoints(width, height, p.margin, { arcStepDeg: 360 / segments })
+    const web = s.own(new wasm.CrossSection([points]))
+    return s.own(web.translate([(x0 + x1) / 2, (y + middle) / 2]))
+  })
+}
+
 /** The outline that follows the letters, always in one piece and without holes. */
 function contourPlate(
   wasm: ManifoldToplevel,
@@ -64,13 +80,15 @@ function contourPlate(
   const joined = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
+  const held = screws.length ? webs(wasm, p, screws[0][1], segments, s) : []
   const ears = screws.map((at, i) => {
     // An arm runs to the text, or a round letter would hold the screw by a thin neck.
-    const inner: Vec2 = [at[0] + (i ? -1 : 1) * (reach + p.margin), at[1]]
-    const arm = disc(inner, Math.min(reach, p.margin), segments)
+    const near = i ? Math.max(at[0] - reach - p.margin, 0) : Math.min(at[0] + reach + p.margin, 0)
+    // One line can be lower than an ear, so there the arm narrows to the margin. Webs leave room for all of it.
+    const arm = disc([near, at[1]], held.length ? reach : Math.min(reach, p.margin), segments)
     return s.own(wasm.CrossSection.hull([[...disc(at, reach, segments), ...arm]]))
   })
-  const outline = ears.length ? s.own(wasm.CrossSection.union([word, ...ears])) : word
+  const outline = ears.length ? s.own(wasm.CrossSection.union([word, ...held, ...ears])) : word
   const tied = drawLinks(wasm, outline, linkPieces(outline, reach), reach, segments, s)
   // Growing and shrinking back rounds the notches between letters.
   const loops = s.own(closeNotches(tied, p.margin / 2, segments, s).simplify(tolerance)).toPolygons()

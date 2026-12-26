@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
@@ -9,7 +9,7 @@ import { formatCount } from "@/shared/format"
 import { textLines } from "@/shared/lettering/layout"
 import { LettersGroup, TextGroup, useSettings } from "@/shared/lettering/controls"
 import { plates } from "@/shared/lettering/params"
-import { retype } from "@/shared/lettering/TextLinesField"
+import { RewriteButton } from "@/shared/lettering/RewriteButton"
 import { ChoiceField } from "@/shared/ui/ChoiceField"
 import { ParameterGroup } from "@/shared/ui/ParameterGroup"
 import type { History } from "@/shared/ui/useHistory"
@@ -24,6 +24,7 @@ export function Controls({
   shown = 0,
   line,
   onLine,
+  onFieldHistory,
 }: {
   history: History<Keychain>
   issues: Issues
@@ -35,6 +36,7 @@ export function Controls({
   line?: number
   /** Moves to another line. */
   onLine?: (line: number) => void
+  onFieldHistory?: (text: string, undo: boolean) => void
 }) {
   const t = useTranslations("keychain.controls")
   const common = useTranslations("lettering.controls")
@@ -49,16 +51,6 @@ export function Controls({
   const step = (by: number) => {
     setStepped(true)
     onLine?.(list[(shown + by + list.length) % list.length].line)
-  }
-  const touched = useRef(false)
-  /** As if typed, so that the undo of the field takes it back. A tap outside the field doesn't, because the focus would open a phone's keyboard. */
-  function unmark(clean: string, tapped: boolean) {
-    const text = document.getElementById("text")
-    history.isolate(() => {
-      const typed = text instanceof HTMLTextAreaElement && (!tapped || document.activeElement === text) && retype(text, clean)
-      if (!typed) patch({ text: clean })
-    })
-    if (line !== undefined) onLine?.(line)
   }
   return (
     <>
@@ -78,23 +70,16 @@ export function Controls({
               {markers && t(markers.kind === "numbers" ? "numbered" : "bulleted")}
             </span>
             {markers && (
-              <Button
-                variant="outline"
-                size="sm"
-                onPointerDown={(e) => {
-                  touched.current = e.pointerType !== "mouse"
-                }}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => unmark(markers.clean, touched.current && e.detail > 0)}
-              >
+              <RewriteButton history={history} text={markers.clean} onDone={() => line !== undefined && onLine?.(line)}>
                 {t(markers.kind === "numbers" ? "removeNumbers" : "removeBullets")}
-              </Button>
+              </RewriteButton>
             )}
           </div>
         }
         rows={each ? Array.from({ length: Math.max(0, ...list.map(({ part }) => textLines(part.text).length)) }, () => "") : undefined}
         line={each ? line : undefined}
         shownLine={each ? list[shown]?.line : undefined}
+        onFieldHistory={onFieldHistory}
         onLine={(next) => {
           setStepped(false)
           onLine?.(next)

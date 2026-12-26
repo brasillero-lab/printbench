@@ -189,4 +189,16 @@ await change('button("De mesa").click()', 'shape === "stand"')
   await waitForDownload(before)
   await waitFor('!document.querySelector("[data-slot=export-steps]")')
 }
+// Short phones: the whole note about the bed, with the height that fits.
+for (const [width, height] of [[360, 740], [320, 640]]) {
+  await resize(width, height)
+  await evaluate('sign.edit("text", "Aniversário da Sophia")')
+  await waitFor('document.querySelector("#exportar [role=note]")?.textContent.includes("Use letras de até")')
+  await sleep(300)
+  check(
+    await evaluate('document.querySelector("#exportar [role=note]").getBoundingClientRect().bottom <= sign.button("Exportar 3MF").getBoundingClientRect().top'),
+    `the note about the bed stands clear of the export button at ${width} × ${height}`
+  )
+}
+await capture("bed-note-320")
 finish()

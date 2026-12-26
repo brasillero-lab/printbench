@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate"
-import type { Manifold, ManifoldToplevel } from "manifold-3d"
+import type { Manifold, ManifoldToplevel, Vec2 } from "manifold-3d"
 import { beforeAll, expect, it } from "vitest"
 
 import { messageText } from "@/i18n/testing"
@@ -14,7 +14,7 @@ import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport, preview } from "../worker/build"
 import { looseAdvice, smallest } from "./advice"
 import { buildParts } from "./build"
-import { defaults, dimensions, footing, hasTails, largestSize, layout, validate, type Field, type Sign } from "./params"
+import { defaults, dimensions, footing, hasTails, largestSize, layout, letterBox, plateFrame, validate, type Field, type Sign } from "./params"
 
 let wasm: ManifoldToplevel
 beforeAll(async () => {
@@ -338,28 +338,130 @@ it("keeps the margin all around the letters", () => {
   })
 })
 
-it("fills the space between two lines and puts each screw beside the line that reaches it", () => {
+it("fills the space between two lines", () => {
   scoped((s) => {
-    const p = plate({ text: "Quarto da\nMaria Júlia", mount: "screws" })
-    const { body, solid } = whole(p, s)
-    expect(bodies(solid, s)).toBe(1)
-    const outline = s.own(body!.slice(0.5))
+    const p = plate({ text: "Quarto da\nMaria Júlia" })
+    const outline = s.own(whole(p, s).body!.slice(0.5))
     // 25 mm letters, 37.5 mm between lines: the gap is centred near y = 31.
     const gap = s.own(outline.intersect([[[-500, 30.9], [500, 30.9], [500, 31], [-500, 31]]]))
     const upper = layText({ ...p, text: "Quarto da" }, { arcStepDeg: 15 }).box
     expect(gap.numContour()).toBe(1)
     expect(gap.area() / 0.1).toBeGreaterThan(upper.x1 - upper.x0)
-    const holes = outline.toPolygons().filter((l) => l.reduce((a, [x, y], i) => a + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) < 0)
-    expect(holes).toHaveLength(2)
-    // The longer line is the lower one, whose capitals span 0 to 25.
-    for (const hole of holes) {
-      const y = hole.reduce((a, [, v]) => a + v, 0) / hole.length
-      expect(y).toBeGreaterThan(0)
-      expect(y).toBeLessThan(25)
-    }
-    const box = body!.boundingBox()
-    expect(dimensions(p).height).toBeCloseTo(box.max[1] - box.min[1], 1)
   })
+})
+
+/** The middle of each hole, from the left, and the solid outline around them. */
+function drilled(p: Sign, s: Scope) {
+  const { body, solid } = whole(p, s)
+  expect(bodies(solid, s)).toBe(1)
+  expect(body!.genus()).toBe(2)
+  const box = body!.boundingBox()
+  const size = dimensions(p)
+  expect(size.width).toBeCloseTo(box.max[0] - box.min[0], 1)
+  expect(size.height).toBeCloseTo(box.max[1] - box.min[1], 1)
+  const loops = s.own(body!.slice(0.5)).toPolygons()
+  const area = (l: Vec2[]) => l.reduce((a, [x, y], i) => a + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) / 2
+  const holes = loops.filter((l) => area(l) < 0).map((l) => [0, 1].map((k) => l.reduce((a, v) => a + v[k], 0) / l.length))
+  holes.sort((a, b) => a[0] - b[0])
+  expect(holes).toHaveLength(2)
+  return { holes, box, outline: s.own(new wasm.CrossSection(loops.filter((l) => area(l) > 0))) }
+}
+
+it.each([
+  ["Ateliê 🌸\nBotânico", "lora", 32, 130, 8],
+  ["Ateliê Botânico\n🌸 Flores", "alfa-slab", 28, 130, 8],
+  ["Ateliê 🌸\nBotânico", "pacifico", 40, 250, 5],
+  // The wide line ends in a low letter, far below the ear.
+  ["Lar\ndoce lar", "lora", 40, 150, 5],
+  ["Café\nda Maria", "pacifico", 40, 150, 5],
+  // Short lines half way up.
+  ["Maria Clara\ne\nJoão Pedro", "lora", 32, 130, 5],
+  ["Dra. Conceição\nDentista\nCRO 1\nAtende aqui", "atkinson", 32, 130, 5],
+  // A margin thinner than an ear.
+  ["Quarto da\nMaria Júlia", "lora", 32, 150, 1],
+] as const)("holds %j in %s, %i mm tall with lines at %i percent and a margin of %i, by two firm screws half way up", (text, font, size, leading, margin) => {
+  scoped((s) => {
+    const { holes, box, outline } = drilled(plate({ text, font, leading, margin, size, mount: "screws" }), s)
+    for (const [x, y] of holes) {
+      expect(y).toBeCloseTo((box.min[1] + box.max[1]) / 2, 0)
+      // 6.2 mm from the axis to the edge of the ear.
+      expect(Math.min(x - box.min[0], box.max[0] - x)).toBeCloseTo(Math.max(6.2, margin - 6.2), 0)
+    }
+    // An ear is 12.4 mm wide. Without 5.5 mm all around, what is left still goes from one screw to the other.
+    const core = s.own(outline.offset(-5.5, "Round", 2, 48)).decompose().map((c) => s.own(c).bounds())
+    expect(core.some((c) => c.min[0] < holes[0][0] + 1 && c.max[0] > holes[1][0] - 1)).toBe(true)
+    // No long arm either: 14 mm in from each ear, the plate is at least twice as tall as one.
+    for (const x of [holes[0][0] + 20, holes[1][0] - 20]) {
+      const column = s.own(outline.intersect([[[x, -500], [x + 0.1, -500], [x + 0.1, 500], [x, 500]]]))
+      const y = holes[0][1]
+      const pieces = column.decompose().map((part) => s.own(part))
+      const support = pieces.find((part) => {
+        const { min, max } = part.bounds()
+        return min[1] <= y && y <= max[1]
+      })
+      expect((support?.area() ?? 0) / 0.1).toBeGreaterThan(24)
+    }
+  })
+})
+
+function widthAt(m: Manifold, y: number, s: Scope) {
+  const strip = s.own(s.own(m.slice(0.5)).intersect([[[-500, y], [500, y], [500, y + 0.1], [-500, y + 0.1]]]))
+  return strip.area() / 0.1
+}
+
+it("fills the same width behind the second line in preview and both files", () => {
+  const p = plate({ text: "Chá\ne\nArte\n❤", font: "fredoka", size: 40, leading: 200, line1: 44, line2: 20, line3: 36, mount: "screws" })
+  scoped((s) => {
+    const shown = preview(wasm, p, BED).body!
+    const files = (["3mf", "3mf-colors"] as const).map((format) => {
+      const { file } = buildExport(wasm, p, BED, format)
+      const { mesh } = readThreeMf(file.data).items[0]
+      expect(isClosedManifold(mesh)).toBe(true)
+      return mesh
+    })
+    for (const mesh of [shown, ...files]) {
+      const m = s.own(rawManifold(wasm, mesh, "untrusted"))
+      expect(m.status()).toBe("NoError")
+      expect(m.genus()).toBe(2)
+      expect(widthAt(m, 111.636, s)).toBeCloseTo(53.48, 1)
+    }
+  })
+})
+
+it("grows the support gradually as the top line becomes wider than the third", () => {
+  scoped((s) => {
+    const p = plate({ text: "Papai\ne\nMamãe\n❤", font: "lora", size: 60, line2: 20, line3: 35, mount: "screws" })
+    for (const [line1, width] of [[46, 109.8], [47, 111.97]]) {
+      const { body } = whole({ ...p, line1 }, s)
+      expect(widthAt(body!, 125.786, s)).toBeCloseTo(width, 1)
+    }
+  })
+})
+
+it("keeps the margin across the gaps when the middle line is level with the screws", () => {
+  scoped((s) => {
+    for (const line1 of [99, 100]) {
+      const p = plate({ text: "A\nA A A\nA", font: "atkinson", size: 40, line1, mount: "screws" })
+      const { holes, outline } = drilled(p, s)
+      const y = holes[0][1]
+      const strip = s.own(outline.intersect([[[-500, y - 4.9], [500, y - 4.9], [500, y + 4.9], [-500, y + 4.9]]]))
+      expect(strip.numContour()).toBe(1)
+    }
+  })
+})
+
+it("moves the screws only as much as the plate grows with its letters", () => {
+  const share = (size: number) => {
+    const p = plate({ text: "Café\nda Maria", font: "pacifico", size, mount: "screws" })
+    const { screws, y0, y1 } = plateFrame(p, letterBox(p))
+    expect(screws[0][1]).toBe(screws[1][1])
+    return (screws[0][1] - y0) / (y1 - y0)
+  }
+  for (let size = 8; size <= 150; size++) expect(share(size)).toBeCloseTo(0.5, 6)
+})
+
+it("keeps the announced width when the margin is wider than the text", () => {
+  scoped((s) => drilled(plate({ text: "j", font: "lora", size: 8, margin: 15, mount: "screws" }), s))
 })
 
 const loose = (p: Partial<Sign>) => sign({ shape: "letters", join: "loose", ...p })

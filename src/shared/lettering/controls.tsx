@@ -73,6 +73,7 @@ export function TextGroup<P extends LetteringSettings>({
   line,
   shownLine,
   onLine,
+  onFieldHistory,
   before,
   children,
 }: {
@@ -93,6 +94,7 @@ export function TextGroup<P extends LetteringSettings>({
   line?: number
   shownLine?: number
   onLine?: (line: number) => void
+  onFieldHistory?: (text: string, undo: boolean) => void
   /** What changes the meaning of the text. */
   before?: ReactNode
   children?: ReactNode
@@ -110,6 +112,7 @@ export function TextGroup<P extends LetteringSettings>({
         notice={notice}
         line={line}
         shownLine={shownLine}
+        onFieldHistory={onFieldHistory}
         onLine={onLine}
         value={p.text}
         error={issue && msg(issue)}

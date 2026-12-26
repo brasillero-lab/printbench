@@ -80,6 +80,7 @@ export function LetteringEditor<P extends TextSettings>({
   notes,
   bedNote,
   batchNotes = [],
+  batchChoice,
   onFix,
   details,
   copy,
@@ -95,6 +96,8 @@ export function LetteringEditor<P extends TextSettings>({
   bedNote?: string
   /** What a list makes, and what to check in it. */
   batchNotes?: readonly string[]
+  /** Something in the list that may be a slip, and a button that settles it. */
+  batchChoice?: { text?: string; action?: ReactNode }
   /** After the wrong field takes the focus, out of any filter that hid it. */
   onFix?: () => void
   details?: string[]
@@ -192,11 +195,6 @@ export function LetteringEditor<P extends TextSettings>({
               </div>
             )}
           </div>
-          <div role="status" className="flex flex-col gap-1 text-xs wrap-anywhere empty:absolute">
-            {batchNotes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </div>
           <p role="status" className="sr-only">
             {heard}
           </p>
@@ -205,6 +203,18 @@ export function LetteringEditor<P extends TextSettings>({
               {bedNote}
             </p>
           )}
+          <div role="status" data-slot="export-notes" className="flex flex-col gap-1 text-xs wrap-anywhere empty:absolute">
+            {batchNotes.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
+          {/* Always there, so that a screen reader hears the text when it comes. */}
+          <div data-slot="export-choice" className="flex items-center gap-2 text-xs wrap-anywhere has-[p:empty]:sr-only">
+            <p role="status" className="min-w-0 flex-1">
+              {batchChoice?.text}
+            </p>
+            {batchChoice?.action}
+          </div>
           {turned && <p className="text-xs text-muted-foreground">{t("turnedNote")}</p>}
           {/* On a short phone this panel scrolls. What the person came to press stays in sight. */}
           <div className="sticky -bottom-2 -mb-2 flex flex-col gap-2 bg-card pb-2 md:-bottom-3 md:-mb-3 md:pb-3">

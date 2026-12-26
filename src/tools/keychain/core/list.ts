@@ -21,16 +21,18 @@ export interface Item {
   line: number
   part: Keychain
   copies: number
+  explicit: boolean
 }
 
 /** Each different keychain that the settings ask for. */
 export function items(p: Keychain): Item[] {
-  if (p.batch === "one") return [{ line: 1, part: p, copies: 1 }]
+  if (p.batch === "one") return [{ line: 1, part: p, copies: 1, explicit: false }]
   return p.text.split(/\r?\n/).flatMap((row, i) => {
-    const copies = Number(COPIES.exec(row)?.[1] ?? 1)
+    const prefix = COPIES.exec(row)
+    const copies = Number(prefix?.[1] ?? 1)
     // Only a slash between spaces breaks a name, so that 1/2 and c/ stay whole.
-    const text = row.replace(COPIES, "").split(/\s+\/\s+/).join("\n")
-    return textLines(text).length ? [{ line: i + 1, part: { ...p, batch: "one" as const, text }, copies }] : []
+    const text = row.slice(prefix?.[0].length ?? 0).split(/\s+\/\s+/).join("\n")
+    return textLines(text).length ? [{ line: i + 1, part: { ...p, batch: "one" as const, text }, copies, explicit: !!prefix }] : []
   })
 }
 
@@ -45,10 +47,41 @@ export const textKey = (p: Keychain) => textLines(p.text).join("\n")
 /** The text in one line, as people call the keychain. */
 export const nameOf = (p: Keychain) => textLines(p.text).join(" ")
 
-/** Names on more than one line, in the order of the list. */
-export function repeated(list: readonly Item[]): string[] {
-  const names = list.map(({ part }) => nameOf(part))
-  return [...new Set(names.filter((name, i) => names.indexOf(name) !== i))]
+export interface Repeat {
+  /** The same for every spelling of the name. */
+  key: string
+  name: string
+  /** Every line that has it. */
+  lines: number[]
+  /** The lines to remove. One with a quantity stays, because it is an order and not a slip. */
+  extra: number[]
+}
+
+/** Names on more than one line, in the order of the list. Sheets mix capitals and blanks, so APTO 101 and Apto  101 are the same. */
+export function repeats(list: readonly Item[]): Repeat[] {
+  const byName = new Map<string, Item[]>()
+  for (const item of list) {
+    const key = textKey(item.part).replace(/ +/g, " ").toLocaleLowerCase("pt-BR")
+    const same = byName.get(key)
+    if (same) same.push(item)
+    else byName.set(key, [item])
+  }
+  return [...byName].flatMap(([key, same]) => {
+    if (same.length < 2) return []
+    const plain = same.filter(({ explicit }) => !explicit)
+    const extra = plain.length < same.length ? plain : plain.slice(1)
+    return [{ key, name: textLines(same[0].part.text).join(" / "), lines: same.map(({ line }) => line), extra: extra.map(({ line }) => line) }]
+  })
+}
+
+/** The text without the extra lines, and where the person who is on `line` ends up: on the same name. */
+export function withoutRepeats(text: string, found: readonly Repeat[], line: number): { text: string; line: number } {
+  const extra = new Set(found.flatMap((repeat) => repeat.extra))
+  const stays = extra.has(line) ? found.flatMap(({ lines, extra }) => (extra.includes(line) ? lines.filter((l) => !extra.includes(l)) : []))[0] : line
+  return {
+    text: text.split(/\r?\n/).filter((_, i) => !extra.has(i + 1)).join("\n"),
+    line: stays - [...extra].filter((l) => l < stays).length,
+  }
 }
 
 export interface Place {
