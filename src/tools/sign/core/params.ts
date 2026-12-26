@@ -1,6 +1,8 @@
+import type { Vec2 } from "manifold-3d"
+
 import type { BedArea } from "@/shared/bed/bedArea"
 import { formatMm } from "@/shared/format"
-import { bounds, layText, lineSizes, textLines } from "@/shared/lettering/layout"
+import { layText, lineSizes, textLines } from "@/shared/lettering/layout"
 import { COARSE, FINE, largestRadius, largestThatFits, placeOnBed, rangeIssue, textIssue, type LetteringSettings, type plates } from "@/shared/lettering/params"
 import { message, type Message } from "@/shared/message"
 
@@ -155,26 +157,14 @@ export function hasTails(p: Sign): boolean {
 /** The line on which the desk base starts, mm. Shown tails rest on it. Hidden ones end inside the base. */
 export const restLine = (p: Sign, box: LetterBox) => (p.tails === "show" && hasTails(p) ? Math.min(0, box.y0) : 0)
 
-/** Height of a screw: mid-plate on a rectangle, and beside the line that reaches that end on a contour. */
-function screwLine(p: Sign, box: LetterBox, end: "x0" | "x1"): number {
-  if (p.plate === "rect") return (box.y0 + box.y1) / 2
-  const lines = layText(p, COARSE).lines.map((line) => bounds(line.flat()))
-  const out = (b: LetterBox) => (end === "x0" ? -b.x0 : b.x1)
-  const line = lines.reduce((a, b) => (out(b) > out(a) + EPS ? b : a))
-  return (line.y0 + line.y1) / 2
-}
-
 /** Extents of the plate and the screw axes, from the letters' box. */
 export function plateFrame(p: Sign, box: ReturnType<typeof letterBox>) {
-  const screw = SCREWS[p.screw]
-  const reach = screw.head / 2 + SCREW_CLEARANCE
+  const reach = SCREWS[p.screw].head / 2 + SCREW_CLEARANCE
   const side = hasScrews(p) ? Math.max(p.margin, 2 * reach) : p.margin
-  const x0 = box.x0 - side
-  const x1 = box.x1 + side
-  const screws = hasScrews(p)
-    ? [[box.x0 - reach, screwLine(p, box, "x0")] as const, [box.x1 + reach, screwLine(p, box, "x1")] as const]
-    : []
-  return { x0, x1, y0: box.y0 - p.margin, y1: box.y1 + p.margin, screws, reach }
+  // Both at one height, half way up, so the sign hangs level and balanced.
+  const y = (box.y0 + box.y1) / 2
+  const screws: Vec2[] = hasScrews(p) ? [[box.x0 - reach, y], [box.x1 + reach, y]] : []
+  return { x0: box.x0 - side, x1: box.x1 + side, y0: box.y0 - p.margin, y1: box.y1 + p.margin, screws, reach }
 }
 
 /** Needs the font. */
