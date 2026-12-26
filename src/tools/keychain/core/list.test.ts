@@ -10,7 +10,7 @@ import { message } from "@/shared/message"
 import { placedBounds, readThreeMf } from "@/shared/test/threemf"
 import { LETTER_FONTS, loadFont } from "@/shared/text/fonts"
 import { buildExport } from "../worker/build"
-import { arrange, check, items, keychains, largestForAll, nameOf, repeated, splitOf } from "./list"
+import { arrange, check, items, keychains, largestForAll, nameOf, repeats, splitOf, withoutRepeats } from "./list"
 import { defaults, dimensions, layout, type Keychain } from "./params"
 
 let wasm: ManifoldToplevel
@@ -47,7 +47,6 @@ it("reads a keychain from each line, and breaks a name only at a slash between s
   expect(keychains(p).map(nameOf)).toEqual(["Ana", "João Pedro", "APTO 1/2", "♥"])
   const one = { ...p, batch: "one" as const }
   expect(keychains(one)).toEqual([one])
-  expect(repeated(items(list("101\n102\n101\n103\n102\n101")))).toEqual(["101", "102"])
 })
 
 it("reads a quantity only before a name", () => {
@@ -69,12 +68,44 @@ it("reads a quantity only before a name", () => {
 
   const p = list("3x Miguel\nAna\n2x Bia")
   expect(keychains(p).map(nameOf)).toEqual(["Miguel", "Miguel", "Miguel", "Ana", "Bia", "Bia"])
-  expect(repeated(items(p))).toEqual([])
-  expect(repeated(items(list("3x Miguel\nMiguel")))).toEqual(["Miguel"])
+  expect(repeats(items(p))).toEqual([])
   expect(check(list("30x Ana\n30x Bia"))).toEqual({})
   expect(issue(list("30x Ana\n31x Bia"), "text")).toBe("A lista tem 61 chaveiros. Use até 60 por vez.")
   expect(issue(list(`${"9".repeat(12)}x Ana`), "text")).toBe("A lista tem 999.999.999.999 chaveiros. Use até 60 por vez.")
   expect(issue(list("2x Ana\n3x Bia ♪"), "text")).toBe("Linha 2 (Bia ♪): tire ♪. A fonte Fredoka Bold não tem esse caractere.")
+})
+
+it("finds repeated names with their lines and removes the extra ones", () => {
+  const text = "APTO\t101\n\n★ PORTARIA\nJosé\r\nApto  101 \n3x Miguel\n★ Portaria\nJOSÉ\nMiguel\naptO 101\nJose"
+  const found = repeats(items(list(text)))
+  expect(found.map(({ name, lines, extra }) => [name, lines, extra])).toEqual([
+    ["APTO 101", [1, 5, 10], [5, 10]],
+    ["★ PORTARIA", [3, 7], [7]],
+    ["José", [4, 8], [8]],
+    ["Miguel", [6, 9], [9]],
+  ])
+  const clean = (line: number) => withoutRepeats(text, found, line)
+  expect(clean(1).text).toBe("APTO\t101\n\n★ PORTARIA\nJosé\n3x Miguel\nJose")
+  expect(repeats(items(list(clean(1).text)))).toEqual([])
+  // From each line, the same name in the shorter text: APTO, a blank, PORTARIA, José, APTO, Miguel, PORTARIA, José, Miguel, APTO, Jose.
+  expect(Array.from({ length: 11 }, (_, i) => clean(i + 1).line)).toEqual([1, 2, 3, 4, 1, 5, 3, 4, 5, 1, 6])
+})
+
+it("never removes a repeated name with a quantity", () => {
+  const clean = (text: string, line = 1) => withoutRepeats(text, repeats(items(list(text))), line)
+  expect(clean("Ana\n5x Ana\nBia\nana", 4)).toEqual({ text: "5x Ana\nBia", line: 1 })
+  expect(clean("3x Ana\n5x Ana", 2)).toEqual({ text: "3x Ana\n5x Ana", line: 2 })
+  expect(clean("1x Ana\n5x Ana").text).toBe("1x Ana\n5x Ana")
+  expect(clean("Ana\n1× Ana").text).toBe("1× Ana")
+  expect(clean("1x Ana\nAna\n1× Ana").text).toBe("1x Ana\n1× Ana")
+  expect(repeats(items(list("3x Ana\n5x Ana")))).toHaveLength(1)
+})
+
+it("keeps line breaks in each design, even when another design has too many lines", () => {
+  const text = "João Pedro\nJoão / Pedro\nA / B / C / D\nA B C D\nJOÃO / PEDRO"
+  const found = repeats(items(list(text)))
+  expect(found.map(({ name, lines }) => [name, lines])).toEqual([["João / Pedro", [2, 5]]])
+  expect(withoutRepeats(text, found, 5)).toEqual({ text: "João Pedro\nJoão / Pedro\nA / B / C / D\nA B C D", line: 2 })
 })
 
 it("puts every copy in the files", () => {
