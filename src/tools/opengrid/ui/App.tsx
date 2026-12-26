@@ -864,12 +864,12 @@ export function App() {
           {hasFieldError && <ExportBlocker messages={blockerMessages} actions={blockerActions} />}
           {state.part === "board" && boardSplit?.isSplit ? (
             <ButtonGroup className="w-full">
-              <ExportButton className="flex-1" onClick={() => void runExport("3mf")} disabled={exportsRunner.exporting || !exportable}>
+              <ExportButton className="flex-1" onClick={() => void runExport("3mf")} disabled={!exportable} busy={exportsRunner.exporting}>
                 {exportsRunner.exporting ? common("exporting") : common("export3mf")}
               </ExportButton>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="lg" aria-label={common("otherFormats")} disabled={exportsRunner.exporting || !exportable} className="px-2">
+                  <Button size="lg" aria-label={common("otherFormats")} disabled={!exportable} busy={exportsRunner.exporting} className="px-2">
                     <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                   </Button>
                 </DropdownMenuTrigger>
@@ -884,7 +884,7 @@ export function App() {
               </DropdownMenu>
             </ButtonGroup>
           ) : (
-            <ExportButton className="w-full" onClick={() => void runExport("3mf")} disabled={exportsRunner.exporting || !exportable}>
+            <ExportButton className="w-full" onClick={() => void runExport("3mf")} disabled={!exportable} busy={exportsRunner.exporting}>
               {exportsRunner.exporting ? common("exporting") : common("export3mf")}
             </ExportButton>
           )}

@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
-import { DRAWING_CHARS, DRAWING_IDS, DRAWINGS, svgPath } from "./drawings"
+import { DRAWING_CHARS, DRAWING_IDS, drawingOf, DRAWINGS, svgPath, type DrawingId } from "./drawings"
 
 const ICONS = DRAWING_IDS.map((id) => ({ id, width: DRAWINGS[id].advance, d: svgPath(DRAWINGS[id].path) }))
 
@@ -78,9 +78,29 @@ export function TextLinesField({
     goToLine(field, line)
   }, [line, value])
 
-  function insert(char: string) {
+  /** Said aloud, because the button reads the same before and after. It holds only for the text it is about, so an undo clears it. */
+  const [added, setAdded] = useState({ message: "", value: "" })
+  /** The text with the drawings by name, since not every screen reader knows the characters. */
+  function spoken(text: string) {
+    const parts = [""]
+    for (const c of text.replaceAll("\uFE0F", "")) {
+      const drawing = drawingOf(c)
+      if (drawing) parts.push(t(drawing).toLowerCase(), "")
+      else parts[parts.length - 1] += c
+    }
+    return parts.map((part) => part.trim()).filter(Boolean).join(", ")
+  }
+
+  function add(drawing: DrawingId) {
     const field = area.current
     if (!field) return
+    insert(field, DRAWING_CHARS[drawing])
+    const at = lineOf(field)
+    const values = { name: t(drawing).toLowerCase(), text: spoken(field.value.split("\n")[at - 1]) }
+    setAdded({ message: field.value.includes("\n") ? t("addedOnLine", { ...values, line: String(at) }) : t("added", values), value: field.value })
+  }
+
+  function insert(field: HTMLTextAreaElement, char: string) {
     if (!placed.current) {
       const end = shownLine === undefined ? value.length : endOf(value, shownLine)
       field.setSelectionRange(end, end)
@@ -140,7 +160,7 @@ export function TextLinesField({
               title={t(id)}
               // Whoever is typing goes on typing, and a space never presses the button again.
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => insert(DRAWING_CHARS[id])}
+              onClick={() => add(id)}
             >
               <svg aria-hidden="true" viewBox={`0 -1.1 ${width} 1.2`} className="size-4 fill-current">
                 <path d={d} />
@@ -149,6 +169,9 @@ export function TextLinesField({
           ))}
         </div>
       </div>
+      <p role="status" className="sr-only">
+        {added.value === value && added.message}
+      </p>
       {error && (
         <p id={`${id}-error`} role="alert" className="sr-only">
           {error}

@@ -1,7 +1,8 @@
 // TMPDIR=/var/tmp node scripts/smoke-keychain.mjs [--no-build] [--shots <dir>]
 import { readFileSync } from "node:fs"
 import { unzipSync } from "fflate"
-import { check, completed, evaluate, finish, mouse, objectNames, open, press, resize, shot, sleep, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { check, completed, evaluate, finish, mouse, objectNames, open, press, resize, shot, sleep, touch, touchScreen, waitFor, waitForDownload } from "./smoke-browser.mjs"
+import { holdRequests } from "./hold-requests.mjs"
 import { checkPreviewControls } from "./check-preview-controls.mjs"
 
 await open("/")
@@ -152,6 +153,7 @@ check(await aside("Chaveiro 3 de 6 · João Pedro"), "the arrows step through th
 await evaluate('keychain.button("Estrela").click()')
 await settings('text === "João\\nPedro★"')
 check(true, "a shape goes on the keychain that the arrows show")
+check(await evaluate('[...document.querySelectorAll("[role=status]")].some((e) => e.textContent === "Desenho adicionado na linha 3: estrela. A linha agora é: João / Pedro, estrela.")'), "a shape added to a list is said aloud with its line")
 await evaluate('document.getElementById("text").focus(), document.execCommand("undo")')
 await evaluate('keychain.edit("text", document.getElementById("text").value.replace("★", ""))')
 await settings('text === "João\\nPedro"')
@@ -351,6 +353,132 @@ await waitFor('!!keychain.button("Baixar 2 mesas (ZIP)")')
   const file = await waitForDownload(before)
   const names = Object.keys(unzipSync(readFileSync(file.filePath)))
   check(file.suggestedFilename.endsWith("-2-mesas.zip") && names.length === 2 && names[1].endsWith("-mesa-2-de-2.3mf"), file.suggestedFilename)
+}
+// The keyboard keeps its place while a file is made.
+await evaluate('keychain.edit("text","Miguel\\nAna")')
+await waitFor('document.querySelector("aside").innerText.includes("2 chaveiros em 1 mesa")')
+const enter = async () => {
+  for (const type of ["keyDown", "keyUp"]) await press({ type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: type === "keyDown" ? "\r" : undefined })
+}
+for (const [label, open] of [["Exportar 3MF", false], ["Outros formatos", true]]) {
+  await holdRequests(evaluate, "export")
+  const before = completed().length
+  await evaluate(`keychain.button(${JSON.stringify(label)}).focus()`)
+  await enter()
+  if (open) {
+    await waitFor('document.activeElement.role === "menuitem"')
+    await enter()
+  }
+  await waitFor("backlog.held.length === 1 && !document.querySelector('[role=menu]')")
+  await enter()
+  await sleep(200)
+  check(
+    await evaluate(`document.activeElement.ariaDisabled === "true" && backlog.held.length === 1 && !document.querySelector("[role=menu]") && document.activeElement.matches("#exportar button")`),
+    `${label} keeps the focus and ignores a second press during the export`
+  )
+  check(await evaluate('getComputedStyle(document.activeElement).opacity === "1" && document.activeElement.matches(":focus-visible")'), "the busy focus indicator stays opaque")
+  await evaluate("backlog.resume()")
+  await waitForDownload(before)
+  await waitFor(`document.activeElement === keychain.button(${JSON.stringify(label)}) && document.activeElement.ariaDisabled !== "true"`)
+  check(true, `${label} has the focus after the export`)
+}
+{
+  for (const input of ["mouse", "touch"]) {
+    const before = completed().length
+    const button = 'document.querySelector("#exportar [data-export]")'
+    await holdRequests(evaluate, "export")
+    await evaluate(button + ".click()")
+    await waitFor("backlog.held.length === 1")
+    const [x, y] = JSON.parse(await evaluate(`(() => { const r = ${button}.getBoundingClientRect(); return JSON.stringify([r.x + r.width/2, r.y + r.height/2]) })()`))
+    if (input === "touch") {
+      await touchScreen(true)
+      await touch("touchStart", [{ x, y }])
+    } else await mouse("mousePressed", x, y)
+    await evaluate("backlog.resume()")
+    await waitForDownload(before)
+    await waitFor(button + '.ariaDisabled !== "true"')
+    await holdRequests(evaluate, "export")
+    if (input === "touch") {
+      await touch("touchEnd")
+      await touchScreen(false)
+    } else await mouse("mouseReleased", x, y)
+    await sleep(250)
+    check(await evaluate("!backlog.held.length"), `a ${input} press spanning completion cannot start another export`)
+    await evaluate("backlog.resume()")
+  }
+  // A key held for longer than several exports take.
+  const down = (autoRepeat) => press({ type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r", autoRepeat })
+  const up = () => press({ type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 })
+  for (const [label, files] of [["Exportar 3MF", 1], ["Outros formatos", 0]]) {
+    const before = completed().length
+    await evaluate(`keychain.button(${JSON.stringify(label)}).focus()`)
+    await down(false)
+    for (let i = 0; i < 40; i++) {
+      await down(true)
+      await sleep(40)
+    }
+    await up()
+    await sleep(600)
+    check(completed().length - before === files, `holding Enter on ${label} saves ${files} file(s)`, String(completed().length - before))
+  }
+  for (const type of ["keyDown", "keyUp"]) await press({ type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+  await waitFor("!document.querySelector('[role=menu]')")
+
+  // Other keys go through the button of a running export, and its cancel button hands the focus back.
+  await evaluate('keychain.edit("text","Sala 1,5 ❤️ Lia")')
+  await evaluate('keychain.button("Estrela").focus(), keychain.button("Estrela").click()')
+  await waitFor('document.getElementById("text").value.includes("★")')
+  const said = '[...document.querySelectorAll("[role=status]")].some((e) => e.textContent.startsWith("Desenho adicionado"))'
+  await waitFor(said)
+  const spoken = await evaluate('[...document.querySelectorAll("[role=status]")].map((e) => e.textContent).find((text) => text.startsWith("Desenho adicionado"))')
+  check(spoken.endsWith(": estrela. A linha agora é: Sala 1,5, coração, Lia, estrela.") || spoken.endsWith(": estrela. O texto agora é: Sala 1,5, coração, Lia, estrela."), "the text is read with its own commas and the shapes by name", spoken)
+  await holdRequests(evaluate, "export")
+  await evaluate('keychain.button("Exportar 3MF").focus()')
+  await enter()
+  await waitFor("backlog.held.length === 1")
+  for (const type of ["rawKeyDown", "keyUp"]) await press({ type, key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 })
+  await waitFor('!document.getElementById("text").value.includes("★")')
+  check(!(await evaluate(said)), "undo works from the button of a running export and clears what was said")
+  await waitFor('!!keychain.button("Cancelar")')
+  await evaluate('keychain.button("Cancelar").focus()')
+  await enter()
+  await waitFor('!keychain.button("Cancelar")')
+  check(await evaluate('document.activeElement === keychain.button("Exportar 3MF")'), "cancelling hands the focus back to the export button")
+  await evaluate("backlog.held.length = 0, backlog.resume()")
+}
+await evaluate('keychain.edit("text", "W".repeat(30))')
+await waitFor('document.getElementById("bed-note").textContent.includes("não cabe na mesa")')
+{
+  const heard = '[...document.querySelectorAll("[role=status]")].filter((e) => e.textContent.includes("não cabe na mesa")).map((e) => e.textContent).join()'
+  const [note, first] = JSON.parse(await evaluate(`JSON.stringify([document.getElementById(keychain.button("Exportar 3MF").getAttribute("aria-describedby")).textContent, ${heard}])`))
+  check(note === first, "the note about the bed is announced and describes the export button")
+  await evaluate('keychain.edit("text", "W".repeat(34))')
+  await waitFor(`document.getElementById("bed-note").textContent !== ${JSON.stringify(note)}`)
+  check((await evaluate(heard)) === "", "changing dimensions clears stale advice without another announcement")
+  await evaluate('keychain.edit("text", "W".repeat(35))')
+  await waitFor('keychain.current().text.length === 35')
+  check((await evaluate(heard)) === "", "a third size still does not repeat the announcement")
+}
+{
+  await evaluate('keychain.edit("text","")')
+  await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+  await sleep(1100)
+  await evaluate('keychain.button("Estrela").focus(), keychain.button("Estrela").click()')
+  await waitFor('!!keychain.button("Exportar 3MF")')
+  await holdRequests(evaluate, "export")
+  await evaluate('keychain.button("Outros formatos").focus()')
+  await enter()
+  await waitFor('document.activeElement.role === "menuitem"')
+  await enter()
+  await waitFor('backlog.held.length === 1 && document.activeElement.ariaDisabled === "true"')
+  for (const type of ["rawKeyDown", "keyUp"]) await press({ type, key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 })
+  await waitFor('!!document.querySelector("[data-slot=issue-bar]")')
+  check(await evaluate('document.activeElement.id === "exportar"'), "undo to invalid text leaves focus on the export panel")
+  const before = completed().length
+  await evaluate("backlog.resume()")
+  await waitForDownload(before)
+  check(await evaluate('document.activeElement.id === "exportar"'), "focus stays there after the original export finishes")
+  await evaluate('keychain.edit("text", "W".repeat(30))')
 }
 await resize(390, 844)
 await capture("list-mobile")

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { diagnosticText, useMessageText } from "./messageText"
 
 /** `zip`: the export menu offers one 3MF per bed for this part. */
-export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; onExportPlain: () => void; exporting: boolean }) {
+export function BedFitNotice({ zip, onExportPlain, disabled, exporting }: { zip: boolean; onExportPlain: () => void; disabled: boolean; exporting: boolean }) {
   const t = useTranslations("gridfinity.ui.bedFit")
   const common = useTranslations("shared.editor")
   const ui = useDiagnostics()
@@ -43,7 +43,7 @@ export function BedFitNotice({ zip, onExportPlain, exporting }: { zip: boolean; 
                 </Button>
               ))}
               {zip && (
-                <Button size="xs" variant="outline" className="bg-background text-foreground" disabled={exporting} onClick={onExportPlain}>
+                <Button size="xs" variant="outline" className="bg-background text-foreground" disabled={disabled} busy={exporting} onClick={onExportPlain}>
                   {t("exportPlain")}
                 </Button>
               )}

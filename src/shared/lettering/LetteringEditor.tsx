@@ -36,6 +36,13 @@ import type { LetteringPreview } from "./protocol"
 import { useOnRelease, type Issues, type useLetteringEditor } from "./useLetteringEditor"
 
 const Scene = memo(Viewport)
+
+function keepExportFocus(group: HTMLDivElement | null) {
+  if (!group) return
+  return () => {
+    if (group.contains(document.activeElement)) group.closest<HTMLElement>("#exportar")?.focus()
+  }
+}
 // Letters with nothing behind them stand against the scene, so they are lighter for the dark theme.
 const ALONE = "#429e99"
 
@@ -113,6 +120,11 @@ export function LetteringEditor<P extends TextSettings>({
   const hint = runner.exporting ? t("exportBusy") : copy.exportHint
   // A note that comes or goes would move the slider under the pointer.
   const held = useOnRelease(notes.join("\n"), editor.dragging)
+  // Announced when it appears. The sizes in it change with each edit, and the export button carries the latest ones.
+  const [heard, setHeard] = useState<string>()
+  if (!bedNote && heard !== undefined) setHeard(undefined)
+  else if (bedNote && heard === undefined && !editor.dragging) setHeard(bedNote)
+  else if (heard && heard !== bedNote) setHeard("")
   const parts = useMemo(() => {
     if (!shown) return []
     const { letters, body } = shown.preview
@@ -173,8 +185,8 @@ export function LetteringEditor<P extends TextSettings>({
                   onClick={() => {
                     editor.closeSteps()
                     const button = exportButton.current
-                    // A wrong value takes the button away, and a running export disables it.
-                    if (button && !button.disabled) button.focus()
+                    // A wrong value takes the button away.
+                    if (button) button.focus()
                     else document.getElementById("exportar")?.focus()
                   }}
                 >
@@ -183,8 +195,11 @@ export function LetteringEditor<P extends TextSettings>({
               </div>
             )}
           </div>
+          <p role="status" className="sr-only">
+            {heard}
+          </p>
           {bedNote && (
-            <p role="note" className="text-xs wrap-anywhere text-warning">
+            <p id="bed-note" role="note" className="text-xs wrap-anywhere text-warning">
               {bedNote}
             </p>
           )}
@@ -206,16 +221,16 @@ export function LetteringEditor<P extends TextSettings>({
             {invalid ? (
               <ExportBlocker messages={messages} onFix={onFix} />
             ) : (
-              <ButtonGroup className="w-full">
-                <ActionTooltip label={recommended.label} description={hint} disabled={disabled} side="top" className="flex-1">
-                  <ExportButton ref={exportButton} disabled={disabled} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
+              <ButtonGroup ref={keepExportFocus} className="w-full">
+                <ActionTooltip label={recommended.label} description={hint} disabled={invalid} side="top" className="flex-1">
+                  <ExportButton ref={exportButton} aria-describedby={bedNote ? "bed-note" : undefined} disabled={invalid} busy={runner.exporting} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
                     {runner.exporting ? common("exporting") : recommended.label}
                   </ExportButton>
                 </ActionTooltip>
                 <DropdownMenu>
-                  <ActionTooltip label={common("otherFormats")} description={disabled ? hint : t(others.length > 1 ? "chooseColors" : "chooseFormat")} disabled={disabled} side="top">
+                  <ActionTooltip label={common("otherFormats")} description={disabled ? hint : t(others.length > 1 ? "chooseColors" : "chooseFormat")} disabled={invalid} side="top">
                     <DropdownMenuTrigger asChild>
-                      <Button aria-label={common("otherFormats")} size="lg" className="rounded-l-none px-2" disabled={disabled}>
+                      <Button aria-label={common("otherFormats")} size="lg" className="rounded-l-none px-2" disabled={invalid} busy={runner.exporting}>
                         <HugeiconsIcon icon={ArrowDown01Icon} />
                       </Button>
                     </DropdownMenuTrigger>
