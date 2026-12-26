@@ -237,7 +237,25 @@ export function Workbench({
 
   // A saved address of a skip link. Going back to it from another page doesn't open the editor.
   useEffect(() => {
-    if (SKIPS.includes(window.location.hash)) window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    const { hash, pathname, search } = window.location
+    if (!SKIPS.includes(hash)) return
+    window.history.replaceState(window.history.state, "", pathname + search)
+    const target = document.getElementById(hash.slice(1))
+    if (!target) return
+    target.focus({ preventScroll: true })
+    // The form can expand below the fold as its sections mount.
+    const reveal = () => target.scrollIntoView({ block: "start" })
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(document.getElementById("parametros") ?? target)
+    const controller = new AbortController()
+    const stop = () => {
+      observer.disconnect()
+      controller.abort()
+    }
+    for (const event of ["focusout", "keydown", "pointerdown", "wheel"])
+      window.addEventListener(event, stop, { capture: true, signal: controller.signal })
+    return stop
   }, [])
 
   const openSettings = useCallback((focusBed = false) => {

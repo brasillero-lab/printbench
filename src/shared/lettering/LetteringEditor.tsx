@@ -36,6 +36,13 @@ import type { LetteringPreview } from "./protocol"
 import { useOnRelease, type Issues, type useLetteringEditor } from "./useLetteringEditor"
 
 const Scene = memo(Viewport)
+
+function keepExportFocus(group: HTMLDivElement | null) {
+  if (!group) return
+  return () => {
+    if (group.contains(document.activeElement)) group.closest<HTMLElement>("#exportar")?.focus()
+  }
+}
 // Letters with nothing behind them stand against the scene, so they are lighter for the dark theme.
 const ALONE = "#429e99"
 
@@ -112,7 +119,9 @@ export function LetteringEditor<P extends TextSettings>({
   const held = useOnRelease(notes.join("\n"), editor.dragging)
   // Announced when it appears. The sizes in it change with each edit, and the export button carries the latest ones.
   const [heard, setHeard] = useState<string>()
-  if (!bedNote ? heard : !heard && !editor.dragging) setHeard(bedNote)
+  if (!bedNote && heard !== undefined) setHeard(undefined)
+  else if (bedNote && heard === undefined && !editor.dragging) setHeard(bedNote)
+  else if (heard && heard !== bedNote) setHeard("")
   const parts = useMemo(() => {
     if (!shown) return []
     const { letters, body } = shown.preview
@@ -202,7 +211,7 @@ export function LetteringEditor<P extends TextSettings>({
             {invalid ? (
               <ExportBlocker messages={messages} onFix={onFix} />
             ) : (
-              <ButtonGroup className="w-full">
+              <ButtonGroup ref={keepExportFocus} className="w-full">
                 <ActionTooltip label={recommended.label} description={hint} disabled={invalid} side="top" className="flex-1">
                   <ExportButton ref={exportButton} aria-describedby={bedNote ? "bed-note" : undefined} disabled={invalid} busy={runner.exporting} className="w-full rounded-r-none" onClick={() => editor.exportFile(recommended.format, recommended.next)}>
                     {runner.exporting ? common("exporting") : recommended.label}
