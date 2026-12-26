@@ -33,10 +33,12 @@ function editorNamespaces(piece: Piece): Namespace[] {
 }
 
 function resolve(path: string[]) {
+  if (path.length > 2) return { section: undefined, piece: undefined, retired: false, missing: true }
   const [group = "", slug] = path
   const section = sections.find((id) => sectionSlug(id) === group)
+  const retired = section === "gridfinity" && slug !== undefined && retiredGridfinity.includes(slug)
   const piece = slug ? pieces.find((p) => p.tool === section && p.slug === slug) : undefined
-  return { section, piece, missing: section === undefined || (slug !== undefined && !piece) || path.length > 2 }
+  return { section, piece, retired, missing: section === undefined || (slug !== undefined && !piece && !retired) }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -45,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // The locale comes from the root param through i18n/request.ts.
   const t = await getTranslations("app.metadata")
   const { systemName, label, description, collection } = catalogText(await getTranslations("catalog"))
-  if (missing && !retiredGridfinity.includes(path[1])) return { title: t("section", { name: (await getTranslations("app.error"))("missingTitle") }) }
+  if (missing) return { title: t("section", { name: (await getTranslations("app.error"))("missingTitle") }) }
   const about = await getTranslations("site.description")
   if (piece) {
     return {
@@ -68,8 +70,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { path = [] } = await params
-  const { section, piece, missing } = resolve(path)
-  if (section === "gridfinity" && retiredGridfinity.includes(path[1])) return <Forward />
+  const { section, piece, retired, missing } = resolve(path)
+  if (retired) return <Forward />
   if (missing || section === undefined) notFound()
   if (piece) {
     const messages = await getMessages()

@@ -73,6 +73,7 @@ test("search by object, task or system goes directly to matching generators", ()
   for (const phrase of ["keychains", "party favors", "bag tag"]) expect(english(phrase), phrase).toEqual(["keychain"])
   expect(english("name sign")).toEqual(["sign"])
   expect(english("furniture open drawer")).toEqual(["pull"])
+  expect(english("edge peg")).toEqual(["peg"])
 })
 
 test("addresses keep the Portuguese slugs in every language", () => {
