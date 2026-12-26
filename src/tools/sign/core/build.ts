@@ -43,18 +43,19 @@ export interface SignParts {
 const block = (wasm: ManifoldToplevel, x0: number, y0: number, x1: number, y1: number, s: Scope) =>
   s.own(new wasm.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]))
 
-/**
- * What holds the screws of a sign with more than one line. On each side of their height, the plate is as wide as the
- * widest line there, from the middle of that line. A short line half way up would leave the ears on long, thin arms.
- */
-function webs(wasm: ManifoldToplevel, p: Sign, middle: number, q: LetterQuality, s: Scope): CrossSection[] {
-  const lines = layText(p, q).lines.map((line) => bounds(line.flat())).map((l) => ({ ...l, y: (l.y0 + l.y1) / 2 }))
+// Every line reaches the screw axis, so nearly equal widths never compete to set the length of the support.
+function webs(wasm: ManifoldToplevel, p: Sign, middle: number, segments: number, s: Scope): CrossSection[] {
+  const { lines } = layText(p, QUALITY.export)
   if (lines.length < 2) return []
-  return [lines.filter((l) => l.y > middle), lines.filter((l) => l.y <= middle)].flatMap((half) => {
-    if (!half.length) return []
-    const { x0, x1, y } = half.reduce((a, b) => (b.x1 - b.x0 > a.x1 - a.x0 ? b : a))
-    const t = p.thicken
-    return [s.own(block(wasm, x0 - t, Math.min(y, middle), x1 + t, Math.max(y, middle), s).offset(p.margin, "Round", 2, q.segments))]
+  return lines.map((line) => {
+    const { x0, x1, y0, y1 } = bounds(line.flat())
+    const y = (y0 + y1) / 2
+    // Include the margin directly so a line on the axis still leaves a full strip.
+    const width = x1 - x0 + 2 * (p.thicken + p.margin)
+    const height = Math.abs(y - middle) + 2 * p.margin
+    const points = roundedRectPoints(width, height, p.margin, { arcStepDeg: 360 / segments })
+    const web = s.own(new wasm.CrossSection([points]))
+    return s.own(web.translate([(x0 + x1) / 2, (y + middle) / 2]))
   })
 }
 
@@ -79,7 +80,7 @@ function contourPlate(
   const joined = drawLinks(wasm, grown, bars.map(inside), bar, segments, s)
   const { x0, x1, y0, y1 } = frame
   const word = bars.length ? s.own(joined.intersect(block(wasm, x0, y0, x1, y1, s))) : joined
-  const held = screws.length ? webs(wasm, p, screws[0][1], q, s) : []
+  const held = screws.length ? webs(wasm, p, screws[0][1], segments, s) : []
   const ears = screws.map((at, i) => {
     // An arm runs to the text, or a round letter would hold the screw by a thin neck.
     const near = i ? Math.max(at[0] - reach - p.margin, 0) : Math.min(at[0] + reach + p.margin, 0)

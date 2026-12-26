@@ -393,7 +393,59 @@ it.each([
     // No long arm either: 14 mm in from each ear, the plate is at least twice as tall as one.
     for (const x of [holes[0][0] + 20, holes[1][0] - 20]) {
       const column = s.own(outline.intersect([[[x, -500], [x + 0.1, -500], [x + 0.1, 500], [x, 500]]]))
-      expect(column.area() / 0.1).toBeGreaterThan(24)
+      const y = holes[0][1]
+      const pieces = column.decompose().map((part) => s.own(part))
+      const support = pieces.find((part) => {
+        const { min, max } = part.bounds()
+        return min[1] <= y && y <= max[1]
+      })
+      expect((support?.area() ?? 0) / 0.1).toBeGreaterThan(24)
+    }
+  })
+})
+
+function widthAt(m: Manifold, y: number, s: Scope) {
+  const strip = s.own(s.own(m.slice(0.5)).intersect([[[-500, y], [500, y], [500, y + 0.1], [-500, y + 0.1]]]))
+  return strip.area() / 0.1
+}
+
+it("fills the same width behind the second line in preview and both files", () => {
+  const p = plate({ text: "Chá\ne\nArte\n❤", font: "fredoka", size: 40, leading: 200, line1: 44, line2: 20, line3: 36, mount: "screws" })
+  scoped((s) => {
+    const shown = preview(wasm, p, BED).body!
+    const files = (["3mf", "3mf-colors"] as const).map((format) => {
+      const { file } = buildExport(wasm, p, BED, format)
+      const { mesh } = readThreeMf(file.data).items[0]
+      expect(isClosedManifold(mesh)).toBe(true)
+      return mesh
+    })
+    for (const mesh of [shown, ...files]) {
+      const m = s.own(rawManifold(wasm, mesh, "untrusted"))
+      expect(m.status()).toBe("NoError")
+      expect(m.genus()).toBe(2)
+      expect(widthAt(m, 111.636, s)).toBeCloseTo(53.48, 1)
+    }
+  })
+})
+
+it("grows the support gradually as the top line becomes wider than the third", () => {
+  scoped((s) => {
+    const p = plate({ text: "Papai\ne\nMamãe\n❤", font: "lora", size: 60, line2: 20, line3: 35, mount: "screws" })
+    for (const [line1, width] of [[46, 109.8], [47, 111.97]]) {
+      const { body } = whole({ ...p, line1 }, s)
+      expect(widthAt(body!, 125.786, s)).toBeCloseTo(width, 1)
+    }
+  })
+})
+
+it("keeps the margin across the gaps when the middle line is level with the screws", () => {
+  scoped((s) => {
+    for (const line1 of [99, 100]) {
+      const p = plate({ text: "A\nA A A\nA", font: "atkinson", size: 40, line1, mount: "screws" })
+      const { holes, outline } = drilled(p, s)
+      const y = holes[0][1]
+      const strip = s.own(outline.intersect([[[-500, y - 4.9], [500, y - 4.9], [500, y + 4.9], [-500, y + 4.9]]]))
+      expect(strip.numContour()).toBe(1)
     }
   })
 })
