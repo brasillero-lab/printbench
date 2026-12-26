@@ -857,10 +857,10 @@ await send("Page.navigate", { url: `${base}/endereco-inexistente/` }, page)
 await waitFor(heading("en", "Page not found"))
 check(true, "the choice survives a reload, on the 404 too")
 await send("Page.navigate", { url: `${base}/unknown/porta-pilhas/` }, page)
-await waitFor(heading("en", "Page not found"))
+await waitFor(`location.pathname === "/unknown/porta-pilhas/" && ${heading("en", "Page not found")}`)
 check((await evaluate("document.title")) === "Page not found · printbench", "a retired slug under another prefix keeps the 404 title", await evaluate("document.title"))
 await send("Page.navigate", { url: `${base}/gridfinity/porta-pilhas/extra/` }, page)
-await waitFor(heading("en", "Page not found"))
+await waitFor(`location.pathname === "/gridfinity/porta-pilhas/extra/" && ${heading("en", "Page not found")}`)
 check((await evaluate("document.title")) === "Page not found · printbench", "an address past a retired slug shows the 404 page and title", await evaluate("document.title"))
 
 // Every page in English shows no Portuguese: a literal left in the code would.

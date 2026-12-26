@@ -21,7 +21,7 @@
     "chain": { "label": "Hinged flap", "description": "Flap that follows the sofa arm", "keywords": "" },
     "board": { "label": "Board", "description": "Full or Lite wall board", "keywords": "" },
     "snap": { "label": "Snap", "description": "Clip that holds accessories to the board", "keywords": "" },
-    "peg": { "label": "Peg", "description": "Pegs that join two boards", "keywords": "" },
+    "peg": { "label": "Peg", "description": "Pegs that join two boards", "keywords": "edge" },
     "kit": { "label": "Fit test", "description": "Boards, a peg and four test snaps", "keywords": "" },
     "hook": { "label": "Hook", "description": "Hook for one panel slot", "keywords": "" },
     "cup": { "label": "Cup", "description": "Cup for pens and tools", "keywords": "" },
