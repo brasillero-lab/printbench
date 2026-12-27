@@ -97,5 +97,6 @@ test("the cards say what the running server says", async () => {
     { type: "streamable-http", url: "https://printbench.dev/mcp/", supportedProtocolVersions: expect.arrayContaining(["2025-11-25", ...discovered.supportedVersions]) },
   ])
   expect(wellKnownServerCard).toMatchObject({ ...serverCard, capabilities, transport: { type: "streamable-http", endpoint: "https://printbench.dev/mcp/" } })
+  expect(aiCatalog.specVersion).toBe("0.9")
   expect(aiCatalog.entries[0].url).toBe("https://printbench.dev/mcp/server-card/")
 })

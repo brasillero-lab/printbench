@@ -121,7 +121,8 @@ export const wellKnownServerCard = {
 
 /** The AI Catalog that leads clients from the domain to the card. */
 export const aiCatalog = {
-  specVersion: "1.0",
+  // The catalog format is a release candidate: 1.0 is reserved for its final version.
+  specVersion: "0.9",
   entries: [{ identifier: "urn:air:printbench.dev:generators:mcp", displayName: info.title, type: "application/mcp-server-card+json", url: CARD_URL }],
 }
 
